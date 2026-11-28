@@ -131,6 +131,8 @@ window.ObdSim = (function () {
       esp_batt_v: v.rpm > 300 ? 14.12 : 12.55,
       // luzes do painel e ar-condicionado pela escuta CAN (desembaçador desligado)
       can_lights: 1, can_ac: Math.floor(tt / 40) % 2, can_defog: 0,
+      // aviso de reserva do painel (FUEL): aceso nos últimos 20 s de cada ciclo de 3 min
+      can_fuel_reserve: tt % 180 >= 160 ? 1 : 0,
     };
 
     const alerts = [];

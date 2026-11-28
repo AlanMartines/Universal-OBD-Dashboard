@@ -162,6 +162,7 @@ Para o receptor:
 | `0x281` | b3 | Temperatura do motor | `b3−40` °C, como na Ducato. Ex.: `75` = 77 °C | **Confirmado** em 04/11/2026 com a linha K (ELM327) |
 | `0x3E0` | b1 | Tensão da bateria | `b1×0,16` V. Ex.: `58` = 14,08 V | **Confirmado** em 04/11/2026 com o `ATRV` do ELM327 |
 | `0x380` | b5 | Nível do tanque | Inteiro em % do tanque de 48 L. Ex.: `32` = 50% ≈ 24 L | **Confirmado** em 03/11/2026 com um abastecimento e o marcador do painel |
+| `0x380` | b4 bit 1 | Aviso de reserva (símbolo de combustível piscando e "FUEL" no display) | 1 com o aviso aceso; o bit fica ligado fixo e quem pisca é o painel. Ex.: b4 `02` | Visto uma vez em 28/11/2026: ligou 2,5 min depois de o b5 chegar a 14% e ficou até a ignição desligar no posto; nunca ligou nas outras gravações. É o mesmo bit da Ducato X250. No app: `can_fuel_reserve` |
 
 Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam nenhum byte. Os IDs `0x040` e `0x041` aparecem a cada 180 s, sem relação com as ações.
 
@@ -204,7 +205,7 @@ Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam ne
 - **Marcador do painel:** 4 palitinhos antes (≈ 12 L) e 6 depois (≈ 18 L), com cerca de 3 L cada. O byte deu 23% (≈ 11 L) e 39% (≈ 19 L), dentro da resolução do marcador.
 - **Escala:** % do tanque, de 0 a 100. A medida foi feita parada: andando, o valor varia com a inclinação e o balanço do combustível.
 - **Ao desligar:** nos últimos ~2 s antes de a ignição desligar, o `0x380` chega com o b5 zerado (visto no fim de duas viagens em 04/11/2026). O perfil descarta 0% (`min` = 1).
-- **Candidato:** o `0x380` b2 bit 3 apagou depois do abastecimento. Pode ser o aviso de reserva, mas o motor também foi ligado entre as duas leituras.
+- **Candidato descartado:** o `0x380` b2 bit 3 apagou depois do abastecimento, mas não era a reserva. O aviso de reserva é o b4 bit 1, achado em 28/11/2026 (ver a tabela).
 
 **Velocidade em 02/11/2026** (ESP32 + TJA1050, só escuta, em trechos constantes):
 - **Velocímetro:** marca de 7% a 8% acima do `0x2A0` em 50, 60 e 80 km/h. É erro do próprio velocímetro, que costuma marcar a mais.

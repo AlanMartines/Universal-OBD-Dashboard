@@ -273,7 +273,7 @@
   },
 
   "_comment_speed": "Velocidade da ECU 2,6% abaixo do hodômetro do carro (406,6 km × 418 km num trecho de teste); o GPS ficou 1,8% acima do hodômetro. O fator só entra na distância quando não há GPS.",
-  "_comment_can": "Escuta CAN com ESP32 (veiculos/fiat-uno-vivace-2012): só os sinais confirmados. Rotação, temperatura e tensão (can_*) foram conferidas com o ELM327 e não substituem as leituras dele. O nível do tanque começa em 1%: nos últimos segundos antes de a ignição desligar, o painel manda o 0x380 com o b5 zerado. can_fuel_lph (0x281 b4 × 0,66) confirmado: bateu com o consumo calculado em quatro viagens (±3%) e entre dois tanques cheios (+2,2% sobre a bomba, mesmo erro do cálculo pelo MAP).",
+  "_comment_can": "Escuta CAN com ESP32 (veiculos/fiat-uno-vivace-2012): só os sinais confirmados. Rotação, temperatura e tensão (can_*) foram conferidas com o ELM327 e não substituem as leituras dele. O nível do tanque começa em 1%: nos últimos segundos antes de a ignição desligar, o painel manda o 0x380 com o b5 zerado. can_fuel_lph (0x281 b4 × 0,66) confirmado: bateu com o consumo calculado em quatro viagens (±3%) e entre dois tanques cheios (+2,2% sobre a bomba, mesmo erro do cálculo pelo MAP). Aviso de reserva (0x380 b4 bit 1): o símbolo de combustível piscando e o \"FUEL\" no display; em 28/11/2026 ligou 2,5 min depois de o nível do painel chegar a 14 % e ficou ligado fixo até a ignição desligar (quem pisca é o painel).",
   "can_listen": {
     "bitrate_kbps": 50,
     "signals": [
@@ -287,7 +287,8 @@
       { "id": "can_fuel_lph", "name": "Consumo da injeção (painel)", "frame": "281", "start": 4, "length": 1, "formula": "A*0.66", "unit": "L/h", "decimals": 1, "min": 0, "max": 40 },
       {"id": "can_ac", "name": "Ar-condicionado ligado (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_lights", "name": "Luzes acesas (painel)", "frame": "380", "start": 0, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
-      {"id": "can_defog", "name": "Desembaçador ligado (painel)", "frame": "180", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1}
+      {"id": "can_defog", "name": "Desembaçador ligado (painel)", "frame": "180", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
+      {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1}
     ]
   },
 
@@ -421,6 +422,13 @@
       "condition": "fuel_remaining_l <= 7.5",
       "message": "Reserva estimada: {fuel_remaining_l} L restantes.",
       "sustain_ms": 10000
+    },
+    {
+      "id": "fuel_reserve_panel",
+      "level": "warning",
+      "condition": "can_fuel_reserve == 1",
+      "message": "Reserva no painel do carro (FUEL piscando).",
+      "sustain_ms": 5000
     }
   ]
 }

@@ -128,7 +128,7 @@ window.Dash = (function () {
     rpm: 'rpm', speed: 'speed', coolant: 'coolant_temp', voltage: 'battery_volts', throttle: 'throttle', map: 'map',
     intake: 'intake_temp', engineLoad: 'engine_load', timing: 'timing_advance', stft: 'stft_b1', ltft: 'ltft_b1',
     lambda: 'lambda_b1s1_v', milOn: 'mil_on', dtcCount: 'dtc_count', cabinTemp: 'cabin_temp', cabinPressure: 'cabin_pressure', carTrip: 'trip_km',
-    lights: 'can_lights', ac: 'can_ac', defog: 'can_defog',
+    lights: 'can_lights', ac: 'can_ac', defog: 'can_defog', fuelReserve: 'can_fuel_reserve',
   }, meta.roles || {});
   const reading = (key) => {
     const id = roles()[key];
@@ -147,7 +147,12 @@ window.Dash = (function () {
   const fuelCut = (d) => d.fuelLph === 0 && (reading('rpm') || 0) > 300;
   // Autonomia: consumo real medido nos abastecimentos; sem ele, o da viagem ou o instantâneo
   const rangeKmPerL = (d) => d.realKmPerL || d.tripKmPerL || d.instantKmPerL;
-  const reserve = (d) => d.fuelRemainingL != null && meta.fuel && d.fuelRemainingL <= meta.fuel.reserveMaxL;
+  // Reserva: com a escuta CAN, o aviso do próprio painel do carro ("FUEL"); sem ela, a estimativa do app
+  const reserve = (d) => {
+    const can = reading('fuelReserve');
+    if (can != null) return can === 1;
+    return !!(d.fuelRemainingL != null && meta.fuel && d.fuelRemainingL <= meta.fuel.reserveMaxL);
+  };
   const tankFrac = (d) => d.fuelRemainingL != null && meta.fuel && meta.fuel.tankCapacityL ? d.fuelRemainingL / meta.fuel.tankCapacityL : null;
   const pct = (key) => { const v = reading(key); return v == null ? null : { frac: v / 100 }; };
   const trimTotal = () => { const a = reading('stft'); const b = reading('ltft'); return a == null && b == null ? null : (a || 0) + (b || 0); };

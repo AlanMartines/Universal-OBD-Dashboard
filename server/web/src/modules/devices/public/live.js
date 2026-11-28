@@ -65,9 +65,12 @@
     'health.clutch': ['Embreagem', '', 0],
     ethanol_hint_pct: ['Etanol no tanque (pista da central)', '%', 0],
     can_ac: ['Ar-condicionado (painel)', '', 0], can_lights: ['Luzes acesas (painel)', '', 0], can_defog: ['Desembaçador (painel)', '', 0],
+    can_fuel_reserve: ['Aviso de reserva (painel)', '', 0],
   };
   var HEALTH_TEXT = ['Normal', 'Atenção', 'Verificar'];
   var ON_OFF = ['can_ac', 'can_lights', 'can_defog'];
+  // Avisos do painel do carro: aceso ou apagado
+  var LIT = ['can_fuel_reserve'];
   var HIGHLIGHTS = ['speed', 'rpm', 'coolant_temp', 'battery_volts'];
   // Valores que só valem com o motor rodando: sem transmissão, a última leitura (em geral, motor já
   // desligado) mostraria zeros enganosos. Tanque, hodômetro, temperaturas e tensão continuam valendo parado.
@@ -122,7 +125,7 @@
   }
   var GROUPS = [
     ['Motor', ['derived.estimatedLoadPct', 'derived.vacuumKpa', 'derived.mapOffsetKpa', 'engine_load', 'map', 'maf', 'throttle', 'timing_advance', 'derived.estimatedGear', 'derived.recommendedGear', 'can_rpm', 'can_coolant_temp']],
-    ['Combustível', ['fuel_level_pct', 'can_fuel_lph', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
+    ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
     ['Viagem', ['can_speed', 'trip_distance_km', 'derived.tripDistanceKm', 'trip_km', 'odometer_km']],
     ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battCrankV', 'derived.battDiffV']],
     ['Movimento', ['derived.accelG', 'derived.lateralG', 'derived.slopePct', 'derived.impactG', 'derived.bumps', 'derived.maxBrakeG',
@@ -218,6 +221,7 @@
   function format(id, value) {
     if (id.indexOf('health.') === 0) return HEALTH_TEXT[value] || '—';
     if (ON_OFF.indexOf(id) >= 0) return value >= 0.5 ? 'ligado' : 'desligado';
+    if (LIT.indexOf(id) >= 0) return value >= 0.5 ? 'aceso' : 'apagado';
     return value.toLocaleString('pt-BR', { maximumFractionDigits: info(id)[2] });
   }
 

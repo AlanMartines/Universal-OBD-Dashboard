@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Aviso de reserva do painel pela escuta CAN (Uno).** O símbolo de combustível piscando e o "FUEL" no display do carro vêm do `0x380` byte 4 bit 1 (`can_fuel_reserve`, achado na gravação de 28/11/2026). Com a escuta, a luz de combustível, o "reserva" do Tanque e a Autonomia em amarelo seguem o aviso do próprio carro, e sai o alerta "Reserva no painel do carro". Sem a escuta, vale a estimativa como antes. O painel web mostra o sinal (aceso ou apagado) em Combustível.
+
 ## [0.9.88] - 2026-11-28
 
 ### Corrigido
