@@ -16,6 +16,17 @@ class FuelCalibrationTest {
         assertEquals(6.0 + 0.5 - 18 * 2 * 6.0 / 3600, FuelCalibration.integrateLiters(samples), 1e-6)
     }
 
+    @Test fun litersByMinuteSplitsTheSameIntegral() {
+        // 3 min a 6 L/h, uma amostra a cada 2 s, começando no meio de um minuto
+        val samples = (0..90).map { FuelSample(90_000L + it * 2000L, 6.0) }
+        val byMinute = FuelCalibration.litersByMinute(samples)
+        assertEquals(listOf(60_000L, 120_000L, 180_000L, 240_000L), byMinute.keys.toList())
+        assertEquals(FuelCalibration.integrateLiters(samples), byMinute.values.sum(), 1e-12)
+        assertEquals(0.3, byMinute.values.sum(), 1e-9)
+        // Cada amostra conta no minuto em que chegou: 30 trechos de 2 s num minuto cheio
+        assertEquals(30 * 2 * 6.0 / 3600, byMinute[120_000L]!!, 1e-12)
+    }
+
     private fun c(from: Long, real: Double, est: Double) = Check(from, from + 1, real, est)
 
     @Test fun suggestsAfterThreeGoodIntervalsIgnoringOutliers() {

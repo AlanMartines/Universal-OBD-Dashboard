@@ -22,7 +22,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   setAdapterNames() {}, setExtraTriggers() {}, getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
   exportAllDiagnostics: () => 'Exportação disponível só no app',
-  deleteTrip: () => 'ok', deleteAllHistory: () => 'ok', openNotificationSettings() {},
+  deleteTrip: () => 'ok', deleteAllHistory: () => 'ok', clearKeptHistory: () => 'ok', openNotificationSettings() {},
   requestBackgroundLocation() {}, openAppSettings() {}, setIdleTimeoutMin() {}, setResumeWindowMin() {}, setDashMode() {},
   setOdometerKm: () => 'ok',
   setCanAdapter: () => 'ok', testCanListen: () => '{"ok":true,"frames":1234,"values":[{"id":"can_speed","name":"Velocidade (painel)","unit":"km/h","decimals":0,"value":0},{"id":"fuel_level_pct","name":"Nível do tanque","unit":"%","decimals":0,"value":39}]}',

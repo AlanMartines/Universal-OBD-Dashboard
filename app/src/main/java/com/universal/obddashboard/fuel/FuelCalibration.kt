@@ -36,16 +36,22 @@ object FuelCalibration {
     }
 
     /** Litros consumidos segundo o app no período (lacunas acima de 10 s não contam). */
-    fun integrateLiters(samples: List<FuelSample>): Double {
-        var liters = 0.0
+    fun integrateLiters(samples: List<FuelSample>): Double = litersByMinute(samples).values.sum()
+
+    /** A mesma integral, separada pelo minuto de cada amostra (contador de combustível das viagens apagadas). */
+    fun litersByMinute(samples: List<FuelSample>): Map<Long, Double> {
+        val out = LinkedHashMap<Long, Double>()
         for (i in 1 until samples.size) {
             val dt = (samples[i].timestamp - samples[i - 1].timestamp) / 1000.0
             val lph = samples[i].lph
             if (dt <= 0 || dt > MAX_GAP_S || lph == null || !lph.isFinite()) continue
-            liters += lph * dt / 3600.0
+            val m = samples[i].timestamp - Math.floorMod(samples[i].timestamp, MINUTE_MS)
+            out[m] = (out[m] ?: 0.0) + lph * dt / 3600.0
         }
-        return liters
+        return out
     }
+
+    private const val MINUTE_MS = 60_000L
 
     data class Check(val from: Long, val to: Long, val realL: Double, val estimatedL: Double) {
         val deviation: Double get() = estimatedL / realL - 1

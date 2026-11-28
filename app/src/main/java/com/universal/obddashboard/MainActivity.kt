@@ -39,6 +39,7 @@ import com.universal.obddashboard.bridge.DiagnosticsBridge
 import com.universal.obddashboard.bridge.FuelBridge
 import com.universal.obddashboard.bridge.HistoryBridge
 import com.universal.obddashboard.db.AppDatabase
+import com.universal.obddashboard.db.HistoryKeeper
 import com.universal.obddashboard.fuel.FuelLog
 import com.universal.obddashboard.obd.LoadedProfile
 import com.universal.obddashboard.obd.ProfileParser
@@ -242,7 +243,7 @@ class MainActivity : ComponentActivity() {
         totalKm = runCatching {
             val ref = AppSettings.odometerRef(this)
             val vehicleId = Vehicles.selectedId(this)
-            if (ref != null) ref.km + dao.distanceSinceKm(ref.since, vehicleId) else dao.totalDistanceKm(vehicleId)
+            if (ref != null) ref.km + HistoryKeeper.distanceSinceKm(db, ref.since, vehicleId) else HistoryKeeper.totalDistanceKm(db, vehicleId)
         }.getOrNull()
         realKmPerL = runCatching { FuelLog.summary(db.fuelUpDao().all(Vehicles.selectedId(this))).avgKmPerL }.getOrNull()
         computerBase = runCatching {

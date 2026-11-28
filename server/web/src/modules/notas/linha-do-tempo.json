@@ -1,5 +1,35 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "other",
+    "title": "Melhorado",
+    "items": [
+     {
+      "title": "Apagar o histórico não mexe mais nas contas",
+      "text": "Antes de apagar o histórico inteiro, o app guarda o que as contas usam das viagens: o consumo minuto a minuto (o \"app estimou\" de cada intervalo entre tanques cheios e a calibração do consumo), o resumo de cada viagem (hodômetro do app, parciais do computador de bordo e os últimos ~50 km) e as últimas 20 mil leituras de velocidade ECU × GPS (sugestão da correção da velocidade). Pode limpar as viagens toda semana. Apagar uma viagem sozinha continua a descartar ela de todas as contas (é como se tira uma viagem com dado ruim)."
+     },
+     {
+      "title": "Histórico → Zerar totais guardados",
+      "text": ", com o texto de quando usar: este cadastro passou a ser de outro carro, conserto que muda o consumo, ou uma viagem com dado errado apagada junto com o histórico."
+     }
+    ]
+   },
+   {
+    "kind": "other",
+    "title": "Interno",
+    "items": [
+     {
+      "title": "",
+      "text": "Banco na versão 7: tabelas fuel_tally, trip_archive e speed_kept (migração testada contra o esquema exportado e no SQLite do Robolectric). O backup leva as três (é o arquivo do banco)."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.89",
   "date": "2026-11-28",
   "sections": [

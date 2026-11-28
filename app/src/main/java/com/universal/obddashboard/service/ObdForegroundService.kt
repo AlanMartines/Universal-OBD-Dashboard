@@ -40,6 +40,7 @@ import com.universal.obddashboard.BuildConfig
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.R
 import com.universal.obddashboard.db.AppDatabase
+import com.universal.obddashboard.db.HistoryKeeper
 import com.universal.obddashboard.maintenance.Maintenance
 import com.universal.obddashboard.maintenance.MaintenanceStore
 import com.universal.obddashboard.remote.RemoteClient
@@ -666,7 +667,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
      */
     private suspend fun appOdometerKm(): Double? {
         val ref = AppSettings.odometerRef(this) ?: return null
-        return runCatching { ref.km + dao.distanceSinceKm(ref.since, vehicleId) }.getOrNull()
+        return runCatching { ref.km + HistoryKeeper.distanceSinceKm(AppDatabase.get(this), ref.since, vehicleId) }.getOrNull()
     }
 
     private suspend fun remoteLiveLoop(loaded: LoadedProfile) {

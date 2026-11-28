@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Melhorado
+- **Apagar o histórico não mexe mais nas contas.** Antes de apagar o histórico inteiro, o app guarda o que as contas usam das viagens: o consumo minuto a minuto (o "app estimou" de cada intervalo entre tanques cheios e a calibração do consumo), o resumo de cada viagem (hodômetro do app, parciais do computador de bordo e os últimos ~50 km) e as últimas 20 mil leituras de velocidade ECU × GPS (sugestão da correção da velocidade). Pode limpar as viagens toda semana. Apagar uma viagem sozinha continua a descartar ela de todas as contas (é como se tira uma viagem com dado ruim).
+- **Histórico → Zerar totais guardados**, com o texto de quando usar: este cadastro passou a ser de outro carro, conserto que muda o consumo, ou uma viagem com dado errado apagada junto com o histórico.
+
+### Interno
+- Banco na versão 7: tabelas `fuel_tally`, `trip_archive` e `speed_kept` (migração testada contra o esquema exportado e no SQLite do Robolectric). O backup leva as três (é o arquivo do banco).
+
 ## [0.9.89] - 2026-11-28
 
 ### Adicionado

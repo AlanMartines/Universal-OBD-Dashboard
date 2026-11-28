@@ -6,6 +6,7 @@ import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.export.TripExportFiles
+import com.universal.obddashboard.db.HistoryKeeper
 import com.universal.obddashboard.orNull
 import com.universal.obddashboard.service.ObdForegroundService
 import com.universal.obddashboard.telemetry.Leg
@@ -126,7 +127,7 @@ class HistoryBridge(private val activity: MainActivity) {
     /** Ajustes → Mostradores: correção sugerida pela comparação entre GPS e ECU no histórico. */
     @JavascriptInterface
     fun getSpeedSuggestion(requestId: String) = activity.answerAsync(requestId) {
-        val samples = AppDatabase.get(activity).tripDao().speedSamples(SPEED_SAMPLE_LIMIT, Vehicles.selectedId(activity)).asReversed()
+        val samples = HistoryKeeper.speedSamples(AppDatabase.get(activity), SPEED_SAMPLE_LIMIT, Vehicles.selectedId(activity)).asReversed()
             .map { SpeedCalibration.Sample(it.timestamp, it.obd, it.gps, it.accuracy) }
         SpeedCalibration.suggest(samples)
             ?.let { JSONObject().put("pct", it.pct).put("samples", it.samples).toString() } ?: "{}"
@@ -144,6 +145,7 @@ class HistoryBridge(private val activity: MainActivity) {
                 db.withTransaction {
                     db.tripDao().deleteDtcsOfVehicle(id)
                     db.tripDao().deleteTripsOfVehicle(id)
+                    HistoryKeeper.clear(db, id)
                     db.fuelUpDao().deleteAll(id)
                 }
                 Vehicles.remove(activity, id)
@@ -159,6 +161,8 @@ class HistoryBridge(private val activity: MainActivity) {
             val keep = activity.activeTripId() ?: -1L
             val db = AppDatabase.get(activity)
             db.withTransaction {
+                // Consumo, km e velocidade das viagens ficam guardados: as contas do app não mudam
+                HistoryKeeper.beforeDeletingAllExcept(db, keep, Vehicles.selectedId(activity))
                 db.tripDao().deleteDtcsExcept(keep, Vehicles.selectedId(activity))
                 db.tripDao().deleteTripsExcept(keep, Vehicles.selectedId(activity))
                 db.aiAnswerDao().deleteKindExcept("trip", keep.toString())
@@ -166,6 +170,18 @@ class HistoryBridge(private val activity: MainActivity) {
             if (keep >= 0) "ok:keep" else "ok"
         } catch (e: Exception) {
             "Falha ao apagar: ${e.message}"
+        }
+    }
+
+    /** Histórico → Zerar totais guardados: as viagens já apagadas deixam de contar no hodômetro, no computador e nas calibrações. */
+    @JavascriptInterface
+    fun clearKeptHistory(requestId: String) = activity.answerAsync(requestId) {
+        try {
+            val db = AppDatabase.get(activity)
+            db.withTransaction { HistoryKeeper.clear(db, Vehicles.selectedId(activity)) }
+            "ok"
+        } catch (e: Exception) {
+            "Falha ao zerar: ${e.message}"
         }
     }
 

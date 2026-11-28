@@ -38,6 +38,25 @@ interface TripDao {
     )
     suspend fun fuelSamples(from: Long, to: Long, vehicleId: String): List<FuelSample>
 
+    /** Consumo gravado de todas as viagens do veículo, menos [keepTripId] (antes de apagar o histórico). */
+    @Query(
+        """SELECT l.timestamp, l.fuel_lph AS lph FROM telemetry_log l JOIN trips t ON t.id = l.trip_id
+           WHERE t.id != :keepTripId AND t.vehicle_id = :vehicleId ORDER BY l.timestamp""",
+    )
+    suspend fun fuelSamplesExcept(keepTripId: Long, vehicleId: String): List<FuelSample>
+
+    /** Viagens do veículo, menos [keepTripId] (resumo guardado antes de apagar o histórico). */
+    @Query("SELECT * FROM trips WHERE id != :keepTripId AND vehicle_id = :vehicleId")
+    suspend fun tripsExcept(keepTripId: Long, vehicleId: String): List<TripEntity>
+
+    @Query(
+        """SELECT l.timestamp, l.speed_obd_kmh AS obd, l.speed_gps_kmh AS gps, l.gps_accuracy_m AS accuracy
+           FROM telemetry_log l JOIN trips t ON t.id = l.trip_id
+           WHERE l.speed_obd_kmh IS NOT NULL AND l.speed_gps_kmh IS NOT NULL AND t.id != :keepTripId AND t.vehicle_id = :vehicleId
+           ORDER BY l.timestamp DESC LIMIT :limit""",
+    )
+    suspend fun speedSamplesExcept(keepTripId: Long, vehicleId: String, limit: Int): List<SpeedSample>
+
     /** Distância e combustível das viagens iniciadas a partir de [since], sem duas viagens (a em andamento e a da marca). */
     @Query(
         "SELECT COALESCE(SUM(distance_km), 0) AS km, COALESCE(SUM(fuel_used_l), 0) AS liters FROM trips " +

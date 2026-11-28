@@ -1,0 +1,86 @@
+package com.universal.obddashboard.db
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+
+/**
+ * Resumo de uma viagem apagada: o que o hodômetro do app e o computador de bordo (parciais desde a marca,
+ * últimos ~50 km) somam. Apagar o histórico tira o trajeto e a telemetria, mas as contas continuam certas.
+ */
+@Entity(tableName = "trip_archive", indices = [Index("start_time")])
+data class TripArchiveEntity(
+    /** O mesmo id da viagem apagada (o SQLite não reaproveita ids de viagem). */
+    @PrimaryKey val id: Long,
+    @ColumnInfo(name = "vehicle_id") val vehicleId: String,
+    @ColumnInfo(name = "start_time") val startTime: Long,
+    @ColumnInfo(name = "end_time") val endTime: Long?,
+    @ColumnInfo(name = "distance_km") val distanceKm: Double,
+    @ColumnInfo(name = "fuel_used_l") val fuelUsedL: Double,
+) {
+    companion object {
+        fun of(t: TripEntity) = TripArchiveEntity(t.id, t.vehicleId, t.startTime, t.endTime, t.distanceKm, t.fuelUsedL)
+    }
+}
+
+/** Velocidade da ECU e do GPS no mesmo instante, das viagens apagadas (sugestão da correção da velocidade). */
+@Entity(tableName = "speed_kept", indices = [Index("vehicle_id", "timestamp")])
+data class SpeedKeptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "vehicle_id") val vehicleId: String,
+    val timestamp: Long,
+    val obd: Double,
+    val gps: Double,
+    val accuracy: Float?,
+)
+
+@Dao
+interface KeptHistoryDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun archive(list: List<TripArchiveEntity>)
+
+    @Query("SELECT COALESCE(SUM(distance_km), 0) FROM trip_archive WHERE vehicle_id = :vehicleId")
+    suspend fun totalDistanceKm(vehicleId: String): Double
+
+    @Query("SELECT COALESCE(SUM(distance_km), 0) FROM trip_archive WHERE start_time >= :since AND vehicle_id = :vehicleId")
+    suspend fun distanceSinceKm(since: Long, vehicleId: String): Double
+
+    @Query(
+        "SELECT COALESCE(SUM(distance_km), 0) AS km, COALESCE(SUM(fuel_used_l), 0) AS liters FROM trip_archive " +
+            "WHERE vehicle_id = :vehicleId AND start_time >= :since AND id NOT IN (:excludeA, :excludeB)",
+    )
+    suspend fun totalsSince(since: Long, vehicleId: String, excludeA: Long, excludeB: Long): Totals
+
+    @Query("SELECT * FROM trip_archive WHERE id = :id")
+    suspend fun get(id: Long): TripArchiveEntity?
+
+    @Query("SELECT * FROM trip_archive WHERE vehicle_id = :vehicleId ORDER BY start_time DESC LIMIT :limit")
+    suspend fun recent(limit: Int, vehicleId: String): List<TripArchiveEntity>
+
+    @Insert
+    suspend fun keepSpeed(list: List<SpeedKeptEntity>)
+
+    @Query(
+        "SELECT timestamp, obd, gps, accuracy FROM speed_kept WHERE vehicle_id = :vehicleId ORDER BY timestamp DESC LIMIT :limit",
+    )
+    suspend fun speedSamples(limit: Int, vehicleId: String): List<SpeedSample>
+
+    /** Fica só com as [keep] mais recentes (a sugestão não usa mais que isso). */
+    @Query(
+        "DELETE FROM speed_kept WHERE vehicle_id = :vehicleId AND id NOT IN " +
+            "(SELECT id FROM speed_kept WHERE vehicle_id = :vehicleId ORDER BY timestamp DESC LIMIT :keep)",
+    )
+    suspend fun trimSpeed(vehicleId: String, keep: Int)
+
+    @Query("DELETE FROM trip_archive WHERE vehicle_id = :vehicleId")
+    suspend fun deleteTripsOfVehicle(vehicleId: String)
+
+    @Query("DELETE FROM speed_kept WHERE vehicle_id = :vehicleId")
+    suspend fun deleteSpeedOfVehicle(vehicleId: String)
+}

@@ -10,7 +10,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         TripEntity::class, TelemetryLogEntity::class, DiagnosticTroubleCodeEntity::class, FuelUpEntity::class, AiAnswerEntity::class,
-        MaintenanceItemEntity::class, MaintenanceRecordEntity::class,
+        MaintenanceItemEntity::class, MaintenanceRecordEntity::class, FuelTallyEntity::class,
+        TripArchiveEntity::class, SpeedKeptEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -25,9 +26,13 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun maintenanceDao(): MaintenanceDao
 
+    abstract fun fuelTallyDao(): FuelTallyDao
+
+    abstract fun keptHistoryDao(): KeptHistoryDao
+
     companion object {
         const val NAME = "obd_blackbox.db"
-        const val VERSION = 6
+        const val VERSION = 7
 
         @Volatile private var instance: AppDatabase? = null
 
@@ -92,7 +97,23 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_5_6_SQL.forEach { db.execSQL(it) }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        /** v7: o que as contas usam das viagens apagadas (consumo por minuto, resumo das viagens, velocidade ECU × GPS). */
+        val MIGRATION_6_7_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `fuel_tally` (`vehicle_id` TEXT NOT NULL, `minute` INTEGER NOT NULL, `liters` REAL NOT NULL, " +
+                "PRIMARY KEY(`vehicle_id`, `minute`))",
+            "CREATE TABLE IF NOT EXISTS `trip_archive` (`id` INTEGER NOT NULL, `vehicle_id` TEXT NOT NULL, `start_time` INTEGER NOT NULL, " +
+                "`end_time` INTEGER, `distance_km` REAL NOT NULL, `fuel_used_l` REAL NOT NULL, PRIMARY KEY(`id`))",
+            "CREATE INDEX IF NOT EXISTS `index_trip_archive_start_time` ON `trip_archive` (`start_time`)",
+            "CREATE TABLE IF NOT EXISTS `speed_kept` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `vehicle_id` TEXT NOT NULL, " +
+                "`timestamp` INTEGER NOT NULL, `obd` REAL NOT NULL, `gps` REAL NOT NULL, `accuracy` REAL)",
+            "CREATE INDEX IF NOT EXISTS `index_speed_kept_vehicle_id_timestamp` ON `speed_kept` (`vehicle_id`, `timestamp`)",
+        )
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_6_7_SQL.forEach { db.execSQL(it) }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         /** Fecha o banco para o backup ser restaurado; o próximo [get] reabre (e migra, se preciso). */
         fun closeForRestore() = synchronized(this) {

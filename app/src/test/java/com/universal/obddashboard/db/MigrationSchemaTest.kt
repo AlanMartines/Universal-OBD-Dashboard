@@ -65,6 +65,17 @@ class MigrationSchemaTest {
         assertEquals(listOf("ALTER TABLE `maintenance_items` ADD COLUMN `next_km` REAL", "ALTER TABLE `maintenance_items` ADD COLUMN `next_at` INTEGER"), AppDatabase.MIGRATION_5_6_SQL)
     }
 
+    @Test fun migration6to7CreatesTheKeptHistoryTables() {
+        val v6 = entities(6)
+        val v7 = entities(7)
+        assertEquals(v6.keys + "fuel_tally" + "trip_archive" + "speed_kept", v7.keys)
+        for (t in v6.keys) assertEquals(t, v6[t], v7[t])
+        assertEquals(
+            sqlOf(v7["fuel_tally"]!!, "fuel_tally") + sqlOf(v7["trip_archive"]!!, "trip_archive") + sqlOf(v7["speed_kept"]!!, "speed_kept"),
+            AppDatabase.MIGRATION_6_7_SQL,
+        )
+    }
+
     @Test fun existingTablesAreUnchanged() {
         val v1 = entities(1)
         val v2 = entities(2)

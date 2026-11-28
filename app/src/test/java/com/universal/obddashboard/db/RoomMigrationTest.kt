@@ -37,6 +37,7 @@ class RoomMigrationTest {
         helper.runMigrationsAndValidate(name, 4, true, AppDatabase.MIGRATION_3_4).close()
         helper.runMigrationsAndValidate(name, 5, true, AppDatabase.MIGRATION_4_5).close()
         helper.runMigrationsAndValidate(name, 6, true, AppDatabase.MIGRATION_5_6).close()
+        helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_6_7).close()
 
         // E o app abre o banco migrado com as migrações que usa de fato
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, name)
@@ -64,6 +65,16 @@ class RoomMigrationTest {
                 db.aiAnswerDao().save(AiAnswerEntity(kind = "trip", ref = "1", text = "a", createdAt = 1))
                 db.aiAnswerDao().save(AiAnswerEntity(kind = "trip", ref = "1", text = "b", createdAt = 2))
                 assertEquals("b", db.aiAnswerDao().get("trip", "1")!!.text)
+                // Contador de combustível (v7): soma no mesmo minuto, separa por veículo e por período
+                val tally = db.fuelTallyDao()
+                assertEquals(0.0, tally.litersBetween(0, Long.MAX_VALUE, "v1"), 0.0)
+                tally.add("v1", mapOf(60_000L to 0.5, 120_000L to 0.25))
+                tally.add("v1", mapOf(60_000L to 0.5))
+                tally.add("outro", mapOf(60_000L to 9.0))
+                assertEquals(1.25, tally.litersBetween(0, Long.MAX_VALUE, "v1"), 1e-9)
+                assertEquals(1.0, tally.litersBetween(0, 120_000L, "v1"), 1e-9)
+                tally.deleteOfVehicle("outro")
+                assertEquals(0.0, tally.litersBetween(0, Long.MAX_VALUE, "outro"), 0.0)
             }
         } finally {
             db.close()

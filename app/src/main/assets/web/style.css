@@ -160,6 +160,7 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
 .list .item .delta-warn { color: var(--yellow); }
 .history-head h2 { margin: 12px 0 8px; }
 .history-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.kept-totals { margin-top: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
 /* ---------- Navegação: barra embaixo, ao alcance do polegar ----------
    Quatro abas principais com ícone e um "Mais" que abre as outras quatro. Os botões continuam sendo .tab

@@ -36,11 +36,17 @@ $('export-history').addEventListener('click', async (e) => {
   if (res !== 'ok') alert(res);
 });
 $('clear-history').addEventListener('click', async () => {
-  if (!confirm('Apagar as viagens, a telemetria e as falhas deste veículo? Isso não pode ser desfeito.')) return;
+  if (!confirm('Apagar as viagens, a telemetria e as falhas deste veículo? Isso não pode ser desfeito. Os totais (km, consumo e calibrações) ficam guardados.')) return;
   const res = await nativeAsync((id) => bridge.deleteAllHistory(id)).catch((err) => err.message);
   $('history-result').textContent = res === 'ok' ? 'Histórico apagado.'
     : res === 'ok:keep' ? 'Histórico apagado. A viagem em andamento foi mantida.' : res;
   loadHistory();
+});
+// Recomeço do zero: os totais guardados das viagens apagadas deixam de contar
+$('clear-kept').addEventListener('click', async () => {
+  if (!confirm('Zerar os totais guardados das viagens já apagadas? O hodômetro do app, os parciais do computador de bordo, o consumo estimado dos intervalos e a sugestão da velocidade passam a contar só as viagens gravadas. Isso não pode ser desfeito.')) return;
+  const res = await nativeAsync((id) => bridge.clearKeptHistory(id)).catch((err) => err.message);
+  $('history-result').textContent = res === 'ok' ? 'Totais guardados zerados.' : res;
 });
 $('notif-fix').addEventListener('click', () => bridge.openNotificationSettings());
 $('bgloc-fix').addEventListener('click', () => bridge.requestBackgroundLocation());

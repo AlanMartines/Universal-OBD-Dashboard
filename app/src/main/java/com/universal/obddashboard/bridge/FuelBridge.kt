@@ -32,10 +32,13 @@ class FuelBridge(private val activity: MainActivity) {
         val list = db.fuelUpDao().all(Vehicles.selectedId(activity))
         val s = FuelLog.summary(list)
         val ve = runCatching { activity.currentProfile().profile.fuel?.volumetricEfficiency }.getOrNull()
-        // Estimativa do app em cada intervalo: integral do consumo gravado entre os dois abastecimentos
+        // Estimativa do app em cada intervalo: integral do consumo gravado entre os dois abastecimentos, mais o
+        // contador das viagens que já foram apagadas (o consumo delas foi guardado antes de apagar)
+        val vehicle = Vehicles.selectedId(activity)
         val checks = s.intervals.map { iv ->
             FuelCalibration.Check(iv.from.timestamp, iv.to.timestamp, iv.liters,
-                FuelCalibration.integrateLiters(db.tripDao().fuelSamples(iv.from.timestamp, iv.to.timestamp, Vehicles.selectedId(activity))))
+                FuelCalibration.integrateLiters(db.tripDao().fuelSamples(iv.from.timestamp, iv.to.timestamp, vehicle)) +
+                    db.fuelTallyDao().litersBetween(iv.from.timestamp, iv.to.timestamp, vehicle))
         }
         val profileId = runCatching { activity.currentProfile().id }.getOrDefault(AppSettings.selectedProfileId(activity))
         // Cada intervalo é do combustível que estava no tanque logo depois do abastecimento que o abriu

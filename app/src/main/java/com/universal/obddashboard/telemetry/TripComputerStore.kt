@@ -3,6 +3,7 @@ package com.universal.obddashboard.telemetry
 import android.content.Context
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.db.AppDatabase
+import com.universal.obddashboard.db.HistoryKeeper
 import com.universal.obddashboard.obd.FuelSettings
 import kotlin.math.abs
 
@@ -30,11 +31,11 @@ object TripComputerStore {
     )
 
     suspend fun load(context: Context, db: AppDatabase, vehicleId: String, currentTripId: Long?, fuel: FuelSettings?): Base {
-        val dao = db.tripDao()
         suspend fun period(mark: TripMark?): Period? {
             mark ?: return null
-            val closed = dao.totalsSince(mark.since, vehicleId, currentTripId ?: -1, mark.tripId ?: -1).let { Leg(it.km, it.liters) }
-            val markFinal = mark.tripId?.takeIf { it != currentTripId }?.let { id -> dao.getTrip(id)?.let { Leg(it.distanceKm, it.fuelUsedL) } }
+            // Viagens gravadas e as já apagadas (o resumo delas fica guardado): apagar o histórico não zera os parciais
+            val closed = HistoryKeeper.totalsSince(db, mark.since, vehicleId, currentTripId ?: -1, mark.tripId ?: -1).let { Leg(it.km, it.liters) }
+            val markFinal = mark.tripId?.takeIf { it != currentTripId }?.let { id -> HistoryKeeper.tripLeg(db, id)?.let { Leg(it.first, it.second) } }
             return Period(mark, closed, markFinal)
         }
         val lastFuelUp = db.fuelUpDao().all(vehicleId).maxByOrNull { it.timestamp }
@@ -46,7 +47,7 @@ object TripComputerStore {
         return Base(
             fuelUp = fuelUp,
             tripA = period(AppSettings.tripMark(context, AppSettings.MARK_TRIP_A)),
-            previous = dao.recentTrips(RECENT_TRIPS, vehicleId).filter { it.id != currentTripId }.map { Leg(it.distanceKm, it.fuelUsedL) },
+            previous = HistoryKeeper.recentLegs(db, RECENT_TRIPS, vehicleId).filter { it.first != currentTripId }.map { Leg(it.second, it.third) },
             pricePerL = lastFuelUp?.let { f -> f.pricePerLiter ?: f.totalPrice?.takeIf { f.liters > 0 }?.div(f.liters) },
             reserveL = fuel?.let { (it.reserveMinL + it.reserveMaxL) / 2 } ?: 0.0,
         )
