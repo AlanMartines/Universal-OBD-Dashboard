@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **"R" que não saía depois da ré.** A ré só era esquecida quando o OBD (uma leitura por segundo) mostrava 0 km/h; numa parada curta entre a ré e a primeira, o "R" podia ficar até a próxima parada. Agora a ré também sai acima de 15 km/h e quando o app calcula a segunda marcha em diante (a relação da ré é parecida com a da primeira).
+- **A frente afundava ao frear.** A velocidade do OBD chega atrasada e a frenagem parecia descida (uns 7° a 8°). Agora o próprio acelerômetro percebe a mudança rápida de força (arrancada, frenagem, curva) e, nesses segundos, o giroscópio segura a inclinação sozinho; sobra o mergulho real da frente, de 2° a 4°.
+
 ## [0.9.87] - 2026-11-27
 
 ### Corrigido

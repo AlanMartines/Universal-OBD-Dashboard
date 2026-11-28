@@ -171,7 +171,10 @@ class ImuMotionTest {
         m.drive(15.0, 0.0, s, 0.0, sqrt(1 - s * s))
         assertEquals(5.0, m.slopePct!!, 0.6)
         assertEquals(0.0, m.accelG!!, 0.03)
-        // Curva à esquerda, no plano: 0,3 g a 50 km/h é um giro de v·ω = 0,3 g
+        // Curva à esquerda, no plano: 0,3 g a 50 km/h é um giro de v·ω = 0,3 g. Antes, um trecho reto no plano (o
+        // sensor do teste não gira ao sair da rampa: sem isso, o resto da rampa giraria junto com a curva e viraria
+        // inclinação lateral, o que é o certo para uma curva em cima de uma rampa)
+        m.drive(15.0, 0.0, 0.0, 0.0, 1.0)
         val yaw = Math.toDegrees(0.3 * ImuMotion.G / (50 / 3.6))
         m.drive(4.0, 0.0, 0.0, 0.3, 1.0, yawDps = yaw)
         assertEquals(0.3, m.lateralG!!, 0.03)
@@ -302,6 +305,43 @@ class ImuMotionTest {
         // Arrancada para a frente
         m.drive(2.5, 4.0, a, 0.0, 1.0)
         assertEquals(ImuMotion.DIR_FORWARD, m.direction)
+    }
+
+    @Test fun reverseIsReleasedWhenTheStopIsMissed() {
+        // Ré na saída da garagem e, sem o OBD acusar a parada (leitura de 1 em 1 s), primeira até 25 km/h: não fica "R"
+        val m = learned()
+        speed = 0.0
+        m.drive(2.0, 0.0, 0.0, 0.0, 1.0)
+        val a = 4.0 / 3.6 / ImuMotion.G
+        m.drive(2.5, 4.0, -a, 0.0, 1.0)
+        assertEquals(ImuMotion.DIR_REVERSE, m.direction)
+        speedEveryMs = 1000L
+        m.drive(1.0, -6.0, a, 0.0, 1.0)            // freia a ré até perto de zero, mas o OBD não mostra 0
+        speed = maxOf(speed, 2.0)
+        m.drive(4.0, 6.0, 6.0 / 3.6 / ImuMotion.G, 0.0, 1.0)
+        assertTrue(speed > ImuMotion.REVERSE_MAX_KMH)
+        assertEquals(ImuMotion.DIR_FORWARD, m.direction)
+        // A marcha estimada também solta (segunda marcha a 12 km/h)
+        speed = 0.0
+        speedEveryMs = 250L
+        val r = learned()
+        speed = 0.0
+        r.drive(2.0, 0.0, 0.0, 0.0, 1.0)
+        r.drive(2.5, 4.0, -a, 0.0, 1.0)
+        assertEquals(ImuMotion.DIR_REVERSE, r.direction)
+        r.notReverse()
+        assertEquals(ImuMotion.DIR_FORWARD, r.direction)
+    }
+
+    @Test fun brakingDoesNotTiltTheNoseDown() {
+        // Frenagem de 0,15 g no plano: o OBD chega atrasado, mas a frente não pode afundar (antes, uns 7°)
+        val m = learned()
+        speed = 50.0
+        speedEveryMs = 1000L
+        m.drive(15.0, 0.0, 0.0, 0.0, 1.0)
+        val b = 0.15
+        m.drive(2.5, -b * ImuMotion.G * 3.6, -b, 0.0, 1.0)
+        assertEquals("frenagem não é descida", 0.0, m.pitchDeg!!, 2.5)
     }
 
     @Test fun levelButtonZeroesTheSlopeAndKeepsForward() {

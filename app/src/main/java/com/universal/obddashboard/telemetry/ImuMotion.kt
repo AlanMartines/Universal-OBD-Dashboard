@@ -173,6 +173,9 @@ class ImuMotion(calibration: Calibration? = null) {
     private var smAccel: Double? = null
     private var smLat: Double? = null
     private var smYaw: Double? = null
+    /** Média lenta (FELT_TAU_S) da força na frente e de lado, para perceber a mudança rápida (arrancada, frenagem, curva). */
+    private var alongSlow: Double? = null
+    private var latSlow: Double? = null
     private var lastBumpAt = Long.MIN_VALUE / 2
     private var offS = 0.0
     // Amostras de "parado" esperam STILL_HOLD_MS antes de contar: o OBD demora a acusar a arrancada,
@@ -238,6 +241,21 @@ class ImuMotion(calibration: Calibration? = null) {
         } else if (direction == null || direction == DIR_STOPPED) {
             direction = DIR_FORWARD   // até a arrancada dizer o contrário
             launchAt = t
+        } else if (kmh > REVERSE_MAX_KMH) {
+            notReverse()   // de ré ninguém passa disso: a parada entre a ré e a primeira não chegou pelo OBD
+        }
+    }
+
+    /**
+     * Prova de que o carro vai para a frente (velocidade acima de [REVERSE_MAX_KMH], ou segunda marcha em diante pela
+     * relação rotação/velocidade): solta uma ré decidida antes. Sem isso, se a leitura de 0 km/h do OBD (uma por segundo)
+     * não pegasse a parada curta entre a ré e a primeira, o "R" ficaria até a próxima parada.
+     */
+    fun notReverse() {
+        if (dirLatched == DIR_REVERSE || direction == DIR_REVERSE) {
+            dirLatched = DIR_FORWARD
+            direction = DIR_FORWARD
+            dirVotes = 0
         }
     }
 
@@ -335,8 +353,15 @@ class ImuMotion(calibration: Calibration? = null) {
             rollSin = dot(turned, left).coerceIn(-0.5, 0.5)
         }
         // Arrancando, freando ou em curva forte, a conta do acelerômetro erra (a velocidade do OBD chega atrasada e a força
-        // da curva é estimada): com o giroscópio segurando a resposta, ele corrige mais devagar nesses momentos
-        val busy = gyroOk && (abs(dv ?: 0.0) > BUSY_G || abs(yaw) > BUSY_DPS)
+        // da curva é estimada): com o giroscópio segurando a resposta, ele quase não corrige nesses momentos
+        // O próprio acelerômetro também acusa, antes de a velocidade do OBD (uma por segundo, atrasada) mostrar: a força
+        // na frente (ou de lado) mudou depressa em relação à média dos últimos segundos. Só a mudança rápida conta: uma
+        // rampa, um caimento ou um erro da estimativa ficam parados e não seguram a correção
+        val kf = 1 - exp(-dt / FELT_TAU_S)
+        val aSlow = (alongSlow ?: along).also { alongSlow = it + (along - it) * kf }
+        val lSlow = (latSlow ?: lat).also { latSlow = it + (lat - it) * kf }
+        val felt = abs(along - aSlow) > BUSY_FELT_G || abs(lat - lSlow) > BUSY_FELT_G
+        val busy = gyroOk && (abs(dv ?: 0.0) > BUSY_G || abs(yaw) > BUSY_DPS || felt)
         val k = 1 - exp(-dt / if (busy) SLOPE_BUSY_TAU_S else SLOPE_TAU_S)
         // Parado não há aceleração: o que sobra na frente é a rampa. Andando, desconta a aceleração do OBD.
         val sinNow = when {
@@ -518,7 +543,7 @@ class ImuMotion(calibration: Calibration? = null) {
         upAcc = DoubleArray(3); upW = 0.0
         fwdAcc = DoubleArray(3); fwdW = 0.0
         upLocked = false; fwdLocked = false
-        slopeSin = null; rollSin = null; smAccel = null; smLat = null; smYaw = null; offS = 0.0
+        slopeSin = null; rollSin = null; smAccel = null; smLat = null; smYaw = null; alongSlow = null; latSlow = null; offS = 0.0
         yawDps = null; yawNowDps = null
         dirLatched = null
         launchAt = null
@@ -545,9 +570,15 @@ class ImuMotion(calibration: Calibration? = null) {
         const val RESET_COS = 0.94      // cerca de 20° fora do "cima" aprendido
         const val RESET_S = 10.0
         const val SLOPE_TAU_S = 2.5
-        /** Com o giroscópio, arrancando, freando ou em curva forte: o acelerômetro corrige em 8 s em vez de 2,5 s. */
-        const val SLOPE_BUSY_TAU_S = 8.0
+        /**
+         * Com o giroscópio, arrancando, freando ou em curva forte: o acelerômetro quase não corrige (20 s em vez de 2,5 s),
+         * porque a conta dele erra nesses poucos segundos e o giroscópio segura sozinho (o desvio dele é lento).
+         */
+        const val SLOPE_BUSY_TAU_S = 20.0
         const val BUSY_G = 0.05
+        /** Mudança rápida da força (g) que conta como arrancada, frenagem ou curva. */
+        const val BUSY_FELT_G = 0.08
+        const val FELT_TAU_S = 3.0
         const val BUSY_DPS = 5.0
         const val G_TAU_S = 0.4
         const val YAW_TAU_S = 0.4
@@ -564,6 +595,8 @@ class ImuMotion(calibration: Calibration? = null) {
         const val DIR_REVERSE = 2
         /** Aceleração mínima (g) para decidir o sentido na arrancada, até que velocidade e por quanto tempo ainda decide. */
         const val DIR_MIN_G = 0.03
+        /** Acima disso não é manobra de ré. */
+        const val REVERSE_MAX_KMH = 15.0
         const val DIR_DECIDE_MAX_KMH = 10.0
         const val DIR_DECIDE_MS = 6000L
         /** Leituras seguidas do sensor (5 por segundo) que precisam concordar. */

@@ -188,6 +188,11 @@ class TelemetryEngine(
         }
         val tripKmL = trip?.let { if (it.fuelUsedL > 0.05) it.distanceKm / it.fuelUsedL else null }
         val advice = shiftAdvisor?.advise(speed, rpm, tps)
+        // Segunda marcha em diante (relação rotação/velocidade): é para a frente; a relação da ré é parecida com a da primeira
+        if ((advice?.estimatedGear ?: 0) >= 2) {
+            imu.notReverse()
+            phoneImu.notReverse()
+        }
         // Pressão do sensor ambiente do ESP32 (hPa → kPa), quando houver: carga ao vivo, vácuo e desvio do MAP
         val loadPct = estimatedLoad.update(rpm, v(roles.map), v(Slcan.CABIN_PRESSURE)?.div(10.0))
         val fuelUsed = trip?.fuelUsedL ?: 0.0
