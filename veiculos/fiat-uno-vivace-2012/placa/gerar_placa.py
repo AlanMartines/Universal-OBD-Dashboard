@@ -204,7 +204,9 @@ TRACKS += [
     ('Bateria: 12 V → R5', PUR, [(4, 23), (4, 22)]),
     ('Bateria: junção → D34', BAT, [(4, 18), (5, 18)]),
     ('Bateria: junção → D34', BAT, [(5, 12), (5, 19)]),
-    ('GND do C1', BLK, [(7, 19), (9, 19)]),
+    # Sobe pela coluna 7 até o IN− do RT8272 (GND): pela linha 19 ele cruzava o 12 V com fusível da coluna 8 no furo
+    # (8,19), um curto do 12 V no GND (achado pelo modelo do KiCad em 29/11/2026)
+    ('GND do C1', BLK, [(7, 19), (7, 15), (8, 15)]),
 ]
 ESP_USED['D34'] = BAT
 TRANS_COL = {'VCC': RED, 'TX': RED, 'RX': YEL, 'GND': BLK, '3V3': ORG, 'CTX': ORG, 'CRX': YEL, 'CANH': BLU, 'CANL': BLU}

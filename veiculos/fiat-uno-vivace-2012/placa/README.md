@@ -3,6 +3,8 @@
 Placa perfurada de ilhas soltas no tamanho padrão de 5 × 7 cm (18 × 24 furos, grade de 2,54 mm), com o ESP32 DevKit V1, o transceptor TJA1050 e o conversor RT8272. O fusível de vidro 5 × 20 mm de 1,5 A fica num porta-fusível AS-06 com tampa, soldado na placa embaixo do RT8272. A ligação elétrica é a de [ligacao-can.md](../ligacao-can.md): só o pino 14 (CAN-L) vai ao transceptor e o CANH fica em 3,3 V por 1 kΩ. O TX do TJA1050 fica preso nos 5 V, então o transceptor nunca transmite.
 
 > **Situação:** desenho feito com as medidas de 07/11/2026; em 09/11/2026 o suporte do fusível passou a ser o AS-06 (desenho do fabricante), o RT8272 subiu uma linha e o TJA1050 foi uma coluna para a direita. Antes de soldar, encaixe o RT8272, o TJA1050 e o AS-06 pelos pinos para conferir.
+>
+> **Correção de 29/11/2026:** o fio estanhado do GND do C1 ia pela linha 06 (G06 → I06) e cruzava o 12 V com fusível da coluna H no furo **H06**, um curto do 12 V no GND. Agora ele sobe pela coluna G e vira para o IN− do RT8272, que já é GND: **G06 → G10 → H10**. Achado pelo modelo da placa ilhada no KiCad ([`../placa-pcb/ilhada/`](../placa-pcb/README.md#placa-ilhada-no-kicad-ilhada-o-modelo-fiel-para-soldar)), que confere todas as ligações e mostra cada peça no furo exato. No painel web: `/projeto/placa?placa=kicad`.
 
 ## Peças da placa: essencial, recomendado e opcional
 
@@ -67,6 +69,7 @@ Pontos principais da versão com o TJA1050 (– = coluna sem letra):
 | R5 | (4,22) = **D03** → (4,18) = **D07** |
 | R6 | (5,18) = **E07** → (9,18) = **I07** |
 | C1 (104) | (5,19) = **E06** → (7,19) = **G06** |
+| GND do C1 (fio estanhado) | (7,19) = **G06** → (7,15) = **G10** → (8,15) = **H10** (IN− do RT8272) |
 | TJA1050 (barra de 4) | VCC (11,19) = **K06**, TX (11,20) = **K05**, RX (11,21) = **K04**, GND (11,22) = **K03** |
 | CANH / CANL (barra de 2) | CANH (16,24) = **P01**, CANL (17,24) = **Q01** |
 | RT8272 | EN (8,14) = **H11**, IN- (8,15) = **H10**, IN+ (8,16) = **H09**, OUT- (1,20) = **–05**, OUT+ (1,21) = **–04** |
