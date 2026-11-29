@@ -223,6 +223,8 @@ export async function buildApp({ config, logger, pwned = null }) {
       prefix: `/modules/${name}/`,
       decorateReply: false,
       maxAge: '1h',
+      // o modelo 3D da placa no KiCad vai já comprimido (placa-ilhada-kicad.glb.gz) para quem aceita gzip
+      preCompressed: true,
     });
   }
   await app.register(fastifyStatic, {

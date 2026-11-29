@@ -1,7 +1,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
     <h1 class="h3 mb-1">Placa da escuta CAN em 3D</h1>
-    <p class="text-body-secondary mb-0">ESP32, transceptor {{transceptor}} e conversor RT8272 numa {{#if pcb}}PCB de duas faces{{else}}placa ilhada{{/if}} de 5 × 7 cm. Posições do desenho; alturas estimadas.</p>
+    <p class="text-body-secondary mb-0">ESP32, transceptor {{transceptor}} e conversor RT8272 numa {{#if pcb}}PCB de duas faces{{else}}placa ilhada{{/if}} de 5 × 7 cm. {{#if kicad}}Desenhada no KiCad 9: cada peça no furo exato.{{else}}Posições do desenho; alturas estimadas.{{/if}}</p>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{{placaUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Desenhos e montagem</a>
 </div>
@@ -9,17 +9,46 @@
 <div class="card">
   <div class="card-body p-2 p-sm-3">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      {{#unless kicad}}
       <span class="small text-body-secondary">Versão:</span>
       <div class="btn-group btn-group-sm" role="group" aria-label="Versão da placa">
         <a class="btn btn-outline-primary{{#unless sn65}} active{{/unless}}" href="/projeto/placa{{#if pcb}}?placa=pcb{{/if}}"{{#unless sn65}} aria-current="page"{{/unless}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>TJA1050 (principal)</a>
         <a class="btn btn-outline-primary{{#if sn65}} active{{/if}}" href="/projeto/placa?versao=sn65{{#if pcb}}&amp;placa=pcb{{/if}}"{{#if sn65}} aria-current="page"{{/if}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>SN65HVD230 (alternativa)</a>
       </div>
+      {{/unless}}
       <span class="small text-body-secondary ms-md-2">Placa:</span>
       <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de placa">
-        <a class="btn btn-outline-primary{{#unless pcb}} active{{/unless}}" href="/projeto/placa{{#if sn65}}?versao=sn65{{/if}}"{{#unless pcb}} aria-current="page"{{/unless}}><i class="fa-solid fa-border-all me-1" aria-hidden="true"></i>Ilhada (perfurada)</a>
+        <a class="btn btn-outline-primary{{#unless pcb}}{{#unless kicad}} active{{/unless}}{{/unless}}" href="/projeto/placa{{#if sn65}}?versao=sn65{{/if}}"{{#unless pcb}}{{#unless kicad}} aria-current="page"{{/unless}}{{/unless}}><i class="fa-solid fa-border-all me-1" aria-hidden="true"></i>Ilhada (perfurada)</a>
+        <a class="btn btn-outline-primary{{#if kicad}} active{{/if}}" href="/projeto/placa?placa=kicad"{{#if kicad}} aria-current="page"{{/if}}><i class="fa-solid fa-crosshairs me-1" aria-hidden="true"></i>Ilhada no KiCad (fiel)</a>
         <a class="btn btn-outline-primary{{#if pcb}} active{{/if}}" href="/projeto/placa?placa=pcb{{#if sn65}}&amp;versao=sn65{{/if}}"{{#if pcb}} aria-current="page"{{/if}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>PCB de fábrica</a>
       </div>
     </div>
+    {{#if kicad}}
+    <p class="small alert alert-info py-2 mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>A placa ilhada da versão TJA1050 desenhada no KiCad 9 a partir do mesmo desenho de montagem: uma ilha de 1,8 mm em cada furo, só na face de baixo, como na placa comprada; cada peça no furo exato, com os modelos 3D da biblioteca da KiCad; as trilhas de fio estanhado embaixo e os fios encapados J1 a J3 por cima e F1 e F2 por baixo, nas cores do desenho. A serigrafia repete a numeração impressa na placa (colunas B a Q, linhas 24 a 01). O ERC e o DRC da KiCad ficaram zerados, com a conferência das ligações: elas formam exatamente o circuito do esquema. Os arquivos (projeto, imagens, STEP e o desenho de cada face em tamanho real) estão em <a href="{{ilhadaUrl}}" target="_blank" rel="noopener">placa-pcb/ilhada</a>.</p>
+    <div class="small alert alert-warning py-2 mb-2">
+      <p class="mb-1"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i><strong>Antes de soldar</strong> (na numeração impressa):</p>
+      <ul class="mb-0 ps-3">
+        <li><strong>GND do C1:</strong> o fio estanhado sai do C1 em G06, sobe pela coluna G até G10 e vira para H10 (o IN− do RT8272, que já é GND). Pela linha 06 ele cruzaria o 12 V com fusível da coluna H em H06: um curto do 12 V no GND. Corrigido no desenho em 29/11/2026.</li>
+        <li><strong>R5:</strong> a perna de baixo (D03) fica a uns 0,3 mm da parede do porta-fusível. Solde o R5 antes do porta-fusível.</li>
+        <li><strong>C1:</strong> o disco quase encosta no corpo do R6, na linha de cima. Incline um pouco o disco para baixo.</li>
+      </ul>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Vista">
+        <button type="button" class="btn btn-outline-secondary active" data-vista-kicad="perspectiva" aria-pressed="true"><i class="fa-solid fa-cube me-1" aria-hidden="true"></i>Perspectiva</button>
+        <button type="button" class="btn btn-outline-secondary" data-vista-kicad="cima" aria-pressed="false"><i class="fa-solid fa-arrow-down me-1" aria-hidden="true"></i>Cima</button>
+        <button type="button" class="btn btn-outline-secondary" data-vista-kicad="baixo" aria-pressed="false"><i class="fa-solid fa-arrow-up me-1" aria-hidden="true"></i>Baixo (lado da solda)</button>
+        <button type="button" class="btn btn-outline-secondary" data-vista-kicad="lado" aria-pressed="false"><i class="fa-solid fa-arrows-left-right me-1" aria-hidden="true"></i>Lado</button>
+      </div>
+    </div>
+    <div class="placa3d-palco">
+      <canvas id="cena-kicad" class="placa3d-cena" data-glb="{{asset '/modules/projeto/placa-ilhada-kicad.glb'}}" aria-label="Modelo 3D da placa ilhada no KiCad"></canvas>
+      <div id="estado-kicad" class="placa3d-dica" role="status"></div>
+    </div>
+    <p id="aviso-kicad" class="alert alert-warning mt-2 mb-0" hidden>Não foi possível abrir o modelo: o navegador precisa de WebGL.</p>
+    <p class="small text-body-secondary mt-2 mb-1"><i class="fa-solid fa-computer-mouse me-1" aria-hidden="true"></i>Arraste para girar, botão direito ou Shift + arrastar para mover, roda ou pinça para aproximar.</p>
+    <p class="small text-body-secondary mb-0"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>Fios encapados: J1 amarelo (R1 → RX do TJA1050), J2 azul (R4 → CANH), J3 vermelho (OUT+ do RT8272 → 5 V), F1 ciano (SDA) e F2 verde (SCL), estes dois por baixo. As trilhas de fio estanhado aparecem em cobre embaixo da placa.</p>
+    {{else}}
     {{#if pcb}}{{#if sn65}}
     <p class="small alert alert-info py-2 mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>PCB de fábrica da versão com o SN65HVD230 (versão 2, para encomendar numa fábrica como a JLCPCB ou a PCBWay), desenhada no KiCad 9 com o mesmo circuito da placa ilhada dessa versão: ERC e DRC zerados, Gerber, lista de peças e modelo 3D em STEP. O transceptor trabalha em 3,3 V: o CRX vai direto ao D21 (sem divisor) e o CTX fica preso no 3V3, então ele nunca transmite. O R4 vai para a coluna 18, o C1 desce para a linha 20, o R5 sobe uma linha e o TP3 vai para (10, 16). Os arquivos estão em <a href="{{pcbUrl}}/sn65" target="_blank" rel="noopener">placa-pcb/sn65</a>.</p>
     {{else}}
@@ -80,5 +109,6 @@
     <p class="small text-body-secondary mt-2 mb-1"><i class="fa-solid fa-computer-mouse me-1" aria-hidden="true"></i>Arraste para girar, botão direito ou Shift + arrastar para mover, roda ou pinça para aproximar. Passe o mouse (ou toque) numa peça para ver o nome.</p>
     <p class="small text-body-secondary mb-1"><i class="fa-solid fa-box me-1" aria-hidden="true"></i>Caixa para impressora 3D: 75 × 86,5 × 29,5 mm por fora, tampa com 4 parafusos M3, abas para prender no carro e aberturas para o USB e o cabo OBD. O LSM6DS3, o GY-273 (bússola) e o BMP180 ficam dentro, cada um num apoio do fundo. Os arquivos para imprimir (STL e OpenSCAD) e o desenho com as cotas estão em <a href="{{placaUrl}}#caixa-de-proteção" target="_blank" rel="noopener">Desenhos e montagem</a>.</p>
     <p class="small text-body-secondary mb-0"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>Fios: vermelho 12 V e 5 V · roxo 12 V com fusível · preto GND · laranja 3V3 · amarelo {{#if sn65}}CRX{{else}}RX{{/if}} e D21 · azul CAN. Texturas desenhadas; alturas estimadas.</p>
+    {{/if}}
   </div>
 </div>

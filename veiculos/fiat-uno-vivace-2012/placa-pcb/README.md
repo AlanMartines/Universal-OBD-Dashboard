@@ -25,6 +25,41 @@ e o tamanho da placa e dos apoios do `../placa/caixa.py`. Mudou a placa ilhada, 
 O script roda o ERC e o DRC (com a conferência entre esquemático e placa) e para se sobrar qualquer violação ou
 ligação faltando. Só depois exporta.
 
+## Placa ilhada no KiCad (`ilhada/`): o modelo fiel para soldar
+
+A placa ilhada 5 × 7 cm (versão TJA1050), desenhada no KiCad 9 a partir do mesmo desenho de montagem:
+
+```bash
+python3 veiculos/fiat-uno-vivace-2012/placa-pcb/gerar_kicad_ilhada.py
+```
+
+- **Placa:** fenolite de 1,6 mm, sem máscara, com uma ilha de 1,8 mm (furo de 1 mm) em cada um dos 18 × 24 furos, só na
+  face de baixo, como a placa comprada. Os dois furos do porta-fusível têm 1,5 mm.
+- **Peças:** cada uma no furo exato do `../placa/gerar_placa.py` (sem as mudanças da PCB de fábrica: o C1, o R5 e o
+  TP3 ficam onde estão na placa ilhada), com os footprints e os modelos 3D do `gerar_kicad.py`.
+- **Trilhas:** as de fio estanhado do desenho, na face de baixo. A rede de cada uma sai dos pinos que ela toca: se uma
+  trilha juntar duas redes, o script para (foi assim que apareceu, em 29/11/2026, o curto do GND do C1 no 12 V com
+  fusível, no furo H06).
+- **Fios encapados:** J1 a J3 por cima e F1 e F2 por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
+  conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu, In1.Cu e, para o J2, que cruza o J1,
+  In2.Cu), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
+- **Serigrafia:** a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01), nas duas faces.
+- **Conferência:** ERC, DRC e paridade com o esquemático zerados. Ficam duas exceções, com o motivo no projeto: o OUT−
+  do RT8272 e o GND de cima do ESP32 não vão à placa porque já são GND dentro do módulo. Duas regras aceitam peças
+  justas da placa ilhada: a perna de baixo do R5 a uns 0,3 mm da parede do porta-fusível e o disco do C1 quase
+  encostado no R6.
+
+| Arquivo (`ilhada/`) | Conteúdo |
+|---|---|
+| `escuta-can-uno-ilhada.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, `.kicad_dru` | Projeto KiCad da placa ilhada |
+| `saida/render-top.png`, `render-bottom.png`, `render-perspectiva.png` | Vistas renderizadas pela KiCad |
+| `saida/face-de-baixo-1x1.svg`, `face-de-cima-1x1.svg` | As duas faces em tamanho real, para imprimir em 100 %; a de baixo vem espelhada, como se vê ao soldar |
+| `saida/escuta-can-uno-ilhada.step`, `.glb` | Modelo 3D (STEP AP214 e glTF binário com as cores) |
+
+O GLB sai do VRML da KiCad pelo `vrml_glb.py`, porque o GLB que a KiCad 9 exporta deixa as peças sem cor. O script
+copia o GLB (e uma cópia comprimida em gzip, de cerca de 0,9 MB) para o painel web, que o mostra em
+`/projeto/placa?placa=kicad` ("Ilhada no KiCad (fiel)").
+
 ## Versão SN65HVD230
 
 ```bash

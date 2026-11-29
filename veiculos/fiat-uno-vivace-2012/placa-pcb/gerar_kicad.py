@@ -87,6 +87,16 @@ POS_RES = {'R5': ((4, 21), (4, 17))}   # R5 uma linha acima: o pátio dele encos
 if SN65:
     POS_RES['R4'] = ((18, 3), (18, 7))   # ao lado do USB do ESP32: na coluna 16 o CANH cruzaria o 3V3
 POS_TP = {'TP1': (11, 23), 'TP2': (16, 14), 'TP3': (10, 16), 'TP4': (10, 21)}
+# Placa ilhada no KiCad (gerar_kicad_ilhada.py): as peças ficam nos furos da placa perfurada, sem as mudanças da PCB
+ILHADA = os.environ.get('PCB_ILHADA') == '1'
+if ILHADA:
+    assert not SN65
+    SAIDA = os.path.join(AQUI, 'ilhada')
+    PROJ = 'escuta-can-uno-ilhada'
+    FAB = os.path.join(SAIDA, 'saida')
+    POS_C1 = gp.CAPS[0][1:3]
+    POS_RES = {}
+    POS_TP = {nome: cr for nome, _, cr, _, _ in gp.TEST_POINTS}
 
 PARTS = []
 

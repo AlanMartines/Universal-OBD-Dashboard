@@ -199,6 +199,13 @@ for (const escuro of [false, true]) {
       if (!ok) throw new Error('o modelo 3D não abriu');
     });
   }
+  // Placa ilhada no KiCad: o GLB do projeto KiCad, lido pelo visor próprio (o estado some quando o modelo abre)
+  await conferir(`${tema}-placa-kicad`, async () => {
+    await aba.ir(u('/projeto/placa?placa=kicad'), { escuro });
+    await esperar(3000);
+    const ok = await aba.avaliar(`(() => { const e = document.getElementById('estado-kicad'); const a = document.getElementById('aviso-kicad'); const c = document.getElementById('cena-kicad'); return !!c && c.width > 0 && e.hidden && a.hidden; })()`);
+    if (!ok) throw new Error('o modelo do KiCad não abriu');
+  });
   // Dono da conta
   const dono = sessao(painel.dono);
   for (const [nome, caminho] of [['painel', '/painel'], ['dispositivo', `/dispositivos/${painel.dev.id}`], ['meus-dados', '/meus-dados']]) {

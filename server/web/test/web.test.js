@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
@@ -184,6 +185,10 @@ describe('arquivos', () => {
     for (const name of ['modelo3d-dados.js', 'modelo3d-sn65-dados.js']) {
       assert.ok(readFileSync(join(HERE, '../src/modules/projeto/public', name)).equals(readFileSync(join(placa, name))), `${name}: rode gerar_placa.py`);
     }
+    // placa ilhada no KiCad: o GLB do painel é o que o gerar_kicad_ilhada.py gravou, e a .gz é a mesma, comprimida
+    const glb = readFileSync(join(HERE, '../src/modules/projeto/public/placa-ilhada-kicad.glb'));
+    assert.ok(glb.equals(readFileSync(join(placa, '../placa-pcb/ilhada/saida/escuta-can-uno-ilhada.glb'))), 'placa-ilhada-kicad.glb: rode gerar_kicad_ilhada.py');
+    assert.ok(gunzipSync(readFileSync(join(HERE, '../src/modules/projeto/public/placa-ilhada-kicad.glb.gz'))).equals(glb));
   });
 
   test('cada módulo publica o próprio JS e CSS', async () => {
@@ -283,6 +288,16 @@ describe('fluxo pelo navegador', () => {
     assert.ok(pcb.includes('src="/modules/projeto/modelo3d-dados.js?v=') && pcb.includes('data-placa="pcb"') && pcb.includes('KiCad'));
     const pcbSn65 = (await web.inject({ method: 'GET', url: '/projeto/placa?placa=pcb&versao=sn65' })).body;
     assert.ok(pcbSn65.includes('modelo3d-sn65-dados.js') && pcbSn65.includes('data-placa="pcb"') && pcbSn65.includes('placa-pcb/sn65'));
+    // placa ilhada no KiCad: visor próprio, o GLB comprimido para quem aceita gzip, e os avisos de solda
+    const kicad = (await web.inject({ method: 'GET', url: '/projeto/placa?placa=kicad' })).body;
+    assert.ok(kicad.includes('id="cena-kicad"') && kicad.includes('/modules/projeto/placa-kicad.mjs?v=') && !kicad.includes('modelo3d-dados'));
+    assert.ok(kicad.includes('data-glb="/modules/projeto/placa-ilhada-kicad.glb?v=') && kicad.includes('G06') && kicad.includes('placa-pcb/ilhada'));
+    const gz = await web.inject({ method: 'GET', url: '/modules/projeto/placa-ilhada-kicad.glb', headers: { 'accept-encoding': 'gzip' } });
+    assert.equal(gz.statusCode, 200);
+    assert.equal(gz.headers['content-encoding'], 'gzip');
+    const cru = await web.inject({ method: 'GET', url: '/modules/projeto/placa-ilhada-kicad.glb' });
+    assert.equal(cru.statusCode, 200);
+    assert.equal(cru.rawPayload.subarray(0, 4).toString(), 'glTF');
     const outra = (await web.inject({ method: 'GET', url: '/projeto/placa?versao=xyz' })).body;
     assert.ok(outra.includes('src="/modules/projeto/modelo3d-dados.js?v=') && !outra.includes('modelo3d-sn65'));
     // Three.js local: só os dois arquivos que o visor importa

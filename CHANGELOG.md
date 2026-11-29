@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **Curto do 12 V no GND no desenho da placa ilhada.** O fio estanhado do GND do C1 ia pela linha 06 (G06 → I06) e cruzava o 12 V com fusível da coluna H no furo H06. Agora ele sobe pela coluna G e vira para o IN− do RT8272, que já é GND: G06 → G10 → H10. Vale para as duas versões (TJA1050 e SN65HVD230); desenhos, modelo 3D e README atualizados.
+
+### Adicionado
+- **Placa ilhada no KiCad (`placa-pcb/gerar_kicad_ilhada.py`).** O modelo fiel para soldar: uma ilha em cada furo da grade 18 × 24, só embaixo; cada peça no furo exato, com os modelos 3D da KiCad; as trilhas de fio estanhado e os fios encapados J1 a J3 e F1/F2 nas cores do desenho; a numeração impressa da placa comprada. O ERC, o DRC e a paridade com o esquemático ficam zerados: a conferência prova que as ligações formam o circuito (foi ela que achou o curto acima). Saem renders, as duas faces em tamanho real (SVG), STEP e GLB.
+- **Painel, Placa 3D → "Ilhada no KiCad (fiel)"** (`/projeto/placa?placa=kicad`): o modelo exportado pelo projeto KiCad, com as cores (GLB gerado do VRML da KiCad pelo `vrml_glb.py`; 0,9 MB comprimido), vistas de cima, de baixo (lado da solda) e de lado, e os avisos de soldagem.
+
 ## [0.9.90] - 2026-11-28
 
 ### Melhorado

@@ -1,0 +1,32 @@
+(version 1)
+(rule "Fio estanhado: pelo menos 0,6 mm"
+  (layer "B.Cu")
+  (constraint track_width (min 0.6mm)))
+(rule "Fios isolados: encapados, passam por cima dos furos"
+  (layer "F.Cu")
+  (constraint hole_clearance (min 0mm))
+  (severity ignore))
+(rule "Fios isolados por baixo: encapados, passam por baixo dos furos"
+  (layer "In1.Cu")
+  (constraint hole_clearance (min 0mm))
+  (severity ignore))
+(rule "Justas na placa ilhada: F1 e R5"
+  (condition "A.Reference == 'F1' && B.Reference == 'R5'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# perna de baixo do R5 (D03) a cerca de 0,3 mm da parede do porta-fusível; o corpo do R5 fica a 2 mm dele
+(rule "Justas na placa ilhada: C1 e R6"
+  (condition "A.Reference == 'C1' && B.Reference == 'R6'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)
+(rule "Justas na placa ilhada: R5 e F1"
+  (condition "A.Reference == 'R5' && B.Reference == 'F1'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# perna de baixo do R5 (D03) a cerca de 0,3 mm da parede do porta-fusível; o corpo do R5 fica a 2 mm dele
+(rule "Justas na placa ilhada: R6 e C1"
+  (condition "A.Reference == 'R6' && B.Reference == 'C1'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)

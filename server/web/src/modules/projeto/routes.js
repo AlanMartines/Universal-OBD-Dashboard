@@ -18,9 +18,23 @@ export default function projetoRoutes(app) {
   // ?versao=sn65 mostra a versão alternativa, com o SN65HVD230 no lugar do TJA1050; qualquer outro valor, a principal.
   // ?placa=pcb troca a placa perfurada pela PCB de duas faces (versão 2, para fábrica): na versão TJA1050, a PCB do
   // KiCad (placa-pcb/); com ?versao=sn65, a PCB do KiCad da versão SN65HVD230 (placa-pcb/sn65/).
+  // ?placa=kicad mostra a placa ilhada desenhada no KiCad (placa-pcb/ilhada/, versão TJA1050): o modelo fiel para
+  // soldar, com cada peça no furo exato, as trilhas e os fios, exportado pelo próprio projeto KiCad.
   app.get('/projeto/placa', async (request, reply) => {
+    const kicad = request.query?.placa === 'kicad';
     const pcb = request.query?.placa === 'pcb';
-    const sn65 = request.query?.versao === 'sn65';
+    const sn65 = !kicad && request.query?.versao === 'sn65';
+    if (kicad) {
+      return reply.view('modules/projeto/views/placa.hbs', {
+        ...PAGE,
+        title: 'Placa em 3D',
+        activeTab: 'placa',
+        kicad,
+        transceptor: 'TJA1050',
+        ilhadaUrl: `${PCB_URL}/ilhada`,
+        pageModules: ['/modules/projeto/placa-kicad.mjs'],
+      });
+    }
     return reply.view('modules/projeto/views/placa.hbs', {
       ...PAGE,
       title: 'Placa em 3D',
