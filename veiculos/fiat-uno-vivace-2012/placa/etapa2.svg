@@ -617,20 +617,6 @@
 <line x1="13.57" y1="51.51" x2="18.65" y2="51.51" stroke="#9e9e9e" stroke-width="0.5" stroke-linecap="round"/>
 <ellipse cx="16.11" cy="51.51" rx="2.4" ry="1.1" fill="#ef8f2f" stroke="#a0522d" stroke-width="0.2"/>
 <text x="16.11" y="51.91" font-size="0.9" fill="#3e2723" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">104</text>
-<path d="M28.81,10.87 L44.05,10.87 L44.05,46.43" fill="none" stroke="#37474f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M28.81,10.87 L44.05,10.87 L44.05,46.43" fill="none" stroke="#f9a825" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="28.81" cy="10.87" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
-<circle cx="44.05" cy="46.43" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
-<text x="44.05" y="29.15" font-size="1.3" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">J1</text>
-<rect x="42.45" y="27.90" width="3.2" height="1.6" rx="0.5" fill="#f9a825" stroke="#37474f" stroke-width="0.15"/>
-<text x="44.05" y="29.13" font-size="1.2" fill="#3e2723" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">J1</text>
-<path d="M41.51,21.03 L46.59,21.03 L46.59,46.43" fill="none" stroke="#37474f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M41.51,21.03 L46.59,21.03 L46.59,46.43" fill="none" stroke="#1976d2" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="41.51" cy="21.03" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
-<circle cx="46.59" cy="46.43" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
-<text x="46.59" y="34.23" font-size="1.3" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">J2</text>
-<rect x="44.99" y="32.98" width="3.2" height="1.6" rx="0.5" fill="#1976d2" stroke="#37474f" stroke-width="0.15"/>
-<text x="46.59" y="34.21" font-size="1.2" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">J2</text>
 <path d="M5.95,36.27 L23.73,36.27 L23.73,46.43 L26.27,46.43" fill="none" stroke="#37474f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M5.95,36.27 L23.73,36.27 L23.73,46.43 L26.27,46.43" fill="none" stroke="#d32f2f" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="5.95" cy="36.27" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>

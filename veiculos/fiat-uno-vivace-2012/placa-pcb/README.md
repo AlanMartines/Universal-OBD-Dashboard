@@ -40,9 +40,8 @@ python3 veiculos/fiat-uno-vivace-2012/placa-pcb/gerar_kicad_ilhada.py
 - **Trilhas:** as de fio estanhado do desenho, na face de baixo. A rede de cada uma sai dos pinos que ela toca: se uma
   trilha juntar duas redes, o script para (foi assim que apareceu, em 29/11/2026, o curto do GND do C1 no 12 V com
   fusível, no furo H06).
-- **Fios encapados:** J1 a J3 por cima e F1 e F2 por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
-  conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu, In1.Cu e, para o J2, que cruza o J1,
-  In2.Cu), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
+- **Fios encapados:** J3 por cima e F1, F2 e F3 por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
+  conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu por cima, In1.Cu por baixo), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
 - **Serigrafia:** a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01), nas duas faces.
 - **Conferência:** ERC, DRC e paridade com o esquemático zerados. Ficam duas exceções, com o motivo no projeto: o OUT−
   do RT8272 e o GND de cima do ESP32 não vão à placa porque já são GND dentro do módulo. Duas regras aceitam peças

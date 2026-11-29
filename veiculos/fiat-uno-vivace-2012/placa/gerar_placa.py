@@ -111,6 +111,11 @@ TRACKS = [
     ('CAN-L', BLU, [(17, 24), (18, 24)]),
     ('GND do BMP180', BLK, [(14, 13), (14, 17)]),
     ('5 V do BMP180', RED, [(15, 17), (16, 17)]),
+    # J1 e J2 por baixo (29/11/2026, sugestão do Alan): antes eram fios isolados por cima, apertados embaixo do ESP32.
+    # O RX sai do R1 (11,3), desce uma linha e corre pela linha 4 e pela coluna 17 até o RX que vem do TJA1050; o CANH
+    # desce pela coluna 18 desde a linha 7. O R4 (16,7) chega ao (18,7) pelo fio isolado F3, por cima da trilha do RX.
+    ('RX (J1 por baixo)', YEL, [(11, 3), (11, 4), (17, 4), (17, 17)]),
+    ('CANH (J2 por baixo)', BLU, [(18, 7), (18, 17)]),
 ]
 # Fios isolados por baixo, soldados nos pinos: o I2C do BMP180 cruza a trilha de GND da linha 13 sem encostar.
 # Pontos em meio furo (x.5) passam entre as ilhas.
@@ -118,12 +123,12 @@ BOTTOM_WIRES = [
     ('F1', CYA, [(9, 12), (9.5, 12.5), (9.5, 13.5), (11.5, 13.5), (11.5, 16.5), (12, 17)], 'SDA: D25 → conector do BMP180'),
     ('F2', GRN, [(10, 12), (10.5, 12.5), (12.5, 12.5), (12.5, 16.5), (13, 17)], 'SCL: D26 → conector do BMP180'),
 ]
+# R4 → coluna 18 do CANH, por cima da trilha da coluna 17 (RX na versão TJA1050, 3V3 na SN65HVD230)
+BOTTOM_WIRES.append(('F3', BLU, [(16, 7), (16.5, 6.5), (17.5, 6.5), (18, 7)], 'CANH: R4 → coluna 18, por cima da trilha da coluna 17'))
 # Fios isolados por cima da placa (J1 e J2 passam embaixo do ESP32)
 # Fio estanhado curto, lado de baixo, até um ponto fora da grade (nenhum hoje: os pinos do AS-06 caem na grade)
 LINKS = []
 JUMPERS = [
-    ('J1', YEL, [(11, 3), (17, 3), (17, 17)], 'R1 → RX do TJA1050'),
-    ('J2', BLU, [(16, 7), (18, 7), (18, 17)], 'R4 → CANH (segue por baixo até a perna do CANH)'),
     ('J3', RED, [(2, 13), (9, 13), (9, 17), (10, 17)], 'OUT+ do RT8272 → 5 V'),
 ]
 TJA_MM = (22.0, 11.0)
@@ -154,15 +159,19 @@ if VARIANTE == 'sn65':
         ('OUT+ → J3', RED, [(1, 21), (2, 21), (2, 13)]),
         ('CRX (fim do J1)', YEL, [(16, 22), (16, 23)]),
         ('CANH', BLU, [(18, 17), (18, 22), (17, 22), (17, 23)]),
+        ('CANH (J2 por baixo)', BLU, [(18, 7), (18, 17)]),
         ('CAN-L', BLU, [(18, 23), (18, 24)]),
         ('GND do BMP180', BLK, [(14, 13), (14, 17)]),
         ('5 V do BMP180', RED, [(15, 17), (16, 17)]),
     ]
+    # J1 e J2 por baixo (29/11/2026): o J2 vira o F3 + a trilha da coluna 18, como na versão TJA1050; o J1 (D21 → CRX)
+    # não tem caminho só de fio estanhado (o CRX fica cercado pelo 3V3 da linha 20 e da coluna 17, pelo CTX e pelo
+    # CANH) e vira o fio isolado F4, por baixo, correndo entre as ilhas.
     JUMPERS = [
-        ('J1', YEL, [(7, 3), (17, 3), (17, 21), (16, 21), (16, 22)], 'D21 → CRX do SN65HVD230 (fio direto, sem divisor)'),
-        ('J2', BLU, [(16, 7), (18, 7), (18, 17)], 'R4 → CANH (segue por baixo até o pino CANH)'),
         ('J3', RED, [(2, 13), (9, 13), (9, 17), (10, 17)], 'OUT+ do RT8272 → 5 V'),
     ]
+    BOTTOM_WIRES.append(('F4', YEL, [(7, 3), (7.5, 3.5), (16.5, 3.5), (16.5, 21.5), (16, 22)],
+                         'D21 → CRX do SN65HVD230 (fio direto, sem divisor), entre as colunas 16 e 17'))
 TRANS_PINS = SN_PINS or TJA_PINS
 TRACKS += [   # conectores do LSM6DS3 e do GY-273 ligados ao do BMP180 (o GND da coluna 14 já passa pelos três)
     ('SDA do LSM6DS3', CYA, [(12, 16), (12, 17)]),

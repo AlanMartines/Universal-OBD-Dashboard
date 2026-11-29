@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Placa ilhada: J1 e J2 por baixo** (sugestão do Alan, 29/11/2026). Os dois fios isolados que passavam por cima, apertados embaixo do ESP32, viraram trilhas de fio estanhado: o RX sai do R1 (K22), corre pela linha 21 e desce pela coluna Q até Q08; o CANH desce pela última coluna, de 18 a 08. Do R4 (P18) até a última coluna, um fio isolado de uns 5 mm por baixo (F3), por cima da trilha da coluna Q. Conferido no KiCad (ERC e DRC zerados). Na versão SN65HVD230 (aviso do Alan), o J2 vira o mesmo F3 + a trilha da coluna 18; o J1 (D21 → CRX) não tem caminho só de fio estanhado (o CRX fica cercado pelo 3V3, pelo CTX e pelo CANH) e vira o fio isolado F4, por baixo, entre as ilhas.
+
 ### Corrigido
 - **Curto do 12 V no GND no desenho da placa ilhada.** O fio estanhado do GND do C1 ia pela linha 06 (G06 → I06) e cruzava o 12 V com fusível da coluna H no furo H06. Agora ele sobe pela coluna G e vira para o IN− do RT8272, que já é GND: G06 → G10 → H10. Vale para as duas versões (TJA1050 e SN65HVD230); desenhos, modelo 3D e README atualizados.
 

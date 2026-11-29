@@ -24,13 +24,14 @@
       </div>
     </div>
     {{#if kicad}}
-    <p class="small alert alert-info py-2 mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>A placa ilhada da versão TJA1050 desenhada no KiCad 9 a partir do mesmo desenho de montagem: uma ilha de 1,8 mm em cada furo, só na face de baixo, como na placa comprada; cada peça no furo exato, com os modelos 3D da biblioteca da KiCad; as trilhas de fio estanhado embaixo e os fios encapados J1 a J3 por cima e F1 e F2 por baixo, nas cores do desenho. A serigrafia repete a numeração impressa na placa (colunas B a Q, linhas 24 a 01). O ERC e o DRC da KiCad ficaram zerados, com a conferência das ligações: elas formam exatamente o circuito do esquema. Os arquivos (projeto, imagens, STEP e o desenho de cada face em tamanho real) estão em <a href="{{ilhadaUrl}}" target="_blank" rel="noopener">placa-pcb/ilhada</a>.</p>
+    <p class="small alert alert-info py-2 mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>A placa ilhada da versão TJA1050 desenhada no KiCad 9 a partir do mesmo desenho de montagem: uma ilha de 1,8 mm em cada furo, só na face de baixo, como na placa comprada; cada peça no furo exato, com os modelos 3D da biblioteca da KiCad; as trilhas de fio estanhado embaixo, o fio encapado J3 por cima e F1, F2 e F3 por baixo, nas cores do desenho. A serigrafia repete a numeração impressa na placa (colunas B a Q, linhas 24 a 01). O ERC e o DRC da KiCad ficaram zerados, com a conferência das ligações: elas formam exatamente o circuito do esquema. Os arquivos (projeto, imagens, STEP e o desenho de cada face em tamanho real) estão em <a href="{{ilhadaUrl}}" target="_blank" rel="noopener">placa-pcb/ilhada</a>.</p>
     <div class="small alert alert-warning py-2 mb-2">
       <p class="mb-1"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i><strong>Antes de soldar</strong> (na numeração impressa):</p>
       <ul class="mb-0 ps-3">
         <li><strong>GND do C1:</strong> o fio estanhado sai do C1 em G06, sobe pela coluna G até G10 e vira para H10 (o IN− do RT8272, que já é GND). Pela linha 06 ele cruzaria o 12 V com fusível da coluna H em H06: um curto do 12 V no GND. Corrigido no desenho em 29/11/2026.</li>
         <li><strong>R5:</strong> a perna de baixo (D03) fica a uns 0,3 mm da parede do porta-fusível. Solde o R5 antes do porta-fusível.</li>
         <li><strong>C1:</strong> o disco quase encosta no corpo do R6, na linha de cima. Incline um pouco o disco para baixo.</li>
+        <li><strong>J1 e J2 agora por baixo:</strong> o RX sai do R1 em K22, desce para K21, corre pela linha 21 até Q21 e desce pela coluna Q até Q08; o CANH desce pela última coluna, de 18 a 08. Do R4 (P18) até o começo do CANH (última coluna, 18), um fio isolado curto por baixo (F3), passando por cima da trilha da coluna Q.</li>
       </ul>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -47,7 +48,7 @@
     </div>
     <p id="aviso-kicad" class="alert alert-warning mt-2 mb-0" hidden>Não foi possível abrir o modelo: o navegador precisa de WebGL.</p>
     <p class="small text-body-secondary mt-2 mb-1"><i class="fa-solid fa-computer-mouse me-1" aria-hidden="true"></i>Arraste para girar, botão direito ou Shift + arrastar para mover, roda ou pinça para aproximar.</p>
-    <p class="small text-body-secondary mb-0"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>Fios encapados: J1 amarelo (R1 → RX do TJA1050), J2 azul (R4 → CANH), J3 vermelho (OUT+ do RT8272 → 5 V), F1 ciano (SDA) e F2 verde (SCL), estes dois por baixo. As trilhas de fio estanhado aparecem em cobre embaixo da placa.</p>
+    <p class="small text-body-secondary mb-0"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>Fios encapados: J3 vermelho por cima (OUT+ do RT8272 → 5 V); por baixo, F1 ciano (SDA), F2 verde (SCL) e F3 azul (R4 → CANH, uns 5 mm). O RX do R1 e o CANH vão por trilhas de fio estanhado embaixo (até 29/11/2026 eram os fios J1 e J2, por cima). As trilhas aparecem em cobre embaixo da placa.</p>
     {{else}}
     {{#if pcb}}{{#if sn65}}
     <p class="small alert alert-info py-2 mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>PCB de fábrica da versão com o SN65HVD230 (versão 2, para encomendar numa fábrica como a JLCPCB ou a PCBWay), desenhada no KiCad 9 com o mesmo circuito da placa ilhada dessa versão: ERC e DRC zerados, Gerber, lista de peças e modelo 3D em STEP. O transceptor trabalha em 3,3 V: o CRX vai direto ao D21 (sem divisor) e o CTX fica preso no 3V3, então ele nunca transmite. O R4 vai para a coluna 18, o C1 desce para a linha 20, o R5 sobe uma linha e o TP3 vai para (10, 16). Os arquivos estão em <a href="{{pcbUrl}}/sn65" target="_blank" rel="noopener">placa-pcb/sn65</a>.</p>
