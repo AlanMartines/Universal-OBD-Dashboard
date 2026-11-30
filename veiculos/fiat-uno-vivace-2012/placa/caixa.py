@@ -11,8 +11,10 @@ Peças sobrepostas nos STL são normais: os fatiadores (PrusaSlicer, Cura, Bambu
 Coordenadas como as da placa: x para a direita, y para baixo (linha 1 em cima), z para cima, em mm; a face de cima
 da placa perfurada fica em z = 1,6 e a de baixo em z = 0. Gerado por gerar_3d.py (que importa este arquivo).
 
-Escolhas do Alan (10/11/2026): o LSM6DS3 e o BMP180 ficam dentro, cada um preso num apoio do fundo (o BMP180 começou
-fora e entrou a pedido dele); tampa com 4 parafusos M3; abas com furo para prender no carro; abertura para o USB do ESP32.
+Escolhas do Alan (10/11/2026): o LSM6DS3 e o BMP180 ficam dentro (o BMP180 começou fora e entrou a pedido dele); tampa
+com 4 parafusos M3; abas com furo para prender no carro; abertura para o USB do ESP32. Depois da primeira impressão
+(29/11/2026): caixa 10 mm mais alta (os batentes da tampa crescem junto) e sem os apoios dos sensores no fundo, que
+atrapalhavam; os módulos ficam soltos, presos com fita dupla-face onde couberem.
 """
 import math
 import os
@@ -25,7 +27,7 @@ TAMPA = 2.0                  # tampa
 # Espaço interno: a placa (50 x 70) com a antena do ESP32 à esquerda, o LSM6DS3 à direita e os fios do cabo OBD embaixo
 INT = {'x0': -2.5, 'y0': -2.0, 'x1': 68.5, 'y1': 80.5}
 PISO_Z = -5.5                # face de cima do fundo: a placa fica 5,5 mm acima, nos apoios dos cantos
-TOPO_Z = 20.0                # topo das paredes = face de baixo da tampa (o ESP32 vai até 16,9)
+TOPO_Z = 30.0                # topo das paredes = face de baixo da tampa (o ESP32 vai até 16,9; +10 mm em 29/11/2026)
 FOLGA = 0.3                  # folga entre peças que encaixam
 
 # Torres dos parafusos da tampa, por fora dos cantos: furo-guia de 2,6 mm para parafuso M3 (rosqueia no plástico)
@@ -142,7 +144,8 @@ def montar(ref):
     """ref: posições vindas do modelo da placa (gerar_3d.py).
 
     usb_y, usb_z: centro do micro-USB do ESP32; obd_y, obd_z, obd_r: centro e raio da capa do cabo OBD na parede
-    direita; apoios: [(módulo (x0, y0, l, w, z0), início do apoio a partir de x0, nome)] dos sensores dentro da caixa;
+    direita; apoios: [(módulo (x0, y0, l, w, z0), início do apoio a partir de x0, nome)] dos sensores dentro da caixa
+    (só marcam no desenho onde eles ficam no modelo; a caixa não tem mais apoio para eles);
     fusivel: centro (x, y) e topo da tampa do suporte AS-06; placa: (W, H, T).
     """
     o = outer()
@@ -151,7 +154,8 @@ def montar(ref):
 
     # Fundo e paredes (as aberturas ficam na parede direita, por onde saem o USB e os dois cabos)
     base.append(bx(o['x0'], o['y0'], o['z0'], o['x1'], o['y1'], PISO_Z, 'Fundo da caixa'))
-    usb = (ref['usb_y'], 13.0, ref['usb_z'] - 4.5, TOPO_Z + 1)
+    # janela de 13 x 9,3 mm em volta do micro-USB; com a caixa mais alta (29/11/2026), a parede fecha por cima dela
+    usb = (ref['usb_y'], 13.0, ref['usb_z'] - 4.5, ref['usb_z'] + 4.8)
     ABERT = {'usb': usb}
     # cabo OBD: a parede deixa um quadrado em volta do furo, preenchido por uma placa em pé com o furo de 5 mm
     lado = OBD_FURO_LADO
@@ -201,9 +205,7 @@ def montar(ref):
         base.append(bx(gx0, min(gy0, by_[0]), PISO_Z, gx0 + GUIA_ESP, max(gy0 + GUIA_ESP, by_[1]), GUIA_TOPO, 'Guia do canto da placa'))
         base.append(bx(min(gx0, bx_[0]), gy0, PISO_Z, max(gx0 + GUIA_ESP, bx_[1]), gy0 + GUIA_ESP, GUIA_TOPO, 'Guia do canto da placa'))
 
-    # Apoios dos sensores: bloco embaixo do lado sem barra; o módulo fica preso com fita dupla-face e o cabo passa por baixo
-    for L, ini, nome in ref['apoios']:
-        base.append(bx(L['x0'] + ini, L['y0'], PISO_Z, L['x0'] + L['l'], L['y0'] + L['w'], L['z0'], f'Apoio do {nome} (fita dupla-face)'))
+    # Sem apoios para os sensores (tirados em 29/11/2026, depois da primeira impressão): o espaço livre é mais útil
 
     # Tampa: chapa, orelhas dos parafusos e aba interna que centraliza (o USB fica livre; o cabo OBD passa pelo furo)
     tampa += chapa_furada(o['x0'], o['y0'], o['x1'], o['y1'], TOPO_Z, o['z1'], [], 'Tampa')   # fechada (imprimir transparente)
@@ -238,7 +240,8 @@ def montar(ref):
         'interna': [round(INT['x1'] - INT['x0'], 2), round(INT['y1'] - INT['y0'], 2), round(TOPO_Z - PISO_Z, 2)],
         'parede': PAREDE, 'fundo': FUNDO, 'tampa': TAMPA,
         'torres': [[round(a, 2) for a in t] for t in torres()],
-        'aberturas': {k: {'centro_y': round(v[0], 2), 'largura': round(v[1], 2), 'z_baixo': round(v[2], 2)} for k, v in ABERT.items()},
+        'aberturas': {k: {'centro_y': round(v[0], 2), 'largura': round(v[1], 2), 'z_baixo': round(v[2], 2), 'z_alto': round(v[3], 2)}
+                      for k, v in ABERT.items()},
         'furo_obd': {'centro_y': round(ref['obd_y'], 2), 'centro_z': round(OBD_FURO_Z, 2), 'diametro': round(2 * OBD_FURO_R, 2),
                      'do_fundo': round(OBD_FURO_Z - (PISO_Z - FUNDO), 2)},
     }
@@ -471,7 +474,7 @@ def write_svg(path, cx, ref):
     W, H, _ = ref['placa']
     s.rect(X(0), Y(0), W, H, 'none', '#8d6e63', 0.3, ' stroke-dasharray="1.2 0.8"')
     s.text(X(W / 2), Y(H / 2) + 1, 'placa 50 × 70', 2.4, color='#8d6e63')
-    for L, _, nome in ref['apoios']:
+    for L, _, nome in ref['apoios']:   # posição sugerida dos sensores (sem apoio: fita dupla-face onde couber)
         cor = '#6a1b9a' if nome == 'LSM6DS3' else '#1565c0'
         s.rect(X(L['x0']), Y(L['y0']), L['l'], L['w'], 'none', cor, 0.3, ' stroke-dasharray="1.2 0.8"')
         s.text(X(L['x0'] + L['l'] / 2), Y(L['y0'] + L['w'] / 2) + 0.7, nome, 2.0, color=cor)
@@ -509,10 +512,11 @@ def write_svg(path, cx, ref):
         a = med['aberturas'][k]
         y0_ = a['centro_y'] - a['largura'] / 2
         y1_ = y0_ + a['largura']
-        s.rect(Yh(y1_), Zv(TOPO_Z), a['largura'], TOPO_Z - a['z_baixo'], '#ffffff', '#c62828', 0.25)
-        s.text(Yh(a['centro_y']), Zv(a['z_baixo']) + 3.2, rot, 2.2, color='#ffffff', weight='bold')
-        s.cota_h(Yh(y1_), Yh(y0_), Zv(TOPO_Z) - 3, _f(a['largura']), Zv(TOPO_Z))
-        s.cota_v(Zv(TOPO_Z), Zv(a['z_baixo']), Yh(y1_) - 1.5, _f(TOPO_Z - a['z_baixo']))
+        s.rect(Yh(y1_), Zv(a['z_alto']), a['largura'], a['z_alto'] - a['z_baixo'], '#ffffff', '#c62828', 0.25)
+        s.text(Yh(a['centro_y']), Zv(a['z_baixo']) + 3.2, rot, 2.2, color='#c62828', weight='bold')
+        s.cota_h(Yh(y1_), Yh(y0_), Zv(TOPO_Z) - 3, _f(a['largura']), Zv(a['z_alto']))
+        s.cota_v(Zv(a['z_alto']), Zv(a['z_baixo']), Yh(y1_) - 1.5, _f(a['z_alto'] - a['z_baixo']))
+        s.cota_v(Zv(a['z_baixo']), Zv(o['z0']), Yh(y0_) + 1.5, f"{_f(a['z_baixo'] - o['z0'])} do fundo", Yh(y0_))
     s.cota_v(Zv(TOPO_Z), Zv(o['z0']), Yh(o['y0']) + 10, f'{_f(TOPO_Z - o["z0"])} (base)', Yh(o['y0']))
     s.cota_v(Zv(TOPO_Z + TAMPA), Zv(o['z0']), Yh(o['y0']) + 17, f'{_f(o["z1"] - o["z0"])} com a tampa', Yh(o['y0']))
     s.text(Yh(o['y0']), Zv(TOPO_Z + TAMPA) - 2, 'lado do ESP32 →', 2.2, anchor='end', color='#546e7a')
@@ -536,7 +540,7 @@ def write_svg(path, cx, ref):
         'Tampa: 4 parafusos M3 × 12 (furo-guia de 2,6 mm nas torres; 3,4 mm na tampa)',
         'Furos na tampa: 3 mm em cima do LED azul do ESP32 e 5 mm para o LED tricolor',
         'Abas: furo de 4,5 mm (parafuso M4) e fenda de 5,4 × 2,2 mm (abraçadeira de até 5 mm)',
-        'LSM6DS3 e BMP180 dentro, cada um no seu apoio, com fita dupla-face',
+        'Sensores dentro, sem apoio: presos com fita dupla-face onde couberem',
         'Imprimir em PETG ou ASA (PLA amolece no carro ao sol), sem suporte',
     ]
     for i, t in enumerate(linhas):
