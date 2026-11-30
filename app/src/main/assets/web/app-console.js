@@ -72,7 +72,7 @@ function consoleRenderHistory() {
     const el = document.createElement('div');
     el.className = 'item';
     el.innerHTML = html`<b></b><div class="kv"><span>${mb(f.size)}</span><span>${dt(f.modified)}</span>${f.active ? html`<span class="rec">● gravando</span>` : ''}</div>
-      <div class="actions"><button class="btn btn-small" data-c-view>Ver</button><button class="btn btn-small" data-diag-export>Exportar .gz</button>${
+      <div class="actions"><button class="btn btn-small" data-c-view>Ver</button><button class="btn btn-small" data-diag-export>Exportar (.gz)</button>${
       f.active ? '' : html`<button class="btn btn-small btn-danger-outline" data-diag-delete>Apagar</button>`}</div>`;
     el.querySelector('b').textContent = f.name;
     el.querySelectorAll('button').forEach((b) => { b.dataset.name = f.name; });

@@ -992,7 +992,7 @@ describe('fluxo pelo navegador', () => {
     const csrf = await csrfOf(adminCookie);
     await post('/dispositivos', { name: 'Confirmar "aspas"', _csrf: csrf }, adminCookie);
     const panel = await web.inject({ method: 'GET', url: '/painel', headers: { cookie: adminCookie } });
-    assert.match(panel.body, /data-confirm="Excluir Confirmar &quot;aspas&quot; e toda/);
+    assert.match(panel.body, /data-confirm="Apagar Confirmar &quot;aspas&quot; e toda/);
     assert.match(panel.body, /id="confirm-modal"/);
   });
 

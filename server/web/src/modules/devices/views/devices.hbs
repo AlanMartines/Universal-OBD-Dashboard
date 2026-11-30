@@ -74,9 +74,9 @@
             <button class="btn btn-outline-warning btn-sm" type="submit">Revogar</button>
           </form>
           {{/unless}}
-          <form method="post" action="/dispositivos/{{id}}/excluir" class="d-inline" data-confirm="Excluir {{name}} e toda a sua telemetria? Não tem como desfazer." data-confirm-label="Excluir" data-confirm-tone="danger">
+          <form method="post" action="/dispositivos/{{id}}/excluir" class="d-inline" data-confirm="Apagar {{name}} e toda a sua telemetria? Não tem como desfazer." data-confirm-label="Apagar" data-confirm-tone="danger">
             <input type="hidden" name="_csrf" value="{{../csrf}}">
-            <button class="btn btn-outline-danger btn-sm" type="submit">Excluir com dados</button>
+            <button class="btn btn-outline-danger btn-sm" type="submit">Apagar com dados</button>
           </form>
         {{/if}}
         </td>

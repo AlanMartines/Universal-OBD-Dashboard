@@ -32,7 +32,7 @@ $('export-history').addEventListener('click', async (e) => {
   btn.textContent = 'Gerando…';
   const res = await nativeAsync((id) => bridge.exportAllTrips(id)).catch((err) => err.message);
   btn.disabled = false;
-  btn.textContent = 'Exportar todos';
+  btn.textContent = 'Exportar tudo (.zip)';
   if (res !== 'ok') alert(res);
 });
 $('clear-history').addEventListener('click', async () => {

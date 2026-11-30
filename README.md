@@ -116,7 +116,7 @@ Para testes em veículos novos e para calibração, ative *Ajustes → Gravaçã
 | `snapshot` | 1×/s: leituras, métricas derivadas, GPS, estado de conexão/energia |
 | `status`, `power`, `alert`, `dtcs`, `pid_status`, `error`, `stop` | eventos da sessão |
 
-Em *Ajustes*, cada arquivo tem **Exportar .gz** (menu de compartilhar). Falhas fatais do app ficam em `crash_<data>.txt` na mesma lista. Ocupa cerca de 5–10 MB por hora (bem menos compactado).
+Em *Ajustes*, cada arquivo tem **Exportar (.gz)** (menu de compartilhar). Falhas fatais do app ficam em `crash_<data>.txt` na mesma lista. Ocupa cerca de 5–10 MB por hora (bem menos compactado).
 
 ### Assistente IA (opcional)
 
@@ -198,7 +198,7 @@ O card **Calibração do consumo** compara, em cada intervalo entre tanques chei
 
 **Etanol da bomba no tanque** (em Ajustes) é só a parte do tanque que veio da bomba de etanol: 0% = só gasolina. O etanol anidro que a lei manda misturar na gasolina (32% na comum e aditivada desde agosto de 2026; 25% na premium) já está no combustível "gasolina" do perfil e não deve ser somado ali.
 
-**Exportar CSV** compartilha todos os abastecimentos (`data_hora,hodometro_km,litros,valor_total,preco_litro,combustivel,etanol_pct,tanque_cheio,posto,observacao`); o mesmo formato pode ser importado de um arquivo (**Escolher arquivo .csv**) ou colado em **Importar**, com a opção de substituir todos os registros.
+**Exportar (.csv)** compartilha todos os abastecimentos (`data_hora,hodometro_km,litros,valor_total,preco_litro,combustivel,etanol_pct,tanque_cheio,posto,observacao`); o mesmo formato pode ser importado de um arquivo (**Escolher arquivo .csv**) ou colado em **Importar**, com a opção de substituir todos os registros.
 
 ### Backup completo
 

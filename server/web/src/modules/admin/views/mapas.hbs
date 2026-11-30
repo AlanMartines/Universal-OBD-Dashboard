@@ -50,10 +50,10 @@
           <dt>Disco</dt><dd>{{estado.base.tamanho}}</dd>
           <dt>Atualizado</dt><dd>{{date estado.base.atualizado}}</dd>
         </dl>
-        <form method="post" action="/admin/mapas/excluir" data-confirm="Excluir o mapa base? O percurso passa a aparecer sem as ruas ao fundo." data-confirm-label="Excluir" data-confirm-tone="danger">
+        <form method="post" action="/admin/mapas/excluir" data-confirm="Apagar o mapa base? O percurso passa a aparecer sem as ruas ao fundo." data-confirm-label="Apagar" data-confirm-tone="danger">
           <input type="hidden" name="_csrf" value="{{csrf}}">
           <input type="hidden" name="map" value="base">
-          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Excluir</button>
+          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Apagar</button>
         </form>
         {{else}}
         <p class="text-body-secondary mb-0">Sem mapa base, o percurso aparece sem as ruas ao fundo.</p>
@@ -76,10 +76,10 @@
           <dt>Memória</dt><dd>{{#if estado.encaixe.memoriaTxt}}cerca de {{estado.encaixe.memoriaTxt}}{{else}}—{{/if}}</dd>
           <dt>Atualizado</dt><dd>{{date estado.encaixe.atualizado}}</dd>
         </dl>
-        <form method="post" action="/admin/mapas/excluir" data-confirm="Excluir o encaixe nas ruas? A memória é liberada e o percurso volta a ser o traço do GPS." data-confirm-label="Excluir" data-confirm-tone="danger">
+        <form method="post" action="/admin/mapas/excluir" data-confirm="Apagar o encaixe nas ruas? A memória é liberada e o percurso volta a ser o traço do GPS." data-confirm-label="Apagar" data-confirm-tone="danger">
           <input type="hidden" name="_csrf" value="{{csrf}}">
           <input type="hidden" name="map" value="encaixe">
-          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Excluir</button>
+          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Apagar</button>
         </form>
         {{else}}
         <p class="text-body-secondary mb-0">Sem o encaixe, o percurso aparece como o traço do GPS e o serviço de encaixe fica parado, sem ocupar memória.</p>

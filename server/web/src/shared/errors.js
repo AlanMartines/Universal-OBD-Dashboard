@@ -14,7 +14,7 @@ export const MESSAGES = {
   password_mismatch: 'As duas senhas não conferem.',
   current_password_wrong: 'A senha atual está incorreta.',
   device_limit: 'Você atingiu o limite de dispositivos. Revogue um que não usa mais.',
-  admin_cannot_self_delete: 'Esta conta não pode ser excluída por aqui. Fale com o administrador.',
+  admin_cannot_self_delete: 'Esta conta não pode ser apagada por aqui. Fale com o administrador.',
   account_required: 'Escolha a conta à qual o usuário será vinculado.',
   account_invalid: 'A conta escolhida não é válida.',
   cannot_change_self: 'Você não pode fazer essa alteração na sua própria conta.',
@@ -54,11 +54,11 @@ export const MESSAGES = {
 // Avisos de sucesso depois de um redirecionamento. Lista fechada: o texto nunca vem da URL.
 export const NOTICES = {
   device_revoked: 'Dispositivo revogado.',
-  device_deleted: 'Dispositivo e dados excluídos.',
+  device_deleted: 'Dispositivo e dados apagados.',
   user_updated: 'Usuário atualizado.',
-  user_deleted: 'Usuário excluído.',
+  user_deleted: 'Usuário apagado.',
   map_started: 'Pedido enviado. O andamento aparece abaixo e a página atualiza sozinha.',
-  map_deleted: 'Mapa excluído.',
+  map_deleted: 'Mapa apagado.',
   share_revoked: 'Link da oficina cancelado.',
   mechanic_updated: 'Veículos e prazo do mecânico atualizados.',
   signup_updated: 'Cadastro público atualizado.',

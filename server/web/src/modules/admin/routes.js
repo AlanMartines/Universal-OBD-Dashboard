@@ -28,8 +28,8 @@ const AUDIT = {
   usuario_criado: ['Usuário criado', 'fa-user-plus', 'primary'],
   usuario_ativado: ['Usuário ativado', 'fa-user-check', 'success'],
   usuario_desativado: ['Usuário desativado', 'fa-user-slash', 'warning'],
-  usuario_excluido: ['Usuário excluído', 'fa-user-xmark', 'danger'],
-  conta_excluida: ['Conta excluída', 'fa-user-xmark', 'danger'],
+  usuario_excluido: ['Usuário apagado', 'fa-user-xmark', 'danger'],
+  conta_excluida: ['Conta apagada', 'fa-user-xmark', 'danger'],
   personificacao_iniciada: ['Modo suporte iniciado', 'fa-user-secret', 'warning'],
   personificacao_encerrada: ['Modo suporte encerrado', 'fa-user-secret', 'secondary'],
   dispositivo_criado: ['Dispositivo criado', 'fa-mobile-screen', 'primary'],
@@ -37,13 +37,13 @@ const AUDIT = {
   codigo_pareamento_gerado: ['Novo código de pareamento', 'fa-qrcode', 'primary'],
   pareamento_recusado: ['Pareamento recusado', 'fa-ban', 'danger'],
   dispositivo_revogado: ['Dispositivo revogado', 'fa-link-slash', 'warning'],
-  dispositivo_excluido: ['Dispositivo excluído', 'fa-trash', 'danger'],
+  dispositivo_excluido: ['Dispositivo apagado', 'fa-trash', 'danger'],
   mapa_pedido: ['Mapa pedido', 'fa-map', 'primary'],
   mecanico_alterado: ['Mecânico alterado', 'fa-screwdriver-wrench', 'primary'],
   link_oficina_criado: ['Link da oficina criado', 'fa-link', 'warning'],
   link_oficina_cancelado: ['Link da oficina cancelado', 'fa-link-slash', 'secondary'],
   link_oficina_aberto: ['Link da oficina aberto', 'fa-screwdriver-wrench', 'info'],
-  mapa_excluido: ['Mapa excluído', 'fa-map', 'warning'],
+  mapa_excluido: ['Mapa apagado', 'fa-map', 'warning'],
 };
 const auditView = (row) => {
   const [label, icon, tone] = AUDIT[row.action] ?? [row.action, 'fa-circle-info', 'secondary'];

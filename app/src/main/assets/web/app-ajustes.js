@@ -76,14 +76,14 @@ $('vehicle-delete').addEventListener('click', async () => {
   const others = vehicles.list.filter((v) => v.id !== vehicles.selected);
   if (!others.length) return;
   const names = others.map((v, i) => `${i + 1}. ${v.name}`).join('\n');
-  const pick = prompt(`Qual veículo excluir? Digite o número.\n${names}\n\nO veículo em uso não pode ser excluído.`);
+  const pick = prompt(`Qual veículo apagar? Digite o número.\n${names}\n\nO veículo em uso não pode ser apagado.`);
   const target = others[Number(pick) - 1];
   if (!target) return;
-  if (!confirm(`Excluir "${target.name}" com as viagens, falhas, abastecimentos e ajustes dele? Isso não pode ser desfeito.`)) return;
+  if (!confirm(`Apagar "${target.name}" com as viagens, falhas, abastecimentos e ajustes dele? Isso não pode ser desfeito.`)) return;
   const res = await nativeAsync((id) => bridge.deleteVehicle(id, target.id)).catch((err) => err.message);
   if (res !== 'ok') { vehicleMessage(res, true); return; }
   loadSettings();
-  vehicleMessage('Veículo excluído.', false);
+  vehicleMessage('Veículo apagado.', false);
 });
 
 /**
@@ -436,7 +436,7 @@ function renderDiagnostics() {
     el.appendChild(info);
     const actions = document.createElement('div');
     actions.className = 'actions';
-    actions.innerHTML = html`<button class="btn btn-small" data-diag-export>Exportar .gz</button>${
+    actions.innerHTML = html`<button class="btn btn-small" data-diag-export>Exportar (.gz)</button>${
       f.active ? '' : html`<button class="btn btn-small btn-danger-outline" data-diag-delete>Apagar</button>`}`;
     actions.querySelectorAll('button').forEach((b) => { b.dataset.name = f.name; });
     el.appendChild(actions);
