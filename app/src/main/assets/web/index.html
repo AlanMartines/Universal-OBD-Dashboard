@@ -157,6 +157,7 @@
           <label class="grow">Valor pago (R$) <input id="fu-total" type="number" min="0" step="0.01" inputmode="decimal" placeholder="209,00"></label>
           <label class="grow">Preço por litro (R$) <input id="fu-ppl" type="number" min="0" step="0.001" inputmode="decimal" placeholder="6,49"></label>
         </div>
+        <p class="muted small">Preencha dois entre litros, valor pago e preço por litro: o terceiro é calculado. Os dois últimos que você digitar mandam.</p>
         <label>Combustível
           <select id="fu-type">
             <option value="gasoline">Gasolina</option><option value="gasoline_premium">Gasolina aditivada / premium</option>
@@ -580,13 +581,21 @@
           <button id="sc-help-open" class="btn sc-help-btn" aria-label="Como fazer o ajuste fino" title="Como fazer">ⓘ</button>
         </div>
         <span class="label">Tensão da bateria (ESP32)</span>
+        <p id="bat-fator-atual" class="small"></p>
         <p class="muted small">Meça a bateria com o multímetro (ponta preta no −, vermelha no +) e digite o valor: o app corrige a leitura do ESP32, sem gravar firmware. Calibre com o carro desligado e descansado ou com o motor em marcha lenta estável, nunca na partida. Vale para este veículo.</p>
         <label>Multímetro na bateria agora (V)
           <input id="bat-multimetro" type="text" inputmode="decimal" maxlength="6" placeholder="ex.: 12,6" autocomplete="off">
         </label>
         <div class="row">
           <button id="bat-calibrar" class="btn btn-primary">Calibrar</button>
-          <button id="bat-zerar" class="btn">Zerar</button>
+        </div>
+        <p class="muted small">Ou digite o fator direto (de 0,80 a 1,50), se já souber. Trocou a placa, o divisor ou o ESP32? Volte para ×1,00 e calibre de novo.</p>
+        <label>Fator (×)
+          <input id="bat-fator" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 1,00" autocomplete="off">
+        </label>
+        <div class="row">
+          <button id="bat-aplicar" class="btn btn-primary">Aplicar fator</button>
+          <button id="bat-zerar" class="btn">Voltar para ×1,00</button>
         </div>
         <span class="label">Recomeçar o aprendizado</span>
         <p class="muted small">Use ao trocar o módulo de lugar ou por outro. O desvio do giroscópio não tem botão: ele muda a cada vez que o ESP32 liga e é medido de novo, sozinho, nos primeiros segundos parado.</p>

@@ -192,10 +192,20 @@ $('fu-cal-reset-e').addEventListener('click', () => {
   loadFuel();
 });
 
-// Preço por litro ⇄ valor total, a partir dos litros
+// Litros, valor pago e preço por litro: os dois últimos digitados mandam e o terceiro é calculado
+// (litros × preço = valor; valor ÷ litros = preço; valor ÷ preço = litros).
 const num = (id) => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? v : null; };
-$('fu-total').addEventListener('input', () => { const l = num('fu-liters'), t = num('fu-total'); if (l && t != null) $('fu-ppl').value = (t / l).toFixed(3); });
-$('fu-ppl').addEventListener('input', () => { const l = num('fu-liters'), p = num('fu-ppl'); if (l && p != null) $('fu-total').value = (p * l).toFixed(2); });
+const FU_TRIO = ['fu-liters', 'fu-total', 'fu-ppl'];
+let fuDigitados = ['fu-liters', 'fu-total'];   // do mais recente ao mais antigo; o que falta é o calculado
+function fuCalcula(id) {
+  fuDigitados = [id, ...fuDigitados.filter((x) => x !== id)].slice(0, 2);
+  const alvo = FU_TRIO.find((x) => !fuDigitados.includes(x));
+  const l = num('fu-liters'), t = num('fu-total'), p = num('fu-ppl');
+  if (alvo === 'fu-total' && l > 0 && p > 0) $('fu-total').value = (l * p).toFixed(2);
+  else if (alvo === 'fu-ppl' && l > 0 && t > 0) $('fu-ppl').value = (t / l).toFixed(3);
+  else if (alvo === 'fu-liters' && t > 0 && p > 0) $('fu-liters').value = (t / p).toFixed(3);
+}
+FU_TRIO.forEach((id) => $(id).addEventListener('input', () => fuCalcula(id)));
 $('fu-type').addEventListener('change', (e) => { $('fu-eth-wrap').hidden = e.target.value !== 'mix'; });
 $('fu-save').addEventListener('click', async () => {
   // Sem escolha pronta: o consumo real e a calibração dependem de saber se o tanque foi completado
@@ -268,6 +278,7 @@ function resetFuelForm() {
   $('fu-eth-wrap').hidden = true;
   fuEditingId = null;
   fuWhenEdited = false;
+  fuDigitados = ['fu-liters', 'fu-total'];
   refreshFuelWhen();
   $('fu-save').textContent = 'Salvar abastecimento';
   $('fu-cancel').hidden = true;
@@ -283,6 +294,7 @@ function editFuelUp(f) {
   $('fu-liters').value = val(f.liters, 3);
   $('fu-total').value = val(f.totalPrice, 2);
   $('fu-ppl').value = val(f.pricePerLiter, 3);
+  fuDigitados = ['fu-liters', 'fu-total'];
   $('fu-type').value = f.fuelType;
   $('fu-eth-wrap').hidden = f.fuelType !== 'mix';
   $('fu-eth').value = val(f.ethanolPct, 0);

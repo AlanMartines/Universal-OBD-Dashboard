@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Melhorado
+- **Registrar abastecimento: litros, valor pago e preço por litro se completam.** Preenchendo dois, o terceiro é calculado, em qualquer combinação (antes, só valor ⇄ preço, e só com os litros já preenchidos; valor + preço não davam os litros). Os dois últimos campos digitados mandam. Pedido do Alan.
+- **Ajustes → Calibração dos sensores → Tensão da bateria:** a tela mostra o fator em uso (e se veio do multímetro ou foi digitado), aceita digitar o fator direto (de 0,80 a 1,50) e o antigo "Zerar" virou "Voltar para ×1,00", com o aviso de recalibrar ao trocar a placa, o divisor ou o ESP32. Pedido do Alan: com a placa nova, a leitura crua ficou certa e o fator 1,209 da placa antiga passou a aumentar a tensão (17,3 V na tela com 14,1 V na rede).
+
 ### Adicionado
 - **Firmware da escuta CAN 2.0** (`firmware/esp32-can-listen`, pedido do Alan em 30/11/2026). As mesmas linhas da 1.7 (o app lê tudo igual), com o funcionamento refeito: uma tarefa para cada função (rede CAN com a prioridade mais alta, sensores em ritmo fixo, uma única tarefa de saída e o supervisor), buffer de saída de 16 KB com reserva para o estado e os sensores, saída em blocos, BMP180 sem esperar parado, cão de guarda, I2C com tempo-limite e destrave, sensor que some é procurado de novo e volta sozinho, a rede CAN é vigiada e reiniciada se parar, descanso que não acorda por ruído, CPU a 160 MHz e Bluetooth com menos potência. Linha nova `# saude` a cada 10 s, para as gravações. A 1.7 fica em `firmware/esp32-can-listen-1_7`, para voltar se precisar.
 - **Roteiro de medição na bancada da placa ilhada** (`placa/medir-bancada.svg` e a seção "Medições na bancada" do README, pedido do Alan em 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do `gerar_placa.py` junto com os outros desenhos (só na versão TJA1050).

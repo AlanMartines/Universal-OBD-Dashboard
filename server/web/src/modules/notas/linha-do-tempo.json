@@ -4,6 +4,20 @@
   "date": null,
   "sections": [
    {
+    "kind": "other",
+    "title": "Melhorado",
+    "items": [
+     {
+      "title": "Registrar abastecimento: litros, valor pago e preço por litro se completam",
+      "text": "Preenchendo dois, o terceiro é calculado, em qualquer combinação (antes, só valor ⇄ preço, e só com os litros já preenchidos; valor + preço não davam os litros). Os dois últimos campos digitados mandam. Pedido do Alan."
+     },
+     {
+      "title": "Ajustes → Calibração dos sensores → Tensão da bateria",
+      "text": "a tela mostra o fator em uso (e se veio do multímetro ou foi digitado), aceita digitar o fator direto (de 0,80 a 1,50) e o antigo \"Zerar\" virou \"Voltar para ×1,00\", com o aviso de recalibrar ao trocar a placa, o divisor ou o ESP32. Pedido do Alan: com a placa nova, a leitura crua ficou certa e o fator 1,209 da placa antiga passou a aumentar a tensão (17,3 V na tela com 14,1 V na rede)."
+     }
+    ]
+   },
+   {
     "kind": "added",
     "title": "Adicionado",
     "items": [

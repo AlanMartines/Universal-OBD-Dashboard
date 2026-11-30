@@ -341,7 +341,10 @@ function renderSensorCal(s) {
   const bv = s && s.readings && typeof s.readings.esp_batt_v === 'number' ? s.readings.esp_batt_v : null;
   const bc = sensorCal.battery;
   scSet('batt', 'Bateria pelo ESP32', (bv != null ? `${fmt(bv, 2)} V agora` : 'sem leitura agora (precisa da captura e do divisor)')
-    + (bc ? ` · ajuste ×${fmt(bc.factor, 3)} (${fmt(bc.multimeterV, 2)} V no multímetro em ${new Date(bc.at).toLocaleDateString('pt-BR')})` : ' · sem ajuste'));
+    + (bc ? ` · ajuste ×${fmt(bc.factor, 3)} (${batOrigem(bc)})` : ' · sem ajuste'));
+  $('bat-fator-atual').textContent = bc
+    ? `Fator em uso: ×${fmt(bc.factor, 3)}, ${batOrigem(bc)}.`
+    : 'Fator em uso: ×1,000 (sem ajuste: vale a leitura crua do ESP32).';
   const pm = sensorCal.phoneImu;
   scSet('phoneImu', 'Movimento do celular (reserva)', pm
     ? `cima no eixo ${pm.upAxis}` + (pm.forwardAxis ? `, frente no ${pm.forwardAxis}` : ' (frente ainda não aprendida)')
@@ -352,6 +355,12 @@ function renderSensorCal(s) {
   if (t.rollDeg) parts.push('lateral ' + degSigned(t.rollDeg));
   if (t.headingDeg) parts.push('rumo ' + degSigned(t.headingDeg, 0));
   scSet('trim', 'Ajuste em uso', parts.length ? parts.join(' · ') : 'nenhum');
+}
+
+// De onde veio o fator da bateria: medido com o multímetro ou digitado à mão (multímetro 0)
+function batOrigem(bc) {
+  const dia = new Date(bc.at).toLocaleDateString('pt-BR');
+  return bc.multimeterV > 0 ? `${fmt(bc.multimeterV, 2)} V no multímetro em ${dia}` : `digitado em ${dia}`;
 }
 
 function sensorCalDone(res, message) {
@@ -367,7 +376,13 @@ $('bat-calibrar').addEventListener('click', () => {
   const v = parseFloat(String($('bat-multimetro').value).replace(',', '.'));
   sensorCalDone(bridge.calibrateBattery(Number.isFinite(v) ? v : 0), 'Bateria calibrada: a leitura do ESP32 já está corrigida.');
 });
-$('bat-zerar').addEventListener('click', () => sensorCalDone(bridge.clearBatteryCalibration(), 'Ajuste da bateria removido: vale a leitura crua do ESP32.'));
+$('bat-aplicar').addEventListener('click', () => {
+  const f = parseFloat(String($('bat-fator').value).replace(',', '.'));
+  if (!Number.isFinite(f)) { sensorCalDone('Digite o fator, por exemplo 1,00.', ''); return; }
+  if (Math.abs(f - 1) < 0.0005) { sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'); return; }
+  sensorCalDone(bridge.applyBatteryFactor(f, 0, 0), `Fator ×${fmt(f, 3)} aplicado à bateria do ESP32.`);
+});
+$('bat-zerar').addEventListener('click', () => sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'));
 $('sc-help-open').addEventListener('click', () => { $('sc-help').hidden = false; });
 $('sc-help-close').addEventListener('click', () => { $('sc-help').hidden = true; });
 $('sc-forget-imu').addEventListener('click', () => {
