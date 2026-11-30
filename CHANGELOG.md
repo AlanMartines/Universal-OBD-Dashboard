@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.91] - 2026-11-30
+
 ### Melhorado
 - **Registrar abastecimento: litros, valor pago e preço por litro se completam.** Preenchendo dois, o terceiro é calculado, em qualquer combinação (antes, só valor ⇄ preço, e só com os litros já preenchidos; valor + preço não davam os litros). Os dois últimos campos digitados mandam. Pedido do Alan.
 - **Ajustes → Calibração dos sensores → Tensão da bateria:** a tela mostra o fator em uso (e se veio do multímetro ou foi digitado), aceita digitar o fator direto (de 0,80 a 1,50) e o antigo "Zerar" virou "Voltar para ×1,00", com o aviso de recalibrar ao trocar a placa, o divisor ou o ESP32. Pedido do Alan: com a placa nova, a leitura crua ficou certa e o fator 1,209 da placa antiga passou a aumentar a tensão (17,3 V na tela com 14,1 V na rede).
