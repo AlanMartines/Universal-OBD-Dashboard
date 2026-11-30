@@ -4,6 +4,37 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.0
+
+A 2.0 manda as mesmas linhas da 1.7 (o app lê tudo igual) e muda o funcionamento por dentro. A 1.7 fica guardada em [`../esp32-can-listen-1_7/`](../esp32-can-listen-1_7/README.md), para voltar se precisar.
+
+| O que mudou | Por quê |
+|---|---|
+| **Uma tarefa para cada função** (FreeRTOS): rede CAN (a de prioridade mais alta), sensores, saída (a única que escreve na USB e no Bluetooth) e supervisor (LEDs, estatísticas e descanso) | Na 1.7 tudo rodava num laço só: um engasgo do Bluetooth ou a espera de 31 ms do BMP180 atrasavam a leitura da rede, e a fila do TWAI enchia. Eram os 93 a 239 "perdidos" por viagem das gravações de 28/11/2026 |
+| **Buffer de saída de 16 KB**, com uma parte reservada para o estado e os sensores | Se o Bluetooth engasgar (é conhecido no SPP do ESP32), só a tarefa de saída espera, e as linhas ficam guardadas. Se o buffer encher, saem primeiro os quadros, contados em "perdidos"; o estado e os sensores não são atropelados |
+| **Saída em blocos de até 512 bytes** | Menos envios pequenos pelo Bluetooth, que é o que mais engasga o SPP |
+| **BMP180 sem esperar parado:** pede a medida e volta depois | A leitura não segura mais as outras |
+| **Sensores em ritmo fixo** (bateria a 100 Hz, LSM6DS3 a 50 Hz, bússola a 20 Hz) | Amostras igualmente espaçadas, sem atraso do resto |
+| **Cão de guarda (watchdog):** uma tarefa parada por 20 s reinicia o ESP32 | Nada fica travado para sempre no carro |
+| **I2C com tempo-limite e destrave do barramento;** sensor que some é procurado de novo a cada 30 s e volta sozinho (aparece a linha "ok" de novo) | Mau contato num cabo de sensor não derruba os outros nem exige desligar a placa |
+| **A rede CAN é vigiada:** se o TWAI sair do estado "rodando", ele é reiniciado, sempre em listen-only | Recuperação sem reiniciar o ESP32 |
+| **Descanso mais econômico:** ao acordar, o ESP32 confere se há tráfego de verdade no RX; um ruído isolado não o tira do sono | Na 1.7, qualquer ruído acordava o ESP32 por 2 min, com o Bluetooth ligado |
+| **CPU a 160 MHz** (era 240) e **Bluetooth com menos potência** (0 a +3 dBm; o celular fica a 1 ou 2 m) | Menos consumo acordado. Com `CPU_MHZ = 80` economiza mais; teste antes de deixar |
+
+A cada 10 s, junto do `# stats`, sai uma linha de saúde. O app ignora essa linha, mas ela fica nas gravações de diagnóstico:
+
+```
+# saude v=2.0 ligado=600s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0 fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0
+```
+
+- **buffer_max:** o quanto o buffer de saída chegou a encher. Perto de 100 %, o Bluetooth não está dando conta.
+- **descartados:** linhas que não couberam no buffer.
+- **alertas_erro, passivo e fila_cheia:** alertas do TWAI (erros na linha, modo de erro passivo, fila de recepção cheia).
+- **reinicios_can e i2c_rec:** recuperações da rede CAN e do I2C.
+- **falsos_despertares:** quantas vezes um ruído acordou o ESP32 e ele voltou a dormir.
+
+Ajustes no começo do programa: `CPU_MHZ`, `BT_POTENCIA_REDUZIDA`, `WDT_MS`, `SAIDA_TAM` e, como antes, `REST_ENABLED` e `IDLE_MS`.
+
 ## Peças: essencial, recomendado e opcional
 
 O app funciona só com o ELM327. Cada peça recomendada acrescenta informação ou deixa os cálculos mais precisos, porque o app cruza as fontes (Sensores → Fontes cruzadas). Sem uma delas, tudo continua funcionando: o firmware avisa "ausente" e o app usa o que houver.
@@ -26,7 +57,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 1.7` e `# listen-only 50 kbps`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.0` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
 
 ### Partição: Huge APP
 
@@ -174,7 +205,7 @@ Os pinos das cores ficam com a menor corrente de saída do ESP32 (cerca de 5 mA)
 O pino 16 do OBD tem 12 V o tempo todo, então o ESP32 pode ficar ligado no carro direto:
 
 - **Para dormir:** passados **2 min sem nenhum quadro** na rede (carro desligado, rede dormindo), aparece `# descanso: rede parada ha 120 s`. O ESP32 então desliga o Bluetooth e o TWAI e entra em sono leve.
-- **Para acordar:** o primeiro sinal da rede no RX (chave, porta, alarme) acorda o ESP32. Ele reinicia do zero e volta a escutar em cerca de 2 s, com `# acordou: atividade na rede CAN`. O app, que tenta reconectar sozinho, volta a receber os quadros.
+- **Para acordar:** o primeiro sinal da rede no RX (chave, porta, alarme) acorda o ESP32. Na 2.0, ele confere por meio segundo se há tráfego de verdade (pelo menos 20 mudanças de nível no RX); se for só um ruído, volta a dormir e conta em `falsos_despertares`. Com tráfego, reinicia do zero e volta a escutar em cerca de 2 s, com `# acordou: atividade na rede CAN`. O app, que tenta reconectar sozinho, volta a receber os quadros.
 - **Só escuta:** a rede é que acorda o ESP32. Ele não envia nada para acordá-la.
 - **Se a linha do RX estiver presa em nível baixo:** ele não dorme, porque acordaria na hora.
 - **Se o TWAI não iniciar:** ele dorme 10 min e tenta de novo, em vez de ficar acordado.
