@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Roteiro de medição na bancada da placa ilhada** (`placa/medir-bancada.svg` e a seção "Medições na bancada" do README, pedido do Alan em 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do `gerar_placa.py` junto com os outros desenhos (só na versão TJA1050).
+
 ### Alterado
 - **Caixa da placa 10 mm mais alta e sem os apoios dos sensores** (pedido do Alan depois da primeira impressão, 29/11/2026). Agora mede 75 × 86,5 × 39,5 mm por fora (35,5 mm de altura por dentro); os batentes da tampa que seguram a placa e a tampa do fusível cresceram os mesmos 10 mm, e o suporte do LED tricolor subiu junto. Os apoios do LSM6DS3, do GY-273 e do BMP180 no fundo saíram: atrapalhavam, e o espaço livre é mais útil (os módulos vão com fita dupla-face onde couberem). O furo do cabo OBD continua no meio da altura (19,75 mm do fundo). STL, OpenSCAD, desenho com as cotas e o modelo 3D do painel atualizados.
 - **Placa ilhada: J1 e J2 por baixo** (sugestão do Alan, 29/11/2026). Os dois fios isolados que passavam por cima, apertados embaixo do ESP32, viraram trilhas de fio estanhado: o RX sai do R1 (K22), corre pela linha 21 e desce pela coluna Q até Q08; o CANH desce pela última coluna, de 18 a 08. Do R4 (P18) até a última coluna, um fio isolado de uns 5 mm por baixo (F3), por cima da trilha da coluna Q. Conferido no KiCad (ERC e DRC zerados). Na versão SN65HVD230 (aviso do Alan), o J2 vira o mesmo F3 + a trilha da coluna 18; o J1 (D21 → CRX) não tem caminho só de fio estanhado (o CRX fica cercado pelo 3V3, pelo CTX e pelo CANH) e vira o fio isolado F4, por baixo, entre as ilhas.

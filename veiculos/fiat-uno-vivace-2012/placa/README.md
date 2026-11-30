@@ -212,6 +212,35 @@ Motor ligado em marcha lenta, sem farol e sem A/C, com o app capturando e o ESP3
 
 **Como ler:** se a medida 3 vezes 6 dá a medida 2, mas o app mostra menos, o erro está no conversor do ESP32 (calibre no app, em Ajustes → Calibração dos sensores → Tensão da bateria, com o valor do multímetro; não precisa gravar firmware). Se 2 ÷ 3 não dá 6, o erro está no divisor.
 
+### Medições na bancada (sem quadros da CAN ou sem descanso)
+
+Para quando a escuta não recebe nenhum quadro (`# stats quadros=0 ... erros=0`) ou não entra em descanso com o carro desligado. Os dois sinais juntos indicam o D21 preso em 0 V: o firmware só dorme com o RX em nível alto (rede em repouso), e o divisor R2 + R3 puxa o D21 para o GND quando o RX do TJA1050 não chega. Foi o caso da primeira viagem com a placa soldada (30/11/2026).
+
+Na bancada, com uma **fonte de 12 V** (pelo menos 0,5 A; limite de uns 300 mA se ela for ajustável), a placa funciona inteira como no carro. Ligue o **+12 V no fio do pino 16** do cabo OBD e o **GND no fio do pino 4**. **Confira a polaridade duas vezes:** a placa não tem proteção contra inversão. Sem o carro, o CANL fica solto e o TJA1050 tende a marcar dominante. Um **fio provisório do CANL** (no borne do módulo) **ao TP2 (5 V)** imita a rede em repouso. Ponta preta do multímetro no TP3.
+
+![Medições na bancada: placa montada, vista de cima, com os pontos numerados](medir-bancada.svg)
+
+| # | Onde | Esperado | Se não bater |
+|---|---|---|---|
+| 1 | TP1 · 12 V com fusível | a tensão da fonte | Fusível, suporte ou fio do pino 16. |
+| 2 | TP2 · 5 V do RT8272 | 5,0 V | Ajuste do RT8272 ou módulo. |
+| 4 | VCC do TJA1050 (K06) | igual ao TP2 | Trilha de 5 V (11,18) → (11,20) ou contato da barra fêmea. |
+| 9 | CANH no borne do TJA1050 | cerca de 3,3 V | R4, fio F3 ou trilha da coluna 18. |
+| 10 | CANL no borne do TJA1050 | cerca de 5 V (pelo fio provisório) | Fio provisório solto. |
+| 5 | RX do TJA1050 (K04) | cerca de 5 V | Com 4, 9 e 10 certos: o módulo TJA1050. |
+| 7 | R1, perna do lado do RX: **por baixo**, na ilha K22 | igual ao 5 | Trilha do RX aberta: K04 → Q04 → Q08 → Q21 → K21 → K22 (continuidade trecho a trecho). |
+| 8 | R1, perna do lado do D21: **por baixo**, na ilha G22 | cerca de 3,3 V | R1 ou a solda dele (com o 7 certo). |
+| 6 | D21 no pino do ESP32 | igual ao 8 | Trilha (6,2) – (6,3) – (7,3) ou a barra fêmea do ESP32. |
+| 13 | VCC do BMP180 (barra da linha 17) | igual ao VCC da barra do LSM6DS3, logo acima | Trilha do VCC dos sensores ou o conector. |
+
+Os pontos 7 e 8 (tracejados no desenho) ficam embaixo do ESP32: meça pela face de baixo ou tire o ESP32 das barras só para isso.
+
+Depois, dois testes com o mesmo fio provisório:
+- **Dominante:** passe o fio do TP2 para o GND (TP3). Os pontos 5, 7, 8 e 6 caem a 0 V juntos.
+- **Descanso:** volte o fio ao TP2 e espere 2 minutos. Os LEDs apagam (o ESP32 dormiu). Encoste o fio no GND de novo: ele acorda e reinicia.
+
+Com a USB ligada no computador ao mesmo tempo (o DevKit separa a USB do VIN por um diodo), o Monitor Serial a 500000 baud mostra, depois de apertar o EN, se o BMP180 respondeu (`# bmp180 ok` ou `# bmp180 ausente`). Com a fonte ligada, a linha `# bateria v=` comparada ao TP1 no multímetro dá o fator da calibração da bateria no app (multímetro ÷ `v=`).
+
 ## Ilhas, trilhas, resistores e fios
 
 **Ilhas de ligação**

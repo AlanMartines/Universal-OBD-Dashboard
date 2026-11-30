@@ -649,6 +649,41 @@ def view_top(stage, scale):
     return s.svg()
 
 
+# Medições na bancada (30/11/2026): a placa montada, vista de cima, com os pontos numerados do roteiro do README
+# ("Medições na bancada"); só na versão TJA1050. Número, furo (coluna, linha) e onde fica o número (dx, dy em mm).
+# Os pontos 7 e 8 (pernas do R1) ficam embaixo do ESP32: círculo tracejado, medidos pela face de baixo.
+ROSA = '#e91e63'
+MEDIR = [
+    (1, (11, 23), (-4.5, 0)), (2, (16, 14), (4.2, 0)), (3, (12, 13), (-4.2, 1.5)), (4, (11, 19), (-4.5, 0)),
+    (5, (11, 21), (-4.5, 0)), (6, (6, 2), (-3.5, -3.2)), (7, (11, 3), (2.5, 3.6)), (8, (7, 3), (-1.5, 3.8)),
+    (9, TJA_CAN['CANH'], (4.2, -1.2)), (10, TJA_CAN['CANL'], (4.2, 1.2)), (11, OBD_PADS['16'], (-3.6, 3.4)),
+    (12, OBD_PADS['4'], (1.5, 3.8)), (13, BMP_PINS['VCC'], (4.0, 1.6)),
+]
+
+
+def view_measure(scale):
+    """Placa montada (etapa 2) com os pontos de medição na bancada e o fio provisório do CANL ao TP2."""
+    o = []
+    (x2, y2), (xc, yc) = hp(16, 14), hp(*TJA_CAN['CANL'])
+    o.append(f'<path d="M{xc:.2f},{yc:.2f} C{xc + 6:.2f},{yc - 4:.2f} {x2 + 6:.2f},{y2 + 6:.2f} {x2:.2f},{y2:.2f}" fill="none" '
+             f'stroke="{ROSA}" stroke-width="0.55" stroke-dasharray="1.2 0.7"/>')
+    tx, ty = hp(15.6, 9.6)
+    o.append(f'<rect x="{tx - 0.4:.2f}" y="{ty - 1.3:.2f}" width="8.6" height="3.4" rx="0.4" fill="#fff" opacity=".93"/>')
+    o.append(f'<text x="{tx:.2f}" y="{ty:.2f}" font-size="1.2" fill="{ROSA}" font-weight="bold" font-family="{FONT}">fio provisório</text>')
+    o.append(f'<text x="{tx:.2f}" y="{ty + 1.5:.2f}" font-size="1.2" fill="{ROSA}" font-weight="bold" font-family="{FONT}">CANL → TP2</text>')
+    for n, (c, r), (dx, dy) in MEDIR:
+        x, y = hp(c, r)
+        bx, by = x + dx, y + dy
+        tr = ' stroke-dasharray="0.6 0.4"' if n in (7, 8) else ''
+        o.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="1.35" fill="none" stroke="{ROSA}" stroke-width="0.45"{tr}/>')
+        o.append(f'<line x1="{x:.2f}" y1="{y:.2f}" x2="{bx:.2f}" y2="{by:.2f}" stroke="{ROSA}" stroke-width="0.3"/>')
+        o.append(f'<circle cx="{bx:.2f}" cy="{by:.2f}" r="1.45" fill="{ROSA}" stroke="#fff" stroke-width="0.25"/>')
+        o.append(f'<text x="{bx:.2f}" y="{by + 0.62:.2f}" font-size="1.75" fill="#fff" font-weight="bold" font-family="{FONT}" '
+                 f'text-anchor="middle">{n}</text>')
+    svg = view_top(2, scale).replace('ETAPA 2 · placa montada, vista de cima', '')
+    return svg.replace('\n</svg>', '\n' + '\n'.join(o) + '\n</svg>')
+
+
 def view_bottom(scale):
     s = Svg(W, H, scale)
     X = board(s, mirror=True)
@@ -869,6 +904,8 @@ if __name__ == '__main__':
         f'etapa1{SUF}.svg': view_top(1, 2.4), f'etapa2{SUF}.svg': view_top(2, 2.4), f'baixo{SUF}.svg': view_bottom(2.4),
         f'etapa1{SUF}-real.svg': view_top(1, 1), f'etapa2{SUF}-real.svg': view_top(2, 1), f'baixo{SUF}-real.svg': view_bottom(1),
     }
+    if not SN_PINS:   # roteiro de medição na bancada: só a versão TJA1050 (a placa soldada)
+        files['medir-bancada.svg'] = view_measure(2.4)
     for name, text in files.items():
         with open(os.path.join(OUT, name), 'w', encoding='utf-8') as fh:
             fh.write(text)

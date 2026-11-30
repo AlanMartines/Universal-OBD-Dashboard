@@ -4,6 +4,16 @@
   "date": null,
   "sections": [
    {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "Roteiro de medição na bancada da placa ilhada",
+      "text": "(placa/medir-bancada.svg e a seção \"Medições na bancada\" do README, pedido do Alan em 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do gerar_placa.py junto com os outros desenhos (só na versão TJA1050)."
+     }
+    ]
+   },
+   {
     "kind": "changed",
     "title": "Alterado",
     "items": [
