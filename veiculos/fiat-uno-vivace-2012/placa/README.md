@@ -235,6 +235,8 @@ Na bancada, com uma **fonte de 12 V** (pelo menos 0,5 A; limite de uns 300 mA se
 
 Os pontos 7 e 8 (tracejados no desenho) ficam embaixo do ESP32: meça pela face de baixo ou tire o ESP32 das barras só para isso.
 
+Para acompanhar tudo em tempo real pelo Monitor Serial (o nível do D21, os quadros da rede, a bateria e cada sensor do I2C, com OK ou FALHA a cada segundo), grave o firmware de diagnóstico [`firmware/diagnostico-placa`](../../../firmware/diagnostico-placa/README.md) no lugar do original durante os testes.
+
 Depois, dois testes com o mesmo fio provisório:
 - **Dominante:** passe o fio do TP2 para o GND (TP3). Os pontos 5, 7, 8 e 6 caem a 0 V juntos.
 - **Descanso:** volte o fio ao TP2 e espere 2 minutos. Os LEDs apagam (o ESP32 dormiu). Encoste o fio no GND de novo: ele acorda e reinicia.

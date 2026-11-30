@@ -10,6 +10,10 @@
      {
       "title": "Roteiro de medição na bancada da placa ilhada",
       "text": "(placa/medir-bancada.svg e a seção \"Medições na bancada\" do README, pedido do Alan em 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do gerar_placa.py junto com os outros desenhos (só na versão TJA1050)."
+     },
+     {
+      "title": "Firmware de diagnóstico da placa (firmware/diagnostico-placa)",
+      "text": "Gravado no lugar do esp32-can-listen só para achar defeitos de montagem: a cada segundo, pelo Monitor Serial (115200 baud), mostra a bateria pelo D34, o nível do RX no D21 (preso em 0 V, em repouso ou mexendo), os quadros e erros da rede CAN (listen-only a 50 kbps, nada é enviado), os endereços do I2C e a leitura do LSM6DS3, da bússola e do BMP180, com OK ou FALHA em cada um."
      }
     ]
    },
