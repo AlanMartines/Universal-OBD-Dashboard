@@ -8,7 +8,7 @@
  *   - bateria pelo divisor (D34);
  *   - o RX da rede CAN no D21: nível, % do tempo em nível baixo e mudanças de nível;
  *   - a rede CAN pelo TWAI em listen-only a 50 kbps (o mesmo do firmware original): quadros, erros e estado;
- *   - o barramento I2C (D25/D26): endereços que respondem, LSM6DS3, bússola e BMP180, com leituras;
+ *   - o barramento I2C (D25/D26): endereços que respondem, LSM6DS3, bússola (QMC5883L, QMC5883P ou HMC5883L) e BMP180;
  *   - um resumo com o que está OK e o que falhou.
  *
  * Só escuta: TWAI_MODE_LISTEN_ONLY e fila de envio zerada; nada é enviado à rede do carro.
@@ -28,12 +28,12 @@ const float BAT_DIVISOR = (100.0f + 20.0f) / 20.0f;   // R5 100 kOhm e R6 20 kOh
 const int LED_PLACA = 2;
 
 const uint8_t BMP_ADDR = 0x77;
-const uint8_t QMC_ADDR = 0x0D;
 
 bool canOk = false;
 uint32_t quadrosTotal = 0;
 uint32_t ultimoId = 0;
-bool lsmPronto = false, qmcPronto = false;
+bool lsmPronto = false;
+uint8_t magChip = 0;   // 0 nenhum, 1 QMC5883L, 2 QMC5883P, 3 HMC5883L (ja configurado)
 uint8_t lsmAddr = 0;
 uint32_t ciclo = 0;
 
@@ -149,6 +149,7 @@ void loop() {
   float bat = pino * BAT_DIVISOR;
   const char *vBat;
   if (pino < 0.05f) { vBat = "FALHA: D34 em 0 V (R5, R6 ou o 12 V depois do fusivel)"; falha("bateria"); }
+  else if (bat > 3.5f && bat < 5.5f) vBat = "so com a USB: o 5 V volta pelo RT8272 ate o divisor (normal; ignore)";
   else if (bat < 9.0f || bat > 16.0f) { vBat = "FORA da faixa de 9 a 16 V (compare com o TP1)"; falha("bateria"); }
   else vBat = "OK (compare com o TP1 no multimetro)";
   Serial.printf("Bateria (D34)  pino %.3f V -> %.2f V   %s\n", pino, bat, vBat);
@@ -232,28 +233,42 @@ void loop() {
     falha("LSM6DS3 ausente");
   }
 
-  // Bussola QMC5883L
-  if (i2cLe(QMC_ADDR, 0x0D, &id, 1) && id == 0xFF) {
-    if (!qmcPronto) {
-      qmcPronto = i2cEscreve(QMC_ADDR, 0x0B, 0x01) && i2cEscreve(QMC_ADDR, 0x09, 0x1D);
-      delay(30);
-    }
-    uint8_t b[6];
-    if (i2cLe(QMC_ADDR, 0x00, b, 6)) {
-      float k = 100.0f / 3000.0f;   // uT por unidade, em +-8 G
-      float x = (int16_t)(b[1] << 8 | b[0]) * k, y = (int16_t)(b[3] << 8 | b[2]) * k, z = (int16_t)(b[5] << 8 | b[4]) * k;
-      float t = sqrtf(x * x + y * y + z * z);
-      bool ok = t > 15 && t < 150;
-      Serial.printf("Bussola        QMC5883L 0x0D | x %.1f y %.1f z %.1f uT | total %.1f uT  %s\n", x, y, z, t,
-                    ok ? "OK" : "ESTRANHO (campo da Terra fica entre 25 e 65 uT, mais no carro)");
-      if (!ok) falha("bussola com leitura estranha");
-    }
-  } else if (i2cPresente(0x2C) || i2cPresente(0x1E)) {
-    qmcPronto = false;
-    Serial.println("Bussola        presente (QMC5883P em 0x2C ou HMC5883L em 0x1E), sem leitura neste teste");
+  // Bussola: QMC5883L (0x0D), QMC5883P (0x2C) ou HMC5883L (0x1E), como no esp32-can-listen
+  uint8_t idm[3] = {0, 0, 0};
+  const char *magNome = nullptr;
+  uint8_t magAddr = 0, magReg = 0;
+  float magK = 0;
+  bool magAltoPrimeiro = false;
+  if (i2cLe(0x0D, 0x0D, idm, 1) && idm[0] == 0xFF) {
+    if (magChip != 1) { i2cEscreve(0x0D, 0x0B, 0x01); i2cEscreve(0x0D, 0x09, 0x1D); magChip = 1; delay(30); }
+    magNome = "QMC5883L"; magAddr = 0x0D; magReg = 0x00; magK = 100.0f / 3000.0f;
+  } else if (i2cLe(0x2C, 0x00, idm, 1) && idm[0] == 0x80) {
+    if (magChip != 2) { i2cEscreve(0x2C, 0x29, 0x06); i2cEscreve(0x2C, 0x0B, 0x08); i2cEscreve(0x2C, 0x0A, 0xCD); magChip = 2; delay(30); }
+    magNome = "QMC5883P"; magAddr = 0x2C; magReg = 0x01; magK = 100.0f / 3750.0f;
+  } else if (i2cLe(0x1E, 0x0A, idm, 3) && idm[0] == 'H' && idm[1] == '4' && idm[2] == '3') {
+    if (magChip != 3) { i2cEscreve(0x1E, 0x00, 0x70); i2cEscreve(0x1E, 0x01, 0x20); i2cEscreve(0x1E, 0x02, 0x00); magChip = 3; delay(80); }
+    magNome = "HMC5883L"; magAddr = 0x1E; magReg = 0x03; magK = 100.0f / 1090.0f; magAltoPrimeiro = true;
   } else {
-    qmcPronto = false;
-    Serial.println("Bussola        AUSENTE (0x0D): cabo da barra da linha 15 ou alimentacao");
+    magChip = 0;
+  }
+  uint8_t b[6];
+  if (magNome && i2cLe(magAddr, magReg, b, 6)) {
+    float x, y, z;
+    if (magAltoPrimeiro) {   // HMC5883L: X, Z, Y, byte alto primeiro
+      x = (int16_t)(b[0] << 8 | b[1]) * magK; z = (int16_t)(b[2] << 8 | b[3]) * magK; y = (int16_t)(b[4] << 8 | b[5]) * magK;
+    } else {                 // QMC: X, Y, Z, byte baixo primeiro
+      x = (int16_t)(b[1] << 8 | b[0]) * magK; y = (int16_t)(b[3] << 8 | b[2]) * magK; z = (int16_t)(b[5] << 8 | b[4]) * magK;
+    }
+    float t = sqrtf(x * x + y * y + z * z);
+    bool ok = t > 15 && t < 150;
+    Serial.printf("Bussola        %s 0x%02X | x %.1f y %.1f z %.1f uT | total %.1f uT  %s\n", magNome, magAddr, x, y, z, t,
+                  ok ? "OK" : "ESTRANHO (campo da Terra fica entre 25 e 65 uT, mais perto de ferro e ima)");
+    if (!ok) falha("bussola com leitura estranha");
+  } else if (magNome) {
+    Serial.printf("Bussola        %s 0x%02X responde, mas a leitura falhou\n", magNome, magAddr);
+    falha("bussola leitura");
+  } else {
+    Serial.println("Bussola        AUSENTE (0x0D, 0x2C ou 0x1E): cabo da barra da linha 15 ou alimentacao");
     falha("bussola ausente");
   }
 
