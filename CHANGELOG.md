@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.92] - 2026-11-30
+
 ### Alterado
 - **Nomes dos botões padronizados** (pedido do Alan): exportar sempre como "Exportar … (.extensão)". Viagens: "Exportar tudo (.zip)" (era "Exportar todos"); cada viagem: "Exportar (.csv)" e "Exportar (.gpx)" (eram "CSV" e "GPX"); abastecimentos: "Exportar (.csv)"; gravações de diagnóstico e de escuta: "Exportar (.gz)"; importar: "Escolher arquivo (.csv)"; backup: "Gerar backup (.zip)" e "Restaurar backup (.zip)…". O veículo passou de "Excluir" para "Apagar veículo", como o resto do app. No painel web, o mesmo padrão: a viagem tem "Exportar (.csv)" e "Exportar (.gpx)" (eram "CSV" e "GPX") e "Excluir" virou "Apagar" (usuários, dispositivos, mapas e a própria conta), nos botões, nas confirmações e nos avisos.
 
