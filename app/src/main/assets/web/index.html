@@ -246,7 +246,7 @@
         <div id="hl-list" class="health-list"></div>
         <div class="row">
           <button id="hl-share" class="btn btn-small">Enviar resumo ao mecânico</button>
-          <button id="hl-reset" class="btn btn-small">Recomeçar (depois de um conserto)</button>
+          <button id="hl-reset" class="btn btn-small">Recomeçar tudo (depois de um conserto)</button>
         </div>
       </div>
 
@@ -323,8 +323,9 @@
       <div id="trips" class="list"></div>
       <div class="kept-totals">
         <p class="small muted">Ao apagar o histórico inteiro, o app guarda os totais das viagens: hodômetro do app, computador de bordo, consumo estimado entre tanques cheios e correção da velocidade continuam certos. Apagar uma viagem só a descarta de todas as contas.</p>
-        <p class="small muted">Zere só para recomeçar do zero: se este cadastro passou a ser de outro carro, depois de um conserto que muda o consumo (bicos, sensores, motor) ou se uma viagem com dado errado foi apagada junto com o histórico. No dia a dia não precisa.</p>
-        <button id="clear-kept" class="btn btn-small btn-danger-outline">Zerar totais guardados</button>
+        <p class="small muted">Zere só para recomeçar do zero, e só a parte que mudou: as viagens se este cadastro passou a ser de outro carro; o consumo depois de um conserto que muda o consumo (bicos, sensores, motor); a velocidade depois de trocar pneu ou roda. No dia a dia não precisa.</p>
+        <div id="kept-list" class="health-list"></div>
+        <button id="clear-kept" class="btn btn-small btn-danger-outline">Zerar tudo</button>
       </div>
       </div>
     </section>

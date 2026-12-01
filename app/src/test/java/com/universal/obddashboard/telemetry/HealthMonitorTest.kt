@@ -302,4 +302,19 @@ class HealthMonitorTest {
         assertEquals(Level.WATCH, history(-16.0, -17.0, -15.5).check(idle).level)
         assertEquals(Level.OK, history(-30.0, -30.0).check(idle).level)
     }
+
+    @Test
+    fun zerarUmaParteMantemAsOutras() {
+        val h = HealthHistory()
+        h.record(1, 1, mapOf(
+            HealthMonitor.CHARGING to HealthMonitor.Observation(14.2, false),
+            HealthMonitor.ESP_BATT to HealthMonitor.Observation(3.2, true),
+            HealthMonitor.WARMUP to HealthMonitor.Observation(8.0, false),
+        ))
+        assertTrue(h.clearSubsystem(HealthHistory.ELECTRIC))
+        assertTrue(h.entries(HealthMonitor.CHARGING).isEmpty())
+        assertTrue(h.entries(HealthMonitor.ESP_BATT).isEmpty())
+        assertEquals(1, h.entries(HealthMonitor.WARMUP).size)
+        assertFalse(h.clearSubsystem(HealthHistory.CENTRAL))
+    }
 }

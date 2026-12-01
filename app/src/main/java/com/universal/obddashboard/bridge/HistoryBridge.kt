@@ -2,6 +2,7 @@ package com.universal.obddashboard.bridge
 
 import android.webkit.JavascriptInterface
 import androidx.room.withTransaction
+import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.db.AppDatabase
@@ -124,10 +125,15 @@ class HistoryBridge(private val activity: MainActivity) {
         }
     }
 
-    /** Ajustes → Mostradores: correção sugerida pela comparação entre GPS e ECU no histórico. */
+    /**
+     * Ajustes → Mostradores: correção sugerida pela comparação entre GPS e ECU no histórico. Só as leituras depois do
+     * último "Reaprender o fator da velocidade" (pneu ou roda trocados mudam a velocidade real).
+     */
     @JavascriptInterface
     fun getSpeedSuggestion(requestId: String) = activity.answerAsync(requestId) {
-        val samples = HistoryKeeper.speedSamples(AppDatabase.get(activity), SPEED_SAMPLE_LIMIT, Vehicles.selectedId(activity)).asReversed()
+        val vid = Vehicles.selectedId(activity)
+        val since = AppSettings.speedResetAt(activity, vid)
+        val samples = HistoryKeeper.speedSamples(AppDatabase.get(activity), SPEED_SAMPLE_LIMIT, vid).filter { it.timestamp >= since }.asReversed()
             .map { SpeedCalibration.Sample(it.timestamp, it.obd, it.gps, it.accuracy) }
         SpeedCalibration.suggest(samples)
             ?.let { JSONObject().put("pct", it.pct).put("samples", it.samples).toString() } ?: "{}"
@@ -180,6 +186,25 @@ class HistoryBridge(private val activity: MainActivity) {
             val db = AppDatabase.get(activity)
             db.withTransaction { HistoryKeeper.clear(db, Vehicles.selectedId(activity)) }
             "ok"
+        } catch (e: Exception) {
+            "Falha ao zerar: ${e.message}"
+        }
+    }
+
+    /** Histórico → totais guardados, por parte (para mostrar o que cada "Zerar" apaga). */
+    @JavascriptInterface
+    fun getKeptSummary(requestId: String) = activity.answerAsync(requestId) {
+        val s = HistoryKeeper.summary(AppDatabase.get(activity), Vehicles.selectedId(activity))
+        JSONObject().put("trips", s.trips).put("km", s.km).put("fuelMinutes", s.fuelMinutes).put("fuelLiters", s.fuelLiters)
+            .put("speedSamples", s.speedSamples).toString()
+    }
+
+    /** Zera uma parte só dos totais guardados: "trips", "fuel" ou "speed". */
+    @JavascriptInterface
+    fun clearKeptPart(requestId: String, part: String) = activity.answerAsync(requestId) {
+        try {
+            val db = AppDatabase.get(activity)
+            if (db.withTransaction { HistoryKeeper.clearPart(db, Vehicles.selectedId(activity), part) }) "ok" else "Essa parte não existe."
         } catch (e: Exception) {
             "Falha ao zerar: ${e.message}"
         }

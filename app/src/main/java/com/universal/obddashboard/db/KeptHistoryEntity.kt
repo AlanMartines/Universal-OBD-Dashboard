@@ -78,6 +78,12 @@ interface KeptHistoryDao {
     )
     suspend fun trimSpeed(vehicleId: String, keep: Int)
 
+    @Query("SELECT COUNT(*) FROM trip_archive WHERE vehicle_id = :vehicleId")
+    suspend fun tripCount(vehicleId: String): Int
+
+    @Query("SELECT COUNT(*) FROM speed_kept WHERE vehicle_id = :vehicleId")
+    suspend fun speedCount(vehicleId: String): Int
+
     @Query("DELETE FROM trip_archive WHERE vehicle_id = :vehicleId")
     suspend fun deleteTripsOfVehicle(vehicleId: String)
 

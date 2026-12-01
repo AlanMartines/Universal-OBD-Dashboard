@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Saúde do carro: "Zerar" em cada parte** (ideia do Alan). Ao lado do selo de cada parte (Arrefecimento, Elétrica, Admissão, Marcha lenta, Mistura, Escape, Sensores de temperatura, Embreagem), um botão do mesmo desenho zera só o histórico daquela parte; as outras continuam aprendidas. A Elétrica leva junto a conferência da bateria do ESP32 com a rede. O botão geral virou "Recomeçar tudo (depois de um conserto)".
+- **Histórico: totais guardados por parte.** As viagens (hodômetro do app e computador de bordo), o consumo (entre tanques cheios) e a velocidade (sugestão da correção ECU × GPS) aparecem separados, com o que está guardado e um "Zerar" em cada um; o botão geral virou "Zerar tudo". Assim, trocar pneu zera só a velocidade, e um conserto que muda o consumo zera só o consumo.
+
+### Corrigido
+- **"Reaprender o fator da velocidade" recomeça também a sugestão da correção.** Antes, a sugestão do Histórico seguia usando as leituras de antes (até 20 mil), misturando o pneu antigo com o novo; agora conta só as leituras de depois do reaprender.
+
 ## [0.9.92] - 2026-11-30
 
 ### Alterado

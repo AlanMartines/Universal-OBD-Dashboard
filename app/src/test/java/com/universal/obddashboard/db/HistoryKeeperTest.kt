@@ -8,6 +8,8 @@ import com.universal.obddashboard.fuel.FuelCalibration
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -70,6 +72,30 @@ class HistoryKeeperTest {
         assertEquals(0.0, HistoryKeeper.totalDistanceKm(db, v), 0.0)
         assertEquals(0.0, db.fuelTallyDao().litersBetween(0, 10_000_000, v), 0.0)
         assertEquals(0, HistoryKeeper.speedSamples(db, 20_000, v).size)
+    }
+
+    @Test fun zeroingOnePartKeepsTheOthers() = runBlocking {
+        trip(0, 10, 7.0)
+        db.withTransaction {
+            HistoryKeeper.beforeDeletingAllExcept(db, -1, v)
+            db.tripDao().deleteTripsExcept(-1, v)
+        }
+        val antes = HistoryKeeper.summary(db, v)
+        assertEquals(1, antes.trips)
+        assertTrue(antes.fuelMinutes > 0 && antes.speedSamples > 0)
+
+        // Pneu trocado: só a velocidade guardada sai
+        assertTrue(db.withTransaction { HistoryKeeper.clearPart(db, v, HistoryKeeper.SPEED) })
+        val depois = HistoryKeeper.summary(db, v)
+        assertEquals(0, depois.speedSamples)
+        assertEquals(antes.trips, depois.trips)
+        assertEquals(antes.km, depois.km, 0.0)
+        assertEquals(antes.fuelLiters, depois.fuelLiters, 1e-9)
+
+        assertTrue(db.withTransaction { HistoryKeeper.clearPart(db, v, HistoryKeeper.FUEL) })
+        assertEquals(0, HistoryKeeper.summary(db, v).fuelMinutes)
+        assertEquals(1, HistoryKeeper.summary(db, v).trips)
+        assertFalse(db.withTransaction { HistoryKeeper.clearPart(db, v, "outra") })
     }
 
     @Test fun keptSpeedSamplesAreCapped() = runBlocking {

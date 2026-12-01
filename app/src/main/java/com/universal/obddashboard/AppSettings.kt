@@ -52,6 +52,8 @@ object AppSettings {
     private const val KEY_IMU_CALIBRATION = "imu_calibration"
     private const val KEY_PHONE_IMU_CALIBRATION = "phone_imu_calibration"
     private const val KEY_SPEED_CALIBRATION = "speed_calibration_"
+    /** Quando o fator da velocidade foi reaprendido: a sugestão do histórico só usa leituras depois disso. */
+    private const val KEY_SPEED_RESET_AT = "speed_reset_at_"
     private const val KEY_BATTERY_CALIBRATION = "battery_calibration_"
     private const val KEY_HEALTH = "health_"
     private const val KEY_COMPASS_CALIBRATION = "compass_calibration"
@@ -129,6 +131,10 @@ object AppSettings {
     }
 
     fun clearSpeedCalibration(context: Context, vehicleId: String) = prefs(context).edit { remove(KEY_SPEED_CALIBRATION + vehicleId) }
+
+    fun speedResetAt(context: Context, vehicleId: String): Long = prefs(context).getLong(KEY_SPEED_RESET_AT + vehicleId, 0L)
+
+    fun setSpeedResetAt(context: Context, vehicleId: String, at: Long) = prefs(context).edit { putLong(KEY_SPEED_RESET_AT + vehicleId, at) }
 
     /** Pré-diagnóstico do veículo: últimas viagens de cada checagem e o último estado da central; vai no backup. */
     fun health(context: Context, vehicleId: String): com.universal.obddashboard.telemetry.HealthHistory =

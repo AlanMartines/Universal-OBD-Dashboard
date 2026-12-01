@@ -29,6 +29,32 @@ object HistoryKeeper {
         db.keptHistoryDao().deleteSpeedOfVehicle(vehicleId)
     }
 
+    /** O que está guardado, por parte, para a tela mostrar antes de zerar. */
+    data class Summary(val trips: Int, val km: Double, val fuelMinutes: Int, val fuelLiters: Double, val speedSamples: Int)
+
+    suspend fun summary(db: AppDatabase, vehicleId: String) = Summary(
+        db.keptHistoryDao().tripCount(vehicleId), db.keptHistoryDao().totalDistanceKm(vehicleId),
+        db.fuelTallyDao().minuteCount(vehicleId), db.fuelTallyDao().totalLiters(vehicleId), db.keptHistoryDao().speedCount(vehicleId),
+    )
+
+    /**
+     * Zera uma parte só do que foi guardado: "trips" (hodômetro do app e computador de bordo), "fuel" (consumo entre
+     * tanques cheios) ou "speed" (sugestão da correção da velocidade). Falso se a parte não existir.
+     */
+    suspend fun clearPart(db: AppDatabase, vehicleId: String, part: String): Boolean {
+        when (part) {
+            TRIPS -> db.keptHistoryDao().deleteTripsOfVehicle(vehicleId)
+            FUEL -> db.fuelTallyDao().deleteOfVehicle(vehicleId)
+            SPEED -> db.keptHistoryDao().deleteSpeedOfVehicle(vehicleId)
+            else -> return false
+        }
+        return true
+    }
+
+    const val TRIPS = "trips"
+    const val FUEL = "fuel"
+    const val SPEED = "speed"
+
     private suspend fun keep(db: AppDatabase, vehicleId: String, trips: List<TripEntity>, fuel: List<FuelSample>, speed: List<SpeedSample>) {
         if (trips.isEmpty()) return
         db.fuelTallyDao().add(vehicleId, FuelCalibration.litersByMinute(fuel))

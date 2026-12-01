@@ -33,6 +33,12 @@ interface FuelTallyDao {
     @Query("SELECT COALESCE(SUM(liters), 0) FROM fuel_tally WHERE vehicle_id = :vehicleId AND minute >= :from AND minute < :to")
     suspend fun litersBetween(from: Long, to: Long, vehicleId: String): Double
 
+    @Query("SELECT COUNT(*) FROM fuel_tally WHERE vehicle_id = :vehicleId")
+    suspend fun minuteCount(vehicleId: String): Int
+
+    @Query("SELECT COALESCE(SUM(liters), 0) FROM fuel_tally WHERE vehicle_id = :vehicleId")
+    suspend fun totalLiters(vehicleId: String): Double
+
     @Query("DELETE FROM fuel_tally WHERE vehicle_id = :vehicleId")
     suspend fun deleteOfVehicle(vehicleId: String)
 

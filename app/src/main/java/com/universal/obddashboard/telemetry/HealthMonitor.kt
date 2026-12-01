@@ -436,6 +436,16 @@ class HealthHistory(
 
     fun baseline(id: String): Double? = baselines[id]
 
+    /**
+     * Zera uma parte só (as viagens e o normal aprendido das checagens dela); as outras continuam. A Elétrica leva junto
+     * a conferência da bateria do ESP32 com a rede. Falso se a parte não existir (a Central vem da própria central).
+     */
+    fun clearSubsystem(id: String): Boolean {
+        val ids = GROUPS.firstOrNull { it.first == id }?.second ?: return false
+        (if (id == ELECTRIC) ids + HealthMonitor.ESP_BATT else ids).forEach { trips.remove(it); baselines.remove(it) }
+        return true
+    }
+
     /** Viagens guardadas de uma checagem, da mais antiga para a mais nova. */
     fun entries(id: String): List<Entry> = trips[id].orEmpty()
 

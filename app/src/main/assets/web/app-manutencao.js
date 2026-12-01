@@ -168,7 +168,19 @@ function renderHealth() {
     const pill = document.createElement('span');
     pill.className = HL_LEVEL[sub.level][1];
     pill.textContent = HL_LEVEL[sub.level][0];
-    head.append(name, pill);
+    const side = document.createElement('span');
+    side.className = 'hl-side';
+    // Zerar só esta parte, antes do selo e com o mesmo desenho dele (a Central vem da própria central: não tem o que zerar)
+    if (sub.id !== 'central' && sub.level !== 'NO_DATA') {
+      const z = document.createElement('button');
+      z.className = 'pill hl-zero';
+      z.dataset.hlZero = sub.id;
+      z.textContent = 'Zerar';
+      z.setAttribute('aria-label', `Zerar ${HL_SUB[sub.id] || sub.id}`);
+      side.append(z);
+    }
+    side.append(pill);
+    head.append(name, side);
     const ul = document.createElement('ul');
     const lines = sub.id === 'central'
       ? hlCentralLines(hlData.central).map((t) => [t, sub.level !== 'OK'])
@@ -202,8 +214,16 @@ $('hl-share').addEventListener('click', () => {
   }
   bridge.shareHealth(lines.join('\n'));
 });
+$('hl-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hl-zero]');
+  if (!b) return;
+  const nome = HL_SUB[b.dataset.hlZero] || b.dataset.hlZero;
+  if (!confirm(`Zerar ${nome}? Só o histórico desta parte é apagado e ela volta a observar do zero; as outras continuam. Faça com o carro parado: uma viagem em andamento volta a contar.`)) return;
+  okOrToast(bridge.clearHealthPart(b.dataset.hlZero), `${nome}: zerado.`);
+  renderHealth();
+});
 $('hl-reset').addEventListener('click', () => {
-  if (!confirm('Recomeçar o pré-diagnóstico? O histórico das checagens é apagado e o app volta a observar do zero (bom depois de um conserto).')) return;
+  if (!confirm('Recomeçar todo o pré-diagnóstico? O histórico de todas as partes é apagado e o app volta a observar do zero (bom depois de um conserto grande). Para uma parte só, use o Zerar dela.')) return;
   okOrToast(bridge.clearHealth(), 'Pré-diagnóstico recomeçado.');
   renderHealth();
 });

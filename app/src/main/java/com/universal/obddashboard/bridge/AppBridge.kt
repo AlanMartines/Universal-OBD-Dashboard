@@ -169,6 +169,8 @@ class AppBridge(private val activity: MainActivity) {
             "speed" -> TelemetryHub.ImuRequest.FORGET_SPEED
             else -> return "Opção inválida."
         }
+        // Reaprender a velocidade recomeça também a sugestão do histórico (as leituras de antes eram de outro pneu)
+        if (r == TelemetryHub.ImuRequest.FORGET_SPEED) AppSettings.setSpeedResetAt(activity, Vehicles.selectedId(activity), System.currentTimeMillis())
         if (ObdForegroundService.isRunning) {
             TelemetryHub.requestImu(r)
         } else when (r) {

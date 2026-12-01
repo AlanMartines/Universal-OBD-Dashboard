@@ -22,7 +22,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   setAdapterNames() {}, setExtraTriggers() {}, getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
   exportAllDiagnostics: () => 'Exportação disponível só no app',
-  deleteTrip: () => 'ok', deleteAllHistory: () => 'ok', clearKeptHistory: () => 'ok', openNotificationSettings() {},
+  deleteTrip: () => 'ok', deleteAllHistory: () => 'ok', clearKeptHistory: () => 'ok', clearKeptPart: () => 'ok', getKeptSummary: () => '{}', openNotificationSettings() {},
   requestBackgroundLocation() {}, openAppSettings() {}, setIdleTimeoutMin() {}, setResumeWindowMin() {}, setDashMode() {},
   setOdometerKm: () => 'ok',
   setCanAdapter: () => 'ok', testCanListen: () => '{"ok":true,"frames":1234,"values":[{"id":"can_speed","name":"Velocidade (painel)","unit":"km/h","decimals":0,"value":0},{"id":"fuel_level_pct","name":"Nível do tanque","unit":"%","decimals":0,"value":39}]}',
@@ -67,7 +67,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     { id: 'intake', level: 'OK', checks: [{ id: 'idle_vacuum', level: 'OK', flagged: 0, recent: 4, value: 0.33, lastFlagged: false, at: Date.now() }, { id: 'map_offset', level: 'OK', flagged: 0, recent: 5, value: -0.8, lastFlagged: false, at: Date.now() }] },
     { id: 'idle', level: 'NO_DATA', checks: [{ id: 'idle_rpm', level: 'NO_DATA', flagged: 0, recent: 0, value: null, lastFlagged: false, at: null }] },
   ] }),
-  shareHealth() {}, clearHealth: () => 'ok',
+  shareHealth() {}, clearHealth: () => 'ok', clearHealthPart: () => 'ok',
   getMaintenance: () => JSON.stringify({ totalKm: 183200, presetsFromProfile: true, items: [
     { id: 1, name: 'Troca de óleo e filtro de óleo', intervalKm: 15000, intervalMonths: 12, notes: '5W30, 2,7 L', status: { level: 'SOON', nextKm: 183900, remainingKm: 700, nextAt: Date.now() + 90 * 864e5, remainingDays: 90 }, records: [{ id: 1, timestamp: Date.now() - 275 * 864e5, odometerKm: 168900, cost: 230, notes: null }] },
     { id: 2, name: 'Fluido de freio', intervalKm: null, intervalMonths: 24, notes: null, status: { level: 'DUE', nextKm: null, remainingKm: null, nextAt: Date.now() - 10 * 864e5, remainingDays: -10 }, records: [{ id: 2, timestamp: Date.now() - 740 * 864e5, odometerKm: null, cost: null, notes: null }] },

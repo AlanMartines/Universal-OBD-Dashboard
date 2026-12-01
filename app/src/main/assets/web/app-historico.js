@@ -11,6 +11,62 @@ const dt = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', ti
 
 let historySeq = 0;
 
+/* Totais guardados das viagens apagadas, por parte, cada uma com o seu Zerar (o mesmo desenho do selo) */
+const KEPT_PARTS = [
+  ['trips', 'Viagens guardadas', 'hodômetro do app e computador de bordo',
+    (k) => `${fmt(k.trips)} ${k.trips === 1 ? 'viagem' : 'viagens'} · ${fmt(k.km, 0)} km`],
+  ['fuel', 'Consumo guardado', 'consumo estimado entre tanques cheios',
+    (k) => `${fmt(k.fuelLiters, 1)} L em ${fmt(k.fuelMinutes)} min de motor`],
+  ['speed', 'Velocidade guardada', 'sugestão da correção da velocidade (ECU × GPS)',
+    (k) => `${fmt(k.speedSamples)} leituras`],
+];
+const KEPT_COUNT = { trips: (k) => k.trips, fuel: (k) => k.fuelMinutes, speed: (k) => k.speedSamples };
+
+async function loadKept() {
+  const k = parse(await nativeAsync((id) => bridge.getKeptSummary(id)).catch(() => '{}'), {});
+  const list = $('kept-list');
+  list.textContent = '';
+  for (const [id, nome, uso, quanto] of KEPT_PARTS) {
+    const box = document.createElement('div');
+    box.className = 'health-sub';
+    const head = document.createElement('div');
+    head.className = 'esp-head';
+    const b = document.createElement('b');
+    b.textContent = nome;
+    const side = document.createElement('span');
+    side.className = 'hl-side';
+    const tem = (KEPT_COUNT[id](k) || 0) > 0;
+    if (tem) {
+      const z = document.createElement('button');
+      z.className = 'pill hl-zero';
+      z.dataset.keptZero = id;
+      z.textContent = 'Zerar';
+      z.setAttribute('aria-label', `Zerar ${nome.toLowerCase()}`);
+      side.append(z);
+    }
+    const pill = document.createElement('span');
+    pill.className = tem ? 'pill pill-ok' : 'pill';
+    pill.textContent = tem ? 'Guardado' : 'Vazio';
+    side.append(pill);
+    head.append(b, side);
+    const p = document.createElement('p');
+    p.className = 'small muted';
+    p.textContent = tem ? `${quanto(k)}: ${uso}.` : `Nada guardado: ${uso}.`;
+    box.append(head, p);
+    list.appendChild(box);
+  }
+}
+
+$('kept-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-kept-zero]');
+  if (!b) return;
+  const parte = KEPT_PARTS.find((p) => p[0] === b.dataset.keptZero);
+  if (!confirm(`Zerar ${parte[1].toLowerCase()}? Isso deixa de contar para ${parte[2]}; as outras partes continuam. Não pode ser desfeito.`)) return;
+  const res = await nativeAsync((id) => bridge.clearKeptPart(id, parte[0])).catch((err) => err.message);
+  $('history-result').textContent = res === 'ok' ? `${parte[1]}: zerado.` : res;
+  loadKept();
+});
+
 async function loadHistory() {
   $('ask-ai').hidden = !aiReady();
   const seq = ++historySeq;
@@ -19,6 +75,7 @@ async function loadHistory() {
     nativeAsync((id) => bridge.getDtcHistory(id, 100)).catch(() => '[]'),
   ]);
   if (seq !== historySeq) return; // outra atualização começou depois desta
+  loadKept();
   const trips = parse(tripsJson, []);
   const box = $('trips');
   box.innerHTML = html`${trips.length ? '' : emptyState('route', 'Nenhuma viagem ainda', 'Cada captura vira uma viagem aqui, com distância, consumo e percurso. Toque em Iniciar ou ligue o carro com o gatilho do Bluetooth.')}`;

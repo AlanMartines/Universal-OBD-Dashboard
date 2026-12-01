@@ -394,7 +394,7 @@ $('sc-forget-compass').addEventListener('click', () => {
   sensorCalDone(bridge.forgetSensorCalibration('compass'), 'Bússola zerada.');
 });
 $('sc-forget-speed').addEventListener('click', () => {
-  if (!confirm('Reaprender o fator da velocidade? Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil.')) return;
+  if (!confirm('Reaprender o fator da velocidade (por exemplo, depois de trocar pneu ou roda)? Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil. A sugestão da correção também recomeça: só conta as leituras de agora em diante.')) return;
   sensorCalDone(bridge.forgetSensorCalibration('speed'), 'O fator da velocidade será reaprendido.');
 });
 $('sc-forget-phone').addEventListener('click', () => {

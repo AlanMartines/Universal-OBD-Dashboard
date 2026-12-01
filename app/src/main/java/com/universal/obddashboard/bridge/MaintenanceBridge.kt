@@ -85,6 +85,15 @@ class MaintenanceBridge(private val activity: MainActivity) {
         return "ok"
     }
 
+    /** Zera só uma parte do pré-diagnóstico (Elétrica, Arrefecimento…); as outras continuam aprendidas. */
+    @JavascriptInterface
+    fun clearHealthPart(subsystem: String): String {
+        val h = AppSettings.health(activity, vehicle())
+        if (!h.clearSubsystem(subsystem)) return "Essa parte não pode ser zerada."
+        AppSettings.setHealth(activity, vehicle(), h)
+        return "ok"
+    }
+
     @JavascriptInterface
     fun getMaintenance(requestId: String) = activity.answerAsync(requestId) {
         activity.refreshTotalKm()
