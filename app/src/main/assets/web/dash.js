@@ -41,6 +41,22 @@ window.Dash = (function () {
     return nf[d].format(v);
   };
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  /**
+   * Número calmo para ler (tela Dinâmica, pedido do Alan em 01/12/2026): o sensor manda 5 leituras por segundo e o texto
+   * pulava na casa decimal a cada uma. A média segue o valor em [tauMs], e o texto só troca quando ela se afasta pelo
+   * menos [step] do que está escrito. Só o texto: a bolinha, o horizonte e a rosa dos ventos seguem o valor na hora.
+   */
+  const steadyState = {};
+  const steady = (key, v, tauMs, step) => {
+    if (v == null || !Number.isFinite(v)) { delete steadyState[key]; return null; }
+    const now = Date.now();
+    const st = steadyState[key];
+    if (!st) { steadyState[key] = { avg: v, shown: v, t: now }; return v; }
+    st.avg += (v - st.avg) * (1 - Math.exp(-Math.max(0, now - st.t) / tauMs));
+    st.t = now;
+    if (Math.abs(st.avg - st.shown) >= step) st.shown = st.avg;
+    return st.shown;
+  };
   const el = (tag, cls, html) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -234,20 +250,20 @@ window.Dash = (function () {
       bar: (s, d) => { const f = tankFrac(d); return f == null ? null : { frac: f }; },
     },
     accel: {
-      label: 'Aceleração', value: (s, d) => [signed(d.accelG, 2), 'g'],
+      label: 'Aceleração', value: (s, d) => [signed(steady('long', d.accelG, 600, 0.015), 2), 'g'],
       note: (s, d) => imuNote(d) || (d.accelG == null ? '' : d.accelG < -0.3 ? 'frenagem forte' : d.accelG < -0.05 ? 'freando'
         : d.accelG > 0.05 ? 'acelerando' : 'constante'),
       state: (s, d) => (d.accelG != null && d.accelG < -0.4 ? 'warn' : null),
       bar: (s, d) => (d.accelG == null ? null : { zero: clamp(d.accelG / 0.5, -1, 1), ends: ['freio', 'acel.'] }),
     },
     lateral: {
-      label: 'Curva', value: (s, d) => [d.lateralG == null ? '--' : num(Math.abs(d.lateralG), 2), 'g'],
+      label: 'Curva', value: (s, d) => [d.lateralG == null ? '--' : num(Math.abs(steady('lat', d.lateralG, 600, 0.015)), 2), 'g'],
       note: (s, d) => imuNote(d) || (d.lateralG == null ? '' : Math.abs(d.lateralG) < 0.05 ? 'em linha reta' : d.lateralG > 0 ? 'para a esquerda' : 'para a direita'),
       state: (s, d) => (d.lateralG != null && Math.abs(d.lateralG) > 0.4 ? 'warn' : null),
       bar: (s, d) => (d.lateralG == null ? null : { zero: clamp(-d.lateralG / 0.5, -1, 1), ends: ['esq.', 'dir.'] }),
     },
     slope: {
-      label: 'Inclinação', value: (s, d) => [signed(d.slopePct, 0), '%'],
+      label: 'Inclinação', value: (s, d) => [signed(steady('slope', d.slopePct, 1000, 1), 0), '%'],
       note: (s, d) => imuNote(d) || (d.slopePct == null ? '' : Math.abs(d.slopePct) < 2 ? 'plano' : d.slopePct > 0 ? 'subida' : 'descida'),
       bar: (s, d) => (d.slopePct == null ? null : { zero: clamp(d.slopePct / 20, -1, 1), ends: ['desce', 'sobe'] }),
     },
@@ -1198,17 +1214,21 @@ window.Dash = (function () {
       }
 
       // Inclinômetro: lateral com o lado mais baixo (E/D) e frontal com sinal (+ subida)
+      // Os números passam pelo steady (média de ~1 s e troca só a partir de 0,15° ou 0,015 g); os desenhos, não
       const roll = d.rollDeg;
-      ui.dynRoll.textContent = roll == null ? '--' : num(Math.abs(roll), 1) + '°' + (Math.abs(roll) < 0.5 ? '' : roll > 0 ? ' D' : ' E');
-      ui.dynPitch.textContent = d.pitchDeg == null ? '--' : (d.pitchDeg >= 0.05 ? '+' : '') + fmtDeg(d.pitchDeg, 1);
+      const rollTxt = steady('roll', roll, 1000, 0.15);
+      const pitchTxt = steady('pitch', d.pitchDeg, 1000, 0.15);
+      ui.dynRoll.textContent = rollTxt == null ? '--' : num(Math.abs(rollTxt), 1) + '°' + (Math.abs(rollTxt) < 0.5 ? '' : rollTxt > 0 ? ' D' : ' E');
+      ui.dynPitch.textContent = pitchTxt == null ? '--' : (pitchTxt >= 0.05 ? '+' : '') + fmtDeg(pitchTxt, 1);
       ui.dynRollMax.textContent = d.maxRollDeg == null ? '--' : num(d.maxRollDeg, 1) + '°';
       ui.dynPitchMax.textContent = d.maxPitchDeg == null ? '--' : num(d.maxPitchDeg, 1) + '°';
       ui.dynInclNote.textContent = !sensor ? 'sem sensor de movimento' : d.pitchDeg == null ? 'calibrando o sensor'
-        : d.slopePct == null ? '' : 'rua ' + signed(d.slopePct, 0) + '%';
+        : d.slopePct == null ? '' : 'rua ' + signed(steady('slope', d.slopePct, 1000, 1), 0) + '%';
 
       // Força G
-      ui.dynLat.textContent = d.lateralG == null ? '--' : num(Math.abs(d.lateralG), 2) + ' g';
-      ui.dynLong.textContent = d.accelG == null ? '--' : signed(d.accelG, 2) + ' g';
+      const latTxt = steady('lat', d.lateralG, 600, 0.015);
+      ui.dynLat.textContent = latTxt == null ? '--' : num(Math.abs(latTxt), 2) + ' g';
+      ui.dynLong.textContent = signed(steady('long', d.accelG, 600, 0.015), 2) + (d.accelG == null ? '' : ' g');
       this.ball(d.lateralG, d.accelG);
 
       // Ambiente: altitude (≈ sem o acerto do GPS) com a tendência, e a pressão do BMP180
@@ -1221,7 +1241,7 @@ window.Dash = (function () {
         : (d.altitudeGps ? 'acertada pelo GPS' : 'pela pressão') + (cabin == null ? '' : ' · interna ' + num(cabin) + ' °C');
 
       // Curva: lado pelo giro (andando) e o giro em °/s
-      const yaw = d.yawDps;
+      const yaw = steady('yaw', d.yawDps, 600, 0.3);
       const turning = yaw != null && Math.abs(yaw) >= 2 && speed != null && speed >= 3;
       ui.dynDir.textContent = yaw == null ? '--' : !turning ? 'Reta' : yaw > 0 ? '← Esquerda' : 'Direita →';
       ui.dynYaw.textContent = yaw == null ? '--' : num(Math.abs(yaw), 1) + '°/s';
@@ -1232,8 +1252,8 @@ window.Dash = (function () {
       this.hz.style.transform = `rotate(${(-rl).toFixed(2)}deg) translateY(${(pitch * PX_PER_DEG).toFixed(1)}px)`;
       this.rollPtr.style.transform = `rotate(${(-rl).toFixed(2)}deg)`;
       this.hz.classList.toggle('off', d.pitchDeg == null);
-      this.pitchTxt.textContent = 'Inclinação ' + (d.pitchDeg == null ? '--' : (d.pitchDeg >= 0.05 ? '+' : '') + fmtDeg(d.pitchDeg, 1));
-      this.rollTxt.textContent = 'Rolagem ' + (roll == null ? '--' : (roll >= 0.05 ? '+' : '') + fmtDeg(roll, 1));
+      this.pitchTxt.textContent = 'Inclinação ' + (pitchTxt == null ? '--' : (pitchTxt >= 0.05 ? '+' : '') + fmtDeg(pitchTxt, 1));
+      this.rollTxt.textContent = 'Rolagem ' + (rollTxt == null ? '--' : (rollTxt >= 0.05 ? '+' : '') + fmtDeg(rollTxt, 1));
 
       // Rumo: sem pular de 359° para 0° (gira pelo caminho mais curto)
       const h = d.headingDeg;

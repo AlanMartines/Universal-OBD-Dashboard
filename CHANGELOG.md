@@ -4,7 +4,13 @@ Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.9.94] - 2026-12-01
+
+### Melhorado
+- **Tela Dinâmica: números mais calmos** (pedido do Alan). Força G (frente e lado), inclinação, rolagem, giro e a rampa da rua seguiam cada leitura do sensor (5 por segundo) e trocavam a casa decimal sem parar. Agora o texto mostra uma média de cerca de 1 s e só troca quando ela muda pelo menos 0,015 g, 0,15° ou 0,3 °/s (cerca de 5 vezes menos trocas; uma arrancada ou curva de verdade aparece em menos de 1 s). A bolinha da força G, o horizonte e a rosa dos ventos continuam seguindo o valor na hora. Vale também para os cartões Aceleração, Curva e Inclinação e para o painel web.
+
+### Corrigido
+- **Tela Dinâmica: as curvas aparecem desde a saída.** O giro só aparecia depois de o app medir o desvio do giroscópio numa parada quieta; numa viagem que começa sem parar (o ELM327 ainda conectando), as curvas demoravam. Na volta do almoço de 01/12, levaram 8 minutos, e até lá a aceleração também saiu cerca de 15 % menor. Agora o último desvio medido fica salvo com a calibração do sensor (vai no backup) e vale desde a saída; a primeira parada quieta o corrige. Achado do Alan.
 
 ## [0.9.93] - 2026-11-30
 

@@ -32,11 +32,13 @@ import kotlin.math.tan
  * A inclinação frontal vem do acelerômetro na direção da frente menos a aceleração medida pelo OBD; a lateral,
  * do acelerômetro de lado menos a força da curva (velocidade × giro).
  */
-class ImuMotion(calibration: Calibration? = null) {
+class ImuMotion(private val restored: Calibration? = null) {
 
     /**
      * Orientação aprendida, nos eixos do módulo. Os pesos dizem quanto já foi visto. [upLocked] e [forwardLocked]:
      * definidos à mão (Zerar nível, Calibrar frente); o aprendizado automático não mexe mais neles.
+     * [gyroBias]: o último desvio do giroscópio medido (°/s), para a viagem seguinte já mostrar o giro antes da primeira
+     * parada quieta (v0.9.94: na volta de 01/12, as curvas só apareceram 8 minutos depois da partida).
      */
     data class Calibration(
         val up: List<Double>,
@@ -45,6 +47,7 @@ class ImuMotion(calibration: Calibration? = null) {
         val forwardWeight: Double,
         val upLocked: Boolean = false,
         val forwardLocked: Boolean = false,
+        val gyroBias: List<Double>? = null,
     ) {
         fun encode(): String = buildList {
             add(up.joinToString(",") { "%.5f".format(java.util.Locale.ROOT, it) })
@@ -52,6 +55,7 @@ class ImuMotion(calibration: Calibration? = null) {
             add(forward?.joinToString(",") { "%.5f".format(java.util.Locale.ROOT, it) } ?: "")
             add("%.4f".format(java.util.Locale.ROOT, forwardWeight))
             add((if (upLocked) "U" else "") + (if (forwardLocked) "F" else ""))
+            gyroBias?.let { b -> add(b.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }) }
         }.joinToString(";")
 
         /** Como o módulo está preso, para mostrar em Ajustes. */
@@ -70,7 +74,8 @@ class ImuMotion(calibration: Calibration? = null) {
                 val fwd = p[2].takeIf { it.isNotBlank() }?.split(",")?.map { it.toDouble() }
                 require(up.size == 3 && (fwd == null || fwd.size == 3))
                 val flags = p.getOrNull(4).orEmpty()
-                Calibration(up, p[1].toDouble(), fwd, p[3].toDouble(), 'U' in flags, 'F' in flags)
+                val bias = p.getOrNull(5)?.takeIf { it.isNotBlank() }?.split(",")?.map { it.toDouble() }?.takeIf { it.size == 3 }
+                Calibration(up, p[1].toDouble(), fwd, p[3].toDouble(), 'U' in flags, 'F' in flags, bias)
             }.getOrNull()
         }
     }
@@ -99,7 +104,7 @@ class ImuMotion(calibration: Calibration? = null) {
     private var fwdLocked = false
 
     init {
-        calibration?.let {
+        restored?.let {
             upW = it.upWeightS
             upAcc = it.up.toDoubleArray().times(upW)
             upLocked = it.upLocked
@@ -114,6 +119,7 @@ class ImuMotion(calibration: Calibration? = null) {
     val calibration: Calibration?
         get() = if (upW <= 0) null else Calibration(
             unit(upAcc).toList(), upW, if (fwdW > 0) unit(fwdAcc).toList() else null, fwdW, upLocked, fwdLocked && fwdW > 0,
+            gyroBiasDps?.toList(),
         )
 
     /** 0 aprendendo o "cima" (pare o carro), 1 aprendendo a frente (ande), 2 pronto. */
@@ -186,6 +192,16 @@ class ImuMotion(calibration: Calibration? = null) {
     // muda com a temperatura. Medido em toda parada quieta e descontado de todas as leituras.
     private val gyroBias = DoubleArray(3)
     private var biasW = 0.0
+    /** Segundos parados medidos nesta viagem: o desvio salvo da anterior não conta para afinar o "parado". */
+    private var liveBiasS = 0.0
+
+    init {
+        // Desvio da viagem anterior: vale já, e a primeira parada quieta corrige (pesa pouco, como um começo)
+        restored?.gyroBias?.let { saved ->
+            saved.forEachIndexed { i, x -> gyroBias[i] = x }
+            biasW = BIAS_READY_S
+        }
+    }
     private var prevA: DoubleArray? = null
     /** Desvio do giroscópio medido (°/s, eixos do módulo); null antes da primeira parada. */
     val gyroBiasDps: DoubleArray? get() = gyroBias.copyOf().takeIf { biasW >= BIAS_READY_S }
@@ -274,7 +290,7 @@ class ImuMotion(calibration: Calibration? = null) {
 
         // Parado e quieto: aprende o "cima" e o desvio do giroscópio (ou percebe que o módulo mudou de posição).
         // Antes de conhecer o desvio, o giro cru pode passar de STILL_DPS mesmo parado: vale um limite maior.
-        val stillDps = if (biasW >= BIAS_READY_S) STILL_DPS else BIAS_MAX_DPS
+        val stillDps = if (liveBiasS >= BIAS_READY_S) STILL_DPS else BIAS_MAX_DPS
         val still = v != null && v < STOP_KMH && rot < stillDps && abs(norm - 1) < 0.06 && calm
         if (still) {
             val au = a.times(1 / norm)
@@ -535,6 +551,7 @@ class ImuMotion(calibration: Calibration? = null) {
     /** Média do giro cru parado: as primeiras paradas acertam rápido; depois, acompanha devagar a temperatura. */
     private fun learnBias(raw: DoubleArray, dt: Double) {
         biasW += dt
+        liveBiasS += dt
         val k = dt / minOf(biasW, BIAS_TAU_S)
         for (i in 0..2) gyroBias[i] += (raw[i] - gyroBias[i]) * k
     }

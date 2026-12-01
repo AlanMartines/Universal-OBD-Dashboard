@@ -79,6 +79,26 @@ class ImuMotionTest {
         assertNull(m.yawDps)
     }
 
+    @Test fun savedBiasShowsTheYawFromTheStartOfTheNextTrip() {
+        // Volta de 01/12/2026: sem parada quieta no começo, as curvas só apareceram 8 minutos depois da partida
+        bias = doubleArrayOf(1.0, -2.4, -1.6)
+        val cal = learned().calibration!!
+        assertEquals(3, cal.gyroBias!!.size)
+        val next = ImuMotion(ImuMotion.Calibration.decode(cal.encode()))
+        speed = 40.0
+        next.drive(3.0, 0.0, 0.0, 40 / 3.6 * Math.toRadians(10.0) / ImuMotion.G, 1.0, yawDps = 10.0)
+        assertEquals("giro já na saída, sem parar", 10.0, next.yawDps!!, 0.3)
+        // O chip mudou um pouco com a temperatura: a primeira parada corrige
+        bias = doubleArrayOf(1.6, -2.0, -1.2)
+        speed = 0.0
+        next.drive(30.0, 0.0, 0.0, 0.0, 1.0)
+        for (i in 0..2) assertEquals(bias[i], next.gyroBiasDps!![i], 0.1)
+        // Calibração salva antes desta versão (sem o desvio): continua valendo, e o giro espera a parada
+        val old = ImuMotion.Calibration.decode(cal.copy(gyroBias = null).encode())!!
+        assertNull(old.gyroBias)
+        assertNull(ImuMotion(old).gyroBiasDps)
+    }
+
     /**
      * Andando reto a 50 km/h, o carro inclina de [p0] a [p1] graus de frente e de [r0] a [r1] de lado em [s] segundos: o
      * acelerômetro vê a gravidade mudar e o giroscópio vê o giro (nariz para cima é giro negativo em torno da esquerda;
@@ -367,7 +387,7 @@ class ImuMotionTest {
         val back = ImuMotion.Calibration.decode(cal.encode())!!
         assertTrue(back.upLocked && !back.forwardLocked)
         // Calibração antiga (sem as travas) continua valendo
-        assertTrue(!ImuMotion.Calibration.decode(cal.encode().substringBeforeLast(";"))!!.upLocked)
+        assertTrue(!ImuMotion.Calibration.decode(cal.encode().split(";").take(4).joinToString(";"))!!.upLocked)
     }
 
     @Test fun levelFailsIfTheCarMoves() {
