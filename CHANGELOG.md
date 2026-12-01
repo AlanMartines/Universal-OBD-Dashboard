@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## [Não lançado]
 
 ### Adicionado
+- **Roteiro de captura: grupo "Luzes de aviso do painel"** (pedido do Alan), logo depois da ignição: chave ligada com o motor parado por 30 s (as luzes do óleo, da bateria e da injeção acesas) e depois a partida (elas apagam), para achar na rede os bits delas. Vale para qualquer carro.
 - **Placa: proteção contra picos (D1, TVS P6KE18A)**, pedido do Alan. Fica entre o 12 V com fusível e o GND, em pé entre o RT8272 e o transceptor (catodo em J06, anodo em J05; 12 V pelo fio isolado F5, por baixo). Com o carro ligado ele não conduz; num pico, segura a tensão abaixo dos 26 V máximos do RT8272 e, num pico grande, queima o fusível. Entrou junto na placa ilhada (desenhos, esquema, modelo 3D e README), no modelo da KiCad e nas PCBs de fábrica TJA1050 e SN65HVD230 (ERC e DRC zerados).
 
 ### Corrigido

@@ -56,6 +56,7 @@ Faça isso com o módulo desligado do carro.
 Com o ESP32 escolhido em Ajustes → Escuta CAN e a **Gravação de diagnóstico** ligada, o app tem uma tela guiada: Ajustes → Gravação de diagnóstico → **Abrir roteiro de captura**. Ela serve a qualquer veículo:
 
 - **Passos comuns a quase todo carro:** portas, porta-malas, capô, cintos, pedais, freio de mão, ré, luzes, setas, limpadores, travas, vidros, ventilação, ar-condicionado, desembaçador, direção, rotações fixas, indicador de economia e eletroventilador. O que o carro não tiver, pule.
+- **Luzes de aviso do painel** (óleo, bateria, injeção): um grupo próprio, logo depois da ignição. Chave ligada com o motor parado por 30 s (as luzes acesas) e depois a partida (elas apagam); a análise procura os bits que mudam nessa troca.
 - **Ritmo:** início manual; depois o app fala e vibra a cada "liga" e "desliga" (em geral 10 s cada, 3 vezes) e encerra o passo sozinho.
 - **Marcas:** cada mudança vira uma marca no arquivo de diagnóstico, no mesmo relógio dos quadros do ESP32 e do ELM327. No fim do passo, a tela mostra a hora e as leituras do momento, e aceita uma observação.
 - **Segurança:** os passos só rodam com o carro parado e a captura gravando. A tela mantém a captura viva (o aviso de parada longa não interrompe o passo) e a tela do celular ligada.

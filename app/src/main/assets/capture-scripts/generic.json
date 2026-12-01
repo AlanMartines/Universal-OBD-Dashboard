@@ -101,6 +101,20 @@
       ]
     },
     {
+      "id": "warning_lights",
+      "title": "Luzes de aviso do painel",
+      "note": "Para achar na rede as luzes de aviso (óleo, bateria, injeção e outras): elas acendem com a chave ligada e apagam depois da partida. Comece com o carro desligado há alguns minutos, freio de mão puxado e ponto morto (ou P).",
+      "steps": [
+        { "id": "lights_key_on", "title": "Chave ligada: luzes de aviso acesas", "priority": true, "engine": "off",
+          "before": "Ligue a chave sem dar a partida. As luzes do óleo, da bateria e da injeção acendem no painel.",
+          "phases": [{ "say": "Chave ligada, motor parado, luzes de aviso acesas. Não toque em nada.", "s": 30 }] },
+        { "id": "lights_start", "title": "Partida: luzes de aviso apagam", "priority": true, "engine": "any",
+          "before": "Mantenha a chave ligada e dê a partida quando o app pedir. Ao ar livre, nunca em garagem fechada.",
+          "after": "Se alguma luz continuar acesa com o motor ligado, anote qual: é um aviso de verdade.",
+          "phases": [{ "say": "Dê a partida agora.", "s": 10 }, { "say": "Marcha lenta. Não toque em nada.", "s": 20 }] }
+      ]
+    },
+    {
       "id": "idle",
       "title": "Motor em marcha lenta",
       "note": "Ao ar livre, nunca em garagem fechada. Freio de mão puxado e ponto morto (ou P).",

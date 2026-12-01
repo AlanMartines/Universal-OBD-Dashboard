@@ -39,6 +39,18 @@ class CaptureScriptTest {
         assertEquals(s, CaptureScript.parse(CaptureScript.encode(s)))
     }
 
+    @Test fun warningLightsComeBetweenIgnitionAndIdle() {
+        // Luzes de aviso (óleo, bateria, injeção): acesas com a chave ligada, apagam na partida (pedido do Alan, 01/12/2026)
+        val s = CaptureScript.parse(generic)
+        val ids = s.groups.map { it.id }
+        val luzes = s.groups.first { it.id == "warning_lights" }
+        assertEquals(listOf("lights_key_on", "lights_start"), luzes.steps.map { it.id })
+        assertEquals("off", luzes.steps[0].engine)
+        assertTrue("logo depois da ignição", ids.indexOf("warning_lights") == ids.indexOf("ignition") + 1)
+        assertTrue("antes da marcha lenta", ids.indexOf("warning_lights") < ids.indexOf("idle"))
+        assertTrue(luzes.steps.all { it.priority && !it.phases.isNullOrEmpty() })
+    }
+
     @Test fun encodedScriptKeepsEveryFieldTheScreenReads() {
         // Sem os valores padrão no texto, a tela recebia "undefined" e o passo nunca terminava
         val o = Json.parseToJsonElement(CaptureScript.encode(CaptureScript.parse(generic))).jsonObject
