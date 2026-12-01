@@ -4,6 +4,21 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.1
+
+A 2.1 é a 2.0 com mais informação na linha `# saude`, para as gravações explicarem reinícios e falhas do Bluetooth. O resto não muda, e o app lê tudo igual.
+
+```
+# saude v=2.1 ligado=600s ... falsos_despertares=0 motivo=energia reinicios_anormais=0 bt_conexoes=1 bt_quedas=0 bt_engasgos=0
+```
+
+- **motivo:** por que o ESP32 ligou desta vez: `energia` (recebeu o 12 V), `descanso` (acordou com a rede), `queda_de_tensao`, `cao_de_guarda`, `travamento`, `programa` ou `pino_en` (botão EN ou gravação pela USB). Também sai uma vez no início, como `# inicio motivo=...`.
+- **reinicios_anormais:** reinícios por queda de tensão, cão de guarda ou travamento desde que a placa recebeu energia. Uma queda na partida do motor aparece aqui.
+- **bt_conexoes e bt_quedas:** quantas vezes o celular conectou e caiu desde que o ESP32 ligou.
+- **bt_engasgos:** quantas vezes o envio pelo Bluetooth congestionou (o celular não deu conta). Explica intervalos sem dados nas gravações.
+
+A linha cortada no limite de 320 caracteres agora termina com a quebra de linha (na 2.0, o limite era 200 e a linha cortada perdia a quebra).
+
 ## Versão 2.0
 
 A 2.0 manda as mesmas linhas da 1.7 (o app lê tudo igual) e muda o funcionamento por dentro. A 1.7 fica guardada em [`../esp32-can-listen-1_7/`](../esp32-can-listen-1_7/README.md), para voltar se precisar.

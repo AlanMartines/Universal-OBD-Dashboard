@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.0.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.1.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -35,6 +35,13 @@
  *   confere se há tráfego de verdade na rede (mudanças de nível no RX); se não houver, volta a dormir.
  * - CPU a 160 MHz (era 240) e potência do Bluetooth menor (o celular fica a 1 ou 2 m): menos consumo.
  *
+ * O que muda da 2.0 (linha "# saude" com mais campos; o resto, igual):
+ * - motivo: por que o ESP32 ligou desta vez (energia, descanso, queda_de_tensao, cao_de_guarda, travamento...).
+ *   reinicios_anormais: quantos reinícios por queda de tensão, cão de guarda ou travamento desde que a placa
+ *   recebeu energia (o 12 V do OBD). Assim uma queda na partida ou um travamento aparecem na gravação.
+ * - bt_conexoes, bt_quedas e bt_engasgos: conexões e quedas do Bluetooth e quantas vezes o envio engasgou
+ *   (o celular não deu conta), para explicar intervalos sem dados nas gravações.
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -46,8 +53,9 @@
  *   GY-273 (QMC5883L, QMC5883P ou HMC5883L): # mag x=12.3 y=-4.5 z=30.1           (a cada 200 ms)
  *   Bateria (divisor R5 100 kΩ / R6 20 kΩ no D34): # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87  (a cada 1 s)
  * Saúde (a cada 10 s, junto do "# stats"):
- *   # saude v=2.0 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
- *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0
+ *   # saude v=2.1 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
+ *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
+ *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
  * Placa: "ESP32 Dev Module", partição Huge APP, no pacote esp32 da Espressif (2.x ou 3.x). Guia: README.md.
@@ -59,6 +67,8 @@
 #include "driver/twai.h"
 #include "esp_bt.h"
 #include "esp_sleep.h"
+#include "esp_spp_api.h"
+#include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
@@ -66,7 +76,7 @@
 #include "freertos/stream_buffer.h"
 #include "freertos/task.h"
 
-#define VERSAO "2.0"
+#define VERSAO "2.1"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -86,6 +96,10 @@ const uint32_t ACORDA_MUDANCAS = 20;
 const uint32_t REST_MAGIC = 0x52455354;
 RTC_NOINIT_ATTR uint32_t restMark;
 RTC_NOINIT_ATTR uint32_t falsosDespertares;
+// Reinícios anormais (queda de tensão, cão de guarda, travamento) desde que a placa recebeu energia.
+const uint32_t CONTA_MAGIC = 0x52454E43;
+RTC_NOINIT_ATTR uint32_t contaMark;
+RTC_NOINIT_ATTR uint32_t reiniciosAnormais;
 
 // Economia: CPU mais lenta (80, 160 ou 240 MHz; 80 economiza mais, teste antes de deixar) e Bluetooth com menos potência.
 const uint32_t CPU_MHZ = 160;
@@ -172,10 +186,14 @@ bool saida(const char *s, size_t n, bool prioridade) {
 
 // Uma linha de estado ("# ...") ou de sensor, com o fim de linha.
 void sendLine(const char *line) {
-  char buf[200];
+  char buf[320];
   int n = snprintf(buf, sizeof(buf), "%s\r\n", line);
   if (n < 0) return;
-  if (n >= (int)sizeof(buf)) n = sizeof(buf) - 1;
+  if (n >= (int)sizeof(buf)) {   // cortada: ainda termina com a quebra de linha
+    n = sizeof(buf) - 1;
+    buf[n - 2] = '\r';
+    buf[n - 1] = '\n';
+  }
   if (!saida(buf, n, true)) estadoDescartado++;
 }
 
@@ -794,11 +812,44 @@ void rest() {
 
 // ---------------------------------------------------------------- Início e supervisor
 uint32_t lastStats = 0;
+const char *motivoInicio = "desconhecido";
+std::atomic<uint32_t> btConexoes{0}, btQuedas{0}, btEngasgos{0};
+
+// Eventos do Bluetooth (SPP): roda na tarefa do Bluetooth, só conta.
+void btEvento(esp_spp_cb_event_t ev, esp_spp_cb_param_t *p) {
+  if (ev == ESP_SPP_SRV_OPEN_EVT) btConexoes++;
+  else if (ev == ESP_SPP_CLOSE_EVT) btQuedas++;
+  else if (ev == ESP_SPP_CONG_EVT && p && p->cong.cong) btEngasgos++;
+}
+
+// Por que o ESP32 ligou; true em anormal (queda de tensão, cão de guarda, travamento).
+bool motivoDoInicio(bool woke, const char **nome) {
+  esp_reset_reason_t r = esp_reset_reason();
+  if (woke) { *nome = "descanso"; return false; }
+  switch (r) {
+    case ESP_RST_POWERON: *nome = "energia"; return false;
+    case ESP_RST_EXT: *nome = "pino_en"; return false;
+    case ESP_RST_SW: *nome = "programa"; return false;
+    case ESP_RST_DEEPSLEEP: *nome = "sono"; return false;
+    case ESP_RST_BROWNOUT: *nome = "queda_de_tensao"; return true;
+    case ESP_RST_PANIC: *nome = "travamento"; return true;
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: *nome = "cao_de_guarda"; return true;
+    default: *nome = "desconhecido"; return false;
+  }
+}
 
 void setup() {
   bool woke = restMark == REST_MAGIC;
   restMark = 0;
   if (!woke) falsosDespertares = 0;   // ligou do zero: a memória RTC vem com lixo
+  // Ligou na energia (ou a memória RTC se perdeu, como numa queda forte): o contador recomeça
+  if (esp_reset_reason() == ESP_RST_POWERON || contaMark != CONTA_MAGIC) {
+    contaMark = CONTA_MAGIC;
+    reiniciosAnormais = 0;
+  }
+  if (motivoDoInicio(woke, &motivoInicio)) reiniciosAnormais++;
   Serial.setTxBufferSize(4096);
   Serial.begin(500000);
   batBegin();   // primeiro de tudo: a tensão em repouso, antes de a partida puxar a bateria
@@ -810,12 +861,18 @@ void setup() {
   wdtConfigura();
   xTaskCreatePinnedToCore(tarefaSaida, "saida", 4096, nullptr, 3, &tarefaSaidaH, 0);
 
+  bt.register_callback(btEvento);
   if (!bt.begin(BT_NAME)) sendLine("# ERRO Bluetooth nao iniciou; seguindo so pela USB");
   if (BT_POTENCIA_REDUZIDA) esp_bredr_tx_power_set(ESP_PWR_LVL_N0, ESP_PWR_LVL_P3);
   setCpuFrequencyMhz(CPU_MHZ);
 
   sendLine("# esp32-can-listen " VERSAO);
   if (woke) sendLine("# acordou: atividade na rede CAN");
+  {
+    char line[64];
+    snprintf(line, sizeof(line), "# inicio motivo=%s", motivoInicio);
+    sendLine(line);
+  }
   if (!batOk) sendLine("# bateria ausente");
 
   i2cComeca();   // BMP180, LSM6DS3 e magnetômetro dividem o mesmo I2C
@@ -844,18 +901,21 @@ void loop() {
     lastStats = now;
     twai_status_info_t st = {};
     twai_get_status_info(&st);
-    char line[200];
+    char line[320];
     // Mesma linha da 1.7 (o app lê exatamente assim): perdidos soma os do TWAI e os que não couberam no buffer
     snprintf(line, sizeof(line), "# stats quadros=%lu perdidos=%lu erros=%lu", (unsigned long)quadros,
              (unsigned long)(st.rx_missed_count + st.rx_overrun_count + descartados), (unsigned long)st.bus_error_count);
     sendLine(line);
     snprintf(line, sizeof(line),
              "# saude v=" VERSAO " ligado=%lus heap_min=%lu buffer_max=%u%% descartados=%lu bt=%d alertas_erro=%lu passivo=%lu "
-             "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu",
+             "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
+             "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
-             (unsigned long)i2cRecuperacoes, (unsigned long)falsosDespertares);
+             (unsigned long)i2cRecuperacoes, (unsigned long)falsosDespertares, motivoInicio,
+             (unsigned long)reiniciosAnormais, (unsigned long)btConexoes.load(), (unsigned long)btQuedas.load(),
+             (unsigned long)btEngasgos.load());
     sendLine(line);
   }
   delay(10);

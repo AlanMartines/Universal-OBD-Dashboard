@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "Firmware da escuta CAN 2.1",
+      "text": "(firmware/esp32-can-listen). A linha # saude ganhou o motivo de o ESP32 ter ligado (energia, descanso, queda de tensão, cão de guarda, travamento), quantos reinícios anormais houve desde que a placa recebeu energia, e as conexões, quedas e engasgos do Bluetooth. Assim uma queda de tensão na partida ou um intervalo sem dados aparecem nas gravações. As outras linhas não mudam, e o app lê tudo igual."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.94",
   "date": "2026-12-01",
   "sections": [
