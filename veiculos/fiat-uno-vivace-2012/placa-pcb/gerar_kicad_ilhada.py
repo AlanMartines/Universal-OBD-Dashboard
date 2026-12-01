@@ -41,15 +41,16 @@ T_PLACA = 1.6                    # fenolite
 W_TRILHA = 0.8                   # fio estanhado (0,6 mm) com a solda
 W_FIO = 0.3                      # trilha fina que só leva a ligação do fio isolado (o desenho é o modelo 3D)
 FIO_D = 1.1                      # fio encapado de 24 AWG (diâmetro com a capa)
-COR = {'J1': gp.YEL, 'J2': gp.BLU, 'J3': gp.RED, 'F1': gp.CYA, 'F2': gp.GRN, 'F3': gp.BLU}
-FIO_N = {'J1': 1, 'J2': 2, 'J3': 3, 'F1': 4, 'F2': 5, 'F3': 6}
+COR = {'J1': gp.YEL, 'J2': gp.BLU, 'J3': gp.RED, 'F1': gp.CYA, 'F2': gp.GRN, 'F3': gp.BLU, 'F5': gp.PUR}
+FIO_N = {'J1': 1, 'J2': 2, 'J3': 3, 'F1': 4, 'F2': 5, 'F3': 6, 'F5': 7}
 # Pinos de GND que ficam sem ligação na placa porque já são GND dentro do módulo (o desenho não os liga): a conferência
 # da KiCad os aceita como exceção, com o motivo
 DENTRO_DO_MODULO = {('U3', '4'): 'OUT- do RT8272: o mesmo GND do IN- dentro do módulo (só o IN- vai à placa)',
                     ('U1', '14'): 'GND de cima do ESP32: o mesmo GND do pino de baixo, que vai à placa'}
 # Peças vizinhas que ficam justas na placa ilhada (na PCB de fábrica elas mudaram de furo): cabem, com cuidado
 JUSTAS = {frozenset(('F1', 'R5')): 'perna de baixo do R5 (D03) a cerca de 0,3 mm da parede do porta-fusível; o corpo do R5 fica a 2 mm dele',
-          frozenset(('R6', 'C1')): 'disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)'}
+          frozenset(('R6', 'C1')): 'disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)',
+          **{frozenset(k): m for k, m in gk.TVS_JUSTAS.items()}}
 JUSTAS_PARES = [(tuple(sorted(k)), m) for k, m in JUSTAS.items()] + [(tuple(sorted(k, reverse=True)), m) for k, m in JUSTAS.items()]
 
 

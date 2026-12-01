@@ -81,6 +81,18 @@
 <path d="M20.00,25.00 L26.00,25.00 L26.00,11.00 L38.00,11.00" fill="none" stroke="#d32f2f" stroke-width="0.55" stroke-linejoin="round"/>
 <rect x="24.5" y="15.0" width="3" height="6" rx="1" fill="#fff" stroke="#7b1fa2" stroke-width="0.5"/>
 <text x="28.50" y="18.60" font-size="1.7" fill="#7b1fa2" text-anchor="start" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">fusível 1,5 A (na placa)</text>
+<path d="M31.00,11.00 L31.00,5.50 L13.00,5.50 L13.00,8.60" fill="none" stroke="#7b1fa2" stroke-width="0.55" stroke-linejoin="round"/>
+<circle cx="31" cy="11.0" r="0.9" fill="#7b1fa2"/>
+<path d="M11.2,11.6 L14.8,11.6 L13,8.6 Z" fill="#fff" stroke="#263238" stroke-width="0.45"/>
+<path d="M10.7,8.0 L11.2,8.6 L14.8,8.6 L15.3,9.2" fill="none" stroke="#263238" stroke-width="0.5"/>
+<path d="M13.00,11.60 L13.00,13.20" fill="none" stroke="#263238" stroke-width="0.55" stroke-linejoin="round"/>
+<path d="M11.20,13.20 L14.80,13.20" fill="none" stroke="#263238" stroke-width="0.45" stroke-linejoin="round"/>
+<path d="M11.80,13.90 L14.20,13.90" fill="none" stroke="#263238" stroke-width="0.45" stroke-linejoin="round"/>
+<path d="M12.40,14.60 L13.60,14.60" fill="none" stroke="#263238" stroke-width="0.45" stroke-linejoin="round"/>
+<text x="10.20" y="9.60" font-size="1.6" fill="#263238" text-anchor="end" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">D1 TVS</text>
+<text x="10.20" y="11.70" font-size="1.4" fill="#37474f" text-anchor="end" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">P6KE18A</text>
+<text x="15.60" y="13.00" font-size="1.4" fill="#263238" text-anchor="start" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">GND</text>
+<text x="21.00" y="4.40" font-size="1.4" fill="#7b1fa2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">12 V com fusível</text>
 <path d="M20.00,31.75 L30.00,31.75 L30.00,36.00" fill="none" stroke="#263238" stroke-width="0.55" stroke-linejoin="round"/>
 <path d="M20.00,38.50 L30.00,38.50" fill="none" stroke="#263238" stroke-width="0.55" stroke-linejoin="round"/>
 <path d="M38.00,20.00 L34.00,20.00 L34.00,36.00" fill="none" stroke="#263238" stroke-width="0.55" stroke-linejoin="round"/>

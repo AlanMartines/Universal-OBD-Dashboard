@@ -53,8 +53,8 @@
       },
       "diff_pair_dimensions": [],
       "drc_exclusions": [
-        "unconnected_items|118650000|151510000|8d6643f6-6168-41d5-998f-5729f03dda67|9fb26d90-2d4a-43b3-b352-59896f5fdff6",
-        "unconnected_items|138970000|123570000|04a4ade6-253d-479c-9cc8-1ec3e977df9e|bdb936e7-f3a8-4f19-937a-3349487e8d74"
+        "unconnected_items|103410000|154050000|30e8db82-8999-4726-ad2d-349ff309ad78|5bd3f9d6-c3e2-49da-b6e2-6fe90c6e6959",
+        "unconnected_items|138970000|123570000|3bb6a5ce-9ec7-43a3-b802-81d777498446|e2ca45ac-41c3-4050-b233-ce03a4b11ea7"
       ],
       "meta": {
         "version": 2

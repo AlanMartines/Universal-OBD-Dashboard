@@ -173,6 +173,19 @@ if VARIANTE == 'sn65':
     BOTTOM_WIRES.append(('F4', YEL, [(7, 3), (7.5, 3.5), (16.5, 3.5), (16.5, 21.5), (16, 22)],
                          'D21 → CRX do SN65HVD230 (fio direto, sem divisor), entre as colunas 16 e 17'))
 TRANS_PINS = SN_PINS or TJA_PINS
+# TVS (01/12/2026, pedido do Alan): P6KE18A (600 W de pico, unidirecional) entre o 12 V com fusível e o GND. Grampeia os
+# picos da rede do carro (≤ 25,2 V, abaixo dos 26 V máximos do RT8272) e não conduz com o carro ligado (começa em 17,1 V;
+# o alternador dá 14,4 V). Num pico grande ou ligado ao contrário, ele conduz e queima o fusível: a placa fica protegida.
+# Montado em pé (DO-15, pernas a 2,54 mm), nas duas versões: corpo sobre o anodo (10,20), que vai ao GND da coluna 9
+# pela linha 20; o catodo (a faixa, em cima) desce no (10,19) e recebe o 12 V da coluna 8 pelo fio isolado F5, por baixo,
+# passando sobre a trilha de GND da coluna 9. O corpo fica entre o RT8272 e o TJA1050 (ou o SN65HVD230), por baixo da
+# borda das placas deles (a 10,8 mm da placa; o TVS em pé tem cerca de 10 mm).
+# (nome, catodo, anodo, descrição)
+TVS = [('D1', (10, 19), (10, 20), 'TVS P6KE18A: 12 V com fusível (catodo, a faixa) → GND (anodo); protege de picos e, num pico grande, queima o fusível')]
+TVS_MODELO = 'P6KE18A'
+TRACKS += [('GND do D1 (TVS)', BLK, [(9, 20), (10, 20)])]
+BOTTOM_WIRES.append(('F5', PUR, [(8, 19), (8.5, 18.5), (9.5, 18.5), (10, 19)],
+                     '12 V com fusível: coluna 8 → catodo do D1 (TVS), por cima da trilha de GND da coluna 9'))
 TRACKS += [   # conectores do LSM6DS3 e do GY-273 ligados ao do BMP180 (o GND da coluna 14 já passa pelos três)
     ('SDA do LSM6DS3', CYA, [(12, 16), (12, 17)]),
     ('SCL do LSM6DS3', GRN, [(13, 16), (13, 17)]),
@@ -356,6 +369,18 @@ def capacitor(s, a, b, name, show_label=True):
         s.text(mx, my + 2.6, name, 1.4, '#3e2723', weight='bold', bg=True)
 
 
+def tvs(s, k, a, name, show_label=True):
+    """TVS em pé (DO-15) visto de cima: o corpo preto sobre o anodo, com a faixa prateada do catodo em cima, e a perna do
+    catodo dobrada por cima do corpo até o outro furo."""
+    (xk, yk), (xa, ya) = hp(*k), hp(*a)
+    s.add(f'<path d="M{xk:.2f},{yk:.2f} L{xa:.2f},{ya:.2f}" stroke="#9e9e9e" stroke-width="0.5" stroke-linecap="round"/>')
+    s.add(f'<circle cx="{xa:.2f}" cy="{ya:.2f}" r="1.8" fill="#212121" stroke="#000" stroke-width="0.2"/>')
+    s.add(f'<circle cx="{xa:.2f}" cy="{ya:.2f}" r="1.35" fill="none" stroke="#cfd8dc" stroke-width="0.5"/>')
+    s.add(f'<path d="M{xk:.2f},{yk:.2f} L{xa:.2f},{ya:.2f}" stroke="#bdbdbd" stroke-width="0.45" stroke-linecap="round"/>')
+    if show_label:
+        s.text(xa - 2.4, ya + 0.5, name, 1.3, '#212121', anchor='end', weight='bold', bg=True)
+
+
 def pad_mark(s, c, r, color, label=None, where='below', X=lambda x: x, size=1.15):
     x, y = hp(c, r)
     s.add(f'<circle cx="{X(x):.2f}" cy="{y:.2f}" r="1.15" fill="none" stroke="{color}" stroke-width="0.4"/>')
@@ -364,12 +389,17 @@ def pad_mark(s, c, r, color, label=None, where='below', X=lambda x: x, size=1.15
         s.text(X(x), y + dy, label, size, color, weight='bold', bg=True)
 
 
+TP_ROTULO_ESQ = {'TP4'}
+
+
 def test_points(s, labels=True):
     """Pontos de teste vistos de cima: laço de metal com a capa na cor do sinal e o nome."""
     for name, rot, (c, r), col, _ in TEST_POINTS:
         x, y = hp(c, r)
         s.add(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="1.0" fill="{col}" stroke="#fff" stroke-width="0.2"/><circle cx="{x:.2f}" cy="{y:.2f}" r="0.55" fill="none" stroke="#cfd8dc" stroke-width="0.35"/>')
-        if labels:
+        if labels and name in TP_ROTULO_ESQ:   # acima dele fica o corpo do D1 (TVS)
+            s.text(x - 1.4, y + 0.3, f'{name} {rot}', 0.85, col, anchor='end', weight='bold', bg=True)
+        elif labels:
             s.text(x, y - 1.6, f'{name} {rot}', 0.85, col, weight='bold', bg=True)
 
 
@@ -590,6 +620,8 @@ def view_top(stage, scale):
             resistor(s, a, b, n)
         for n, a, b, _ in CAPS:
             capacitor(s, a, b, n)
+        for n, k, a, _ in TVS:
+            tvs(s, k, a, n)
         for name, col, pts, _ in JUMPERS:
             jumper(s, pts, col, name)
         for name, (c, r) in TRANS_PINS.items():
@@ -621,12 +653,15 @@ def view_top(stage, scale):
             pad_mark(s, c, r, {'16': RED, '4': BLK, '5': BLK, '14': BLU}[pin], pin, 'below')
         s.text(hp(13, 24)[0] + 1.8, hp(13, 24)[1] + 2.9, '← cabo OBD', 1.2, '#5d4037', anchor='start')
         s.text(W / 2, H + 3.5, 'ETAPA 1 · vista de cima, antes de encaixar o ESP32 e os módulos', 1.7, '#5d4037', weight='bold')
+        s.text(W / 2, H + 5.6, f'D1 (TVS {TVS_MODELO}) em pé: faixa (catodo) em cima, perna dela no furo de cima', 1.05, '#212121')
     else:
         header_footprint(s)
         for n, a, b, _ in RES:
             resistor(s, a, b, n, show_label=False)
         for n, a, b, _ in CAPS:
             capacitor(s, a, b, n, show_label=False)
+        for n, k, a, _ in TVS:
+            tvs(s, k, a, n, show_label=False)
         for name, col, pts, _ in JUMPERS:
             jumper(s, pts, col, name)
         buck_art(s)
@@ -658,7 +693,7 @@ MEDIR = [
     (5, (11, 21), (-4.5, 0)), (6, (6, 2), (-3.5, -3.2)), (7, (11, 3), (2.5, 3.6)), (8, (7, 3), (-1.5, 3.8)),
     (9, TJA_CAN['CANH'], (4.2, -1.2)), (10, TJA_CAN['CANL'], (4.2, 1.2)), (11, OBD_PADS['16'], (-3.6, 3.4)),
     (12, OBD_PADS['4'], (1.5, 3.8)), (13, BMP_PINS['VCC'], (4.0, 1.6)),
-]
+] if TJA_CAN else []   # só a versão TJA1050 (na SN65HVD230 não há TJA_CAN: o import quebrava desde 30/11)
 
 
 def view_measure(scale):
@@ -697,7 +732,7 @@ def view_bottom(scale):
         s.add(f'<circle cx="{X(x):.2f}" cy="{y:.2f}" r="{FUSE_DRILL / 2 + 0.15:.2f}" fill="#fff" stroke="{PUR}" stroke-width="0.3"/><circle cx="{X(x):.2f}" cy="{y:.2f}" r="0.6" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>')
     # furos com perna de componente ou pino
     legs = set()
-    for _, a, b, _ in RES + CAPS:
+    for _, a, b, _ in RES + CAPS + TVS:
         legs |= {a, b}
     for row in (2, 12):
         legs |= {(c, row) for c in range(2, 17)}
@@ -716,7 +751,7 @@ def view_bottom(scale):
     for name, col, pts, _ in BOTTOM_WIRES:
         jumper(s, pts, col, name, X=X)
     # nomes das trilhas
-    labels = {'GND': (9, 19.5, BLK), '5 V': (13, 18, RED), 'RX': (14, 21, YEL), 'CAN-L': (17.5, 25.2, BLU), 'CANH': (18, 18.5, BLU), '12 V com fusível': (7.2, 20.5, PUR),
+    labels = {'GND': (9, 19.5, BLK), '5 V': (13, 18, RED), 'RX': (14, 21, YEL), 'CAN-L': (17.5, 25.2, BLU), 'CANH': (18, 18.5, BLU), '12 V com fusível': (6.5, 20.5, PUR),
               'OUT+': (2, 18, RED), 'fusível': (FUSE_C[0], FUSE_C[1] + 1.3, PUR), '12 V': (10, 25.2, RED),
               'D21': (6.5, 1.0, YEL), '3V3': (16.5, 1.0, ORG), 'BMP180': (13.5, 17.9, CYA), 'D34': (5.9, 14.5, BAT)}
     if SN_PINS:
@@ -728,6 +763,9 @@ def view_bottom(scale):
     for n, a, b, _ in RES + CAPS:
         (x1, y1), (x2, y2) = hp(*a), hp(*b)
         s.text(X((x1 + x2) / 2), (y1 + y2) / 2 + 0.5, n, 1.2, '#616161', bg=True)
+    for n, k, a, _ in TVS:   # o nome entre as linhas 20 e 21, fora dos furos (o F5 chega por cima e o GND pela linha 20)
+        x, y = hp(*a)
+        s.text(X(x), y + 1.7, n, 1.0, '#616161', bg=True)
     s.text(W / 2, hp(1, 7)[1], 'barras do ESP32 nas linhas 2 e 12', 1.2, '#757575', bg=True)
     s.text(W / 2, H + 3.5, 'VISTA DE BAIXO · lado da solda (espelhada)', 1.7, '#5d4037', weight='bold')
     return s.svg()
@@ -772,6 +810,7 @@ def schematic():
     line([(x16, y16), (26, y16), (26, buck['IN+'][1]), buck['IN+']], RED)
     s.add(f'<rect x="{24.5}" y="{(y16 + buck["IN+"][1]) / 2 - 3}" width="3" height="6" rx="1" fill="#fff" stroke="{PUR}" stroke-width="0.5"/>')
     s.text(28.5, (y16 + buck['IN+'][1]) / 2 + 0.6, 'fusível 1,5 A (na placa)', 1.7, PUR, anchor='start', weight='bold')
+    tvs_schematic(s, line, dot, buck)
     # GND comum: 4, 5, IN−, OUT−, GND ESP32, GND TJA
     gy = 36
     x4, y4 = obd['4 chassi']
@@ -822,6 +861,25 @@ def schematic():
     battery_divider_schematic(s, line, dot)
     s.text(75, 1, 'Esquema de ligação (fora de escala)', 2.0, '#5d4037', weight='bold')
     return s.svg()
+
+
+def tvs_schematic(s, line, dot, buck):
+    """D1 (TVS) logo depois do fusível: do 12 V com fusível ao GND, com a faixa (catodo) para o 12 V. Fica acima da caixa
+    do OBD, ligado ao fio que vai ao IN+ do RT8272, com o símbolo de terra próprio."""
+    xb, yb = 31, buck['IN+'][1]
+    xd, top = 13, 5.5
+    line([(xb, yb), (xb, top), (xd, top), (xd, 8.6)], PUR)
+    dot(xb, yb, PUR)
+    # símbolo do TVS: triângulo apontando para cima (anodo embaixo) e a barra do catodo com as pontas dobradas
+    s.add(f'<path d="M{xd - 1.8},{11.6} L{xd + 1.8},{11.6} L{xd},{8.6} Z" fill="#fff" stroke="{BLK}" stroke-width="0.45"/>')
+    s.add(f'<path d="M{xd - 2.3},{8.0} L{xd - 1.8},{8.6} L{xd + 1.8},{8.6} L{xd + 2.3},{9.2}" fill="none" stroke="{BLK}" stroke-width="0.5"/>')
+    line([(xd, 11.6), (xd, 13.2)], BLK)
+    for i, half in enumerate((1.8, 1.2, 0.6)):   # terra
+        line([(xd - half, 13.2 + i * 0.7), (xd + half, 13.2 + i * 0.7)], BLK, 0.45)
+    s.text(xd - 2.8, 9.6, 'D1 TVS', 1.6, BLK, anchor='end', weight='bold')
+    s.text(xd - 2.8, 11.7, TVS_MODELO, 1.4, '#37474f', anchor='end')
+    s.text(xd + 2.6, 13.0, 'GND', 1.4, BLK, anchor='start')
+    s.text(21, 4.4, '12 V com fusível', 1.4, PUR, weight='bold')
 
 
 def battery_divider_schematic(s, line, dot):

@@ -57,6 +57,8 @@ for nome, a, b, _ in gp.RES:
         pads += [(nome, *a, RES_NET[nome][0], 1.6, False), ('', *b, RES_NET[nome][1], 1.6, False)]
 for nome, a, b, _ in gp.CAPS:
     pads += [(nome, *a, 'VBAT', 1.5, False), ('', *b, 'GND', 1.5, False)]
+for nome, k, a, _ in gp.TVS:   # TVS em pé: catodo (quadrado) no 12 V com fusível, anodo no GND
+    pads += [(nome, *k, '12VF', 1.9, True), ('', *a, 'GND', 1.9, False)]
 # Pontos de teste: os da placa ilhada; o TP3 desce para (11, 19), porque a trilha do 5 V passa onde ele fica lá
 TP_NET = {'12 V': '12VF', '5 V': '5V', 'GND': 'GND'}
 TP_AT = {'TP3': (11, 19)}
@@ -75,6 +77,7 @@ TOP = [
     ('12VF', 1.0, [(1, 24), (1, 23), (8, 23), (8, 16)]),
     ('12VF', 0.8, [(8, 23), (11, 23)]),
     ('12VF', 0.5, [(4, 23), (4, 22)]),
+    ('12VF', 0.8, [(8, gp.TVS[0][1][1]), gp.TVS[0][1]]),   # coluna 8 → catodo do D1 (TVS)
     ('5V', 0.8, [(1, 21), (2, 21), (2, 13.3), (16, 13.3), (16, 12)]),
     ('5V', 0.6, [(16, 13.3), (16, 15), (15, 15), (15, 17)]),
     ('3V3', 0.5, [(16, 2), (17, 2), (17, 20), (13, 20), (13, 23)]),

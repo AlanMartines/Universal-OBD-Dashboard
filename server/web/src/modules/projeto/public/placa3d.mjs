@@ -1145,6 +1145,30 @@ function iniciar() {
     }
   }
 
+  // ------------------------------------------------------------ TVS (P6KE18A, DO-15) em pé sobre o anodo
+  // corpo preto com a faixa clara do catodo em cima; a perna do catodo dobra por cima e desce no outro furo
+  {
+    const matT = std(0x212121, 0.45);
+    const matFaixa = std(0xcfd8dc, 0.35);
+    for (const t of X.tvs || []) {
+      const g = new THREE.Group();
+      const [xk, yk] = t.k, [xa, ya] = t.a;
+      const z0 = A.T + t.z0, z1 = z0 + t.l;
+      const vertical = (r, h, mat, zc) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), mat);
+        m.position.copy(W(xa, ya, zc));
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), W(xa, ya, 1).sub(W(xa, ya, 0)).normalize());
+        return m;
+      };
+      g.add(vertical(t.d / 2, t.l, matT, (z0 + z1) / 2));
+      g.add(vertical(t.d / 2 + 0.03, 0.8, matFaixa, z1 - 0.9));
+      const perna = (pts) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 32, 0.4, 8), M.estanho));
+      perna([W(xa, ya, -0.8), W(xa, ya, z0 + 0.5)]);
+      perna([W(xa, ya, z1 - 0.2), W(xa, ya, z1 + 0.9), W((xa + xk) / 2, (ya + yk) / 2, z1 + 1.5), W(xk, yk, z1 + 0.9), W(xk, yk, -0.8)]);
+      poe(g, 'placa', t.n);
+    }
+  }
+
   // ------------------------------------------------------------ pontos de teste: laço de metal em pé com a capa na cor do sinal
   {
     for (const tp of X.pontos_teste || []) {

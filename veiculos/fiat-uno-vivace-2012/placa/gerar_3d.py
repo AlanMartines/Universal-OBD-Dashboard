@@ -546,6 +546,19 @@ for name, a, b, _ in g.CAPS:
         cyl('placa', TIN, (hx, hy, T), (hx, hy, T + 2.2), 0.25)
     box('placa', '#ef8f2f', mx - 2.5, my - 1.25, T + 2.0, 5.0, 2.5, 4.0)
 
+# ---------------------------------------------------------------- TVS (P6KE18A, DO-15) em pé sobre o anodo
+# Corpo de 3,6 x 7,5 mm a 0,8 mm da placa, faixa clara do catodo em cima; a perna do catodo dobra por cima e desce no
+# outro furo. Fica por baixo da borda do RT8272 e do transceptor (a MOD_Z): cerca de 9,5 mm de altura.
+TVS_D, TVS_L, TVS_Z0 = 3.6, 7.5, 0.8
+for name, k, a, _ in g.TVS:
+    (xk, yk), (xa, ya) = xy(*k), xy(*a)
+    z0, z1 = T + TVS_Z0, T + TVS_Z0 + TVS_L
+    assert z1 + 1.6 < MOD_Z, 'o TVS em pé encosta nos módulos'
+    cyl('placa', '#212121', (xa, ya, z0), (xa, ya, z1), TVS_D / 2)
+    cyl('placa', '#cfd8dc', (xa, ya, z1 - 1.3), (xa, ya, z1 - 0.5), TVS_D / 2 + 0.03)
+    cyl('placa', TIN, (xa, ya, -0.8), (xa, ya, z0), 0.4)
+    tube('placa', TIN, [(xa, ya, z1), (xa, ya, z1 + 0.9), ((xa + xk) / 2, (ya + yk) / 2, z1 + 1.5), (xk, yk, z1 + 0.9), (xk, yk, -0.8)], 0.4)
+
 # ---------------------------------------------------------------- Pontos de teste: laço de metal em pé, capa na cor do sinal
 TP_H = 5.0   # altura do laço sobre a placa (Keystone 5000/5001: cerca de 5 mm)
 for name, rot, (c, r), col, _ in g.TEST_POINTS:
@@ -562,7 +575,7 @@ for name, col, a, b in g.LINKS:
 for name, col, pts, _ in g.BOTTOM_WIRES:   # fio isolado por baixo, por cima das trilhas
     tube('trilhas', col, [(*xy(c, r), -1.0) for c, r in pts], 0.45)
 legs = set()
-for _, a, b, _ in g.RES + g.CAPS:
+for _, a, b, _ in g.RES + g.CAPS + g.TVS:
     legs |= {a, b}
 for row in (2, 12):
     legs |= {(c, row) for c in range(2, 17)}
@@ -633,6 +646,8 @@ DET = {
     'resistores': [{'n': f'{name} {g.RES_VALOR.get(name, g.R_1K)[0]}: {desc}', 'a': rr(xy(*a)), 'b': rr(xy(*b)),
                     'faixas': g.RES_VALOR.get(name, g.R_1K)[1]} for name, a, b, desc in g.RES],
     'capacitores': [{'n': f'{name} {desc}', 'a': rr(xy(*a)), 'b': rr(xy(*b))} for name, a, b, desc in g.CAPS],
+    'tvs': [{'n': f'{name} {desc}', 'k': rr(xy(*k)), 'a': rr(xy(*a)), 'd': TVS_D, 'l': TVS_L, 'z0': TVS_Z0}
+            for name, k, a, desc in g.TVS],
     'fusivel': {'c': rr((fcx, fcy)), 'w': fw, 'd': fd, 'h': FUSE_H, 'corpo': fb, 'pes': FUSE_FEET, 'tampa': FUSE_CAP,
                 'piso': FUSE_FLOOR, 'torre': FUSE_TOWER, 'vidro': FUSE_TUBE, 'abas': [{'x': tx, 'lado': ty} for tx, ty in FUSE_TABS],
                 'pinos': [rr(xy(*cr)) for cr in g.FUSE_PINS.values()]},

@@ -546,6 +546,8 @@
 <path d="M13.57,36.27 L13.57,38.81 L13.57,41.35 L13.57,43.89 L13.57,46.43" fill="none" stroke="#263238" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
 <path d="M11.03,46.43 L8.49,46.43" fill="none" stroke="#b0b7bd" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
 <path d="M11.03,46.43 L8.49,46.43" fill="none" stroke="#d32f2f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<path d="M26.27,54.05 L23.73,54.05" fill="none" stroke="#b0b7bd" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<path d="M26.27,54.05 L23.73,54.05" fill="none" stroke="#263238" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
 <path d="M18.65,43.89 L18.65,46.43" fill="none" stroke="#b0b7bd" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
 <path d="M18.65,43.89 L18.65,46.43" fill="none" stroke="#00838f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
 <path d="M16.11,43.89 L16.11,46.43" fill="none" stroke="#b0b7bd" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
@@ -625,6 +627,7 @@
 <circle cx="8.49" cy="10.87" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="16.11" cy="43.89" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="46.59" cy="54.05" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
+<circle cx="23.73" cy="54.05" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="8.49" cy="33.73" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="11.03" cy="43.89" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="31.35" cy="33.73" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
@@ -645,6 +648,7 @@
 <circle cx="26.27" cy="48.97" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="8.49" cy="61.67" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="44.05" cy="33.73" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
+<circle cx="23.73" cy="51.51" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="31.35" cy="8.33" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="16.11" cy="33.73" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
 <circle cx="16.11" cy="41.35" r="0.55" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>
@@ -682,6 +686,13 @@
 <text x="7.22" y="35.50" font-size="1.3" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">F4</text>
 <rect x="5.62" y="34.25" width="3.2" height="1.6" rx="0.5" fill="#f9a825" stroke="#37474f" stroke-width="0.15"/>
 <text x="7.22" y="35.48" font-size="1.2" fill="#3e2723" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">F4</text>
+<path d="M28.81,51.51 L27.54,50.24 L25.00,50.24 L23.73,51.51" fill="none" stroke="#37474f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M28.81,51.51 L27.54,50.24 L25.00,50.24 L23.73,51.51" fill="none" stroke="#7b1fa2" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28.81" cy="51.51" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
+<circle cx="23.73" cy="51.51" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
+<text x="28.17" y="51.38" font-size="1.3" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">F5</text>
+<rect x="26.57" y="50.12" width="3.2" height="1.6" rx="0.5" fill="#7b1fa2" stroke="#37474f" stroke-width="0.15"/>
+<text x="28.17" y="51.35" font-size="1.2" fill="#fff" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">F5</text>
 <rect x="24.71" y="52.22" width="3.12" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="26.27" y="53.28" font-size="1.25" fill="#263238" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">GND</text>
 <rect x="14.55" y="48.41" width="3.12" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
@@ -690,8 +701,8 @@
 <text x="1.89" y="67.76" font-size="1.25" fill="#1976d2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">CAN-L</text>
 <rect x="1.46" y="52.22" width="3.90" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="3.41" y="53.28" font-size="1.25" fill="#1976d2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">CANH</text>
-<rect x="24.24" y="54.76" width="13.20" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
-<text x="30.84" y="55.82" font-size="1.25" fill="#7b1fa2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">12 V com fusível</text>
+<rect x="26.02" y="54.76" width="13.20" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
+<text x="32.62" y="55.82" font-size="1.25" fill="#7b1fa2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">12 V com fusível</text>
 <rect x="42.10" y="48.41" width="3.90" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="44.05" y="49.47" font-size="1.25" fill="#d32f2f" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">OUT+</text>
 <rect x="33.32" y="66.95" width="6.22" height="1.44" rx="0.35" fill="#fff" opacity=".9"/>
@@ -718,6 +729,8 @@
 <text x="31.35" y="49.47" font-size="1.2" fill="#616161" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">R6</text>
 <rect x="32.75" y="50.99" width="2.29" height="1.38" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="33.89" y="52.01" font-size="1.2" fill="#616161" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">C1</text>
+<rect x="22.71" y="54.90" width="2.04" height="1.15" rx="0.35" fill="#fff" opacity=".9"/>
+<text x="23.73" y="55.75" font-size="1.0" fill="#616161" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">D1</text>
 <rect x="12.32" y="20.01" width="25.35" height="1.38" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="25.00" y="21.03" font-size="1.2" fill="#757575" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">barras do ESP32 nas linhas 2 e 12</text>
 <text x="25.00" y="73.50" font-size="1.7" fill="#5d4037" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">VISTA DE BAIXO · lado da solda (espelhada)</text>

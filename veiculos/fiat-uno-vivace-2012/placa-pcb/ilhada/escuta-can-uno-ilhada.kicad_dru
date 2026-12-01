@@ -20,6 +20,16 @@
   (constraint courtyard_clearance (min 0mm))
   (severity ignore))
 # disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)
+(rule "Justas na placa ilhada: D1 e U2"
+  (condition "A.Reference == 'D1' && B.Reference == 'U2'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# TVS em pé (cerca de 9,5 mm) passa por baixo da borda da placa do transceptor, a 10,8 mm da PCB
+(rule "Justas na placa ilhada: D1 e TP4"
+  (condition "A.Reference == 'D1' && B.Reference == 'TP4'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# corpo do TVS a cerca de 0,4 mm do laço do TP4 (os dois no GND; o corpo do TVS é isolado)
 (rule "Justas na placa ilhada: R5 e F1"
   (condition "A.Reference == 'R5' && B.Reference == 'F1'")
   (constraint courtyard_clearance (min 0mm))
@@ -30,3 +40,13 @@
   (constraint courtyard_clearance (min 0mm))
   (severity ignore))
 # disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)
+(rule "Justas na placa ilhada: U2 e D1"
+  (condition "A.Reference == 'U2' && B.Reference == 'D1'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# TVS em pé (cerca de 9,5 mm) passa por baixo da borda da placa do transceptor, a 10,8 mm da PCB
+(rule "Justas na placa ilhada: TP4 e D1"
+  (condition "A.Reference == 'TP4' && B.Reference == 'D1'")
+  (constraint courtyard_clearance (min 0mm))
+  (severity ignore))
+# corpo do TVS a cerca de 0,4 mm do laço do TP4 (os dois no GND; o corpo do TVS é isolado)

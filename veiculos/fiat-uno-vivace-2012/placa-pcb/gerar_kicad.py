@@ -153,6 +153,8 @@ for nome, a, b, desc in gp.RES:
     part(nome, 'R', RES_VAL.get(nome, '1k'), 'R_Axial_DIN0207_P10.16mm', {'1': ('~', n1), '2': ('~', n2)}, a, b, desc)
 part('C1', 'C', '100n', 'C_Disc_D5.0mm_P5.08mm', {'1': ('~', 'VBAT_ADC'), '2': ('~', 'GND')}, *POS_C1,
      '100 nF cerâmico ("104"): filtro do divisor da bateria')
+for nome, k, a, desc in gp.TVS:   # mesmo lugar na placa ilhada e nas PCBs: em pé entre o RT8272 e o transceptor
+    part(nome, 'TVS', gp.TVS_MODELO, 'TVS_DO15_P2.54mm_EmPe', {'1': ('K', '12V_FUS'), '2': ('A', 'GND')}, k, a, desc)
 TP_NET = {'12 V': '12V_FUS', '5 V': '5V', 'GND': 'GND'}
 for nome, rot, _, _, desc in gp.TEST_POINTS:
     part(nome, 'TestPoint', rot, 'TestPoint_Keystone_5000', {'1': ('TP', TP_NET[rot])}, POS_TP[nome], None, desc)
@@ -184,6 +186,7 @@ sym_def('Conn_01x04', 'J', [(str(i), f'Pin_{i}') for i in range(1, 5)], [], 5.08
 sym_def('Conn_01x05', 'J', [(str(i), f'Pin_{i}') for i in range(1, 6)], [], 5.08)
 sym_def('R', 'R', [('1', '~')], [('2', '~')], 5.08)
 sym_def('C', 'C', [('1', '~')], [('2', '~')], 5.08)
+sym_def('TVS', 'D', [('1', 'K')], [('2', 'A')], 5.08)
 sym_def('Fuse', 'F', [('1', '~')], [('2', '~')], 5.08)
 sym_def('TestPoint', 'TP', [('1', '1')], [], 2.54)
 
@@ -212,7 +215,7 @@ def sym_body(nome):
 def sym_text(nome, full):
     prefix, *_ = SYMS[nome]
     w, h = sym_body(nome)
-    hide_names = nome in ('R', 'C', 'Fuse', 'TestPoint')
+    hide_names = nome in ('R', 'C', 'Fuse', 'TestPoint', 'TVS')
     s = [f'(symbol "{full}"']
     if hide_names:
         s.append('(pin_names (offset 0) (hide yes))')
@@ -629,6 +632,35 @@ def fp_cap():
     return fp
 
 
+def fp_tvs():
+    """TVS P6KE18A (DO-15, corpo de 3,6 x 7,5 mm) em pé sobre o anodo (pad 2), com o catodo (a faixa) em cima: a perna
+    dele dobra por cima e desce no pad 1. Mesma geometria do D_DO-15_P2.54mm_Vertical_KathodeUp da biblioteca da KiCad;
+    o modelo 3D é próprio porque o oficial de catodo em cima não tem a versão .wrl (a do GLB do painel)."""
+    nome = 'TVS_DO15_P2.54mm_EmPe'
+    fp = Fp(nome, 'TVS P6KE18A (DO-15) em pe sobre o anodo, catodo (faixa) em cima; pernas a 2,54 mm',
+            ref_at=(P, -2.9), val_at=(P, 2.9), ref_size=0.8)
+    fp.pad('1', 0, 0, 2.0, 1.1, square=True)
+    fp.pad('2', P, 0, 2.0, 1.1)
+    # pátio: o corpo (raio 1,8 + 0,25) e o pad do catodo, num contorno só
+    R, h = 2.05, 1.25
+    dx = math.sqrt(R * R - h * h)
+    a0, a1 = math.atan2(-h, -dx), math.atan2(h, -dx)   # de -148° a +148°, pelo lado direito (longe do pad 1)
+    arco = [(P + R * math.cos(a0 + (a1 - a0) * i / 24), R * math.sin(a0 + (a1 - a0) * i / 24)) for i in range(1, 24)]
+    fp.poly('F.CrtYd', [(-h, -h), (P - dx, -h)] + arco + [(P - dx, h), (-h, h)])
+    fp.poly('F.Fab', [(P + 1.8 * math.cos(t * math.pi / 12), 1.8 * math.sin(t * math.pi / 12)) for t in range(25)], 0.1)
+    fp.text('F.Fab', 0, 0, 'K', 0.8)
+    own_model(fp, 'TVS_DO15_EmPe')
+    m = 'TVS_DO15_EmPe'
+    box3(m, '#212121', P - 1.6, -1.6, 0.8, 3.2, 3.2, 6.2)       # corpo
+    box3(m, '#cfd8dc', P - 1.65, -1.65, 7.0, 3.3, 3.3, 0.8)     # faixa do catodo, em cima
+    box3(m, '#212121', P - 1.6, -1.6, 7.8, 3.2, 3.2, 0.5)
+    box3(m, '#b0b7bd', P - 0.4, -0.4, 0.0, 0.8, 0.8, 0.8)       # perna do anodo
+    box3(m, '#b0b7bd', P - 0.4, -0.4, 8.3, 0.8, 0.8, 1.2)       # perna do catodo: sobe,
+    box3(m, '#b0b7bd', -0.4, -0.4, 8.9, P + 0.8, 0.8, 0.8)      # passa por cima
+    box3(m, '#b0b7bd', -0.4, -0.4, 0.0, 0.8, 0.8, 9.3)          # e desce no pad 1
+    return fp
+
+
 def fp_tp():
     fp = Fp('TestPoint_Keystone_5000', 'Ponto de teste Keystone 5000/5001 (laco de metal), furo de 1 mm',
             ref_at=(0, -2.0), val_at=(0, 2.0), ref_size=0.8)
@@ -648,7 +680,7 @@ def write_fp_lib():
         os.makedirs(x)
     BOXES.clear()
     for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), fp_header(2), fp_header(4), fp_header(5),
-               fp_res(), fp_cap(), fp_tp()):
+               fp_res(), fp_cap(), fp_tvs(), fp_tp()):
         FPS[fp.nome] = fp
         open(os.path.join(d, f'{fp.nome}.kicad_mod'), 'w').write(fp.text_sexpr())
     for nome, boxes in BOXES.items():
@@ -690,7 +722,18 @@ def write_project():
     open(os.path.join(SAIDA, f'{PROJ}.kicad_dru'), 'w').write(
         '(version 1)\n'
         '(rule "Alimentacao: trilha de pelo menos 0,6 mm"\n  (condition "A.NetClass == \'Power\'")\n  (constraint track_width (min 0.6mm)))\n'
-        '(rule "Sinal: trilha de pelo menos 0,25 mm"\n  (condition "A.NetClass == \'Default\'")\n  (constraint track_width (min 0.25mm)))\n')
+        '(rule "Sinal: trilha de pelo menos 0,25 mm"\n  (condition "A.NetClass == \'Default\'")\n  (constraint track_width (min 0.25mm)))\n'
+        + ''.join(f'(rule "Justas: {a} e {b}"\n  (condition "A.Reference == \'{a}\' && B.Reference == \'{b}\'")\n'
+                  f'  (constraint courtyard_clearance (min 0mm))\n  (severity ignore))\n# {m}\n'
+                  for (x, y), m in TVS_JUSTAS.items() for a, b in ((x, y), (y, x))))
+
+
+# O TVS em pé fica entre módulos (o mesmo lugar da placa ilhada): o pátio dele encosta no da barra do transceptor e no do
+# TP4, mas as peças não se tocam
+TVS_JUSTAS = {
+    ('D1', 'U2'): 'TVS em pé (cerca de 9,5 mm) passa por baixo da borda da placa do transceptor, a 10,8 mm da PCB',
+    ('D1', 'TP4'): 'corpo do TVS a cerca de 0,4 mm do laço do TP4 (os dois no GND; o corpo do TVS é isolado)',
+}
 
 
 # ======================================================================= esquemático
@@ -698,7 +741,7 @@ SCH_POS = {   # posição de cada símbolo no A3 (mm, múltiplos de 2,54)
     'J1': (38.1, 50.8), 'F1': (38.1, 78.74), 'U3': (38.1, 104.14), 'TP1': (35.56, 134.62), 'TP2': (35.56, 147.32),
     'TP3': (35.56, 160.02), 'TP4': (35.56, 172.72),
     'U2': (104.14, 50.8), 'J2': (104.14, 78.74), 'R4': (104.14, 96.52), 'R1': (104.14, 114.3), 'R2': (104.14, 132.08),
-    'R3': (104.14, 149.86), 'R5': (104.14, 167.64), 'R6': (104.14, 185.42), 'C1': (104.14, 203.2),
+    'R3': (104.14, 149.86), 'R5': (104.14, 167.64), 'R6': (104.14, 185.42), 'C1': (104.14, 203.2), 'D1': (38.1, 187.96),
     'U1': (195.58, 104.14),
     'J3': (287.02, 50.8), 'J4': (287.02, 76.2), 'J5': (287.02, 101.6), 'J6': (287.02, 132.08),
 }
@@ -768,6 +811,7 @@ TRACKS = [
     ('12V_FUS', 0.8, 'F', [(1, 24), (1, 23), (8, 23), (8, 16)]),
     ('12V_FUS', 0.6, 'F', [(4, 23), (4, 21)]),
     ('12V_FUS', 0.6, 'F', [(8, 23), (11, 23)]),
+    ('12V_FUS', 0.8, 'F', [(8, gp.TVS[0][1][1]), gp.TVS[0][1]]),   # → catodo do D1 (TVS)
     # 5 V: RT8272 → VIN do ESP32 (linha 13, logo abaixo das barras), TP2 e sensores
     ('5V', 0.8, 'F', [(1, 21), (2, 21), (2, 13), (16, 13), (16, 12)]),
     ('5V', 0.6, 'F', [(16, 13), (16, 15), (15, 15), (15, 17)]),
@@ -819,6 +863,10 @@ TEXTOS_B = [
     ('v2.0 · 50 × 70 mm · 2 camadas', 9.0, 7.0, 0.85),
 ]
 REF_AT = {'TP1': (-2.4, 0)}   # referências fora do lugar padrão do footprint (mm, relativas ao pad 1)
+# Em volta do D1 (TVS em pé): o nome dele e o do TP4 à esquerda; o do U2 (barra do TJA1050) sobe para fora do pad do D1
+REF_AT.update({'D1': (-2.6, 1.27), 'TP4': (-2.4, 0)})
+if not SN65:
+    REF_AT['U2'] = (-2.4, -2.4)
 
 
 def build_board():

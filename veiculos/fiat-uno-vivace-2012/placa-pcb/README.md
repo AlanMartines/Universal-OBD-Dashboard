@@ -14,7 +14,7 @@ e o tamanho da placa e dos apoios do `../placa/caixa.py`. Mudou a placa ilhada, 
 
 | Arquivo | Conteúdo |
 |---|---|
-| `escuta_can.kicad_sym`, `escuta_can.pretty/`, `escuta_can.3dshapes/` | Biblioteca do projeto: ESP32 DevKit V1 (50 × 28 mm, barras a 25,4 mm), TJA1050 (22 × 11 mm), RT8272 HW-108 (21 × 21 mm), porta-fusível AS-06 (pinos a 20,32 mm, furo de 1,5 mm), ilhas do cabo OBD, barras, resistores, C1 e pontos de teste Keystone 5000. Modelos 3D: a placa de cada módulo com as medidas reais (VRML e STEP próprios) e, por cima, os componentes com os modelos oficiais da KiCad (ESP32-WROOM-32, micro-USB Molex, SO-8, bobina, trimpot, SMD 0805 e 1206), nos lugares das peças reais |
+| `escuta_can.kicad_sym`, `escuta_can.pretty/`, `escuta_can.3dshapes/` | Biblioteca do projeto: ESP32 DevKit V1 (50 × 28 mm, barras a 25,4 mm), TJA1050 (22 × 11 mm), RT8272 HW-108 (21 × 21 mm), porta-fusível AS-06 (pinos a 20,32 mm, furo de 1,5 mm), ilhas do cabo OBD, barras, resistores, C1, o TVS D1 em pé (DO-15, pernas a 2,54 mm, catodo em cima) e pontos de teste Keystone 5000. Modelos 3D: a placa de cada módulo com as medidas reais (VRML e STEP próprios) e, por cima, os componentes com os modelos oficiais da KiCad (ESP32-WROOM-32, micro-USB Molex, SO-8, bobina, trimpot, SMD 0805 e 1206), nos lugares das peças reais |
 | `escuta-can-uno.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, `.kicad_dru` | Projeto KiCad. Regras: sinal ≥ 0,25 mm, alimentação (12 V, 12 V com fusível, 5 V, 3V3, GND) ≥ 0,6 mm, folga ≥ 0,2 mm |
 | `fabricacao/gerbers-escuta-can-uno.zip` | 9 Gerber, furação Excellon (PTH e NPTH) com mapa e o job: é o que vai para a fábrica |
 | `fabricacao/BOM.csv`, `fabricacao/CPL.csv` | Lista de peças e posições no formato da JLCPCB (centro de cada peça, origem no canto de baixo à esquerda) |
@@ -40,13 +40,14 @@ python3 veiculos/fiat-uno-vivace-2012/placa-pcb/gerar_kicad_ilhada.py
 - **Trilhas:** as de fio estanhado do desenho, na face de baixo. A rede de cada uma sai dos pinos que ela toca: se uma
   trilha juntar duas redes, o script para (foi assim que apareceu, em 29/11/2026, o curto do GND do C1 no 12 V com
   fusível, no furo H06).
-- **Fios encapados:** J3 por cima e F1, F2 e F3 por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
+- **Fios encapados:** J3 por cima e F1, F2, F3 e F5 (o 12 V do TVS D1) por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
   conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu por cima, In1.Cu por baixo), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
 - **Serigrafia:** a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01), nas duas faces.
 - **Conferência:** ERC, DRC e paridade com o esquemático zerados. Ficam duas exceções, com o motivo no projeto: o OUT−
   do RT8272 e o GND de cima do ESP32 não vão à placa porque já são GND dentro do módulo. Duas regras aceitam peças
   justas da placa ilhada: a perna de baixo do R5 a uns 0,3 mm da parede do porta-fusível e o disco do C1 quase
-  encostado no R6.
+  encostado no R6. Outras duas, iguais às da PCB de fábrica, aceitam o TVS D1 em pé: ele passa por baixo da borda da
+  placa do TJA1050 (a 10,8 mm) e fica a uns 0,4 mm do laço do TP4.
 
 | Arquivo (`ilhada/`) | Conteúdo |
 |---|---|
@@ -90,8 +91,13 @@ Diferenças de posição em relação à placa ilhada (o circuito é o mesmo):
 - **R5:** sobe uma linha (17 a 21), para não encostar no porta-fusível.
 - **TP3:** vai para o furo (10, 16), porque a trilha do 5 V passa na linha 13.
 
-Os módulos, o porta-fusível, as barras dos sensores, o LED e o cabo OBD ficam nos mesmos furos: a placa cabe na
-mesma caixa.
+Os módulos, o porta-fusível, as barras dos sensores, o LED, o TVS D1 e o cabo OBD ficam nos mesmos furos: a placa cabe
+na mesma caixa.
+
+**TVS D1 (P6KE18A, 01/12/2026):** em pé entre o RT8272 e o transceptor, catodo em (10, 19) e anodo em (10, 20), como na
+placa ilhada. O 12 V com fusível chega pela face de cima, de (8, 19) a (10, 19), com 0,8 mm; o anodo vai ao plano de
+GND. O pátio dele encosta no da barra do transceptor e no do TP4, aceitos por duas regras no `.kicad_dru` (com o
+motivo): o TVS passa por baixo da placa do módulo e fica a uns 0,4 mm do laço do TP4.
 
 ## Encomenda (referência: [PCB Brasil](https://pcbbrasil.com.br/quote))
 

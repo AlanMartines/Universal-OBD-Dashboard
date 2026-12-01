@@ -548,6 +548,8 @@
 <path d="M36.43,36.27 L36.43,38.81 L36.43,41.35 L36.43,43.89 L36.43,46.43" fill="none" stroke="#263238" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
 <path d="M38.97,46.43 L41.51,46.43" fill="none" stroke="#b0b7bd" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
 <path d="M38.97,46.43 L41.51,46.43" fill="none" stroke="#d32f2f" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+<path d="M23.73,54.05 L26.27,54.05" fill="none" stroke="#b0b7bd" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+<path d="M23.73,54.05 L26.27,54.05" fill="none" stroke="#263238" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
 <path d="M31.35,43.89 L31.35,46.43" fill="none" stroke="#b0b7bd" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
 <path d="M31.35,43.89 L31.35,46.43" fill="none" stroke="#00838f" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
 <path d="M33.89,43.89 L33.89,46.43" fill="none" stroke="#b0b7bd" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
@@ -671,6 +673,12 @@
 <text x="16.11" y="51.91" font-size="0.9" fill="#3e2723" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">104</text>
 <rect x="14.84" y="52.92" width="2.54" height="1.61" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="16.11" y="54.11" font-size="1.4" fill="#3e2723" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">C1</text>
+<path d="M26.27,51.51 L26.27,54.05" stroke="#9e9e9e" stroke-width="0.5" stroke-linecap="round"/>
+<circle cx="26.27" cy="54.05" r="1.8" fill="#212121" stroke="#000" stroke-width="0.2"/>
+<circle cx="26.27" cy="54.05" r="1.35" fill="none" stroke="#cfd8dc" stroke-width="0.5"/>
+<path d="M26.27,51.51 L26.27,54.05" stroke="#bdbdbd" stroke-width="0.45" stroke-linecap="round"/>
+<rect x="21.86" y="53.45" width="2.41" height="1.49" rx="0.35" fill="#fff" opacity=".9"/>
+<text x="23.87" y="54.55" font-size="1.3" fill="#212121" text-anchor="end" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">D1</text>
 <path d="M5.95,36.27 L23.73,36.27 L23.73,46.43 L26.27,46.43" fill="none" stroke="#37474f" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M5.95,36.27 L23.73,36.27 L23.73,46.43 L26.27,46.43" fill="none" stroke="#d32f2f" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="5.95" cy="36.27" r="0.55" fill="#cfd8dc" stroke="#37474f" stroke-width="0.2"/>
@@ -775,8 +783,8 @@
 <rect x="29.11" y="33.95" width="4.49" height="0.98" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="31.35" y="34.67" font-size="0.85" fill="#263238" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">TP3 GND</text>
 <circle cx="26.27" cy="56.59" r="1.0" fill="#263238" stroke="#fff" stroke-width="0.2"/><circle cx="26.27" cy="56.59" r="0.55" fill="none" stroke="#cfd8dc" stroke-width="0.35"/>
-<rect x="24.03" y="54.27" width="4.49" height="0.98" rx="0.35" fill="#fff" opacity=".9"/>
-<text x="26.27" y="54.99" font-size="0.85" fill="#263238" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">TP4 GND</text>
+<rect x="20.78" y="56.17" width="4.49" height="0.98" rx="0.35" fill="#fff" opacity=".9"/>
+<text x="24.87" y="56.89" font-size="0.85" fill="#263238" text-anchor="end" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">TP4 GND</text>
 <rect x="-1.40" y="66.66" width="29.94" height="1.15" rx="0.35" fill="#fff" opacity=".9"/>
 <text x="13.57" y="67.51" font-size="1.0" fill="#7b1fa2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">suporte do fusível: alargar 2 furos para 1,5 mm</text>
 <circle cx="28.81" cy="64.21" r="1.15" fill="none" stroke="#d32f2f" stroke-width="0.4"/>
@@ -793,4 +801,5 @@
 <text x="46.59" y="66.61" font-size="1.15" fill="#1976d2" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">14</text>
 <text x="35.69" y="67.11" font-size="1.2" fill="#5d4037" text-anchor="start" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">← cabo OBD</text>
 <text x="25.00" y="73.50" font-size="1.7" fill="#5d4037" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">ETAPA 1 · vista de cima, antes de encaixar o ESP32 e os módulos</text>
+<text x="25.00" y="75.60" font-size="1.05" fill="#212121" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">D1 (TVS P6KE18A) em pé: faixa (catodo) em cima, perna dela no furo de cima</text>
 </svg>
