@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.95] - 2026-12-01
+
 ### Adicionado
 - **Roteiro de captura: grupo "Luzes de aviso do painel"** (pedido do Alan), logo depois da ignição: chave ligada com o motor parado por 30 s (as luzes do óleo, da bateria e da injeção acesas) e depois a partida (elas apagam), para achar na rede os bits delas. Vale para qualquer carro.
 - **Placa: proteção contra picos (D1, TVS P6KE18A)**, pedido do Alan. Fica entre o 12 V com fusível e o GND, em pé entre o RT8272 e o transceptor (catodo em J06, anodo em J05; 12 V pelo fio isolado F5, por baixo). Com o carro ligado ele não conduz; num pico, segura a tensão abaixo dos 26 V máximos do RT8272 e, num pico grande, queima o fusível. Entrou junto na placa ilhada (desenhos, esquema, modelo 3D e README), no modelo da KiCad e nas PCBs de fábrica TJA1050 e SN65HVD230 (ERC e DRC zerados).
@@ -14,6 +16,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Painel: a linha do percurso sumia depois de uma atualização** (achado do Alan em 01/12). Os scripts e as bibliotecas ficavam até 7 dias no cache do navegador, sem a versão no endereço, e depois de um deploy ele misturava arquivos velhos e novos até recarregar sem cache. Agora o navegador confere cada um a cada página (sem mudança, só uma resposta curta "igual") e pega a versão nova na hora. As imagens e o mapa de ruas continuam no cache.
 - **Placa, versão SN65HVD230:** o gerador parava desde 30/11 (o roteiro de medição na bancada usava os pinos do TJA1050), e os desenhos, o 3D e a PCB dessa versão não eram refeitos. Agora o roteiro só existe na versão TJA1050.
 - **Firmware da escuta CAN 2.1** (`firmware/esp32-can-listen`). A linha `# saude` ganhou o motivo de o ESP32 ter ligado (energia, descanso, queda de tensão, cão de guarda, travamento), quantos reinícios anormais houve desde que a placa recebeu energia, e as conexões, quedas e engasgos do Bluetooth. Assim uma queda de tensão na partida ou um intervalo sem dados aparecem nas gravações. As outras linhas não mudam, e o app lê tudo igual.
+
+### Alterado
+- **Dependências do app:** Android Gradle Plugin 9.5.3, Robolectric 4.18.1 e Gradle 9.9.3 (Dependabot). Do servidor: rate-limit 11.3.0, nodemailer 10.6.1, chart.js 4.6.2, maplibre-gl 6.20.0 e minimatch 11.0.10.
 
 ## [0.9.94] - 2026-12-01
 

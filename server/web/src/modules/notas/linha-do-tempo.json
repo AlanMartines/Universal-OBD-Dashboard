@@ -1,7 +1,7 @@
 [
  {
-  "version": "próxima",
-  "date": null,
+  "version": "0.9.95",
+  "date": "2026-12-01",
   "sections": [
    {
     "kind": "added",
@@ -32,6 +32,16 @@
      {
       "title": "Firmware da escuta CAN 2.1",
       "text": "(firmware/esp32-can-listen). A linha # saude ganhou o motivo de o ESP32 ter ligado (energia, descanso, queda de tensão, cão de guarda, travamento), quantos reinícios anormais houve desde que a placa recebeu energia, e as conexões, quedas e engasgos do Bluetooth. Assim uma queda de tensão na partida ou um intervalo sem dados aparecem nas gravações. As outras linhas não mudam, e o app lê tudo igual."
+     }
+    ]
+   },
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Dependências do app",
+      "text": "Android Gradle Plugin 9.5.3, Robolectric 4.18.1 e Gradle 9.9.3 (Dependabot). Do servidor: rate-limit 11.3.0, nodemailer 10.6.1, chart.js 4.6.2, maplibre-gl 6.20.0 e minimatch 11.0.10."
      }
     ]
    }
