@@ -4,6 +4,11 @@ Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Firmware da escuta CAN 2.1** (`firmware/esp32-can-listen`). A linha `# saude` ganhou o motivo de o ESP32 ter ligado (energia, descanso, queda de tensão, cão de guarda, travamento), quantos reinícios anormais houve desde que a placa recebeu energia, e as conexões, quedas e engasgos do Bluetooth. Assim uma queda de tensão na partida ou um intervalo sem dados aparecem nas gravações. As outras linhas não mudam, e o app lê tudo igual.
+
 ## [0.9.94] - 2026-12-01
 
 ### Melhorado
