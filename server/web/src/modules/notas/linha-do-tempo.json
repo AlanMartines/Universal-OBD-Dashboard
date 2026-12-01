@@ -18,6 +18,10 @@
     "title": "Corrigido",
     "items": [
      {
+      "title": "Painel: a linha do percurso sumia depois de uma atualização",
+      "text": "(achado do Alan em 01/12). Os scripts e as bibliotecas ficavam até 7 dias no cache do navegador, sem a versão no endereço, e depois de um deploy ele misturava arquivos velhos e novos até recarregar sem cache. Agora o navegador confere cada um a cada página (sem mudança, só uma resposta curta \"igual\") e pega a versão nova na hora. As imagens e o mapa de ruas continuam no cache."
+     },
+     {
       "title": "Placa, versão SN65HVD230",
       "text": "o gerador parava desde 30/11 (o roteiro de medição na bancada usava os pinos do TJA1050), e os desenhos, o 3D e a PCB dessa versão não eram refeitos. Agora o roteiro só existe na versão TJA1050."
      },

@@ -164,7 +164,11 @@ export async function buildApp({ config, logger, pwned = null }) {
   });
 
   // Tudo servido daqui: nenhum CDN.
-  await app.register(fastifyStatic, { root: join(SRC, 'shared/public'), prefix: '/static/', maxAge: '1h' });
+  // Scripts, estilos e bibliotecas: o navegador guarda, mas confere a cada página (ETag; sem mudança, só um 304).
+  // Os endereços não levam a versão: com cache longo, depois de uma atualização o navegador misturava arquivos
+  // velhos e novos (em 01/12/2026, a linha do percurso sumiu até recarregar sem cache).
+  const REVALIDAR = { setHeaders: (reply) => reply.header('cache-control', 'no-cache') };
+  await app.register(fastifyStatic, { root: join(SRC, 'shared/public'), prefix: '/static/', ...REVALIDAR });
   await app.register(fastifyStatic, {
     root: join(SRC, 'shared/public/assets'),
     prefix: '/assets/',
@@ -179,7 +183,7 @@ export async function buildApp({ config, logger, pwned = null }) {
     ['/vendor/inter/', 'node_modules/@fontsource-variable/inter/files', ['/inter-latin-wght-normal.woff2', '/inter-latin-ext-wght-normal.woff2']],
   ]) {
     await app.register(fastifyStatic, {
-      root: join(ROOT, dir), prefix, decorateReply: false, maxAge: '7d', allowedPath: (path) => allowed.includes(path),
+      root: join(ROOT, dir), prefix, decorateReply: false, ...REVALIDAR, allowedPath: (path) => allowed.includes(path),
     });
   }
 
@@ -222,7 +226,7 @@ export async function buildApp({ config, logger, pwned = null }) {
       root: join(SRC, 'modules', name, 'public'),
       prefix: `/modules/${name}/`,
       decorateReply: false,
-      maxAge: '1h',
+      ...REVALIDAR,
       // o modelo 3D da placa no KiCad vai já comprimido (placa-ilhada-kicad.glb.gz) para quem aceita gzip
       preCompressed: true,
     });
@@ -231,14 +235,14 @@ export async function buildApp({ config, logger, pwned = null }) {
     root: join(ROOT, 'node_modules/bootstrap/dist'),
     prefix: '/vendor/bootstrap/',
     decorateReply: false,
-    maxAge: '7d',
+    ...REVALIDAR,
     allowedPath: (path) => path === '/css/bootstrap.min.css' || path === '/js/bootstrap.bundle.min.js',
   });
   await app.register(fastifyStatic, {
     root: join(ROOT, 'node_modules/chart.js/dist'),
     prefix: '/vendor/chartjs/',
     decorateReply: false,
-    maxAge: '7d',
+    ...REVALIDAR,
     allowedPath: (path) => path === '/chart.umd.min.js',
   });
 
@@ -246,7 +250,7 @@ export async function buildApp({ config, logger, pwned = null }) {
     root: join(ROOT, 'node_modules/@fortawesome/fontawesome-free'),
     prefix: '/vendor/fontawesome/',
     decorateReply: false,
-    maxAge: '7d',
+    ...REVALIDAR,
     allowedPath: (path) => path === '/css/all.min.css' || /^\/webfonts\/fa-[a-z0-9-]+\.woff2$/.test(path),
   });
 
@@ -254,14 +258,14 @@ export async function buildApp({ config, logger, pwned = null }) {
     root: join(ROOT, 'node_modules/jquery/dist'),
     prefix: '/vendor/jquery/',
     decorateReply: false,
-    maxAge: '7d',
+    ...REVALIDAR,
     allowedPath: (path) => path === '/jquery.min.js',
   });
   await app.register(fastifyStatic, {
     root: join(ROOT, 'node_modules/jquery-validation/dist'),
     prefix: '/vendor/jquery-validation/',
     decorateReply: false,
-    maxAge: '7d',
+    ...REVALIDAR,
     allowedPath: (path) => path === '/jquery.validate.min.js',
   });
 

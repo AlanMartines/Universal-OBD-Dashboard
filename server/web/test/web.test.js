@@ -420,6 +420,21 @@ describe('fluxo pelo navegador', () => {
     assert.equal(cross.statusCode, 403);
   });
 
+  test('scripts e bibliotecas revalidam a cada página; imagens ficam no cache', async () => {
+    for (const url of ['/vendor/maplibre/maplibre-gl.mjs', '/vendor/maplibre/maplibre-gl-worker.mjs', '/vendor/chartjs/chart.umd.min.js',
+      '/modules/devices/route.js', '/static/js/tabs.js']) {
+      const first = await web.inject({ method: 'GET', url });
+      assert.equal(first.statusCode, 200, url);
+      assert.equal(first.headers['cache-control'], 'no-cache', url);
+      assert.ok(first.headers.etag, url);
+      // Sem mudança, a conferência custa só um 304, sem baixar de novo
+      const again = await web.inject({ method: 'GET', url, headers: { 'if-none-match': first.headers.etag } });
+      assert.equal(again.statusCode, 304, url);
+    }
+    const icon = await web.inject({ method: 'GET', url: '/assets/favicons/favicon.svg' });
+    assert.match(icon.headers['cache-control'], /max-age=604800/);
+  });
+
   test('sem sessão vai para o login; sessão inválida limpa o cookie', async () => {
     assert.equal((await web.inject({ method: 'GET', url: '/painel' })).headers.location, '/login');
     const bad = await web.inject({ method: 'GET', url: '/painel', headers: { cookie: '__Host-obd_session=invalida-invalida-invalida' } });
