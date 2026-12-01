@@ -29,11 +29,9 @@ jobs:
           java-version: 17
 
       # Cache de dependências e da distribuição do Gradle; o Android SDK já vem no runner.
-      # write-only (01/12/2026): depois do AGP 9.5.3 + Gradle 9.9.3, este job passou a falhar em 10 s só no GitHub
-      # (no smoke e num clone limpo, passa): não restaura o cache antigo e grava um novo. Tirar depois de um verde.
+      # Em 01/12/2026 o cache antigo quebrou o build depois do AGP 9.5.3 + Gradle 9.9.3; um build com
+      # cache-write-only: true gravou um novo. Se acontecer de novo, repetir isso por um build.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-write-only: true
 
       - name: Testes de unidade, lint e APK de debug
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
