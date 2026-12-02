@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.97] - 2026-12-01
+
+### Adicionado
+- **Roteiro de captura: separar a luz do óleo da luz da carga** (pedido do Alan). No grupo "Luzes de aviso do painel", entre a chave ligada e a partida, dois passos opcionais com o motor parado: "Sensor do óleo solto: só a luz da carga acesa" (o mecânico solta o conector do interruptor de pressão do óleo, perto do filtro) e "Sensor do óleo ligado de novo: as duas acesas". No Uno, as duas luzes mudam juntas na rede (0x380 b2 bit 3 e 0x3C0 b0 bit 6); com esses passos dá para saber qual é qual. Bom para fazer na troca de óleo. Nunca dar a partida com o conector solto.
+
 ## [0.9.96] - 2026-12-01
 
 ### Adicionado
