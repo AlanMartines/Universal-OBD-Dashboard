@@ -133,6 +133,8 @@ window.ObdSim = (function () {
       can_lights: 1, can_ac: Math.floor(tt / 40) % 2, can_defog: 0,
       // aviso de reserva do painel (FUEL): aceso nos últimos 20 s de cada ciclo de 3 min
       can_fuel_reserve: tt % 180 >= 160 ? 1 : 0,
+      // luzes do óleo e da carga e a provável luz da injeção: acesas só com o motor parado
+      can_warn_a: v.rpm > 300 ? 0 : 1, can_warn_b: v.rpm > 300 ? 0 : 1, can_engine_light: v.rpm > 300 ? 0 : 1,
     };
 
     const alerts = [];

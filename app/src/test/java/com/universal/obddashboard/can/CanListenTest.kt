@@ -79,6 +79,14 @@ class CanListenTest {
         // Aviso de reserva (0x380 b4 bit 1): quadro real de 28/11/2026 com o "FUEL" aceso e o mesmo com ele apagado
         assertEquals(0.0, decode("t380800004000000E0B00")["can_fuel_reserve"]!!, 1e-9)
         assertEquals(1.0, decode("t380800004000020E0B00")["can_fuel_reserve"]!!, 1e-9)
+        // Luzes do óleo e da carga (0x380 b2 bit 3 e 0x3C0 b0 bit 6) e a provável luz da injeção (0x281 b2 bit 4):
+        // quadros reais de 01/12/2026 com a chave ligada (acesas) e com o motor em marcha lenta (apagadas)
+        assertEquals(1.0, decode("t380800004800004B0B00")["can_warn_a"]!!, 1e-9)
+        assertEquals(0.0, decode("t380800004000004B0B00")["can_warn_a"]!!, 1e-9)
+        assertEquals(1.0, decode("t3C0440000000")["can_warn_b"]!!, 1e-9)
+        assertEquals(0.0, decode("t3C0400000000")["can_warn_b"]!!, 1e-9)
+        assertEquals(1.0, decode("t28180381908600000004")["can_engine_light"]!!, 1e-9)
+        assertEquals(0.0, decode("t28180301808606882F04")["can_engine_light"]!!, 1e-9)
         // O painel manda o nível zerado nos últimos segundos antes de a ignição desligar
         assertNull("0% é descartado", decode("t38080000100000000B00")["fuel_level_pct"])
         // Sinais da escuta viram saídas do perfil: aparecem em Sensores e servem para alarmes

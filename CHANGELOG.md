@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.96] - 2026-12-01
+
+### Adicionado
+- **Luzes do óleo e da carga pela escuta CAN (Uno).** Achadas na gravação do Alan de 01/12 com o grupo "Luzes de aviso do painel" do Roteiro de captura e conferidas em 18 partidas: `0x380` byte 2 bit 3 e `0x3C0` byte 0 bit 6. Ficam acesas com a chave ligada, apagam logo depois da partida e voltam uns 3 s depois de o motor parar. Como as duas mudam juntas, ainda não se sabe qual é qual; por isso os nomes são "Luz de aviso A" e "Luz de aviso B". Com o motor girando, se uma delas acender por 5 s, sai o alerta crítico "Luz do óleo ou da carga acesa com o motor ligado". Também entrou a provável luz da injeção (`0x281` byte 2 bit 4). O painel web mostra as três (acesa ou apagada) em Motor.
+
 ## [0.9.95] - 2026-12-01
 
 ### Adicionado
