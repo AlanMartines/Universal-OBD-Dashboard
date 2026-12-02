@@ -67,7 +67,7 @@
     can_ac: ['Ar-condicionado (painel)', '', 0], can_lights: ['Luzes acesas (painel)', '', 0], can_defog: ['Desembaçador (painel)', '', 0],
     can_fuel_reserve: ['Aviso de reserva (painel)', '', 0],
     can_warn_a: ['Luz de aviso A, óleo ou carga (painel)', '', 0], can_warn_b: ['Luz de aviso B, óleo ou carga (painel)', '', 0],
-    can_engine_light: ['Luz da injeção, provável (painel)', '', 0],
+    can_engine_light: ['Luz da injeção (painel)', '', 0],
   };
   var HEALTH_TEXT = ['Normal', 'Atenção', 'Verificar'];
   var ON_OFF = ['can_ac', 'can_lights', 'can_defog'];

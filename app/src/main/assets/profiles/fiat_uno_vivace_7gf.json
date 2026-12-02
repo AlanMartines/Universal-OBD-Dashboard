@@ -291,7 +291,7 @@
       {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_warn_a", "name": "Luz de aviso A, óleo ou carga (painel)", "frame": "380", "start": 2, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_warn_b", "name": "Luz de aviso B, óleo ou carga (painel)", "frame": "3C0", "start": 0, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
-      {"id": "can_engine_light", "name": "Luz da injeção, provável (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1}
+      {"id": "can_engine_light", "name": "Luz da injeção (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1}
     ]
   },
 

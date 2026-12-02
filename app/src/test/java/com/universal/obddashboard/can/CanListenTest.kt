@@ -79,7 +79,7 @@ class CanListenTest {
         // Aviso de reserva (0x380 b4 bit 1): quadro real de 28/11/2026 com o "FUEL" aceso e o mesmo com ele apagado
         assertEquals(0.0, decode("t380800004000000E0B00")["can_fuel_reserve"]!!, 1e-9)
         assertEquals(1.0, decode("t380800004000020E0B00")["can_fuel_reserve"]!!, 1e-9)
-        // Luzes do óleo e da carga (0x380 b2 bit 3 e 0x3C0 b0 bit 6) e a provável luz da injeção (0x281 b2 bit 4):
+        // Luzes do óleo e da carga (0x380 b2 bit 3 e 0x3C0 b0 bit 6) e a luz da injeção (0x281 b2 bit 4):
         // quadros reais de 01/12/2026 com a chave ligada (acesas) e com o motor em marcha lenta (apagadas)
         assertEquals(1.0, decode("t380800004800004B0B00")["can_warn_a"]!!, 1e-9)
         assertEquals(0.0, decode("t380800004000004B0B00")["can_warn_a"]!!, 1e-9)
