@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.98] - 2026-12-02
+
+### Alterado
+- **Luz da injeção confirmada (Uno).** O Alan viu, na partida, a luz amarela da injeção apagar primeiro, depois a da bateria e a do óleo. Na rede, o `0x281` byte 2 bit 4 apaga uns 0,4 s depois de o motor pegar e de 0,7 a 1,2 s antes das luzes do óleo e da carga, em todas as partidas gravadas. O nome passa de "Luz da injeção, provável" para "Luz da injeção", no app e no painel web. As luzes do óleo e da carga continuam como A e B: na rede elas apagam juntas, e a diferença que se vê é do próprio painel do carro.
+
 ## [0.9.97] - 2026-12-01
 
 ### Adicionado
