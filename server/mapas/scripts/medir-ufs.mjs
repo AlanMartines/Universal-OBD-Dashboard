@@ -5,6 +5,9 @@
  *   docker run --rm -u 0 -v "$PWD:/m" -v /tmp/medir:/w --entrypoint node obd-mapas /m/scripts/medir-ufs.mjs /w
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { medirEstados } from '../src/medicao.js';
 
 const arquivo = new URL('../src/ufs.json', import.meta.url);
@@ -15,6 +18,6 @@ const gravar = (fracoes) => {
   dados.medidoEm = new Date().toISOString().slice(0, 10);
   writeFileSync(arquivo, `${JSON.stringify(dados)}\n`);
 };
-const fracoes = await medirEstados({ trabalho: process.argv[2] || '/tmp/medir', ja, aoTerminarRegiao: async (f) => gravar(f), log: (m) => console.log(m) });
+const fracoes = await medirEstados({ trabalho: process.argv[2] || await mkdtemp(join(tmpdir(), 'medir-')), ja, aoTerminarRegiao: async (f) => gravar(f), log: (m) => console.log(m) });
 gravar(fracoes);
 for (const e of dados.estados) console.log(`${e.uf} (${e.regiao}): ${(e.fracaoDados * 100).toFixed(1)} %`);

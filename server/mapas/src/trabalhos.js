@@ -10,7 +10,7 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync } from 'node:fs';
 import { constants } from 'node:fs';
-import { access, chmod, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -131,9 +131,11 @@ export async function simularBase(area) {
   const versao = await versaoProtomaps();
   if (!versao) return null;
   let limite;
-  let contorno = null;
+  // Pasta temporária própria (nome imprevisível), apagada no fim
+  const pasta = await mkdtemp(join(tmpdir(), 'simulado-'));
+  try {
   if (area.recorte) {
-    contorno = join(tmpdir(), `simulado-${area.id}.geojson`);
+    const contorno = join(pasta, 'contorno.geojson');
     await writeFile(contorno, geojsonDoRecorte(area.recorte));
     limite = `--region=${contorno}`;
   } else {
@@ -142,7 +144,7 @@ export async function simularBase(area) {
     limite = `--bbox=${bbox.join(',')}`;
   }
   const saida = await new Promise((resolve) => {
-    const filho = spawn('pmtiles', ['extract', `https://build.protomaps.com/${versao}`, join(tmpdir(), `simulado-${area.id}.pmtiles`), limite, `--maxzoom=${ZOOM_MAX}`, '--dry-run'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const filho = spawn('pmtiles', ['extract', `https://build.protomaps.com/${versao}`, join(pasta, 'simulado.pmtiles'), limite, `--maxzoom=${ZOOM_MAX}`, '--dry-run'], { stdio: ['ignore', 'pipe', 'pipe'] });
     let texto = '';
     const juntar = (d) => { texto += d; if (texto.length > 20000) texto = texto.slice(-10000); };
     filho.stdout.on('data', juntar);
@@ -151,8 +153,10 @@ export async function simularBase(area) {
     filho.on('error', () => { clearTimeout(prazo); resolve(''); });
     filho.on('close', () => { clearTimeout(prazo); resolve(texto); });
   });
-  if (contorno) await rm(contorno, { force: true });
   return tamanhoDoPmtiles(saida);
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
+  }
 }
 
 export async function gravavel(pasta) {
@@ -219,18 +223,23 @@ async function trabalhoBase(area) {
   const tmp = join(MAPS, 'base.tmp.pmtiles');
   // Estado: recorta pelo contorno; o resto, pelo retângulo da área
   let limite = `--bbox=${bbox.join(',')}`;
-  if (area.recorte) {
-    const contorno = join(tmpdir(), 'recorte-base.geojson');
-    await writeFile(contorno, geojsonDoRecorte(area.recorte));
-    limite = `--region=${contorno}`;
+  const pasta = await mkdtemp(join(tmpdir(), 'recorte-base-'));
+  try {
+    if (area.recorte) {
+      const contorno = join(pasta, 'contorno.geojson');
+      await writeFile(contorno, geojsonDoRecorte(area.recorte));
+      limite = `--region=${contorno}`;
+    }
+    await rodar('pmtiles', ['extract', `https://build.protomaps.com/${versao}`, tmp, limite, `--maxzoom=${ZOOM_MAX}`], {
+      // A barra do painel segue o pmtiles, como no encaixe: percentual, tamanho, velocidade e quanto falta
+      progresso: (p) => {
+        atual.progresso = p.pct / 100;
+        atual.fase = `Recortando o mapa base: ${textoProgresso(p)}`;
+      },
+    });
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
   }
-  await rodar('pmtiles', ['extract', `https://build.protomaps.com/${versao}`, tmp, limite, `--maxzoom=${ZOOM_MAX}`], {
-    // A barra do painel segue o pmtiles, como no encaixe: percentual, tamanho, velocidade e quanto falta
-    progresso: (p) => {
-      atual.progresso = p.pct / 100;
-      atual.fase = `Recortando o mapa base: ${textoProgresso(p)}`;
-    },
-  });
   atual.progresso = null;
 
   atual.fase = 'Baixando fontes e ícones do mapa';

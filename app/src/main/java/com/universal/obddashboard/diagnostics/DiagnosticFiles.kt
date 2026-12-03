@@ -85,7 +85,9 @@ object DiagnosticFiles {
 
     private fun resolve(context: Context, name: String): File {
         if (!name.matches(DiagnosticRecorder.NAME_REGEX)) throw DiagnosticFileException("Nome inválido: $name")
-        val f = File(ObdForegroundService.diagnosticsDir(context), name)
+        val dir = ObdForegroundService.diagnosticsDir(context).canonicalFile
+        val f = File(dir, name).canonicalFile
+        if (f.parentFile != dir) throw DiagnosticFileException("Nome inválido: $name") // nunca fora da pasta
         if (!f.isFile) throw DiagnosticFileException("Arquivo não encontrado: $name")
         return f
     }

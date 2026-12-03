@@ -66,7 +66,8 @@ object ConsoleSession {
     /** Linhas com sequência maior que [since] (no máximo as últimas [MAX_LINES]). */
     fun poll(since: Long): Snapshot = synchronized(lock) {
         val first = seq - lines.size + 1
-        val from = maxOf(since + 1, first)
+        // [since] vem da interface: fora da faixa conhecida, vale o começo ou o fim (sem estourar a conta)
+        val from = since.coerceIn(first - 1, seq) + 1
         Snapshot(isActive, seq, lines.drop((from - first).toInt()), activeFile)
     }
 

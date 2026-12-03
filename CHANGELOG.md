@@ -8,6 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Segurança
 - Painel: sem `HTTP_BIND` no `.env`, a porta fica só para a própria máquina (127.0.0.1), não mais em todas as interfaces; imagem do PostgreSQL presa por digest, com o Dependabot acompanhando; análise do CodeQL no CI (Kotlin, JavaScript e workflows).
+- Achados do CodeQL: o serviço de mapas usa pastas temporárias com nome imprevisível; as gravações de diagnóstico conferem que o arquivo está mesmo na pasta delas; o console do app não quebra com um número de linha fora da faixa.
 
 ## [0.9.103] - 2026-12-03
 
