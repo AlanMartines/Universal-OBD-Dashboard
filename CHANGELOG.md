@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.106] - 2026-12-03
+
 ### Adicionado
 - **Painel: passkeys.** Em Meus Dados, um card Passkeys cadastra o celular ou o computador para entrar com a digital, o rosto ou o PIN do aparelho, sem digitar a senha nem o código. Elas também confirmam a senha nas ações sensíveis. A passkey só funciona no endereço do painel, então uma página falsa não consegue usá-la, e o servidor guarda só a parte pública dela. Cadastrar pede a senha confirmada há pouco; cadastrar ou remover uma passkey avisa por e-mail e fica na auditoria. O mecânico do link não usa passkey, e conta desativada não entra por ela. A senha e a verificação em duas etapas continuam valendo para entrar de outro aparelho.
 
