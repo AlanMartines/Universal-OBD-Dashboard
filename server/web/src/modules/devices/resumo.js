@@ -64,11 +64,12 @@ export function buildResumo(r) {
   }
 
   return {
-    tiles: {
-      week: `${num(r.week.km)} km`, weekSub: plural(r.week.trips, 'viagem', 'viagens'),
-      month: `${num(r.month.km)} km`, monthSub: r.month.spent > 0 ? `${brl(r.month.spent)} abastecidos` : 'nenhum abastecimento',
-      day: r.kmPerDay30 != null ? `${num(r.kmPerDay30)} km` : '--',
-    },
+    // Mesmo card numérico da Visão geral: número grande e unidade à parte
+    tiles: [
+      { label: '7 dias', value: num(r.week.km), unit: 'km', sub: plural(r.week.trips, 'viagem', 'viagens') },
+      { label: 'No mês', value: num(r.month.km), unit: 'km', sub: r.month.spent > 0 ? `${brl(r.month.spent)} abastecidos` : 'nenhum abastecimento' },
+      { label: 'Por dia', value: r.kmPerDay30 != null ? num(r.kmPerDay30) : '--', unit: r.kmPerDay30 != null ? 'km' : '', sub: 'média de 30 dias' },
+    ],
     usage: [
       usageRow('Últimos 7 dias', r.week),
       usageRow('No mês', r.month),

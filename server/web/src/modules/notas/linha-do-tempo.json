@@ -12,6 +12,30 @@
       "text": "Em Meus Dados, um card Passkeys cadastra o celular ou o computador para entrar com a digital, o rosto ou o PIN do aparelho, sem digitar a senha nem o código. Elas também confirmam a senha nas ações sensíveis. A passkey só funciona no endereço do painel, então uma página falsa não consegue usá-la, e o servidor guarda só a parte pública dela. Cadastrar pede a senha confirmada há pouco; cadastrar ou remover uma passkey avisa por e-mail e fica na auditoria. O mecânico do link não usa passkey, e conta desativada não entra por ela. A senha e a verificação em duas etapas continuam valendo para entrar de outro aparelho."
      }
     ]
+   },
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Cards alinhados no app e no painel",
+      "text": "Onde a tela tem duas colunas, os cards lado a lado terminam na mesma linha, sem vão embaixo do menor. No Resumo, os cards ficam em pares (Tanque atual com Gasolina × etanol, Uso com Consumo de cada tanque), com a nota final no pé do card. No app, em tablet e celular deitado, isso vale para o Resumo, o Painel, a Manutenção e as Falhas. No celular em pé, nada muda."
+     },
+     {
+      "title": "Painel: os números do topo do Resumo",
+      "text": "(7 dias, No mês, Por dia) passam a ser cards com fundo, no mesmo estilo numérico da Visão geral."
+     }
+    ]
+   },
+   {
+    "kind": "fixed",
+    "title": "Corrigido",
+    "items": [
+     {
+      "title": "Painel: tabela Uso do Resumo no celular",
+      "text": "O resumo de cada período aparecia cortado (só km, viagens e tempo); agora mostra tudo, quebrando a linha."
+     }
+    ]
    }
   ]
  },

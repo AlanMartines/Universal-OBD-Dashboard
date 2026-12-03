@@ -136,6 +136,7 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 - **Formas:** cantos de 10, 14 e 20 px no app (`--radius-*`) e de 6 a 16 px no painel (Bootstrap). Alvos de toque com pelo menos 44 px (`--touch`).
 - **Movimento:** 160 ms com `cubic-bezier(.2, .8, .2, 1)`. Com `prefers-reduced-motion`, sem animação.
 - **Painel (CSP):** sem CDN, sem `innerHTML`, sem script nem estilo embutido. Tabelas com `table table-sm table-striped table-hover` e `thead.table-dark`.
+- **Alinhamento (obrigatório):** onde a tela tem mais de uma coluna, os cards lado a lado terminam na mesma linha: o menor se estende até a altura do maior, sem vão embaixo. No painel, cards que formam par ficam na mesma linha da grade (`row` com `col` em `d-flex` e o card em `w-100`); a nota final desce ao pé do card (`stat-panel-fill` e `stat-panel-foot`). No app (`.split`, a partir de 840 px), o último card de cada coluna ocupa o que sobra, e os pares diretos têm a mesma altura (`.card-foot` no pé). Fica de fora só o que acompanha a rolagem (`.col-sticky`). No celular, com tudo empilhado, cada card fica do tamanho do conteúdo. Números de destaque usam o card numérico da Visão geral (`stat-card`, `stat-value`, `stat-unit`).
 - **Gráficos do painel:** cores lidas das variáveis CSS (`chart-theme.js`), para acompanhar o tema. Série 1 em verde e série 2 em azul.
 - **PWA:** `theme_color` e `background_color` `#0B0F14`; ícone `maskable` com o emblema dentro da área segura.
 - **Android:** ícone adaptativo vetorial, com o emblema como camada monocromática (ícones temáticos). A janela abre em `#0B0F14`, a mesma cor da WebView, para não piscar branco.
@@ -148,6 +149,7 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 - Favicon em 16 e 32 px; ícone do app com as máscaras redonda, quadrada e "gota" e no modo temático do Android 13+.
 - Nenhum recurso externo: fontes, ícones e imagens servidos pelo app ou pelo painel.
 - Mesmos nomes e cores no app e no painel.
+- Cards lado a lado alinhados em todas as larguras (celular, 840 px, 1280 px e 1920 px), no app e no painel.
 
 ## 8. Pendências (decisão do mantenedor)
 
@@ -157,4 +159,5 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 ## Histórico
 
 - 03/12/2026: versão 1.0 aprovada, adaptada do manual do projeto Vizinhos Unidos ao que o app e o painel já usam.
+- 03/12/2026: alinhamento dos cards lado a lado passa a ser obrigatório (seção 6).
 - 03/12/2026: verde do tema claro de `#128A49` para `#0F7A40` (contraste 4,4 → 5,4 com texto branco); hover `#0C6A37`, clicado `#0A5A2F`.

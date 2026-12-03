@@ -249,7 +249,22 @@ body.dash-fullscreen #dash-host { border-radius: 0; min-height: 0; }
    .split divide a aba em .col lado a lado; .span ocupa a largura toda. No celular em pé, tudo segue empilhado. */
 @media (min-width: 840px) {
   main:not(.dash-active) > .tab-page { max-width: 1280px; margin: 0 auto; }
-  .tab-page.split.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  .tab-page.split.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: stretch; }
+  /* Lado a lado, nada fica desalinhado: o último card da coluna mais curta desce até a base da mais longa, e os
+     cards em pares (filhos diretos, como no Resumo) têm a mesma altura, com a nota final (.card-foot) no pé.
+     A coluna fixa do formulário (.col-sticky) acompanha a rolagem e fica de fora. */
+  .split > .col:not(.col-sticky) { display: flex; flex-direction: column; }
+  .split > .col:not(.col-sticky) > .card:last-child { flex: 1 1 auto; }
+  .split > .col-sticky { align-self: start; }
+  .split > .card { display: flex; flex-direction: column; }
+  .split > .card > .card-foot { margin-top: auto; }
+  /* Coluna que termina em blocos (.tiles): as linhas de blocos dividem o espaço; em lista: o aviso de lista vazia
+     desce até a base (a lista cheia fica do tamanho do conteúdo). */
+  .split > .col:not(.col-sticky) > .tiles:last-child { flex: 1 1 auto; grid-auto-rows: 1fr; }
+  .split > .col:not(.col-sticky) > .tiles:last-child > .tile { justify-content: center; }
+  .split > .col:not(.col-sticky) > .list:last-child { flex: 1 1 auto; display: flex; flex-direction: column; margin-bottom: 12px; }
+  .split > .col:not(.col-sticky) > .list:last-child > :last-child { margin-bottom: 0; }
+  .split > .col:not(.col-sticky) > .list:last-child > .empty:only-child { flex: 1 1 auto; justify-content: center; }
   .split > .span { grid-column: 1 / -1; }
   .split > .col > h2:first-child, .split > .col > .history-head:first-child h2 { margin-top: 0; }
   #tab-settings.active { column-count: 2; column-gap: 16px; }

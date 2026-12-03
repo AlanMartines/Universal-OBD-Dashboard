@@ -127,7 +127,7 @@
         <div class="card tile"><span class="label">No mês</span><b id="rs-month-km">--</b><small id="rs-month-sub">&nbsp;</small></div>
         <div class="card tile"><span class="label">Por dia</span><b id="rs-day-km">--</b><small>média de 30 dias</small></div>
       </div>
-      <div class="col">
+      <!-- Em pares (tablet e celular deitado): os dois cards de cada linha ficam com a mesma altura -->
       <div class="card">
         <div class="row-between"><span class="label">Tanque atual</span><span id="rs-cur-fuel" class="pill"></span></div>
         <p id="rs-cur-since" class="small muted"></p>
@@ -138,14 +138,8 @@
           <div class="pc-cell"><span class="label">Tanque inteiro daria</span><b id="rs-cur-full">--</b><small id="rs-cur-full-sub">&nbsp;</small></div>
         </div>
         <p id="rs-cur-compare" class="small"></p>
-        <p class="small muted">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
+        <p class="small muted card-foot">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
       </div>
-      <div class="card">
-        <span class="label">Uso</span>
-        <div id="rs-usage" class="list small"></div>
-      </div>
-      </div>
-      <div class="col">
       <div class="card">
         <span class="label">Gasolina × etanol</span>
         <div class="pc-grid">
@@ -158,13 +152,16 @@
           <label class="grow">Etanol no posto (R$/L) <input id="rs-price-e" type="number" min="0" step="0.01" inputmode="decimal"></label>
         </div>
         <p id="rs-price-result" class="small"></p>
-        <p class="small muted">Consumo medido entre tanques cheios, separado pelo combustível do tanque (metade ou mais da bomba de etanol conta como etanol). Sem tanque fechado de um deles, entra o tanque atual como estimativa.</p>
+        <p class="small muted card-foot">Consumo medido entre tanques cheios, separado pelo combustível do tanque (metade ou mais da bomba de etanol conta como etanol). Sem tanque fechado de um deles, entra o tanque atual como estimativa.</p>
+      </div>
+      <div class="card">
+        <span class="label">Uso</span>
+        <div id="rs-usage" class="list small"></div>
       </div>
       <div class="card">
         <span class="label">Consumo de cada tanque</span>
         <div id="rs-chart" class="rs-chart"></div>
         <p class="small muted"><span class="rs-dot rs-gasoline"></span> Gasolina <span class="rs-dot rs-ethanol"></span> Etanol</p>
-      </div>
       </div>
     </section>
 

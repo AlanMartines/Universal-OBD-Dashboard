@@ -9,6 +9,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 - **Painel: passkeys.** Em Meus Dados, um card Passkeys cadastra o celular ou o computador para entrar com a digital, o rosto ou o PIN do aparelho, sem digitar a senha nem o código. Elas também confirmam a senha nas ações sensíveis. A passkey só funciona no endereço do painel, então uma página falsa não consegue usá-la, e o servidor guarda só a parte pública dela. Cadastrar pede a senha confirmada há pouco; cadastrar ou remover uma passkey avisa por e-mail e fica na auditoria. O mecânico do link não usa passkey, e conta desativada não entra por ela. A senha e a verificação em duas etapas continuam valendo para entrar de outro aparelho.
 
+### Alterado
+- **Cards alinhados no app e no painel.** Onde a tela tem duas colunas, os cards lado a lado terminam na mesma linha, sem vão embaixo do menor. No Resumo, os cards ficam em pares (Tanque atual com Gasolina × etanol, Uso com Consumo de cada tanque), com a nota final no pé do card. No app, em tablet e celular deitado, isso vale para o Resumo, o Painel, a Manutenção e as Falhas. No celular em pé, nada muda.
+- **Painel: os números do topo do Resumo** (7 dias, No mês, Por dia) passam a ser cards com fundo, no mesmo estilo numérico da Visão geral.
+
+### Corrigido
+- **Painel: tabela Uso do Resumo no celular.** O resumo de cada período aparecia cortado (só km, viagens e tempo); agora mostra tudo, quebrando a linha.
+
 ## [0.9.105] - 2026-12-03
 
 ### Adicionado

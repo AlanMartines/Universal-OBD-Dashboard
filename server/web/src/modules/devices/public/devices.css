@@ -86,6 +86,16 @@
   padding: 1rem;
 }
 
+/* Cards lado a lado com a mesma altura: a nota final desce ao pé do card e a tabela ocupa o que sobrar,
+   em vez de deixar um vão em branco embaixo do conteúdo.
+   Só com as colunas lado a lado (lg+); no celular, um embaixo do outro, cada card fica do tamanho do conteúdo. */
+@media (min-width: 992px) {
+  .stat-panel-fill { display: flex; flex-direction: column; }
+  .stat-panel-fill > .stat-panel-foot { margin-top: auto; padding-top: .5rem; }
+  .stat-panel-fill > .stat-panel-grow { flex: 1 1 auto; }
+  .stat-panel-fill > .stat-panel-grow > table { height: 100%; }
+}
+
 .stat-card {
   display: block;
   height: 100%;
@@ -99,6 +109,10 @@
 .stat-card:hover {
   box-shadow: var(--app-shadow);
 }
+
+/* Card numérico só de leitura (Resumo): sem o realce de clique da Visão geral */
+.summary-tile:hover { box-shadow: var(--app-shadow-sm); }
+.summary-tile > .small { display: block; }
 
 .stat-card[data-level="warning"] {
   border-left-color: var(--bs-warning);
