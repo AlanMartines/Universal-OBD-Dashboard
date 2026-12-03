@@ -146,7 +146,7 @@
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold required-mark" for="mfaSwapCode">Código do aplicativo atual ou de recuperação</label>
-          <input class="form-control" id="mfaSwapCode" name="code" autocomplete="one-time-code" minlength="6" maxlength="16" required>
+          <input class="form-control" id="mfaSwapCode" name="code" data-otp="recovery" autocomplete="one-time-code" minlength="6" maxlength="16" required>
         </div>
         <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Continuar<i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></button></div>
       </form>
@@ -166,7 +166,7 @@
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold required-mark" for="mfaOffCode">Código do aplicativo ou de recuperação</label>
-          <input class="form-control" id="mfaOffCode" name="code" autocomplete="one-time-code" minlength="6" maxlength="16" required>
+          <input class="form-control" id="mfaOffCode" name="code" data-otp="recovery" autocomplete="one-time-code" minlength="6" maxlength="16" required>
         </div>
         <div class="col-12 text-end"><button class="btn btn-danger" type="submit">Desativar</button></div>
       </form>

@@ -13,7 +13,7 @@
       {{#if user.reauthNeedsCode}}
       <div class="mb-3">
         <label class="form-label required-mark" for="reauthCode">Código do aplicativo ou de recuperação</label>
-        <input class="form-control" id="reauthCode" name="code" autocomplete="one-time-code" minlength="6" maxlength="16" required>
+        <input class="form-control" id="reauthCode" name="code" data-otp="recovery" autocomplete="one-time-code" minlength="6" maxlength="16" required>
       </div>
       {{/if}}
       <button class="btn btn-primary w-100" type="submit">Confirmar</button>

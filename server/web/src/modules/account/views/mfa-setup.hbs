@@ -20,7 +20,7 @@
       <input type="hidden" name="_csrf" value="{{csrf}}">
       <div class="mb-3">
         <label class="form-label fw-semibold required-mark" for="code">Código de 6 dígitos</label>
-        <input class="form-control" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required autofocus>
+        <input class="form-control" id="code" name="code" data-otp inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required autofocus>
       </div>
       <button class="btn btn-primary" type="submit">{{#if replacing}}Confirmar a troca{{else}}Ativar{{/if}}</button>
       <a class="btn btn-outline-secondary" href="/meus-dados">Cancelar</a>
