@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.102] - 2026-12-03
+
 ### Alterado
 - Resumo: o consumo de cada tanque mostra a unidade ("13,0 km/l") ao lado de cada barra no app e nos números do gráfico no painel.
 

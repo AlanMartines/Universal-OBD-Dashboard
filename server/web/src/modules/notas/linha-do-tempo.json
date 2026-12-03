@@ -1,5 +1,21 @@
 [
  {
+  "version": "0.9.102",
+  "date": "2026-12-03",
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "",
+      "text": "Resumo: o consumo de cada tanque mostra a unidade (\"13,0 km/l\") ao lado de cada barra no app e nos números do gráfico no painel."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.101",
   "date": "2026-12-03",
   "sections": [
