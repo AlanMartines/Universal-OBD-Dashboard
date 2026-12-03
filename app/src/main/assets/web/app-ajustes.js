@@ -226,9 +226,7 @@ function loadTimers() {
     box.appendChild(row);
   });
 }
-$('timer-clear').addEventListener('click', () => {
-  if (confirm('Zerar os tempos deste veículo?')) { okOrToast(bridge.clearTimedRuns(), 'Tempos zerados.'); loadTimers(); }
-});
+holdToConfirm($('timer-clear'), () => { okOrToast(bridge.clearTimedRuns(), 'Tempos zerados.'); loadTimers(); });
 
 /* ---------------------------------------------------------------- Mostradores */
 /* Listas em vez de texto livre: a escala sempre termina numa marca do mostrador. */
@@ -371,8 +369,8 @@ function sensorCalDone(res, message) {
 }
 $('sc-save').addEventListener('click', () => sensorCalDone(
   bridge.setSensorTrims(Number($('sc-pitch').value), Number($('sc-roll').value), Number($('sc-heading').value)), 'Ajuste fino salvo.'));
-$('sc-zero').addEventListener('click', () => sensorCalDone(bridge.setSensorTrims(0, 0, 0), 'Ajuste fino zerado.'));
-$('bat-calibrar').addEventListener('click', () => {
+holdToConfirm($('sc-zero'), () => sensorCalDone(bridge.setSensorTrims(0, 0, 0), 'Ajuste fino zerado.'));
+holdToConfirm($('bat-calibrar'), () => {
   const v = parseFloat(String($('bat-multimetro').value).replace(',', '.'));
   sensorCalDone(bridge.calibrateBattery(Number.isFinite(v) ? v : 0), 'Bateria calibrada: a leitura do ESP32 já está corrigida.');
 });
@@ -382,24 +380,16 @@ $('bat-aplicar').addEventListener('click', () => {
   if (Math.abs(f - 1) < 0.0005) { sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'); return; }
   sensorCalDone(bridge.applyBatteryFactor(f, 0, 0), `Fator ×${fmt(f, 3)} aplicado à bateria do ESP32.`);
 });
-$('bat-zerar').addEventListener('click', () => sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'));
+holdToConfirm($('bat-zerar'), () => sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'));
 $('sc-help-open').addEventListener('click', () => { $('sc-help').hidden = false; });
 $('sc-help-close').addEventListener('click', () => { $('sc-help').hidden = true; });
-$('sc-forget-imu').addEventListener('click', () => {
-  if (!confirm('Esquecer o nível e a frente do sensor de movimento? O app aprende de novo: pare o carro alguns segundos e depois ande, acelerando e freando em reta. Se quiser, refaça Zerar nível e Calibrar frente na aba Dinâmica.')) return;
-  sensorCalDone(bridge.forgetSensorCalibration('imu'), 'Nível e frente esquecidos.');
-});
-$('sc-forget-compass').addEventListener('click', () => {
-  if (!confirm('Zerar a bússola do ESP32? Ela aprende de novo andando com GPS, com curvas para todos os lados.')) return;
-  sensorCalDone(bridge.forgetSensorCalibration('compass'), 'Bússola zerada.');
-});
-$('sc-forget-speed').addEventListener('click', () => {
-  if (!confirm('Reaprender o fator da velocidade (por exemplo, depois de trocar pneu ou roda)? Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil. A sugestão da correção também recomeça: só conta as leituras de agora em diante.')) return;
-  sensorCalDone(bridge.forgetSensorCalibration('speed'), 'O fator da velocidade será reaprendido.');
-});
-$('sc-forget-phone').addEventListener('click', () => {
-  sensorCalDone(bridge.forgetSensorCalibration('phone'), 'O celular será reaprendido andando em reta com GPS.');
-});
+holdToConfirm($('sc-forget-imu'), () => sensorCalDone(bridge.forgetSensorCalibration('imu'),
+  'Nível e frente esquecidos. O app aprende de novo: pare o carro alguns segundos e depois ande, acelerando e freando em reta. Se quiser, refaça Zerar nível e Calibrar frente na aba Dinâmica.'));
+holdToConfirm($('sc-forget-compass'), () => sensorCalDone(bridge.forgetSensorCalibration('compass'),
+  'Bússola zerada. Ela aprende de novo andando com GPS, com curvas para todos os lados.'));
+holdToConfirm($('sc-forget-speed'), () => sensorCalDone(bridge.forgetSensorCalibration('speed'),
+  'O fator da velocidade será reaprendido. Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil; a sugestão da correção também recomeça.'));
+holdToConfirm($('sc-forget-phone'), () => sensorCalDone(bridge.forgetSensorCalibration('phone'), 'O celular será reaprendido andando em reta com GPS.'));
 
 /* ---------------------------------------------------------------- Sobre */
 const appInfo = parse(bridge.getAppInfo(), {});

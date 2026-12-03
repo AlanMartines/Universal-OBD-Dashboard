@@ -54,10 +54,7 @@ function renderComputer(s) {
   st.forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; $('pc-stats').appendChild(sp); });
 }
 
-$('pc-reset-a').addEventListener('click', () => {
-  if (!confirm('Zerar o parcial A? As médias dele passam a contar a partir de agora.')) return;
-  okOrToast(bridge.resetTripA(), 'Parcial A zerado.');
-});
+holdToConfirm($('pc-reset-a'), () => okOrToast(bridge.resetTripA(), 'Parcial A zerado: as médias dele contam a partir de agora.'));
 
 /** Histórico → Resumo: refeito pelas amostras gravadas da viagem. */
 async function showTripSummary(btn) {

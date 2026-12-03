@@ -1170,8 +1170,17 @@ window.Dash = (function () {
       for (let i = 0; i < 12; i++) this.trailDots.push(svg('circle', { class: 'dyn-ball-trail', r: 3, cx: 0, cy: 0, opacity: 0 }, b));
       this.ballDot = svg('circle', { class: 'dyn-ball-dot', r: 6, cx: 0, cy: 0 }, b);
 
-      ui.dynLevel.addEventListener('click', () => this.act('level'));
-      ui.dynForward.addEventListener('click', () => this.act('forward'));
+      // Segurar para confirmar (hold.js, só no app): um toque sem querer não zera nem calibra.
+      // "Cancelar" (calibração em andamento) vale com um toque.
+      if (window.holdToConfirm) {
+        const short = () => this.flash('Segure ' + Math.round(window.HOLD_MS / 1000) + ' segundos para confirmar');
+        window.holdToConfirm(ui.dynLevel, () => this.act('level'), { onShort: short });
+        window.holdToConfirm(ui.dynForward, () => this.act('forward'), {
+          onShort: short, quick: () => ui.dynForward.getAttribute('aria-pressed') === 'true' });
+      } else {
+        ui.dynLevel.addEventListener('click', () => this.act('level'));
+        ui.dynForward.addEventListener('click', () => this.act('forward'));
+      }
     },
     act(kind) {
       if (!onImuAction) return;

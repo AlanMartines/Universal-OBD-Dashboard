@@ -132,10 +132,10 @@ function renderEthanolHint(h) {
   $('fu-hint-apply').hidden = !h.mismatch;
   if (h.mismatch) $('fu-hint-apply').textContent = `Usar ${fmt(h.estimated, 0)}% no tanque`;
 }
-$('fu-hint-apply').addEventListener('click', () => {
-  if (!fuHint || !confirm(`Considerar ${fmt(fuHint.estimated, 0)}% de etanol da bomba no tanque? O consumo passa a ser calculado com essa mistura.`)) return;
+holdToConfirm($('fu-hint-apply'), () => {
+  if (!fuHint) return;
   bridge.setEthanolPercent(Math.round(fuHint.estimated));
-  toast('Mistura do tanque atualizada.');
+  toast(`Mistura do tanque: ${fmt(fuHint.estimated, 0)}% de etanol da bomba. O consumo passa a ser calculado com ela.`);
   loadFuel();
 });
 
@@ -165,30 +165,24 @@ function renderCalibration(c, sfx = '') {
   if (c.suggested != null) $('fu-cal-apply' + sfx).textContent = `Aplicar fator ${fmt(c.suggested, 3)}`;
   $('fu-cal-reset' + sfx).hidden = ethanol ? !c.own : c.factor === 1;
 }
-$('fu-cal-apply').addEventListener('click', () => {
+holdToConfirm($('fu-cal-apply'), () => {
   const c = fuCal[''];
-  if (!c || c.suggested == null || !confirm(`Aplicar o fator ${fmt(c.suggested, 3)} ao consumo calculado com gasolina?`)) return;
-  const r = bridge.setFuelCorrection(c.suggested);
-  if (r !== 'ok') alert(r);
+  if (!c || c.suggested == null) return;
+  okOrToast(bridge.setFuelCorrection(c.suggested), `Fator ${fmt(c.suggested, 3)} aplicado ao consumo com gasolina.`);
   loadFuel();
 });
-$('fu-cal-reset').addEventListener('click', () => {
-  if (!confirm('Voltar ao consumo calculado só pelo perfil (fator 1,000)?')) return;
-  const r = bridge.setFuelCorrection(1);
-  if (r !== 'ok') alert(r);
+holdToConfirm($('fu-cal-reset'), () => {
+  okOrToast(bridge.setFuelCorrection(1), 'Consumo calculado só pelo perfil (fator 1,000).');
   loadFuel();
 });
-$('fu-cal-apply-e').addEventListener('click', () => {
+holdToConfirm($('fu-cal-apply-e'), () => {
   const c = fuCal['-e'];
-  if (!c || c.suggested == null || !confirm(`Aplicar o fator ${fmt(c.suggested, 3)} ao consumo calculado com etanol?`)) return;
-  const r = bridge.setFuelCorrectionEthanol(c.suggested);
-  if (r !== 'ok') alert(r);
+  if (!c || c.suggested == null) return;
+  okOrToast(bridge.setFuelCorrectionEthanol(c.suggested), `Fator ${fmt(c.suggested, 3)} aplicado ao consumo com etanol.`);
   loadFuel();
 });
-$('fu-cal-reset-e').addEventListener('click', () => {
-  if (!confirm('O etanol volta a usar a correção da gasolina?')) return;
-  const r = bridge.setFuelCorrectionEthanol(0);
-  if (r !== 'ok') alert(r);
+holdToConfirm($('fu-cal-reset-e'), () => {
+  okOrToast(bridge.setFuelCorrectionEthanol(0), 'O etanol volta a usar a correção da gasolina.');
   loadFuel();
 });
 
