@@ -6,7 +6,7 @@
     <form method="post" action="/login/verificacao" autocomplete="off" data-validate>
       <div class="mb-3">
         <label class="form-label required-mark" for="code">Código</label>
-        <input class="form-control" id="code" name="code" autocomplete="one-time-code" minlength="6" maxlength="16" required autofocus>
+        <input class="form-control" id="code" name="code" data-otp="recovery" autocomplete="one-time-code" minlength="6" maxlength="16" required autofocus>
       </div>
       <button class="btn btn-primary w-100" type="submit">Entrar</button>
     </form>

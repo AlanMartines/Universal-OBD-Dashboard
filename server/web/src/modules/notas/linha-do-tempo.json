@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Painel: código da verificação em duas etapas em 6 caixas,",
+      "text": "um número por caixa. Digitar avança, apagar volta e colar (ou o preenchimento automático do celular) espalha os 6 números. Onde também vale o código de recuperação (entrar, confirmar ação, trocar ou desativar a verificação), um link troca para o campo comum. Sem JavaScript, o campo continua como antes."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.104",
   "date": "2026-12-03",
   "sections": [

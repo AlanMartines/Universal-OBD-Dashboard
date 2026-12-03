@@ -942,6 +942,9 @@ describe('fluxo pelo navegador', () => {
     assert.equal((await post('/meus-dados/2fa/iniciar', { _csrf: c, currentPassword: PW }, cookie)).headers.location, '/meus-dados/2fa');
     const setup = await web.inject({ method: 'GET', url: '/meus-dados/2fa', headers: { cookie } });
     assert.match(setup.body, /src="data:image\/png;base64,/);
+    // Código de 6 dígitos em caixas (static/js/otp.js); só o do aplicativo na ativação
+    assert.match(setup.body, /name="code" data-otp inputmode/);
+    assert.match(setup.body, /src="\/static\/js\/otp\.js(\?v=[0-9a-z]+)?"/);
     const secret = /user-select-all text-break">([A-Z2-7]+)</.exec(setup.body)[1];
     const on = await post('/meus-dados/2fa/ativar', { _csrf: c, code: codeForStep(secret, stepAt(Date.now())) }, cookie);
     assert.match(on.body, /Códigos de recuperação/);
@@ -953,6 +956,8 @@ describe('fluxo pelo navegador', () => {
     assert.match(raw, /Path=\/login/);
     assert.ok(!raw.includes('__Host-obd_session'));
     const mfaCookie = cookieOf(first);
+    const pageMfa = await web.inject({ method: 'GET', url: '/login/verificacao', headers: { cookie: mfaCookie } });
+    assert.match(pageMfa.body, /data-otp="recovery"/);
     const wrong = await post('/login/verificacao', { code: '000000' }, mfaCookie);
     assert.equal(wrong.statusCode, 401);
     const good = await post('/login/verificacao', { code: codeForStep(secret, stepAt(Date.now()) + 1) }, mfaCookie);

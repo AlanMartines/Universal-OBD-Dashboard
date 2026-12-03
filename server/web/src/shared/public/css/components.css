@@ -580,3 +580,28 @@
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+
+/* Código da verificação em duas etapas: um dígito por caixa (static/js/otp.js) */
+.otp-boxes {
+  display: flex;
+  gap: .5rem;
+  max-width: 22rem;
+}
+.otp-box {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 3.25rem;
+  aspect-ratio: 1 / 1.1;
+  padding: 0;
+  text-align: center;
+  font-family: var(--app-font-num, inherit);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: .5rem;
+}
+.otp-box:focus {
+  border-color: var(--bs-emphasis-color);
+  box-shadow: 0 0 0 .2rem rgba(var(--bs-emphasis-color-rgb), .15);
+}
+.otp-boxes.is-invalid .otp-box { border-color: var(--bs-form-invalid-border-color); }
+.otp-toggle { text-decoration: none; }
