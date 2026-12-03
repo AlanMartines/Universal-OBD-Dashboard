@@ -127,7 +127,7 @@ async function loadSummary() {
     bar.style.width = `${Math.round((p.kmPerL / max) * 100)}%`;
     track.appendChild(bar);
     const val = document.createElement('b');
-    val.textContent = fmt(p.kmPerL, 1);
+    val.textContent = `${fmt(p.kmPerL, 1)} km/l`;
     row.append(lab, track, val);
     chart.appendChild(row);
   });

@@ -65,7 +65,7 @@
         },
         scales: {
           x: { ticks: { color: muted }, grid: { display: false } },
-          y: { beginAtZero: true, ticks: { color: muted }, grid: { color: grid }, title: { display: true, text: 'km/l', color: muted } },
+          y: { beginAtZero: true, ticks: { color: muted, callback: function (v) { return v.toLocaleString('pt-BR') + ' km/l'; } }, grid: { color: grid } },
         },
       },
     });

@@ -591,11 +591,11 @@ input[readonly] { opacity: .7; }
 
 /* Resumo: consumo de cada tanque (barras na mesma escala, cor pelo combustível) */
 .rs-chart { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.rs-bar-row { display: grid; grid-template-columns: 7.5em 1fr 2.6em; align-items: center; gap: 8px; font-size: 0.8rem; }
+.rs-bar-row { display: grid; grid-template-columns: 7.5em 1fr 5em; align-items: center; gap: 8px; font-size: 0.8rem; }
 .rs-bar-label { color: var(--muted); white-space: nowrap; }
 .rs-bar-track { background: var(--card-2); border-radius: 6px; height: 12px; overflow: hidden; }
 .rs-bar { display: block; height: 100%; border-radius: 6px; }
-.rs-bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.rs-bar-row b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rs-gasoline { background: var(--accent); }
 .rs-ethanol { background: var(--yellow); }
 .rs-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin: 0 2px 0 8px; }
