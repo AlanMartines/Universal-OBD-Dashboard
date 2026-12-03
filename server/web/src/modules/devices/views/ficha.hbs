@@ -8,7 +8,7 @@
     <h1 class="h4 mb-1"><i class="fa-solid fa-screwdriver-wrench me-2" aria-hidden="true"></i>Ficha do veículo para a oficina</h1>
     <dl class="ficha-dados mb-0">
       <div><dt>Veículo</dt><dd>{{device.name}}</dd></div>
-      <div><dt>Hodômetro</dt><dd>{{#if odometerKm}}{{num odometerKm 0}} km{{else}}—{{/if}}</dd></div>
+      <div><dt>Hodômetro</dt><dd class="font-telemetry">{{#if odometerKm}}{{num odometerKm 0}} km{{else}}—{{/if}}</dd></div>
       <div><dt>Gerada em</dt><dd>{{date geradaEm}}</dd></div>
       <div><dt>App</dt><dd>{{#if device.appVersion}}{{device.appVersion}}{{else}}—{{/if}}</dd></div>
     </dl>

@@ -259,10 +259,10 @@ async function loadMaintenance() {
     const last = it.records[0];
     const el = document.createElement('div');
     el.className = 'item';
-    el.innerHTML = html`<b>${it.name}</b> <span class="pill ${lv.cls}">${lv.text}</span>
+    el.innerHTML = html`<b class="no-num">${it.name}</b> <span class="pill ${lv.cls}">${lv.text}</span>
       <div class="small">${mtWhenText(it.status)}</div>
       <div class="kv"><span>${last ? 'última: ' + dateOnly(last.timestamp) + (last.odometerKm != null ? ' · ' + fmt(last.odometerKm, 0) + ' km' : '') : 'nunca registrado'}</span></div>
-      ${it.notes ? html`<div class="small muted">${it.notes}</div>` : ''}
+      ${it.notes ? html`<div class="small muted no-num">${it.notes}</div>` : ''}
       ${it.records.length ? html`<details class="small"><summary>Histórico (${it.records.length})</summary>${it.records.map((r) =>
         html`<div class="kv"><span>${dateOnly(r.timestamp)}</span><span>${r.odometerKm != null ? fmt(r.odometerKm, 0) + ' km' : 'sem km'}</span>
         <span>${r.cost != null ? 'R$ ' + fmt(r.cost, 2) : ''}</span><span>${r.notes || ''}</span>
@@ -286,10 +286,10 @@ function renderDocs(docs) {
     const last = it.records[0];
     const el = document.createElement('div');
     el.className = 'item';
-    el.innerHTML = html`<b>${it.name}</b> <span class="pill ${lv.cls}">${it.status.level === 'UNKNOWN' ? 'Sem vencimento' : lv.text}</span>
+    el.innerHTML = html`<b class="no-num">${it.name}</b> <span class="pill ${lv.cls}">${it.status.level === 'UNKNOWN' ? 'Sem vencimento' : lv.text}</span>
       <div class="small">${mtWhenText(it.status)}</div>
       <div class="kv"><span>${last ? 'renovado em ' + dateOnly(last.timestamp) : 'sem renovação anotada'}${it.intervalMonths ? ' · renova a cada ' + it.intervalMonths + (it.intervalMonths > 1 ? ' meses' : ' mês') : ''}</span></div>
-      ${it.notes ? html`<div class="small muted">${it.notes}</div>` : ''}
+      ${it.notes ? html`<div class="small muted no-num">${it.notes}</div>` : ''}
       ${it.records.length ? html`<details class="small"><summary>Renovações (${it.records.length})</summary>${it.records.map((r) =>
         html`<div class="kv"><span>${dateOnly(r.timestamp)}</span><span>${r.cost != null ? 'R$ ' + fmt(r.cost, 2) : ''}</span><span>${r.notes || ''}</span>
         <button class="btn btn-small btn-danger-outline" data-mt-rdel="${r.id}">Apagar</button></div>`)}</details>` : ''}

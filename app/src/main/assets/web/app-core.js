@@ -119,6 +119,50 @@ function setNum(el, text) {
   u.textContent = m[2];
   el.replaceChildren(m[1], ' ', u);
 }
+/** Números no meio das linhas das listas (abastecimentos, viagens, uso, histórico): cada valor ganha
+ *  <span class="num"> com a fonte de telemetria; palavras, datas, horários e versões ficam como estão.
+ *  Só mexe em nós de texto (nunca monta HTML) e roda sozinho quando uma lista muda. */
+const NUM_RE = /(?<![\p{L}\d/:.,-])(?:R\$\s?)?[+−-]?\d{1,3}(?:\.\d{3})*(?:,\d+)?(?:\d*)(?![\p{L}\d:]|\/\d|,\d|\.\d)/gu;
+function markNums(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (!n.parentElement || n.parentElement.closest('.num, .no-num, button, input, select, textarea, code, .dtc, svg')
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    const t = n.textContent;
+    NUM_RE.lastIndex = 0;
+    if (!NUM_RE.test(t)) return;
+    NUM_RE.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    let m;
+    while ((m = NUM_RE.exec(t))) {
+      if (m.index > last) frag.append(t.slice(last, m.index));
+      const span = document.createElement('span');
+      span.className = 'num';
+      span.textContent = m[0];
+      frag.append(span);
+      last = m.index + m[0].length;
+    }
+    if (last < t.length) frag.append(t.slice(last));
+    n.replaceWith(frag);
+  });
+}
+function watchNums() {
+  const lists = document.querySelectorAll('.list:not(.no-num)');
+  const obs = new MutationObserver((muts) => {
+    const roots = new Set();
+    muts.forEach((m) => { if (!(m.target.closest && m.target.closest('.num'))) roots.add(m.target); });
+    obs.disconnect();
+    roots.forEach((r) => markNums(r));
+    lists.forEach((l) => obs.observe(l, { childList: true, subtree: true, characterData: true }));
+  });
+  lists.forEach((l) => { markNums(l); obs.observe(l, { childList: true, subtree: true, characterData: true }); });
+}
+document.addEventListener('DOMContentLoaded', watchNums);
+
 const parse = (s, fallback) => { try { return JSON.parse(s); } catch (e) { return fallback; } };
 
 /*

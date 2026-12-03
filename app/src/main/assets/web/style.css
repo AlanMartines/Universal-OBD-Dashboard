@@ -358,6 +358,7 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .font-telemetry small, .tile b small.u, .pc-cell b small.u, .pc-range b small.u, .sensor .val small.u {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 500; font-size: 0.6em; letter-spacing: normal; color: var(--muted);
 }
+.num { font-family: var(--f-num); font-weight: 500; font-variant-numeric: tabular-nums; }
 .big small { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .tile b.missing, .pc-cell b.missing { font-family: inherit; font-size: 0.82rem; font-weight: 500; color: var(--muted); line-height: 1.3; }
 .tile small { color: var(--muted); font-size: 0.75rem; }

@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Fonte de telemetria em todo valor numérico.** Além dos destaques, agora os números das tabelas do painel (litros, valores, R$/L, hodômetro, km/l), os das listas do app (abastecimentos, consumo medido, viagens, uso, histórico da manutenção, leituras) e a linha Uso do Resumo usam a mesma fonte quadrada, com algarismos de largura fixa. Também entram o computador de bordo e os indicadores da página de uma viagem no painel, os números do Admin e a contagem de cada versão nas Notas. Só o número muda: palavras, datas, horários, códigos de falha e textos corridos continuam na fonte do texto.
+
 ## [0.9.107] - 2026-12-03
 
 ### Alterado

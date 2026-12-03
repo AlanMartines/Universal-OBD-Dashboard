@@ -11,14 +11,14 @@
 </div>
 
 <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3" aria-label="Resumo da viagem">
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Duração</div><div class="h4 mb-0">{{trip.minutes}} <small class="fs-6 text-body-secondary">min</small></div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Distância</div><div class="h4 mb-0">{{num trip.km 1}} <small class="fs-6 text-body-secondary">km</small></div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Combustível</div><div class="h4 mb-0">{{num trip.liters 2}} <small class="fs-6 text-body-secondary">L</small></div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Consumo</div><div class="h4 mb-0">{{#if trip.kmPerL}}{{num trip.kmPerL 1}} <small class="fs-6 text-body-secondary">km/l</small>{{else}}—{{/if}}</div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Custo estimado</div><div class="h4 mb-0">{{#if trip.cost}}{{brl trip.cost}}{{else}}—{{/if}}</div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Vel. média</div><div class="h4 mb-0">{{#if trip.avgSpeed}}{{num trip.avgSpeed 0}} <small class="fs-6 text-body-secondary">km/h</small>{{else}}—{{/if}}</div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Vel. máxima</div><div class="h4 mb-0">{{num trip.maxSpeed 0}} <small class="fs-6 text-body-secondary">km/h</small></div></div></div>
-  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Temp. máxima</div><div class="h4 mb-0">{{num trip.maxCoolant 0}} <small class="fs-6 text-body-secondary">°C</small></div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Duração</div><div class="h4 mb-0 font-telemetry">{{trip.minutes}} <small class="fs-6 text-body-secondary">min</small></div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Distância</div><div class="h4 mb-0 font-telemetry">{{num trip.km 1}} <small class="fs-6 text-body-secondary">km</small></div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Combustível</div><div class="h4 mb-0 font-telemetry">{{num trip.liters 2}} <small class="fs-6 text-body-secondary">L</small></div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Consumo</div><div class="h4 mb-0 font-telemetry">{{#if trip.kmPerL}}{{num trip.kmPerL 1}} <small class="fs-6 text-body-secondary">km/l</small>{{else}}—{{/if}}</div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Custo estimado</div><div class="h4 mb-0 font-telemetry">{{#if trip.cost}}{{brl trip.cost}}{{else}}—{{/if}}</div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Vel. média</div><div class="h4 mb-0 font-telemetry">{{#if trip.avgSpeed}}{{num trip.avgSpeed 0}} <small class="fs-6 text-body-secondary">km/h</small>{{else}}—{{/if}}</div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Vel. máxima</div><div class="h4 mb-0 font-telemetry">{{num trip.maxSpeed 0}} <small class="fs-6 text-body-secondary">km/h</small></div></div></div>
+  <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Temp. máxima</div><div class="h4 mb-0 font-telemetry">{{num trip.maxCoolant 0}} <small class="fs-6 text-body-secondary">°C</small></div></div></div>
 </div>
 <p class="small text-body-secondary mb-3">Distância e combustível estimados pela velocidade e pelo consumo instantâneo; custo pelo último preço por litro registrado.</p>
 

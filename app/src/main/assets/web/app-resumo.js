@@ -38,6 +38,7 @@ async function loadSummary() {
     const el = document.createElement('div');
     el.className = 'item';
     const b = document.createElement('b');
+    b.className = 'no-num'; // rótulo ("Últimos 7 dias"), não valor
     b.textContent = label;
     const kv = document.createElement('div');
     kv.className = 'kv';
