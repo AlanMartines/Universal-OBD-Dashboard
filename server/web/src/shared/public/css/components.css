@@ -605,3 +605,7 @@
 }
 .otp-boxes.is-invalid .otp-box { border-color: var(--bs-form-invalid-border-color); }
 .otp-toggle { text-decoration: none; }
+
+/* "ou" entre o login com senha e o com passkey */
+.login-divider { display: flex; align-items: center; gap: .75rem; color: var(--bs-secondary-color); font-size: .875rem; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; border-top: 1px solid var(--bs-border-color); }

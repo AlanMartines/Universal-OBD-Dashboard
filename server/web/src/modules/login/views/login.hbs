@@ -18,6 +18,15 @@
       </div>
       <button class="btn btn-primary w-100" type="submit">Entrar</button>
     </form>
+    <div data-passkey-ui hidden>
+      <div class="login-divider my-3"><span>ou</span></div>
+      <form method="post" action="/login/passkey" data-passkey="get" data-passkey-options="/login/passkey/opcoes">
+        <input type="hidden" name="formToken" value="{{formToken}}">
+        <input type="hidden" name="credential">
+        <button class="btn btn-outline-primary w-100" type="submit"><i class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>Entrar com passkey</button>
+        <div data-passkey-status role="status" hidden></div>
+      </form>
+    </div>
     <p class="mt-3 text-center"><a href="/esqueci-senha">Esqueci minha senha</a></p>
     {{#if signupOpen}}<p class="mt-3 text-center"><a href="/cadastro">Criar uma conta</a></p>{{/if}}
     <p class="mt-3 mb-0 text-center small"><a href="/projeto"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>Conheça o projeto</a></p>

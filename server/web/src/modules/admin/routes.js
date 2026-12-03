@@ -5,6 +5,7 @@ import { requireUuid } from '../devices/routes.js';
 /** Ações da auditoria em português claro, com ícone e cor (tom do Bootstrap). Código desconhecido aparece como veio. */
 const AUDIT = {
   login: ['Login', 'fa-right-to-bracket', 'success'],
+  login_passkey: ['Login com passkey', 'fa-fingerprint', 'success'],
   login_recusado: ['Login recusado', 'fa-ban', 'danger'],
   codigo_2fa_recusado: ['Código 2FA recusado', 'fa-ban', 'danger'],
   codigo_recuperacao_usado: ['Código de recuperação usado', 'fa-key', 'warning'],
@@ -12,6 +13,8 @@ const AUDIT = {
   '2fa_trocado': ['Aplicativo autenticador trocado', 'fa-mobile-screen-button', 'info'],
   reautenticacao: ['Senha confirmada para ação sensível', 'fa-user-shield', 'info'],
   reautenticacao_recusada: ['Confirmação de senha recusada', 'fa-user-shield', 'danger'],
+  passkey_adicionada: ['Passkey adicionada', 'fa-fingerprint', 'success'],
+  passkey_removida: ['Passkey removida', 'fa-fingerprint', 'warning'],
   '2fa_desativado': ['2FA desativada', 'fa-shield', 'warning'],
   '2fa_admins_obrigatorio': ['2FA obrigatória para os donos de conta', 'fa-shield-halved', 'success'],
   '2fa_admins_opcional': ['2FA opcional para os donos de conta', 'fa-shield', 'warning'],

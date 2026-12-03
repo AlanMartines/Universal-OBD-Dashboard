@@ -30,7 +30,7 @@ export function networkOf(rawIp) {
 /** Redes de onde a conta entrou no último ano (logins na auditoria), para conferir um endereço. */
 export async function knownNetworks(db, username) {
   const { rows } = await db.query(
-    `SELECT DISTINCT ip FROM audit_log WHERE actor = $1 AND action = 'login' AND ip IS NOT NULL`,
+    `SELECT DISTINCT ip FROM audit_log WHERE actor = $1 AND action IN ('login', 'login_passkey') AND ip IS NOT NULL`,
     [username],
   );
   const list = new BlockList();

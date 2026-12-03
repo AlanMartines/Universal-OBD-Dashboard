@@ -18,6 +18,7 @@ export default function loginRoutes(app, { config, api, cookieName, cookieOption
       flash: NOTICES[request.query?.ok],
       signupOpen: open,
       formToken: issueFormToken(config.formSecret, 'login'),
+      pageScripts: ['/static/js/passkey.js'],
     });
   };
 
@@ -44,6 +45,42 @@ export default function loginRoutes(app, { config, api, cookieName, cookieOption
     } catch (error) {
       if (!(error instanceof ApiError) || error.status >= 500) throw error;
       const code = error.status === 429 ? 'too_many_requests' : 'invalid_credentials';
+      return loginView(request, reply, error.status === 429 ? 429 : 401, message(code));
+    }
+  });
+
+  // ---------- Entrar com passkey ----------
+  // O desafio fica num cookie curto (só destas duas rotas); a API confere e gasta.
+  const PASSKEY_COOKIE = 'obd_passkey';
+  const passkeyCookieOptions = { path: '/login/passkey', httpOnly: true, secure: config.cookieSecure, sameSite: 'strict', maxAge: 300 };
+
+  app.post('/login/passkey/opcoes', pageLimit(20, '1 minute'), async (request, reply) => {
+    if (!checkFormToken(config.formSecret, 'login', request.body?.formToken)) return reply.code(400).send({ error: message('bad_form') });
+    try {
+      const { challengeToken, options } = await api(request, 'POST', '/internal/auth/passkey/options');
+      reply.setCookie(PASSKEY_COOKIE, challengeToken, passkeyCookieOptions);
+      return { options };
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status >= 500) throw error;
+      return reply.code(error.status).send({ error: message(error.status === 429 ? 'too_many_requests' : error.code) });
+    }
+  });
+
+  app.post('/login/passkey', pageLimit(20, '1 minute'), async (request, reply) => {
+    const challengeToken = request.cookies[PASSKEY_COOKIE];
+    reply.clearCookie(PASSKEY_COOKIE, passkeyCookieOptions);
+    if (!checkFormToken(config.formSecret, 'login', request.body?.formToken) || !challengeToken) {
+      return loginView(request, reply, 400, message('passkey_expired'));
+    }
+    try {
+      const { token } = await api(request, 'POST', '/internal/auth/passkey', {
+        body: { challengeToken, credential: String(request.body?.credential ?? '') },
+      });
+      reply.setCookie(cookieName, token, cookieOptions);
+      return reply.redirect('/painel', 303);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status >= 500) throw error;
+      const code = error.status === 429 ? 'too_many_requests' : error.code === 'invalid_request' ? 'passkey_failed' : error.code;
       return loginView(request, reply, error.status === 429 ? 429 : 401, message(code));
     }
   });

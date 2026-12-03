@@ -965,6 +965,52 @@ describe('fluxo pelo navegador', () => {
     assert.match(String(good.headers['set-cookie']), /__Host-obd_session=/);
   });
 
+  test('passkey: cadastra em Meus Dados e entra sem senha, pelo navegador', async () => {
+    const { fakeAuthenticator } = await import('../../api/test/fake-authenticator.js');
+    const phone = fakeAuthenticator({ rpId: 'painel.exemplo.test', origin: ORIGIN });
+    const csrf = await csrfOf(adminCookie);
+    const made = await post('/admin/usuarios', { _csrf: csrf, username: 'compasskey', role: 'admin' }, adminCookie);
+    const temp = /user-select-all[^"]*">([^<]+)</.exec(made.body)[1];
+    const PW = 'uma frase longa para a passkey';
+    const cookie = cookieOf(await signIn('compasskey', temp));
+    await post('/meus-dados/senha', { _csrf: await csrfOf(cookie, '/meus-dados/senha'), currentPassword: temp, newPassword: PW, confirm: PW }, cookie);
+    const page = await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie } });
+    assert.match(page.body, /id="passkeys"/);
+    assert.match(page.body, /data-passkey="create" data-passkey-options="\/meus-dados\/passkeys\/opcoes"/);
+    assert.match(page.body, /src="\/static\/js\/passkey\.js(\?v=[0-9a-z]+)?"/);
+    const c = field(page.body, '_csrf');
+    // sem o _csrf, nada
+    assert.equal((await post('/meus-dados/passkeys/opcoes', {}, cookie)).statusCode, 403);
+    const opts = await post('/meus-dados/passkeys/opcoes', { _csrf: c }, cookie);
+    assert.equal(opts.statusCode, 200, opts.body);
+    const challengeCookie = cookieOf(opts);
+    assert.match(opts.headers['set-cookie'], /^obd_passkey=.*Path=\/meus-dados\/passkeys.*HttpOnly/);
+    const added = await post('/meus-dados/passkeys', { _csrf: c, name: 'Celular', credential: phone.register(opts.json().options) }, `${cookie}; ${challengeCookie}`);
+    assert.equal(added.headers.location, '/meus-dados?ok=passkey_added#passkeys');
+    const list = await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie } });
+    assert.match(list.body, /<td class="fw-semibold">Celular<\/td>/);
+
+    // Entrar: o botão fica na tela de login, com o formToken
+    const login = await web.inject({ method: 'GET', url: '/login' });
+    assert.match(login.body, /data-passkey="get" data-passkey-options="\/login\/passkey\/opcoes"/);
+    const formToken = field(login.body, 'formToken');
+    assert.equal((await post('/login/passkey/opcoes', { formToken: 'falso' })).statusCode, 400);
+    const lo = await post('/login/passkey/opcoes', { formToken });
+    // sem o cookie do desafio, não entra
+    assert.equal((await post('/login/passkey', { formToken, credential: phone.assert(lo.json().options) })).statusCode, 400);
+    const lo2 = await post('/login/passkey/opcoes', { formToken });
+    const ok = await post('/login/passkey', { formToken, credential: phone.assert(lo2.json().options) }, cookieOf(lo2));
+    assert.equal(ok.statusCode, 303, ok.body);
+    assert.equal(ok.headers.location, '/painel');
+    assert.match(String(ok.headers['set-cookie']), /__Host-obd_session=/);
+
+    // Remover pede a senha confirmada há pouco (a sessão do cadastro ainda vale) e some da lista
+    const id = /action="\/meus-dados\/passkeys\/([0-9a-f-]{36})\/remover"/.exec(list.body)[1];
+    assert.equal((await post(`/meus-dados/passkeys/${id}/remover`, { _csrf: c }, cookie)).headers.location, '/meus-dados?ok=passkey_removed#passkeys');
+    const gone = await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie } });
+    assert.doesNotMatch(gone.body, /<td class="fw-semibold">Celular<\/td>/);
+  });
+
   test('esqueci a senha: mesma tela para qualquer e-mail; link abre sem alterar nada', async () => {
     const page = await web.inject({ method: 'GET', url: '/login' });
     assert.match(page.body, /href="\/esqueci-senha"/);
