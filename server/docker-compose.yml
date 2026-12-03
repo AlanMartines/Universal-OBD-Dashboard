@@ -13,7 +13,8 @@ x-hardening: &hardening
 services:
   db:
     <<: *hardening
-    image: postgres:17-alpine
+    # Presa por digest, como as outras imagens; o Dependabot (docker-compose) propõe a troca.
+    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
     environment:
       POSTGRES_DB: ${DB_NAME:-obd}
       POSTGRES_USER: ${DB_OWNER:-obd_owner}
@@ -92,9 +93,9 @@ services:
       RATE_LIMIT_FACTOR: ${RATE_LIMIT_FACTOR:-1}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     # Única porta publicada, em HTTP: o HTTPS fica no proxy reverso à frente.
-    # IP e porta vêm do .env (HTTP_BIND e HTTP_PORT).
+    # IP e porta vêm do .env (HTTP_BIND e HTTP_PORT); sem HTTP_BIND, só a própria máquina alcança a porta.
     ports:
-      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-28470}:${WEB_PORT:-28471}"
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-28470}:${WEB_PORT:-28471}"
     volumes:
       - ${MAP_DATA_DIR:-./data/maps}:/app/maps:ro
     # A web não entra na rede "backend": não alcança o banco.

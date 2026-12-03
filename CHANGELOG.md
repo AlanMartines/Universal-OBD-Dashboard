@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Segurança
+- Painel: sem `HTTP_BIND` no `.env`, a porta fica só para a própria máquina (127.0.0.1), não mais em todas as interfaces; imagem do PostgreSQL presa por digest, com o Dependabot acompanhando; análise do CodeQL no CI (Kotlin, JavaScript e workflows).
+
 ## [0.9.103] - 2026-12-03
 
 ### Segurança

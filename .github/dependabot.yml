@@ -35,3 +35,12 @@ updates:
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+
+  # Banco no compose, preso por digest. A troca de versão maior do PostgreSQL é decisão manual (exige migração dos dados).
+  - package-ecosystem: docker-compose
+    directory: "/server"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

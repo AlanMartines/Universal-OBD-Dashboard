@@ -82,7 +82,7 @@ Por favor, não teste em contas, aparelhos ou veículos de outras pessoas e não
   - sem novos privilégios, sem capacidades do kernel e com o sistema de arquivos só de leitura;
   - aplicação rodando como usuário comum;
   - imagens presas por digest;
-  - só a web publica porta; banco, mapas e rotas ficam em redes internas.
+  - só a web publica porta, e por padrão só para a própria máquina (`HTTP_BIND=127.0.0.1`), onde o proxy reverso a alcança; banco, mapas e rotas ficam em redes internas.
 - **Banco:** o papel da aplicação é separado do dono e não tem acesso público. A auditoria pode ficar só com leitura e inserção para a API.
 - **Proxy:** os cabeçalhos `X-Forwarded-*` só valem vindos de endereços confiáveis (`TRUST_PROXY`).
 - **Backup do banco:**
@@ -93,9 +93,10 @@ Por favor, não teste em contas, aparelhos ou veículos de outras pessoas e não
 ### Código e dependências
 
 - CI com permissões mínimas e GitHub Actions presas por SHA.
+- **CodeQL** (consultas `security-extended`) no Kotlin, no JavaScript e nos workflows, a cada push, PR e toda semana.
 - **gitleaks** no histórico inteiro, para achar segredos.
 - **trivy** no repositório (dependências e configuração) e nas imagens da api, web e mapas.
-- **Dependabot** semanal (Gradle, npm, Actions e Docker).
+- **Dependabot** semanal (Gradle, npm, Actions, Dockerfiles e a imagem do banco no compose).
 - Nada real em testes e documentação: VIN, MAC, coordenadas, hodômetro, e-mail ou domínio.
 
 ## Dados pessoais
