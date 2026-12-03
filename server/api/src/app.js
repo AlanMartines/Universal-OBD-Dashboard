@@ -12,6 +12,7 @@ import deviceRoutes from './routes/device.js';
 import devicesRoutes from './routes/devices.js';
 import mapsRoutes from './routes/maps.js';
 import sharesRoutes from './routes/shares.js';
+import passkeyRoutes from './routes/passkeys.js';
 import securityRoutes from './routes/security.js';
 
 export async function buildApp({ config, pool, logger }) {
@@ -88,6 +89,7 @@ export async function buildApp({ config, pool, logger }) {
   authRoutes(app, context);
   accountRoutes(app, context);
   securityRoutes(app, context);
+  passkeyRoutes(app, context);
   devicesRoutes(app, context);
   adminRoutes(app, context);
   mapsRoutes(app, context);

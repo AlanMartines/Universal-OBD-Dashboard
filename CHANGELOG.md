@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Painel: passkeys.** Em Meus Dados, um card Passkeys cadastra o celular ou o computador para entrar com a digital, o rosto ou o PIN do aparelho, sem digitar a senha nem o código. Elas também confirmam a senha nas ações sensíveis. A passkey só funciona no endereço do painel, então uma página falsa não consegue usá-la, e o servidor guarda só a parte pública dela. Cadastrar pede a senha confirmada há pouco; cadastrar ou remover uma passkey avisa por e-mail e fica na auditoria. O mecânico do link não usa passkey, e conta desativada não entra por ela. A senha e a verificação em duas etapas continuam valendo para entrar de outro aparelho.
+
 ### Alterado
 - **Painel: código da verificação em duas etapas em 6 caixas,** um número por caixa. Digitar avança, apagar volta e colar (ou o preenchimento automático do celular) espalha os 6 números. Onde também vale o código de recuperação (entrar, confirmar ação, trocar ou desativar a verificação), um link troca para o campo comum. Sem JavaScript, o campo continua como antes.
 

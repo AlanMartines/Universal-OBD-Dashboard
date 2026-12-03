@@ -5,8 +5,30 @@ import { safePath } from '../../shared/protection.js';
 import { requireUuid } from '../devices/routes.js';
 
 export default function accountRoutes(app, {
-  api, apiBinary, cookieName, cookieOptions, clearSession, requireUser, context, pwnedPassword,
+  api, apiBinary, config, cookieName, cookieOptions, clearSession, requireUser, context, pwnedPassword,
 }) {
+  // Desafio da passkey: cookie curto, só das rotas da cerimônia (a API confere e gasta)
+  const PASSKEY_COOKIE = 'obd_passkey';
+  const passkeyCookie = (path) => ({ path, httpOnly: true, secure: config.cookieSecure, sameSite: 'strict', maxAge: 300 });
+
+  /** Opções da cerimônia em JSON para o passkey.js: { options }, { reauth: url } ou { error: texto }. */
+  async function passkeyOptions(request, reply, apiPath, cookiePath, volta) {
+    try {
+      const { challengeToken, options } = await api(request, 'POST', apiPath);
+      reply.setCookie(PASSKEY_COOKIE, challengeToken, passkeyCookie(cookiePath));
+      return { options };
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'reauth_required') return { reauth: `/confirmar-senha?volta=${encodeURIComponent(volta)}` };
+      if (!(error instanceof ApiError) || error.status >= 500 || error.status === 401) throw error;
+      return reply.code(error.status).send({ error: message(error.status === 429 ? 'too_many_requests' : error.code) });
+    }
+  }
+  const takePasskeyChallenge = (request, reply, cookiePath) => {
+    const token = request.cookies[PASSKEY_COOKIE];
+    reply.clearCookie(PASSKEY_COOKIE, passkeyCookie(cookiePath));
+    return token;
+  };
+
   const passwordView = (request, reply, status = 200, error = null) => reply.code(status).view('modules/account/views/password.hbs', context(request, {
     title: 'Trocar senha',
     error,
@@ -37,10 +59,15 @@ export default function accountRoutes(app, {
 
   const accountView = async (request, reply, status = 200, extra = {}) => {
     const account = await api(request, 'GET', '/internal/account');
+    // Passkeys: só da própria pessoa (não no modo suporte nem com a senha ou o 2FA pendentes)
+    const passkeys = await api(request, 'GET', '/internal/account/passkeys').catch((error) => {
+      if (error instanceof ApiError && error.status === 403) return null;
+      throw error;
+    });
     // Poucos códigos de recuperação: o card avisa para gerar novos.
     account.recoveryLow = Boolean(account.mfaEnabled) && Number(account.recoveryLeft) <= 3;
     return reply.code(status).view('modules/account/views/account.hbs', context(request, {
-      title: 'Meus Dados', account, pageCss: ['/modules/account/account.css'], pageScripts: ['/modules/account/account.js'], ...extra,
+      title: 'Meus Dados', account, passkeys, pageCss: ['/modules/account/account.css'], pageScripts: ['/modules/account/account.js', '/static/js/passkey.js'], ...extra,
     }));
   };
   const clientError = (error) => error instanceof ApiError && error.status < 500 && error.status !== 401
@@ -102,7 +129,7 @@ export default function accountRoutes(app, {
   // ---------- Confirmar a senha (ações críticas) ----------
 
   const reauthView = (request, reply, status = 200, error = null) => reply.code(status).view('modules/account/views/reauth.hbs', context(request, {
-    title: 'Confirme sua senha', volta: safePath(request.query?.volta ?? request.body?.volta), error,
+    title: 'Confirme sua senha', volta: safePath(request.query?.volta ?? request.body?.volta), error, pageScripts: ['/static/js/passkey.js'],
   }));
   app.get('/confirmar-senha', { preHandler: requireUser }, async (request, reply) => reauthView(request, reply));
   app.post('/confirmar-senha', { preHandler: requireUser }, async (request, reply) => {
@@ -116,6 +143,46 @@ export default function accountRoutes(app, {
       if (!clientError(error)) throw error;
       return reauthView(request, reply, error.status, message(error.code === 'invalid_request' ? 'reauth_failed' : error.code));
     }
+  });
+
+  // Confirmar com a passkey, no lugar da senha e do código
+  app.post('/confirmar-senha/passkey/opcoes', { preHandler: requireUser }, async (request, reply) => passkeyOptions(
+    request, reply, '/internal/auth/reauth/passkey/options', '/confirmar-senha/passkey', '/painel',
+  ));
+  app.post('/confirmar-senha/passkey', { preHandler: requireUser }, async (request, reply) => {
+    const challengeToken = takePasskeyChallenge(request, reply, '/confirmar-senha/passkey');
+    if (!challengeToken) return reauthView(request, reply, 400, message('passkey_expired'));
+    try {
+      await api(request, 'POST', '/internal/auth/reauth/passkey', { body: { challengeToken, credential: String(request.body?.credential ?? '') } });
+      const volta = safePath(request.body?.volta);
+      return reply.redirect(`${volta}${volta.includes('?') ? '&' : '?'}ok=reauth_ok`, 303);
+    } catch (error) {
+      if (!clientError(error)) throw error;
+      return reauthView(request, reply, error.status, message(error.code === 'invalid_request' ? 'passkey_failed' : error.code));
+    }
+  });
+
+  // ---------- Passkeys (Meus Dados) ----------
+
+  app.post('/meus-dados/passkeys/opcoes', { preHandler: requireUser }, async (request, reply) => passkeyOptions(
+    request, reply, '/internal/account/passkeys/options', '/meus-dados/passkeys', '/meus-dados',
+  ));
+  app.post('/meus-dados/passkeys', { preHandler: requireUser }, async (request, reply) => {
+    const challengeToken = takePasskeyChallenge(request, reply, '/meus-dados/passkeys');
+    if (!challengeToken) return accountView(request, reply, 400, { error: message('passkey_expired') });
+    try {
+      await api(request, 'POST', '/internal/account/passkeys', {
+        body: { challengeToken, name: String(request.body?.name ?? '').slice(0, 60), credential: String(request.body?.credential ?? '') },
+      });
+      return reply.redirect('/meus-dados?ok=passkey_added#passkeys', 303);
+    } catch (error) {
+      if (!clientError(error)) throw error;
+      return accountView(request, reply, error.status, { error: message(error.code === 'invalid_request' ? 'passkey_failed' : error.code) });
+    }
+  });
+  app.post('/meus-dados/passkeys/:id/remover', { preHandler: requireUser }, async (request, reply) => {
+    await api(request, 'POST', `/internal/account/passkeys/${requireUuid(request)}/remove`);
+    return reply.redirect('/meus-dados?ok=passkey_removed#passkeys', 303);
   });
 
   // ---------- Dois fatores ----------

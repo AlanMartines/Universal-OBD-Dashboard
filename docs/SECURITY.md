@@ -64,7 +64,8 @@ Por favor, não teste em contas, aparelhos ou veículos de outras pessoas e não
 | Login | Mesma resposta para conta inexistente, desativada ou bloqueada, com o mesmo tempo de verificação |
 | Tentativas | Bloqueio crescente por rede depois de 5 erros (até 60 min) e por conta para redes desconhecidas; aviso por e-mail no bloqueio e em login de rede nova |
 | 2FA | TOTP com segredo cifrado (AES-256-GCM), sem reuso de código e 10 códigos de recuperação guardados como hash. Obrigatório para o Super Admin; opcionalmente para os administradores |
-| Ações críticas | Pedem a senha (e o 2FA) de novo se a última confirmação passou de 10 minutos |
+| Passkeys | Entrar e confirmar a senha com a digital, o rosto ou o PIN do aparelho (WebAuthn, com verificação do usuário obrigatória). Só valem no endereço do painel (resistem a página falsa); o servidor guarda só a chave pública; desafio de uso único por 5 minutos; assinatura repetida é recusada. Cadastrar exige a senha confirmada há pouco; cadastrar e remover avisam por e-mail |
+| Ações críticas | Pedem a senha (e o 2FA), ou uma passkey, de novo se a última confirmação passou de 10 minutos |
 | Sessões | Token aleatório guardado como hash; expira por inatividade e por idade; a pessoa vê e encerra as próprias sessões; trocar a senha encerra as outras |
 | Cookie | `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax` |
 | CSRF | Token por sessão, conferência de `Origin`/`Sec-Fetch-Site` em todo POST e honeypot nos formulários públicos |

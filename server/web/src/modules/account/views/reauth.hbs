@@ -19,5 +19,15 @@
       <button class="btn btn-primary w-100" type="submit">Confirmar</button>
       <a class="btn btn-outline-secondary w-100 mt-2" href="{{volta}}">Cancelar</a>
     </form>
+    <div data-passkey-ui hidden>
+      <div class="login-divider my-3"><span>ou</span></div>
+      <form method="post" action="/confirmar-senha/passkey" data-passkey="get" data-passkey-options="/confirmar-senha/passkey/opcoes">
+        <input type="hidden" name="_csrf" value="{{csrf}}">
+        <input type="hidden" name="volta" value="{{volta}}">
+        <input type="hidden" name="credential">
+        <button class="btn btn-outline-primary w-100" type="submit"><i class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>Confirmar com passkey</button>
+        <div data-passkey-status role="status" hidden></div>
+      </form>
+    </div>
   </div>
 </div>

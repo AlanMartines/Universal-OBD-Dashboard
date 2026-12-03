@@ -196,6 +196,63 @@
   </div>
 </div>
 
+{{#if passkeys}}
+<div class="card mb-4" id="passkeys">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="fa-solid fa-fingerprint me-2" aria-hidden="true"></i>Passkeys</span>
+    {{#if passkeys.passkeys.length}}<span class="badge mfa-badge-on">{{passkeys.passkeys.length}}</span>{{/if}}
+  </div>
+  <div class="card-body">
+    <p class="mb-2">Entre no painel com a digital, o rosto ou o PIN do celular ou do computador, sem digitar a senha nem o código. A passkey só funciona no endereço do painel, então uma página falsa não consegue usá-la, e o servidor guarda só a parte pública dela.</p>
+    <p class="small text-body-secondary mb-3"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>A senha{{#if account.mfaEnabled}} e a verificação em duas etapas continuam valendo{{else}} continua valendo{{/if}} para entrar de outro aparelho.</p>
+    {{#if passkeys.passkeys.length}}
+    <div class="table-responsive mb-3">
+      <table class="table table-sm table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Criada</th><th scope="col">Último uso</th><th scope="col" class="text-end"><span class="visually-hidden">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          {{#each passkeys.passkeys}}
+          <tr>
+            <td class="fw-semibold">{{name}}</td>
+            <td>{{#if backed_up}}Sincronizada{{else}}Só neste aparelho{{/if}}</td>
+            <td>{{date created_at}}</td>
+            <td>{{date last_used_at}}</td>
+            <td class="text-end">
+              <form method="post" action="/meus-dados/passkeys/{{id}}/remover" data-confirm="Remover a passkey &quot;{{name}}&quot;? Ela deixa de entrar no painel." data-confirm-label="Remover" data-confirm-tone="warning">
+                <input type="hidden" name="_csrf" value="{{../csrf}}">
+                <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Remover a passkey {{name}}"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Remover</button>
+              </form>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+    {{#if passkeys.available}}
+    <div data-passkey-ui hidden>
+      <form method="post" action="/meus-dados/passkeys" class="row g-2 align-items-end" data-passkey="create" data-passkey-options="/meus-dados/passkeys/opcoes">
+        <input type="hidden" name="_csrf" value="{{csrf}}">
+        <input type="hidden" name="credential">
+        <div class="col-sm-8">
+          <label class="form-label fw-semibold required-mark" for="passkeyName">Nome da passkey</label>
+          <input class="form-control" id="passkeyName" name="name" maxlength="60" placeholder="Ex.: Celular, Notebook" required>
+        </div>
+        <div class="col-sm-4 text-sm-end">
+          <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar passkey</button>
+        </div>
+        <div class="col-12"><div data-passkey-status role="status" hidden></div></div>
+      </form>
+    </div>
+    <p class="small text-body-secondary mb-0" data-passkey-ui-off>Este navegador não cria passkeys. Use um navegador atual (Chrome, Edge, Safari ou Firefox).</p>
+    {{else}}
+    <p class="small text-body-secondary mb-0">Passkeys não estão disponíveis neste servidor: falta o endereço do painel (APP_URL) na configuração.</p>
+    {{/if}}
+  </div>
+</div>
+{{/if}}
+
 {{#if (eq account.role "admin")}}
 <div class="card border-danger-subtle mb-4">
   <div class="card-header fw-semibold text-danger-emphasis"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Apagar conta</div>

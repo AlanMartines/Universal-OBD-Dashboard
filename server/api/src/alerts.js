@@ -42,6 +42,17 @@ export const ALERTS = {
     `Em ${at}, o dispositivo "${device}" da conta "${username}" foi pareado com um aparelho, que passa a enviar `
       + `telemetria ao painel.\n${deOnde(ip)}\n\nSe não foi você, revogue o dispositivo em Dispositivos.`,
   ],
+  passkey_adicionada: ({ username, ip, at, name }) => [
+    `Passkey adicionada na conta "${username}"`,
+    `Em ${at}, a passkey "${name}" foi adicionada à conta "${username}". Com ela, dá para entrar no painel com a `
+      + `digital, o rosto ou o PIN do aparelho, sem a senha.\n${deOnde(ip)}\n\nSe não foi você, remova a passkey em `
+      + 'Meus Dados → Passkeys, troque a senha e encerre as outras sessões.',
+  ],
+  passkey_removida: ({ username, ip, at, name }) => [
+    `Passkey removida da conta "${username}"`,
+    `Em ${at}, a passkey "${name}" foi removida da conta "${username}" e não entra mais no painel.\n${deOnde(ip)}\n\n`
+      + 'Se não foi você, troque a senha agora em Meus Dados e fale com o administrador.',
+  ],
   mfa_trocado: ({ username, ip, at }) => [
     `Aplicativo autenticador trocado na conta "${username}"`,
     `Em ${at}, a conta "${username}" passou a usar outro aplicativo autenticador. O anterior deixou de valer, os `
