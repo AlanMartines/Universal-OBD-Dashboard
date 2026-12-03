@@ -8,6 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 - **Documentos do carro com vencimento.** Em Manutenção, uma seção Documentos guarda o licenciamento (CRLV), o IPVA, o seguro e a CNH (ou outro qualquer) com a data de vencimento e, se quiser, de quantos em quantos meses renova. O app avisa 30 dias antes e no vencimento, pela mesma faixa e notificação da manutenção ("Documento perto de vencer"). O botão Renovado anota a data, o custo e o novo vencimento, já sugerido. Vai no backup e ao painel, numa tabela própria na aba Manutenção; o mecânico (conta da oficina ou link) não vê os documentos, e eles não entram na ficha da oficina.
+- **Painel: aviso quando um código de recuperação é usado.** Ao entrar, confirmar a senha, trocar o aplicativo autenticador ou desligar a verificação com um código de recuperação, a pessoa recebe um e-mail dizendo onde ele foi usado e quantos restam, e a auditoria registra "Código de recuperação usado". Quem entra com um deles cai em Meus Dados, com o caminho para gerar códigos novos. Se alguém roubou os códigos, é por aqui que a pessoa percebe.
 
 ### Alterado
 - **Painel: código da verificação em duas etapas em 6 caixas,** um número por caixa. Digitar avança, apagar volta e colar (ou o preenchimento automático do celular) espalha os 6 números. Onde também vale o código de recuperação (entrar, confirmar ação, trocar ou desativar a verificação), um link troca para o campo comum. Sem JavaScript, o campo continua como antes.

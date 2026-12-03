@@ -37,6 +37,23 @@ export default function securityRoutes(app, {
     return rowCount === 1;
   }
 
+  /**
+   * Gasta um código de recuperação: registra na auditoria e avisa a pessoa por e-mail, com quantos restam
+   * (se alguém roubou os códigos, é por aqui que ela percebe). Devolve quantos restam, ou null se não valeu.
+   */
+  async function useRecoveryCode(user, code, ip, onde) {
+    const { rowCount } = await pool.query(
+      'DELETE FROM recovery_codes WHERE code_hash = $1 AND user_id = $2',
+      [sha256(normalizeRecoveryCode(code)), user.id],
+    );
+    if (rowCount !== 1) return null;
+    const { rows } = await pool.query('SELECT count(*)::int AS n FROM recovery_codes WHERE user_id = $1', [user.id]);
+    const left = rows[0].n;
+    await audit(pool, { actor: user.username, action: 'codigo_recuperacao_usado', target: user.username, ip });
+    await alertUser(pool, user.id, 'codigo_recuperacao_usado', { ip, onde, left });
+    return left;
+  }
+
   // ---------- Segundo passo do login ----------
 
   app.post('/internal/auth/mfa', {
@@ -61,12 +78,10 @@ export default function securityRoutes(app, {
     if (!challenge || challenge.disabled || !challenge.totp_secret) throw fail(401, 'mfa_expired');
     const { code } = request.body;
     let accepted = await consumeTotp(challenge.id, challenge.totp_secret, code);
+    let recoveryLeft = null;
     if (!accepted) {
-      const used = await pool.query(
-        'DELETE FROM recovery_codes WHERE code_hash = $1 AND user_id = $2',
-        [sha256(normalizeRecoveryCode(code)), challenge.id],
-      );
-      accepted = used.rowCount === 1;
+      recoveryLeft = await useRecoveryCode(challenge, code, request.clientIp, 'entrar no painel');
+      accepted = recoveryLeft !== null;
     }
     if (!accepted) {
       if (challenge.attempts + 1 >= MFA_ATTEMPTS) {
@@ -82,7 +97,8 @@ export default function securityRoutes(app, {
     await pool.query('DELETE FROM mfa_challenges WHERE user_id = $1', [challenge.id]);
     await alertIfNewNetwork(pool, challenge, request.clientIp);
     await audit(pool, { actor: challenge.username, action: 'login', ip: request.clientIp });
-    return { token: await createSession(challenge.id, { request }) };
+    const token = await createSession(challenge.id, { request });
+    return recoveryLeft === null ? { token } : { token, recoveryLeft };
   });
 
   // ---------- Confirmar a senha (ações críticas) ----------
@@ -116,8 +132,7 @@ export default function securityRoutes(app, {
       const code = String(request.body.code ?? '').trim();
       let ok = code.length >= 6 && (await consumeTotp(whoId, rows[0].totp_secret, code));
       if (!ok && code.length >= 6) {
-        const used = await pool.query('DELETE FROM recovery_codes WHERE code_hash = $1 AND user_id = $2', [sha256(normalizeRecoveryCode(code)), whoId]);
-        ok = used.rowCount === 1;
+        ok = (await useRecoveryCode({ id: whoId, username: who }, code, request.clientIp, 'confirmar a senha')) !== null;
       }
       if (!ok) throw await recusa();
     }
@@ -163,10 +178,7 @@ export default function securityRoutes(app, {
     const { rows } = await pool.query('SELECT totp_secret, totp_enabled_at FROM users WHERE id = $1', [user.id]);
     if (!rows[0].totp_enabled_at || !rows[0].totp_secret) throw fail(400, 'mfa_not_enabled');
     let accepted = await consumeTotp(user.id, rows[0].totp_secret, request.body.code);
-    if (!accepted) {
-      const used = await pool.query('DELETE FROM recovery_codes WHERE code_hash = $1 AND user_id = $2', [sha256(normalizeRecoveryCode(request.body.code)), user.id]);
-      accepted = used.rowCount === 1;
-    }
+    if (!accepted) accepted = (await useRecoveryCode(user, request.body.code, request.clientIp, 'trocar o aplicativo autenticador')) !== null;
     if (!accepted) throw fail(400, 'mfa_code_invalid');
     await pool.query('UPDATE users SET totp_pending = $2 WHERE id = $1', [user.id, sealSecret(generateSecret(), config.totpKey)]);
     return { ok: true };
@@ -235,10 +247,7 @@ export default function securityRoutes(app, {
     const { rows } = await pool.query('SELECT totp_secret FROM users WHERE id = $1', [user.id]);
     if (!rows[0].totp_secret) throw fail(400, 'mfa_expired');
     let accepted = await consumeTotp(user.id, rows[0].totp_secret, request.body.code);
-    if (!accepted) {
-      const used = await pool.query('DELETE FROM recovery_codes WHERE code_hash = $1 AND user_id = $2', [sha256(normalizeRecoveryCode(request.body.code)), user.id]);
-      accepted = used.rowCount === 1;
-    }
+    if (!accepted) accepted = (await useRecoveryCode(user, request.body.code, request.clientIp, 'desativar a verificação')) !== null;
     if (!accepted) throw fail(400, 'mfa_code_invalid');
     await pool.query(
       'UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = $1',

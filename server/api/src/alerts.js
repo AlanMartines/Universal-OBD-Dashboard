@@ -31,6 +31,13 @@ export const ALERTS = {
       + `várias vezes, e o login foi recusado.\n${deOnde(ip)}\n\nSe não foi você, troque a senha agora em Meus Dados: `
       + 'ela pode ter vazado. A verificação em duas etapas segurou a entrada.',
   ],
+  codigo_recuperacao_usado: ({ username, ip, at, onde, left }) => [
+    `Código de recuperação usado na conta "${username}"`,
+    `Em ${at}, um código de recuperação da conta "${username}" foi usado para ${onde}, no lugar do código do `
+      + `aplicativo autenticador. Ele não vale mais: ${left === 1 ? 'resta 1 código' : `restam ${left} códigos`}.\n`
+      + `${deOnde(ip)}\n\nSe não foi você, alguém tem a sua senha e os seus códigos: troque a senha agora em Meus Dados `
+      + 'e use "Trocar o aplicativo autenticador" para gerar códigos novos (os antigos deixam de valer).',
+  ],
   login_ip_novo: ({ username, ip, at }) => [
     `Entrada na conta "${username}" de um endereço novo`,
     `Em ${at}, a conta "${username}" (perfil de administração) entrou no painel a partir de um endereço que ela `

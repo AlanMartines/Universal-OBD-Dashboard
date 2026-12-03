@@ -69,6 +69,7 @@ export const NOTICES = {
   photo_saved: 'Foto atualizada.',
   photo_removed: 'Foto removida.',
   mfa_disabled: 'Verificação em duas etapas desativada.',
+  recovery_used: 'Você entrou com um código de recuperação, e ele não vale mais. Se perdeu o celular, use "Trocar o aplicativo autenticador" abaixo: os códigos são trocados também.',
   session_revoked: 'Sessão encerrada.',
   sessions_revoked: 'As outras sessões foram encerradas.',
   password_reset: 'Senha alterada. Entre com a nova senha.',

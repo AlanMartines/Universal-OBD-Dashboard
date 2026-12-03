@@ -7,6 +7,7 @@ const AUDIT = {
   login: ['Login', 'fa-right-to-bracket', 'success'],
   login_recusado: ['Login recusado', 'fa-ban', 'danger'],
   codigo_2fa_recusado: ['Código 2FA recusado', 'fa-ban', 'danger'],
+  codigo_recuperacao_usado: ['Código de recuperação usado', 'fa-key', 'warning'],
   '2fa_ativado': ['2FA ativada', 'fa-shield-halved', 'success'],
   '2fa_trocado': ['Aplicativo autenticador trocado', 'fa-mobile-screen-button', 'info'],
   reautenticacao: ['Senha confirmada para ação sensível', 'fa-user-shield', 'info'],

@@ -663,7 +663,18 @@ describe('API', () => {
 
     test('código de recuperação entra uma vez só', async () => {
       const a1 = (await log(NAME)).json().mfaToken;
-      assert.ok((await mfa(a1, recovery[0].toLowerCase())).json().token);
+      await pool.query(`UPDATE users SET email = 'doisfatores@exemplo.test' WHERE username = $1`, [NAME]);
+      await pool.query('DELETE FROM mail_outbox');
+      const entrou = (await mfa(a1, recovery[0].toLowerCase())).json();
+      assert.ok(entrou.token);
+      assert.equal(entrou.recoveryLeft, 9);
+      // Aviso por e-mail e registro na auditoria, com quantos restam; o código nunca vai no texto
+      const { rows: mails } = await pool.query('SELECT subject, body FROM mail_outbox');
+      assert.equal(mails.length, 1);
+      assert.match(mails[0].subject, /Código de recuperação usado/);
+      assert.match(mails[0].body, /restam 9 códigos/);
+      assert.ok(!mails[0].body.includes(recovery[0]));
+      assert.equal((await pool.query(`SELECT 1 FROM audit_log WHERE action = 'codigo_recuperacao_usado' AND actor = $1`, [NAME])).rowCount, 1);
       const a2 = (await log(NAME)).json().mfaToken;
       assert.equal((await mfa(a2, recovery[0])).statusCode, 401);
       const acc = await internal(app, 'GET', '/internal/account', { token: tok });
