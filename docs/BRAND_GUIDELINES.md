@@ -1,0 +1,160 @@
+# Universal OBD Dashboard: manual de identidade visual
+
+**Versão:** 1.0, aprovada pelo mantenedor em 03/12/2026
+**Marca do projeto:** emblema `[EI]` da Eletro Info Tecnologia
+**Crédito:** Desenvolvido por Alan Martines, mantido pela [Eletro Info Tecnologia](https://www.eletroinfotecnologia.com.br/).
+
+Este manual descreve como o app Android e o painel web usam a marca, as cores, as fontes e os ícones. Quem mexe na interface deve seguir este manual. Para mudar a marca, a paleta ou os nomes, é preciso a aprovação expressa do mantenedor.
+
+## 1. Conceito
+
+O projeto tem duas camadas visuais:
+
+- **Marca:** o emblema `[EI]` branco sobre um quadrado vermelho de cantos arredondados. Aparece no ícone do app, no favicon, no logo do painel e no README. Identifica quem mantém o projeto.
+- **Interface:** um painel de carro, com fundo escuro, números grandes e um verde que lembra os mostradores. O verde é a cor de ação das telas. O vermelho fica reservado para a marca e para os alertas.
+
+O emblema, o nome Eletro Info Tecnologia e a logo **não** fazem parte da licença MIT (ver README, "Licença"). Quem publicar uma versão modificada do app deve usar outro nome e outro ícone.
+
+### Nomes
+
+| Onde | Nome exibido |
+|---|---|
+| App Android (ícone, título) | Universal OBD |
+| Painel web (título, barra lateral, PWA) | Telemetria OBD (`short_name`: Telemetria) |
+| Repositório e documentação | Universal OBD Dashboard |
+
+Use sempre a grafia da tabela, com iniciais maiúsculas e "OBD" em caixa alta. O que é comum ao app e ao painel (botões, rótulos, mensagens) usa as mesmas palavras nos dois.
+
+## 2. Paleta
+
+### Marca
+
+| Token | HEX | Aplicação |
+|---|---|---|
+| brand-red | `#FA1C22` | Fundo do emblema, do ícone do app e do favicon; cor das notificações do Android |
+| brand-white | `#FFFFFF` | Letras do emblema |
+
+O vermelho da marca não é usado como cor de interface. Ele se confundiria com os alertas (`red`).
+
+### Interface (app e painel)
+
+Os valores são os de `app/src/main/assets/web/style.css` (app) e `server/web/src/shared/public/css/tokens.css` (painel). Os dois arquivos precisam ter as mesmas cores.
+
+| Token (app / painel) | Escuro | Claro | Aplicação |
+|---|---|---|---|
+| `--bg` / `--bs-body-bg` | `#0B0F14` | `#EEF2F6` (app), `#F2F5F8` (painel) | Fundo das telas; `theme-color` e fundo da janela Android |
+| `--card` / `--app-card-bg` | `#141B23` | `#FFFFFF` | Cartões |
+| `--card-2` / `--bs-tertiary-bg` | `#1B2430` | `#EDF1F5` | Trilhos, campos, segunda camada |
+| `--text` | `#E8EEF4` | `#111A23` | Texto principal |
+| `--muted` | `#8A99A8` | `#5A6B7C` | Rótulos e texto secundário |
+| `--accent` / `--app-brand` | `#3DDC84` | `#128A49` | Ações, links, foco, seleção, "ok" |
+| `--on-accent` / `--app-on-brand` | `#062B16` | `#FFFFFF` | Texto sobre o verde |
+| `--blue` | `#4AA3FF` | `#1F6FD1` | Informação, segunda série dos gráficos |
+| `--yellow` | `#FFC940` | `#9A6200` | Atenção |
+| `--red` | `#FF4D4F` | `#D42A2D` | Erros, falhas (DTC), alertas críticos |
+
+### Cores com significado fixo
+
+| Uso | Cor | Observação |
+|---|---|---|
+| Gasolina | verde (`--accent` / `--app-brand`) | Resumo, gráficos de consumo |
+| Etanol | amarelo (`--yellow` / `--bs-warning`) | Resumo, gráficos de consumo |
+| Luzes do painel do carro | as cores reais da luz (injeção amarela, óleo e carga vermelhas) | Não trocar pela paleta: o motorista reconhece pela cor do carro |
+
+A cor nunca é o único sinal: todo estado tem também um texto ou um ícone ("ok", "atenção", nome da falha).
+
+### Contraste (WCAG 2.2 AA)
+
+Contrastes medidos nas combinações que a interface usa:
+
+| Combinação | Razão | Resultado |
+|---|---|---|
+| verde `#3DDC84` sobre `#0B0F14` | 10,8 | passa |
+| `#062B16` sobre o verde `#3DDC84` (botão no escuro) | 8,6 | passa |
+| texto `#E8EEF4` sobre cartão `#141B23` | 14,8 | passa |
+| `--muted` `#8A99A8` sobre `#141B23` | 6,0 | passa |
+| amarelo `#FFC940` sobre `#141B23` | 11,3 | passa |
+| vermelho `#FF4D4F` sobre `#141B23` | 5,3 | passa |
+| `--muted` `#5A6B7C` sobre branco | 5,5 | passa |
+| amarelo `#9A6200` sobre branco | 5,1 | passa |
+| vermelho `#D42A2D` sobre branco | 5,0 | passa |
+| azul `#1F6FD1` sobre branco | 4,9 | passa |
+| **branco sobre o verde `#128A49` (botão no claro)** | **4,4** | **abaixo de 4,5 para texto normal**; passa para texto grande e para ícones (3:1) |
+| **verde `#128A49` sobre `#F2F5F8` (link no fundo do painel)** | **4,0** | **abaixo de 4,5 para texto normal** |
+| emblema: branco sobre `#FA1C22` | 4,0 | passa como gráfico (3:1); não usar o vermelho da marca atrás de texto pequeno |
+
+Pendente: o verde do tema claro fica um pouco abaixo de 4,5. Ver "Pendências", no fim.
+
+O verde vivo `#3DDC84` só serve sobre fundo escuro (1,8 sobre branco). Nunca use o verde vivo como texto no tema claro.
+
+## 3. Arquivos
+
+| Arquivo | Uso |
+|---|---|
+| `app/src/main/res/drawable/ic_launcher_foreground.xml` | Emblema `[EI]` (vetor) do ícone adaptativo |
+| `app/src/main/res/values/colors.xml` (`ic_launcher_background`) | Fundo vermelho do ícone adaptativo |
+| `app/src/main/res/mipmap-anydpi/ic_launcher.xml` | Ícone adaptativo: fundo, frente e camada monocromática (Android 13+) |
+| `app/src/main/res/values/themes.xml` | Fundo da janela (`#0B0F14`) e acento (`#3DDC84`) antes de a WebView abrir |
+| `app/src/main/assets/web/eletroinfo.svg` | Logo dentro do app e no README |
+| `server/web/src/shared/public/assets/logos/eletroinfo.svg` | Logo do painel (barra lateral, telas de entrada) |
+| `server/web/src/shared/public/assets/favicons/favicon.svg` | Favicon vetorial |
+| `.../favicons/favicon-16x16.png`, `-32x32`, `-96x96` | Favicon em PNG |
+| `.../favicons/apple-icon-180x180.png` | Ícone do iOS ao salvar na tela inicial |
+| `.../favicons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | Ícones do PWA (manifest) |
+| `app/src/main/assets/web/img/bg01.png`, `bg02.png` | Texturas de fundo: listras (claro) e fibra de carbono (escuro) |
+
+Os SVGs são polígonos, sem fonte nem recurso externo. Não redesenhe nem altere a geometria do emblema.
+
+## 4. Aplicações e restrições
+
+- **Fundo:** o quadrado vermelho funciona nos dois temas. Sobre foto ou textura, ele já traz o próprio fundo sólido.
+- **Área de proteção:** em volta do quadrado, deixe livre pelo menos 1/4 da largura dele.
+- **Tamanho mínimo:** 24 px (a barra do painel usa 28 px) e 16 px no favicon (conferir a legibilidade).
+- Não estique, gire, recorte nem troque as cores do emblema. Não acrescente sombra forte, efeito 3D ou contorno.
+- Não substitua o emblema por um ícone genérico de carro ou velocímetro.
+- **Acessibilidade:** quando o logo está ao lado do nome escrito ("Telemetria OBD"), ele é decorativo e leva `alt=""`. Sozinho, leva `alt="Eletro Info Tecnologia"`.
+- **E-mails do painel:** quando houver imagem, usar PNG servido pelo próprio painel. Sem imagem de terceiros nem CDN.
+
+## 5. Tipografia
+
+Todas as fontes têm licença OFL, ficam no próprio projeto e não vêm de CDN. O arquivo da licença acompanha cada fonte.
+
+| Fonte | Onde | Uso |
+|---|---|---|
+| **Chakra Petch** 500/700 | mostradores do app; números do painel (`--f-num`, `--app-font-num`) | Números grandes (velocidade, rotação, km/l). Sempre com `font-variant-numeric: tabular-nums` |
+| **Barlow Semi Condensed** 400/600 | títulos e rótulos do app e do painel (`--f-label`, `--app-font-label`) | Títulos curtos, rótulos em caixa alta, botões |
+| **Inter** (variável) | texto corrido do painel (`--bs-font-sans-serif`) | Parágrafos, tabelas, formulários |
+| `system-ui` | texto corrido do app | Mantém o app leve (o Android já tem Roboto) |
+| `ui-monospace` | códigos de falha, MAC, console | Dados técnicos |
+
+Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). Números que mudam ao vivo sempre usam algarismos de largura fixa, para não "pular" na tela.
+
+## 6. Interface e integração técnica
+
+- **Temas:** escuro (padrão), claro e automático, no app e no painel. O automático segue o sistema no navegador. Dentro do app, segue o horário (claro das 6 h às 18 h).
+- **Temas dos mostradores:** Minimal, Cápsula, HUD, Pista, Clássico e Horizonte (`dash.js`). Cada um pode ter cores próprias, mas o verde, o amarelo e o vermelho mantêm o significado (ok, atenção, alerta).
+- **Formas:** cantos de 10, 14 e 20 px no app (`--radius-*`) e de 6 a 16 px no painel (Bootstrap). Alvos de toque com pelo menos 44 px (`--touch`).
+- **Movimento:** 160 ms com `cubic-bezier(.2, .8, .2, 1)`. Com `prefers-reduced-motion`, sem animação.
+- **Painel (CSP):** sem CDN, sem `innerHTML`, sem script nem estilo embutido. Tabelas com `table table-sm table-striped table-hover` e `thead.table-dark`.
+- **Gráficos do painel:** cores lidas das variáveis CSS (`chart-theme.js`), para acompanhar o tema. Série 1 em verde e série 2 em azul.
+- **PWA:** `theme_color` e `background_color` `#0B0F14`; ícone `maskable` com o emblema dentro da área segura.
+- **Android:** ícone adaptativo vetorial, com o emblema como camada monocromática (ícones temáticos). A janela abre em `#0B0F14`, a mesma cor da WebView, para não piscar branco.
+- **Capturas de tela** da documentação e do Play: geradas por `server/web/test/telas.mjs`, nos dois temas.
+
+## 7. Validação antes de publicar
+
+- Tema claro e escuro, no celular e no computador.
+- Contraste das combinações novas (tabela da seção 2).
+- Favicon em 16 e 32 px; ícone do app com as máscaras redonda, quadrada e "gota" e no modo temático do Android 13+.
+- Nenhum recurso externo: fontes, ícones e imagens servidos pelo app ou pelo painel.
+- Mesmos nomes e cores no app e no painel.
+
+## 8. Pendências (decisão do mantenedor)
+
+1. **Verde do tema claro:** `#128A49` dá 4,4 com texto branco e 4,0 como link sobre `#F2F5F8`. Trocar por `#0F7A40` (hoje é o tom de "hover") passaria de 4,5 nos dois casos, com pouca mudança visual. O tom de "hover" desceria para `#0C6A37`.
+2. **Nome do painel:** o app se chama "Universal OBD" e o painel "Telemetria OBD". Pode ficar assim, com o painel como "a telemetria do Universal OBD", ou o painel pode passar a "Universal OBD · Telemetria".
+3. **Arquivo único do emblema:** `eletroinfo.svg` está repetido no app e no painel, e os PNGs do favicon foram feitos à parte. Para não divergir, o ideal é manter uma origem só (por exemplo, `docs/img/marca/`) e gerar as cópias e os PNGs por script.
+
+## Histórico
+
+- 03/12/2026: versão 1.0 aprovada, adaptada do manual do projeto Vizinhos Unidos ao que o app e o painel já usam.
