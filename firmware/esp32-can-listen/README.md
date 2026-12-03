@@ -72,7 +72,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.0` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.1` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
 
 ### Partição: Huge APP
 
