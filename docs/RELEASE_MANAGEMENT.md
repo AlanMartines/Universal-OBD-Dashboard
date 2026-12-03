@@ -4,13 +4,13 @@ Como as versões do app são publicadas, o que o GitHub precisa ter configurado 
 
 ## Visão geral
 
-Cada tag `vX.Y.Z` enviada ao GitHub dispara o workflow [`release.yml`](.github/workflows/release.yml). Ele confere tudo antes, gera o APK assinado com a chave de distribuição e publica em **Releases**:
+Cada tag `vX.Y.Z` enviada ao GitHub dispara o workflow [`release.yml`](../.github/workflows/release.yml). Ele confere tudo antes, gera o APK assinado com a chave de distribuição e publica em **Releases**:
 
 - `universal-obd-dashboard-vX.Y.Z.apk`;
 - `universal-obd-dashboard-vX.Y.Z.apk.sha256`;
-- as notas da seção `## [X.Y.Z]` do [CHANGELOG](CHANGELOG.md).
+- as notas da seção `## [X.Y.Z]` do [CHANGELOG](../CHANGELOG.md).
 
-Tags `v0.*` (e as com `-`, como `-rc.1`) saem como *pre-release*. O servidor (painel web) não tem release: vai por commit no `master` e `docker compose up -d --build` (ver [server/README.md](server/README.md)).
+Tags `v0.*` (e as com `-`, como `-rc.1`) saem como *pre-release*. O servidor (painel web) não tem release: vai por commit no `master` e `docker compose up -d --build` (ver [server/README.md](../server/README.md)).
 
 ## O que o workflow confere
 
@@ -67,7 +67,7 @@ Os secrets só se confirmam na próxima versão: o passo "Chave de assinatura" p
 
 ## Chave de distribuição
 
-- Keystore PKCS12, alias `universal-obd`, criado em 23/10/2026 por [`scripts/criar-chave-release.sh`](scripts/criar-chave-release.sh), válido até 2056. Fica fora do repositório (`~/.android-keys/universal-obd-release.jks`).
+- Keystore PKCS12, alias `universal-obd`, criado em 23/10/2026 por [`scripts/criar-chave-release.sh`](../scripts/criar-chave-release.sh), válido até 2056. Fica fora do repositório (`~/.android-keys/universal-obd-release.jks`).
 - **Sem a chave, o app não recebe mais atualizações:** o Android só instala uma versão nova assinada pelo mesmo certificado. Com outra chave, quem já tem o app precisa desinstalar e perde viagens, abastecimentos e ajustes.
 - Guarde o keystore, o Base64 e as senhas num cofre **fora deste servidor**, e confira de tempos em tempos que a cópia abre:
 

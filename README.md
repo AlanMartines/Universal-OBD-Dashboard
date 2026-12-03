@@ -274,7 +274,7 @@ O APK de debug é assinado com a chave fixa `app/debug.keystore` (versionada de 
 
 Ao enviar uma tag `vX.Y.Z`, o workflow [release.yml](.github/workflows/release.yml) confere a versão, roda os testes e a análise, gera o APK **assinado com a chave de distribuição** e publica em *Releases*, com o `.sha256` e as notas da seção `## [X.Y.Z]` do CHANGELOG. Tags `v0.*` saem como *pre-release*.
 
-Configuração no GitHub (environment `android-release`), conferências do workflow, guarda da chave e passo a passo: [RELEASE_MANAGEMENT.md](RELEASE_MANAGEMENT.md).
+Configuração no GitHub (environment `android-release`), conferências do workflow, guarda da chave e passo a passo: [docs/RELEASE_MANAGEMENT.md](docs/RELEASE_MANAGEMENT.md).
 
 > O APK de release usa outra chave, então não atualiza um APK de debug instalado (nem o contrário): troque de um para o outro desinstalando antes.
 
