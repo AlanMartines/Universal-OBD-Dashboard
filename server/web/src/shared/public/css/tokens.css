@@ -67,13 +67,13 @@
    (Na v0.9.67 virou o azul dos mostradores; voltou ao verde a pedido do Alan em 22/11/2026.) */
 :root,
 [data-bs-theme="light"] {
-  --app-brand: #128a49;
+  --app-brand: #0f7a40;
   /* séries dos gráficos (validadas: faixa de luminosidade, daltonismo e contraste com o cartão) */
-  --app-series-1: #128a49;
+  --app-series-1: #0f7a40;
   --app-series-2: #2a78d6;
-  --app-brand-rgb: 18, 138, 73;
-  --app-brand-hover: #0f7a40;
-  --app-brand-active: #0c6a37;
+  --app-brand-rgb: 15, 122, 64;
+  --app-brand-hover: #0c6a37;
+  --app-brand-active: #0a5a2f;
   --app-on-brand: #fff;
   --bs-primary: var(--app-brand);
   --bs-primary-rgb: var(--app-brand-rgb);
@@ -83,7 +83,7 @@
   --bs-link-color: var(--app-brand);
   --bs-link-color-rgb: var(--app-brand-rgb);
   --bs-link-hover-color: var(--app-brand-active);
-  --bs-link-hover-color-rgb: 12, 106, 55;
+  --bs-link-hover-color-rgb: 10, 90, 47;
   --bs-focus-ring-color: rgba(var(--app-brand-rgb), 0.3);
   --app-card-bg: #fff;
   /* Fundo claro liso, um tom abaixo do cartão, para os cartões se destacarem sem textura */

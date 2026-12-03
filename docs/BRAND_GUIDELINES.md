@@ -47,7 +47,7 @@ Os valores são os de `app/src/main/assets/web/style.css` (app) e `server/web/sr
 | `--card-2` / `--bs-tertiary-bg` | `#1B2430` | `#EDF1F5` | Trilhos, campos, segunda camada |
 | `--text` | `#E8EEF4` | `#111A23` | Texto principal |
 | `--muted` | `#8A99A8` | `#5A6B7C` | Rótulos e texto secundário |
-| `--accent` / `--app-brand` | `#3DDC84` | `#128A49` | Ações, links, foco, seleção, "ok" |
+| `--accent` / `--app-brand` | `#3DDC84` | `#0F7A40` | Ações, links, foco, seleção, "ok" |
 | `--on-accent` / `--app-on-brand` | `#062B16` | `#FFFFFF` | Texto sobre o verde |
 | `--blue` | `#4AA3FF` | `#1F6FD1` | Informação, segunda série dos gráficos |
 | `--yellow` | `#FFC940` | `#9A6200` | Atenção |
@@ -79,11 +79,11 @@ Contrastes medidos nas combinações que a interface usa:
 | amarelo `#9A6200` sobre branco | 5,1 | passa |
 | vermelho `#D42A2D` sobre branco | 5,0 | passa |
 | azul `#1F6FD1` sobre branco | 4,9 | passa |
-| **branco sobre o verde `#128A49` (botão no claro)** | **4,4** | **abaixo de 4,5 para texto normal**; passa para texto grande e para ícones (3:1) |
-| **verde `#128A49` sobre `#F2F5F8` (link no fundo do painel)** | **4,0** | **abaixo de 4,5 para texto normal** |
+| branco sobre o verde `#0F7A40` (botão no claro) | 5,4 | passa |
+| verde `#0F7A40` sobre `#F2F5F8` (link no fundo do painel) | 5,0 | passa |
+| verde `#0F7A40` sobre `#EDF1F5` (segunda camada do app) | 4,8 | passa |
+| branco sobre `#0C6A37` (hover) e `#0A5A2F` (clicado) | 6,7 e 8,4 | passa |
 | emblema: branco sobre `#FA1C22` | 4,0 | passa como gráfico (3:1); não usar o vermelho da marca atrás de texto pequeno |
-
-Pendente: o verde do tema claro fica um pouco abaixo de 4,5. Ver "Pendências", no fim.
 
 O verde vivo `#3DDC84` só serve sobre fundo escuro (1,8 sobre branco). Nunca use o verde vivo como texto no tema claro.
 
@@ -151,10 +151,10 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 
 ## 8. Pendências (decisão do mantenedor)
 
-1. **Verde do tema claro:** `#128A49` dá 4,4 com texto branco e 4,0 como link sobre `#F2F5F8`. Trocar por `#0F7A40` (hoje é o tom de "hover") passaria de 4,5 nos dois casos, com pouca mudança visual. O tom de "hover" desceria para `#0C6A37`.
-2. **Nome do painel:** o app se chama "Universal OBD" e o painel "Telemetria OBD". Pode ficar assim, com o painel como "a telemetria do Universal OBD", ou o painel pode passar a "Universal OBD · Telemetria".
-3. **Arquivo único do emblema:** `eletroinfo.svg` está repetido no app e no painel, e os PNGs do favicon foram feitos à parte. Para não divergir, o ideal é manter uma origem só (por exemplo, `docs/img/marca/`) e gerar as cópias e os PNGs por script.
+1. **Nome do painel:** o app se chama "Universal OBD" e o painel "Telemetria OBD". Pode ficar assim, com o painel como "a telemetria do Universal OBD", ou o painel pode passar a "Universal OBD · Telemetria".
+2. **Arquivo único do emblema:** `eletroinfo.svg` está repetido no app e no painel, e os PNGs do favicon foram feitos à parte. Para não divergir, o ideal é manter uma origem só (por exemplo, `docs/img/marca/`) e gerar as cópias e os PNGs por script.
 
 ## Histórico
 
 - 03/12/2026: versão 1.0 aprovada, adaptada do manual do projeto Vizinhos Unidos ao que o app e o painel já usam.
+- 03/12/2026: verde do tema claro de `#128A49` para `#0F7A40` (contraste 4,4 → 5,4 com texto branco); hover `#0C6A37`, clicado `#0A5A2F`.

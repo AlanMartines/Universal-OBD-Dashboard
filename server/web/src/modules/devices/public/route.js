@@ -284,7 +284,7 @@ if (card) {
   const nf = (v, digits = 0) => (Number.isFinite(v)
     ? v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—');
   const clock = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const FALLBACK = { 1: '#128a49', 2: '#2a78d6' };
+  const FALLBACK = { 1: '#0f7a40', 2: '#2a78d6' };
   const seriesColor = (i) => (window.chartTheme ? window.chartTheme.css(`--app-series-${i}`, FALLBACK[i]) : FALLBACK[i]);
 
   function profileSets() {

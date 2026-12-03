@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- Tema claro: verde um pouco mais escuro (#0F7A40 no lugar de #128A49), no app e no painel, para o texto branco nos botões e os links passarem do contraste mínimo (WCAG AA). Segue o manual de identidade visual (docs/BRAND_GUIDELINES.md).
+
 ## [0.9.102] - 2026-12-03
 
 ### Alterado
