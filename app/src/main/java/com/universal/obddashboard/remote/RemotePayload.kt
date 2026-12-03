@@ -167,6 +167,7 @@ object RemotePayload {
                     put("nextKm", i.nextKm?.takeIf { it.isFinite() && it > 0 && it <= 10_000_000 })
                     put("nextAt", i.nextAt?.takeIf { it >= 0 })
                     put("notes", i.notes?.take(300))
+                    put("kind", if (i.isDocument) MaintenanceItemEntity.KIND_DOCUMENT else MaintenanceItemEntity.KIND_SERVICE)
                 })
             }
         })

@@ -1423,7 +1423,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         val soon = views.filter { it.status.level == Maintenance.Level.SOON }
         if (due.isEmpty() && soon.isEmpty()) return
         val first = (due + soon).first()
-        val title = if (due.isNotEmpty()) "Manutenção vencida" else "Manutenção perto de vencer"
+        val doc = first.item.isDocument
+        val title = when {
+            due.isNotEmpty() -> if (doc) "Documento vencido" else "Manutenção vencida"
+            else -> if (doc) "Documento perto de vencer" else "Manutenção perto de vencer"
+        }
         val extra = due.size + soon.size - 1
         val text = first.item.name + Maintenance.describe(first.status) + (if (extra > 0) " (e mais $extra)" else "")
         val notification = NotificationCompat.Builder(this, CHANNEL_ALERTS)

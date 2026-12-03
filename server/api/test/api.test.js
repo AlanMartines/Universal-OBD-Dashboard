@@ -663,7 +663,18 @@ describe('API', () => {
 
     test('código de recuperação entra uma vez só', async () => {
       const a1 = (await log(NAME)).json().mfaToken;
-      assert.ok((await mfa(a1, recovery[0].toLowerCase())).json().token);
+      await pool.query(`UPDATE users SET email = 'doisfatores@exemplo.test' WHERE username = $1`, [NAME]);
+      await pool.query('DELETE FROM mail_outbox');
+      const entrou = (await mfa(a1, recovery[0].toLowerCase())).json();
+      assert.ok(entrou.token);
+      assert.equal(entrou.recoveryLeft, 9);
+      // Aviso por e-mail e registro na auditoria, com quantos restam; o código nunca vai no texto
+      const { rows: mails } = await pool.query('SELECT subject, body FROM mail_outbox');
+      assert.equal(mails.length, 1);
+      assert.match(mails[0].subject, /Código de recuperação usado/);
+      assert.match(mails[0].body, /restam 9 códigos/);
+      assert.ok(!mails[0].body.includes(recovery[0]));
+      assert.equal((await pool.query(`SELECT 1 FROM audit_log WHERE action = 'codigo_recuperacao_usado' AND actor = $1`, [NAME])).rowCount, 1);
       const a2 = (await log(NAME)).json().mfaToken;
       assert.equal((await mfa(a2, recovery[0])).statusCode, 401);
       const acc = await internal(app, 'GET', '/internal/account', { token: tok });
@@ -1629,6 +1640,34 @@ describe('API', () => {
       assert.equal(mec.role, 'mechanic');
       assert.deepEqual(mec.mechanic_devices.map((d) => d.id), [carro.id]);
       assert.ok(new Date(mec.access_until) > new Date());
+    });
+
+    test('documentos do carro: o dono vê, o mecânico não (nem nas contagens nem no gasto)', async () => {
+      const dia = 86400000;
+      const body = {
+        items: [
+          { id: 1, name: 'Troca de óleo do motor', nextAt: Date.now() + 100 * dia, kind: 'service' },
+          { id: 2, name: 'IPVA', intervalMonths: 12, nextAt: Date.now() - dia, kind: 'document' },
+          { id: 3, name: 'Filtro de ar' },
+        ],
+        records: [{ id: 9, itemId: 2, ts: Date.now() - 400 * dia, cost: 812.5 }],
+      };
+      const post = await app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${carro.deviceToken}` }, payload: body });
+      assert.equal(post.statusCode, 200);
+      const ruim = await app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${carro.deviceToken}` },
+        payload: { items: [{ id: 1, name: 'x', kind: 'outro' }], records: [] } });
+      assert.equal(ruim.statusCode, 400);
+      const doDono = (await internal(app, 'GET', `/internal/devices/${carro.id}/maintenance`, { token: dono })).json();
+      assert.deepEqual(doDono.items.map((i) => [i.name, i.kind]).sort(), [['Filtro de ar', 'service'], ['IPVA', 'document'], ['Troca de óleo do motor', 'service']]);
+      assert.equal(doDono.due, 1);
+      assert.equal(doDono.totalCost, 812.5);
+      const doMec = (await comoMec('GET', `/internal/devices/${carro.id}/maintenance`)).json();
+      assert.deepEqual(doMec.items.map((i) => i.name).sort(), ['Filtro de ar', 'Troca de óleo do motor']);
+      assert.equal(doMec.due, 0);
+      assert.equal(doMec.totalCost, 0);
+      const visao = (await comoMec('GET', '/internal/devices/overview')).json().vehicles.find((v) => v.id === carro.id);
+      assert.equal(visao.maintenanceDue, 0);
+      assert.equal((await internal(app, 'GET', '/internal/devices/overview', { token: dono })).json().vehicles.find((v) => v.id === carro.id).maintenanceDue, 1);
     });
 
     test('dono troca os veículos do mecânico; prazo vencido derruba a sessão e o login', async () => {

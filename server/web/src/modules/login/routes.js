@@ -96,12 +96,13 @@ export default function loginRoutes(app, { config, api, cookieName, cookieOption
     const mfaToken = request.cookies[MFA_COOKIE];
     if (!mfaToken) return reply.redirect('/login', 303);
     try {
-      const { token } = await api(request, 'POST', '/internal/auth/mfa', {
+      const { token, recoveryLeft } = await api(request, 'POST', '/internal/auth/mfa', {
         body: { mfaToken, code: String(request.body?.code ?? '').trim() },
       });
       reply.clearCookie(MFA_COOKIE, mfaCookieOptions);
       reply.setCookie(cookieName, token, cookieOptions);
-      return reply.redirect('/painel', 303);
+      // Entrou com um código de recuperação: Meus Dados mostra quantos restam e como gerar novos
+      return reply.redirect(recoveryLeft === undefined ? '/painel' : '/meus-dados?ok=recovery_used', 303);
     } catch (error) {
       if (!(error instanceof ApiError) || error.status >= 500) throw error;
       if (error.code === 'mfa_expired') {

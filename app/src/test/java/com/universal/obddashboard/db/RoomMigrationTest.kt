@@ -37,7 +37,10 @@ class RoomMigrationTest {
         helper.runMigrationsAndValidate(name, 4, true, AppDatabase.MIGRATION_3_4).close()
         helper.runMigrationsAndValidate(name, 5, true, AppDatabase.MIGRATION_4_5).close()
         helper.runMigrationsAndValidate(name, 6, true, AppDatabase.MIGRATION_5_6).close()
-        helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_6_7).close()
+        helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_6_7).use { db ->
+            db.execSQL("INSERT INTO maintenance_items (id, vehicle_id, name, interval_km, interval_months, notes, created_at) VALUES (1, 'v1', 'Troca de óleo do motor', 10000.0, 12, NULL, 1000)")
+        }
+        helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_7_8).close()
 
         // E o app abre o banco migrado com as migrações que usa de fato
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, name)
@@ -75,6 +78,12 @@ class RoomMigrationTest {
                 assertEquals(1.0, tally.litersBetween(0, 120_000L, "v1"), 1e-9)
                 tally.deleteOfVehicle("outro")
                 assertEquals(0.0, tally.litersBetween(0, Long.MAX_VALUE, "outro"), 0.0)
+                // Tipo do item (v8): o que já existia é serviço; documento entra na mesma lista
+                val maint = db.maintenanceDao()
+                assertEquals(MaintenanceItemEntity.KIND_SERVICE, maint.items("v1").single().kind)
+                maint.insertItem(MaintenanceItemEntity(vehicleId = "v1", name = "IPVA", intervalMonths = 12, createdAt = 2000, nextAt = 3000,
+                    kind = MaintenanceItemEntity.KIND_DOCUMENT))
+                assertEquals(listOf("IPVA" to true, "Troca de óleo do motor" to false), maint.items("v1").map { it.name to it.isDocument })
             }
         } finally {
             db.close()

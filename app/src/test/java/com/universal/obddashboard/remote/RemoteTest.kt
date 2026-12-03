@@ -242,6 +242,14 @@ class RemoteTest {
         assertTrue(text.contains("5W30") && !text.contains("Oficina") && !text.contains("bairro"))
     }
 
+    @Test fun maintenanceSendsTheKindOfEachItem() {
+        val svc = com.universal.obddashboard.db.MaintenanceItemEntity(id = 1, vehicleId = "v1", name = "Troca de óleo", createdAt = 1, nextKm = 190_000.0)
+        val doc = svc.copy(id = 2, name = "IPVA", nextKm = null, nextAt = 1_800_000_000_000, intervalMonths = 12,
+            kind = com.universal.obddashboard.db.MaintenanceItemEntity.KIND_DOCUMENT)
+        val items = Json.parseToJsonElement(RemotePayload.maintenance(listOf(svc, doc), emptyList())).jsonObject["items"]!!.jsonArray
+        assertEquals(listOf("service", "document"), items.map { it.jsonObject["kind"]!!.jsonPrimitive.content })
+    }
+
     @Test fun fuelUpsLeaveStationAndNotesOnThePhone() {
         val f = com.universal.obddashboard.db.FuelUpEntity(
             id = 3, timestamp = 1_000, profileId = "p", odometerKm = 1234.0, liters = 7.473, totalPrice = 50.0, pricePerLiter = 6.691,

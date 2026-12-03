@@ -78,6 +78,7 @@ export const NOTICES = {
   mfa_disabled: 'Verificação em duas etapas desativada.',
   passkey_added: 'Passkey adicionada. Na próxima vez, entre com ela.',
   passkey_removed: 'Passkey removida.',
+  recovery_used: 'Você entrou com um código de recuperação, e ele não vale mais. Se perdeu o celular, use "Trocar o aplicativo autenticador" abaixo: os códigos são trocados também.',
   session_revoked: 'Sessão encerrada.',
   sessions_revoked: 'As outras sessões foram encerradas.',
   password_reset: 'Senha alterada. Entre com a nova senha.',

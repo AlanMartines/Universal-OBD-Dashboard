@@ -22,6 +22,10 @@ let mtPresets = [];
 let mtEditingId = null;
 let mtRecordingId = null;
 let mtTotalKm = null;
+let docPresets = [];
+let docEditingId = null;
+let docRenewingId = null;
+const isDoc = (it) => it.kind === 'document';
 
 /* ---------------------------------------------------------------- próxima troca: "daqui a" ↔ "no km / na data" */
 /**
@@ -242,10 +246,14 @@ async function loadMaintenance() {
   $('mt-km').textContent = mtTotalKm != null ? fmt(mtTotalKm, 0) : '--';
   $('mt-due').textContent = data.items.filter((i) => i.status.level === 'DUE').length;
   $('mt-soon').textContent = data.items.filter((i) => i.status.level === 'SOON').length;
+  docPresets = data.docPresets || [];
+  docFillSelect();
   mtItems = {};
+  const services = data.items.filter((i) => !isDoc(i));
   const lb = $('mt-list');
-  lb.innerHTML = html`${data.items.length ? '' : emptyState('maint', 'Nenhum item ainda', 'Escolha um item no formulário e anote a próxima troca: o app avisa pelo hodômetro ou pela data.')}`;
-  data.items.forEach((it) => {
+  lb.innerHTML = html`${services.length ? '' : emptyState('maint', 'Nenhum item ainda', 'Escolha um item no formulário e anote a próxima troca: o app avisa pelo hodômetro ou pela data.')}`;
+  renderDocs(data.items.filter(isDoc));
+  services.forEach((it) => {
     mtItems[it.id] = it;
     const lv = MT_LEVEL[it.status.level] || MT_LEVEL.UNKNOWN;
     const last = it.records[0];
@@ -265,6 +273,101 @@ async function loadMaintenance() {
     lb.appendChild(el);
   });
 }
+
+/* ---------------------------------------------------------------- documentos do carro */
+/* Licenciamento, IPVA, seguro, CNH: vencem só pela data. Ficam na mesma lista da manutenção (tipo "document"), então
+   o aviso, o backup e o envio ao painel são os mesmos. */
+function renderDocs(docs) {
+  const box = $('doc-list');
+  box.innerHTML = html`${docs.length ? '' : emptyState('file', 'Nenhum documento ainda', 'Anote o vencimento do licenciamento, do IPVA, do seguro e da CNH: o app avisa 30 dias antes.')}`;
+  docs.forEach((it) => {
+    mtItems[it.id] = it;
+    const lv = MT_LEVEL[it.status.level] || MT_LEVEL.UNKNOWN;
+    const last = it.records[0];
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = html`<b>${it.name}</b> <span class="pill ${lv.cls}">${it.status.level === 'UNKNOWN' ? 'Sem vencimento' : lv.text}</span>
+      <div class="small">${mtWhenText(it.status)}</div>
+      <div class="kv"><span>${last ? 'renovado em ' + dateOnly(last.timestamp) : 'sem renovação anotada'}${it.intervalMonths ? ' · renova a cada ' + it.intervalMonths + (it.intervalMonths > 1 ? ' meses' : ' mês') : ''}</span></div>
+      ${it.notes ? html`<div class="small muted">${it.notes}</div>` : ''}
+      ${it.records.length ? html`<details class="small"><summary>Renovações (${it.records.length})</summary>${it.records.map((r) =>
+        html`<div class="kv"><span>${dateOnly(r.timestamp)}</span><span>${r.cost != null ? 'R$ ' + fmt(r.cost, 2) : ''}</span><span>${r.notes || ''}</span>
+        <button class="btn btn-small btn-danger-outline" data-mt-rdel="${r.id}">Apagar</button></div>`)}</details>` : ''}
+      <div class="actions"><button class="btn btn-small btn-primary" data-doc-renew="${it.id}">Renovado</button>
+      <button class="btn btn-small" data-doc-edit="${it.id}">Editar</button>
+      <button class="btn btn-small btn-danger-outline" data-mt-del="${it.id}">Apagar</button></div>`;
+    box.appendChild(el);
+  });
+}
+
+function docFillSelect() {
+  const sel = $('doc-sel');
+  const cur = sel.value;
+  sel.textContent = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  add('', 'Escolha o documento…');
+  docPresets.forEach((p, i) => add(String(i), p.name));
+  add(MT_OUTRO, 'Outro…');
+  if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+}
+
+$('doc-sel').addEventListener('change', () => {
+  const v = $('doc-sel').value;
+  $('doc-name-wrap').hidden = v !== MT_OUTRO;
+  const p = v !== '' && v !== MT_OUTRO ? docPresets[Number(v)] : null;
+  if (p) {
+    $('doc-months').value = p.intervalMonths || '';
+    if (!$('doc-notes').value && p.notes) $('doc-notes').value = p.notes;
+  }
+});
+
+function docResetForm() {
+  docEditingId = null;
+  ['doc-name', 'doc-notes', 'doc-next', 'doc-months'].forEach((id) => { $(id).value = ''; });
+  $('doc-sel').value = '';
+  $('doc-sel').disabled = false;
+  $('doc-name-wrap').hidden = true;
+  $('doc-form-title').textContent = 'Novo documento';
+  $('doc-cancel').hidden = true;
+}
+
+$('doc-save').addEventListener('click', async () => {
+  const v = $('doc-sel').value;
+  const p = v !== '' && v !== MT_OUTRO ? docPresets[Number(v)] : null;
+  const name = docEditingId != null || v === MT_OUTRO ? $('doc-name').value.trim() : (p ? p.name : '');
+  if (!name) { toast('Escolha o documento ou dê um nome.', true); return; }
+  const nextAt = fromDateInput($('doc-next').value);
+  if (!nextAt) { toast('Informe a data de vencimento.', true); return; }
+  const body = { kind: 'document', id: docEditingId, name, notes: $('doc-notes').value.trim(), nextAt, months: numOrNull($('doc-months').value) };
+  const vencido = nextAt < Date.now();
+  const ok = (docEditingId == null ? 'Documento salvo' : 'Documento alterado') + (vencido ? '. Ele já está vencido: aparece em vermelho e o app vai lembrar você.' : '');
+  if (await mtCall((id) => bridge.saveMaintenanceItem(id, JSON.stringify(body)), ok)) docResetForm();
+});
+$('doc-cancel').addEventListener('click', docResetForm);
+
+function docOpenRenew(it) {
+  docRenewingId = it.id;
+  $('doc-rec-name').textContent = it.name;
+  $('doc-rec-when').value = dateInput(Date.now());
+  // Novo vencimento sugerido: o antigo (ou hoje, se já venceu há muito) mais o "renova a cada"
+  const base = it.status.nextAt || Date.now();
+  $('doc-rec-next').value = it.intervalMonths ? dateInput(addMonthsMs(base, it.intervalMonths)) : '';
+  $('doc-rec-cost').value = '';
+  $('doc-rec-notes').value = '';
+  $('doc-rec-form').hidden = false;
+  $('doc-rec-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('doc-rec-cancel').addEventListener('click', () => { $('doc-rec-form').hidden = true; docRenewingId = null; });
+$('doc-rec-save').addEventListener('click', async () => {
+  if (docRenewingId == null) return;
+  const nextAt = fromDateInput($('doc-rec-next').value);
+  if (!nextAt) { toast('Informe o novo vencimento.', true); return; }
+  const body = { itemId: docRenewingId, timestamp: fromDateInput($('doc-rec-when').value), nextAt, cost: numOrNull($('doc-rec-cost').value), notes: $('doc-rec-notes').value.trim() };
+  if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Renovação registrada')) {
+    $('doc-rec-form').hidden = true;
+    docRenewingId = null;
+  }
+});
 
 /* ---------------------------------------------------------------- novo item / edição */
 $('mt-sel').addEventListener('change', () => {
@@ -349,10 +452,25 @@ $('mt-rec-save').addEventListener('click', async () => {
   }
 });
 
-/* ---------------------------------------------------------------- ações da lista */
-$('mt-list').addEventListener('click', (e) => {
+/* ---------------------------------------------------------------- ações das listas (itens e documentos) */
+function mtListClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.docRenew) docOpenRenew(mtItems[b.dataset.docRenew]);
+  if (b.dataset.docEdit) {
+    const it = mtItems[b.dataset.docEdit];
+    docEditingId = it.id;
+    $('doc-sel').value = MT_OUTRO;
+    $('doc-sel').disabled = true;
+    $('doc-name-wrap').hidden = false;
+    $('doc-name').value = it.name;
+    $('doc-notes').value = it.notes || '';
+    $('doc-next').value = it.status.nextAt ? dateInput(it.status.nextAt) : '';
+    $('doc-months').value = it.intervalMonths || '';
+    $('doc-form-title').textContent = 'Editar documento';
+    $('doc-cancel').hidden = false;
+    $('doc-name').focus();
+  }
   if (b.dataset.mtDone) mtOpenRecord(mtItems[b.dataset.mtDone]);
   if (b.dataset.mtEdit) {
     const it = mtItems[b.dataset.mtEdit];
@@ -378,9 +496,12 @@ $('mt-list').addEventListener('click', (e) => {
   if (b.dataset.mtRdel && confirm('Apagar este registro?')) {
     mtCall((id) => bridge.deleteMaintenanceRecord(id, Number(b.dataset.mtRdel)), 'Registro apagado');
   }
-});
+}
+$('mt-list').addEventListener('click', mtListClick);
+$('doc-list').addEventListener('click', mtListClick);
 
 mtResetForm();
+docResetForm();
 
 /* ---------------------------------------------------------------- aviso de manutenção no alto do app */
 /* Ao abrir o app (no máximo a cada 12 h) e durante a captura, quando o km lido faz um item vencer: uma faixa no
@@ -399,7 +520,8 @@ function mtEsconderAviso() {
 function mtMostrarAviso(itens, vencidos) {
   const primeiro = itens[0];
   $('mt-aviso').classList.toggle('due', vencidos);
-  $('mt-aviso-titulo').textContent = vencidos ? 'Manutenção vencida' : 'Manutenção perto de vencer';
+  const doc = isDoc(primeiro);
+  $('mt-aviso-titulo').textContent = vencidos ? (doc ? 'Documento vencido' : 'Manutenção vencida') : (doc ? 'Documento perto de vencer' : 'Manutenção perto de vencer');
   $('mt-aviso-texto').textContent = `${primeiro.name}: ${mtWhenText(primeiro.status)}` + (itens.length > 1 ? ` (e mais ${itens.length - 1})` : '');
   // Recomeça a barra de tempo
   const barra = $('mt-aviso-barra');
