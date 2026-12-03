@@ -121,7 +121,9 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
 .app-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .app-dialog h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .app-dialog p { margin: 0 0 10px; line-height: 1.45; }
-#can-dialog { position: relative; overflow: hidden; }
+#can-dialog, #trip-dialog { position: relative; overflow: hidden; }
+/* Tocou no resumo da viagem: a contagem para e a pessoa lê com calma */
+#trip-dialog.parado .dialog-bar { visibility: hidden; }
 .dialog-count { margin: 10px 0 0 !important; text-align: right; }
 .dialog-bar {
   position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; transform-origin: left;

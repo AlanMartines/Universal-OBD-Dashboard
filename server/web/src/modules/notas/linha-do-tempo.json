@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "App: o resumo do fim da viagem fecha sozinho em 15 s,",
+      "text": "com a contagem e a barra de tempo, como o aviso da escuta CAN. Tocar no resumo para a contagem, para ler com calma; aí ele fecha pelo botão. Os números do resumo também passam a usar a fonte de telemetria."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.108",
   "date": "2026-12-03",
   "sections": [

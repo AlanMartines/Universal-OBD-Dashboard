@@ -114,6 +114,7 @@ async function showEndSummary(tripId) {
   if (!r.ok || (r.km < 0.2 && (r.durationS || 0) < 180)) return;
   if (lastState && lastState.running) return;   // já começou outra captura
   fillTripSummary($('trip-dialog-body'), r);
+  markNums($('trip-dialog-body'));
   $('trip-dialog-auto').checked = true;
   const d = $('trip-dialog');
   if (!d.open && typeof d.showModal === 'function') d.showModal();
@@ -122,6 +123,30 @@ $('trip-dialog-auto').addEventListener('change', (e) => {
   try { localStorage.setItem(TRIP_SUMMARY_KEY, e.target.checked ? '1' : '0'); } catch (err) { /* sem armazenamento */ }
 });
 $('trip-dialog-close').addEventListener('click', () => $('trip-dialog').close());
+
+// O resumo do fim da viagem fecha sozinho em 15 s; tocar nele para a contagem (a pessoa está lendo).
+const TRIP_DIALOG_AUTO_S = 15;
+let tripDialogTimer = null;
+function tripDialogTick(left) {
+  $('trip-dialog-count').textContent = `Fecha sozinho em ${left} s`;
+  if (left <= 0) { $('trip-dialog').close(); return; }
+  tripDialogTimer = setTimeout(() => tripDialogTick(left - 1), 1000);
+}
+new MutationObserver(() => {
+  const d = $('trip-dialog');
+  clearTimeout(tripDialogTimer);
+  d.classList.remove('parado');
+  if (!d.open) return;
+  d.style.setProperty('--dialog-ms', TRIP_DIALOG_AUTO_S * 1000 + 'ms');
+  tripDialogTick(TRIP_DIALOG_AUTO_S);
+}).observe($('trip-dialog'), { attributes: true, attributeFilter: ['open'] });
+$('trip-dialog').addEventListener('pointerdown', (e) => {
+  const d = $('trip-dialog');
+  if (!d.open || d.classList.contains('parado') || e.target.closest('#trip-dialog-close, #trip-dialog-history')) return;
+  clearTimeout(tripDialogTimer);
+  d.classList.add('parado');
+  $('trip-dialog-count').textContent = 'Contagem parada: feche quando terminar de ler';
+});
 $('trip-dialog-history').addEventListener('click', () => {
   $('trip-dialog').close();
   const tab = document.querySelector('.tab[data-tab="history"]');
