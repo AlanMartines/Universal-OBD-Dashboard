@@ -6,7 +6,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.103] - 2026-12-03
+
+### Segurança
+- O app recusa qualquer comando fora dos modos de consulta (01, 02, 03, 07, 09 e 0A): um perfil com o modo 04 (apagar falhas) ou um serviço de escrita não carrega, a inicialização do perfil só aceita comandos AT e o envio ao adaptador confere a mesma lista antes de cada comando.
+- Política de segurança em docs/SECURITY.md: como reportar uma falha em particular e como o app, o painel e o servidor se protegem.
+
 ### Alterado
+- Botões de zerar e calibrar só agem depois de segurados por 3 segundos: uma faixa cinza enche o botão e, ao completar, a ação acontece (o celular vibra). Um toque rápido só mostra a dica. Vale para Zerar nível e Calibrar frente (Dinâmica; "Cancelar" continua com um toque), Zerar do parcial A, Zerar tempos, ajuste fino, calibração da bateria, esquecer ou reaprender sensores e as correções de consumo. Esses botões deixam de abrir a janela de confirmação; os que apagam histórico sem volta continuam pedindo confirmação.
 - Tema claro: verde um pouco mais escuro (#0F7A40 no lugar de #128A49), no app e no painel, para o texto branco nos botões e os links passarem do contraste mínimo (WCAG AA). Segue o manual de identidade visual (docs/BRAND_GUIDELINES.md).
 
 ## [0.9.102] - 2026-12-03
