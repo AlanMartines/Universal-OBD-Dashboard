@@ -8,16 +8,48 @@ on:
 # Nada no nível do fluxo; só o job que publica recebe escrita no conteúdo (releases).
 permissions: {}
 
+# Impressão digital SHA-256 do certificado da chave de distribuição (pública). A variável
+# ANDROID_SIGNING_CERT_SHA256 do repositório, se existir, vale no lugar desta.
+env:
+  SIGNING_CERT_SHA256: a89c023dc37b4d1dd74f5bbb9f49a11503820eb8bb0cef65e1191ef2024b11e7
+
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Os secrets da chave podem ficar neste environment, liberado só para as tags v* (ver README → Releases)
+    environment: android-release
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Histórico e tags completos: conferir o master e o versionCode das versões anteriores
+          fetch-depth: 0
+
+      - name: Tag aponta para um commit do master
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::A tag $GITHUB_REF_NAME ($GITHUB_SHA) não está no master. Versão só sai do master."
+            exit 1
+          fi
+
+      - name: versionCode maior que o de todas as versões publicadas
+        run: |
+          code() { sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' | head -1; }
+          CODE="$(code < app/build.gradle.kts)"
+          MAX=0; FROM=""
+          for t in $(git tag -l 'v*'); do
+            [ "$t" = "$GITHUB_REF_NAME" ] && continue
+            c="$(git show "$t:app/build.gradle.kts" 2>/dev/null | code)"
+            if [ -n "$c" ] && [ "$c" -gt "$MAX" ]; then MAX="$c"; FROM="$t"; fi
+          done
+          if [ -z "$CODE" ] || [ "$CODE" -le "$MAX" ]; then
+            echo "::error::versionCode '$CODE' precisa ser maior que $MAX (da $FROM). Correção é versão nova, nunca a mesma."
+            exit 1
+          fi
+          echo "versionCode $CODE (o maior publicado era $MAX, da $FROM)"
 
       - name: Tag confere com versionName
         run: |
@@ -50,7 +82,9 @@ jobs:
             echo "::error::Secret RELEASE_KEYSTORE_BASE64 não configurado (ver README → Releases)"
             exit 1
           fi
+          umask 077
           echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          chmod 600 "$RUNNER_TEMP/release.jks"
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -60,12 +94,31 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Testes e APK de release
+      - name: Testes, análise e APK de release
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --console=plain
+
+      - name: Confere o APK (certificado da chave de distribuição, sem depuração)
+        env:
+          CERT_VAR: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          # Outra chave (a de depuração, uma nova) faria o Android recusar a atualização: só reinstalando, sem os dados
+          WANT="$(printf '%s' "${CERT_VAR:-$SIGNING_CERT_SHA256}" | tr -d ': ' | tr 'A-F' 'a-f')"
+          GOT="$(sed -n 's/.*Signer #1 certificate SHA-256 digest: *//p; s/^V[0-9]* Signer: certificate SHA-256 digest: *//p' "$RUNNER_TEMP/certs.txt" | head -1 | tr -d ': ' | tr 'A-F' 'a-f')"
+          if [ -z "$GOT" ] || [ "$GOT" != "$WANT" ]; then
+            echo "::error::O APK saiu assinado com outro certificado ($GOT); o esperado é $WANT."
+            exit 1
+          fi
+          if "$BT/aapt2" dump badging "$APK" | grep -q '^application-debuggable'; then
+            echo "::error::APK de release com debuggable=true."
+            exit 1
+          fi
 
       - name: Publica no GitHub Releases
         env:
@@ -73,11 +126,10 @@ jobs:
         run: |
           APK="universal-obd-dashboard-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
-          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
-          "$APKSIGNER" verify --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
           PRE=""
           case "$GITHUB_REF_NAME" in v0.*|*-*) PRE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" "$APK" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
 
       - name: Remove a chave do runner
         if: always()

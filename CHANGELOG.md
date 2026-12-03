@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.101] - 2026-12-03
+
+### Segurança
+- **Publicação das versões mais conferida** (ideias do processo de releases de outro projeto do Alan). Antes de publicar, o workflow agora recusa: tag fora do `master`; `versionCode` que não seja maior que o de todas as versões já publicadas; APK assinado com outro certificado que não o da chave de distribuição (a impressão digital fica no `release.yml`); APK com `debuggable=true`. Também roda a análise (lint) junto com os testes, guarda a chave no runner só com permissão 600 e publica o `.sha256` junto do APK. O job usa o environment `android-release`, para os secrets ficarem liberados só às tags `v*`. README → Releases explica a configuração, a guarda da chave e como conferir o APK.
+
 ## [0.9.100] - 2026-12-03
 
 ### Corrigido
