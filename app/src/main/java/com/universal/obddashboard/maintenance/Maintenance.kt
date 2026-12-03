@@ -95,4 +95,15 @@ object Maintenance {
         Preset("Alinhamento e balanceamento", 10_000.0, 12),
         Preset("Rodízio dos pneus", 10_000.0, null),
     )
+
+    /**
+     * Documentos do carro: vencem só pela data. A CNH não tem prazo fixo (de 3 a 10 anos, conforme a idade):
+     * vale a data impressa nela.
+     */
+    val DOC_PRESETS = listOf(
+        Preset("Licenciamento (CRLV)", null, 12),
+        Preset("IPVA", null, 12),
+        Preset("Seguro do carro", null, 12),
+        Preset("CNH do motorista", null, null, "Vale a data de validade impressa na CNH"),
+    )
 }

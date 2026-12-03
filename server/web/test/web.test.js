@@ -1119,4 +1119,18 @@ describe('manutenção no painel', () => {
     assert.equal(m.items[1].tone, 'bad');
     assert.equal(m.items[1].last, null);
   });
+  test('documentos do carro saem separados, com a data da renovação e fora do gasto dos serviços', () => {
+    const m = buildMaintenance({ items: [
+      { id: 1, name: 'Óleo', kind: 'service', notes: null, records: [{ id: 1, ts: Date.UTC(2026, 9, 1, 15), odometerKm: 183000, cost: 230 }],
+        status: { level: 'OK', nextKm: 193000, remainingKm: 3400, nextAt: null, remainingDays: null } },
+      { id: 2, name: 'IPVA', kind: 'document', notes: null, records: [{ id: 2, ts: Date.UTC(2026, 0, 20, 15), odometerKm: null, cost: 812.5 }],
+        status: { level: 'SOON', nextKm: null, remainingKm: null, nextAt: Date.UTC(2027, 0, 20, 15), remainingDays: 20 } },
+    ], totalCost: 1042.5, due: 0, soon: 1, odometerKm: 189600 });
+    assert.deepEqual(m.items.map((i) => i.name), ['Óleo']);
+    assert.deepEqual(m.documents.map((i) => i.name), ['IPVA']);
+    assert.equal(m.documents[0].when, 'até 20/01/2027 (20 dias)');
+    assert.equal(m.documents[0].renewed, '20/01/2026');
+    assert.equal(m.documents[0].spent, 812.5);
+    assert.equal(m.totalCost, 230);
+  });
 });

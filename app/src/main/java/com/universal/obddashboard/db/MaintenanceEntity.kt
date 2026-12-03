@@ -12,6 +12,7 @@ import androidx.room.Update
 /**
  * Item de manutenção de um veículo (aba Manutenção): o que fazer e a cada quantos km e/ou meses.
  * Sem intervalo de km, só vale a data; sem meses, só o km. A última vez feita é o registro mais novo.
+ * [kind] separa os serviços dos documentos do carro (licenciamento, seguro, CNH), que vencem só pela data.
  */
 @Entity(tableName = "maintenance_items", indices = [Index("vehicle_id")])
 data class MaintenanceItemEntity(
@@ -25,7 +26,15 @@ data class MaintenanceItemEntity(
     /** Próxima troca anotada (o que o mecânico passou): km do hodômetro e/ou data. Vale no lugar do intervalo. */
     @ColumnInfo(name = "next_km") val nextKm: Double? = null,
     @ColumnInfo(name = "next_at") val nextAt: Long? = null,
-)
+    @ColumnInfo(defaultValue = KIND_SERVICE) val kind: String = KIND_SERVICE,
+) {
+    val isDocument get() = kind == KIND_DOCUMENT
+
+    companion object {
+        const val KIND_SERVICE = "service"
+        const val KIND_DOCUMENT = "document"
+    }
+}
 
 /** Uma vez em que o serviço foi feito: data, hodômetro, custo e observação. */
 @Entity(tableName = "maintenance_records", indices = [Index("item_id"), Index("vehicle_id")])

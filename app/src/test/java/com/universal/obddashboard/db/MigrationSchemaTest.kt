@@ -76,6 +76,17 @@ class MigrationSchemaTest {
         )
     }
 
+    @Test fun migration7to8AddsTheKindOfEachMaintenanceItem() {
+        val v7 = entities(7)
+        val v8 = entities(8)
+        assertEquals(v7.keys, v8.keys)
+        for (t in v7.keys - "maintenance_items") assertEquals(t, v7[t], v8[t])
+        val before = v7["maintenance_items"]!!["createSql"]!!.jsonPrimitive.content
+        val after = v8["maintenance_items"]!!["createSql"]!!.jsonPrimitive.content
+        assertEquals(before.replace("`next_at` INTEGER)", "`next_at` INTEGER, `kind` TEXT NOT NULL DEFAULT 'service')"), after)
+        assertEquals(listOf("ALTER TABLE `maintenance_items` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'service'"), AppDatabase.MIGRATION_7_8_SQL)
+    }
+
     @Test fun existingTablesAreUnchanged() {
         val v1 = entities(1)
         val v2 = entities(2)
