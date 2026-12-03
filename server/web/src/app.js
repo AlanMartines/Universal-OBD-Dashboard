@@ -159,6 +159,7 @@ export async function buildApp({ config, logger, pwned = null }) {
         confirmModal: 'shared/views/components/confirm-modal.hbs',
         passwordStrength: 'shared/views/components/password-strength.hbs',
         emptyState: 'shared/views/components/empty-state.hbs',
+        telemetryValue: 'shared/views/components/telemetry-value.hbs',
       },
     },
   });

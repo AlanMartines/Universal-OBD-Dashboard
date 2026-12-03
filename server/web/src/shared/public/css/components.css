@@ -575,10 +575,21 @@
 }
 .stat-value,
 .metric-value,
-.notas-stats b {
+.notas-stats b,
+.font-telemetry {
   font-family: var(--app-font-num);
   font-weight: 700;
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.font-telemetry { font-weight: 600; } /* o mesmo peso dos números da Visão geral (.stat-value) */
+/* Número de telemetria fora dos stat-card (Resumo, Abastecimentos, Manutenção, Dispositivos): a mesma
+   Chakra Petch dos cards da Visão geral. A unidade pequena dentro dele (km, km/l) volta à fonte do texto. */
+.font-telemetry small,
+.font-telemetry .stat-unit {
+  font-family: var(--bs-body-font-family);
+  font-weight: 500;
+  letter-spacing: normal;
 }
 
 /* Código da verificação em duas etapas: um dígito por caixa (static/js/otp.js) */

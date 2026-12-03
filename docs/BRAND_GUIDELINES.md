@@ -129,6 +129,8 @@ Todas as fontes têm licença OFL, ficam no próprio projeto e não vêm de CDN.
 
 Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). Números que mudam ao vivo sempre usam algarismos de largura fixa, para não "pular" na tela.
 
+**Número de telemetria (obrigatório, app e painel):** todo valor em destaque (cards, blocos de resumo, indicadores, computador de bordo, sensores) usa a Chakra Petch com algarismos de largura fixa, pela classe `.font-telemetry` (ou `.stat-value` nos cards do painel). A unidade pequena ao lado (km, km/l, L/h, V) fica na fonte do texto, menor e em cinza: no painel, um `<small>` dentro do número; no app, `setNum()` separa a unidade sozinha. Rótulos, frases ("sem tanque medido"), textos corridos e tabelas de listagem continuam nas fontes normais.
+
 ## 6. Interface e integração técnica
 
 - **Temas:** escuro (padrão), claro e automático, no app e no painel. O automático segue o sistema no navegador. Dentro do app, segue o horário (claro das 6 h às 18 h).
@@ -160,4 +162,5 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 
 - 03/12/2026: versão 1.0 aprovada, adaptada do manual do projeto Vizinhos Unidos ao que o app e o painel já usam.
 - 03/12/2026: alinhamento dos cards lado a lado passa a ser obrigatório (seção 6).
+- 03/12/2026: número de telemetria padronizado (seção 5): `.font-telemetry` no painel e no app, unidade na fonte do texto.
 - 03/12/2026: verde do tema claro de `#128A49` para `#0F7A40` (contraste 4,4 → 5,4 com texto branco); hover `#0C6A37`, clicado `#0A5A2F`.

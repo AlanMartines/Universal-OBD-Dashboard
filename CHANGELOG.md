@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Números no mesmo estilo em todo o app e o painel.** Os valores em destaque usam a mesma fonte quadrada dos cards da Visão geral (Chakra Petch), com algarismos de largura fixa, e a unidade (km, km/l, L/h) fica ao lado, menor, na fonte do texto. No painel: Resumo (Tanque atual e Gasolina × etanol), Abastecimentos (Consumo real, Custo por km, Gasto no mês), Manutenção (Vencidos, Perto de vencer, Itens, Gasto registrado) e o card de cada veículo em Dispositivos. No app: computador de bordo, Resumo, Abastecer, Painel e sensores.
+
+### Corrigido
+- **App: o card Tanque atual do Resumo** começava um pouco abaixo do Gasolina × etanol em tablet e celular deitado; agora os dois começam e terminam na mesma linha.
+
 ## [0.9.106] - 2026-12-03
 
 ### Adicionado

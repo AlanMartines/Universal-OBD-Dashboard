@@ -324,9 +324,9 @@ function onTelemetry(s) {
   $('temp-band').textContent = band;
 
   // Consumo e elétrica
-  $('kml').textContent = d.instantKmPerL != null ? fmt(d.instantKmPerL, 1) + ' km/l' : (d.fuelLph === 0 && rpm > 300 ? 'corte' : '--');
+  setNum($('kml'), d.instantKmPerL != null ? fmt(d.instantKmPerL, 1) + ' km/l' : (d.fuelLph === 0 && rpm > 300 ? 'corte' : '--'));
   $('lph').textContent = `${fmt(d.fuelLph, 2)} L/h`;
-  $('avg-kml').textContent = d.tripKmPerL != null ? fmt(d.tripKmPerL, 1) + ' km/l' : '--';
+  setNum($('avg-kml'), d.tripKmPerL != null ? fmt(d.tripKmPerL, 1) + ' km/l' : '--');
   $('fuel-used').textContent = `${fmt(d.tripFuelUsedL, 2)} L usados` + (d.tripCost != null ? ` · R$ ${fmt(d.tripCost, 2)}` : '');
   $('fuel-left').textContent = fmt(d.fuelRemainingL, 1);
   $('volts').textContent = fmt(r[roles.voltage || 'battery_volts'], 1);
@@ -384,7 +384,7 @@ function onTelemetry(s) {
     if (!el) return;
     const v = r[o.id];
     el.classList.toggle('stale', v == null);
-    el.querySelector('.val').textContent = v == null ? '--' : `${fmt(v, o.decimals)} ${o.unit}`;
+    setNum(el.querySelector('.val'), v == null ? '--' : `${fmt(v, o.decimals)} ${o.unit}`);
   });
   $('disabled-pids').textContent = (s.disabledPids || []).length
     ? 'Não suportados pela ECU: ' + s.disabledPids.join(', ')

@@ -11,7 +11,7 @@ function pcDuration(seconds) {
 }
 
 function pcLeg(prefix, leg) {
-  $(prefix + '-kml').textContent = leg && leg.kmPerL != null ? `${fmt(leg.kmPerL, 1)} km/l` : '--';
+  setNum($(prefix + '-kml'), leg && leg.kmPerL != null ? `${fmt(leg.kmPerL, 1)} km/l` : '--');
   $(prefix + '-sub').textContent = leg
     ? `${fmt(leg.km, 1)} km · ${fmt(leg.liters, 2)} L${leg.cost != null ? ' · ' + brl(leg.cost) : ''}`
     : '--';
@@ -41,8 +41,8 @@ function renderComputer(s) {
   if (!c.sinceFuelUp) $('pc-fuel-sub').textContent = 'registre um abastecimento';
   if (!c.tripA) $('pc-a-sub').textContent = 'toque em Zerar para começar';
 
-  $('pc-to-reserve').textContent = c.rangeToReserveKm != null ? `${fmt(c.rangeToReserveKm)} km` : '--';
-  $('pc-to-empty').textContent = c.rangeToEmptyKm != null ? `${fmt(c.rangeToEmptyKm)} km` : '--';
+  setNum($('pc-to-reserve'), c.rangeToReserveKm != null ? `${fmt(c.rangeToReserveKm)} km` : '--');
+  setNum($('pc-to-empty'), c.rangeToEmptyKm != null ? `${fmt(c.rangeToEmptyKm)} km` : '--');
   $('pc-range-basis').textContent = c.rangeKmPerL != null ? `Pela média de ${fmt(c.rangeKmPerL, 1)} km/l e o nível atual do tanque.` : 'Autonomia precisa do nível do tanque e de uma média.';
 
   const st = [];

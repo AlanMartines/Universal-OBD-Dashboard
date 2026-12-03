@@ -27,6 +27,10 @@ export function buildResumo(r) {
     note,
   });
 
+  // Valor em destaque: número (fonte de telemetria) e unidade à parte; sem número, uma frase na fonte do texto.
+  const med = (v, unit = '', dec = 0) => ({ value: typeof v === 'number' ? num(v, dec) : v, unit });
+  const txt = (value) => ({ value, text: true });
+
   const c = r.current;
   let current = null;
   if (c) {
@@ -35,13 +39,13 @@ export function buildResumo(r) {
       fuel: FUEL[c.fuel],
       tone: c.fuel === 'ethanol' ? 'warning' : 'success',
       since: `Desde o abastecimento de ${WHEN.format(new Date(c.since))} (${FUEL_TYPE[c.fuelType] ?? c.fuelType}).`,
-      km: `${num(c.km)} km`,
+      km: med(c.km, 'km'),
       kmSub: c.kmSource === 'odometer' ? 'pelo hodômetro' : 'pelas viagens enviadas',
-      kmPerL: c.kmPerL != null ? `${num(c.kmPerL, 1)} km/l` : 'poucos km ainda',
+      kmPerL: c.kmPerL != null ? med(c.kmPerL, 'km/l', 1) : txt('poucos km ainda'),
       liters: `${num(c.litersEst, 1)} L estimados`,
-      cost: c.costEst != null ? brl(c.costEst) : 'sem o preço',
+      cost: c.costEst != null ? med(brl(c.costEst)) : txt('sem o preço'),
       price: c.pricePerL != null ? `${brl(c.pricePerL)}/L` : '',
-      fullTank: c.fullTankKm != null ? `${num(c.fullTankKm)} km` : 'poucos km ainda',
+      fullTank: c.fullTankKm != null ? med(c.fullTankKm, 'km') : txt('poucos km ainda'),
       fullTankSub: c.fullTankKm != null ? `${num(r.capacityL)} L nesta média` : '',
       compare: c.ratioToOther != null
         ? `Rendendo ${num(c.ratioToOther * 100)}% do que a ${other} rendeu (${num(c.otherKmPerL, 1)} km/l nos tanques fechados).`
@@ -50,7 +54,7 @@ export function buildResumo(r) {
   }
 
   const side = (s) => ({
-    kmPerL: s.kmPerL != null ? `${num(s.kmPerL, 1)} km/l` : 'sem tanque medido',
+    kmPerL: s.kmPerL != null ? med(s.kmPerL, 'km/l', 1) : txt('sem tanque medido'),
     sub: s.kmPerL == null ? '' : [s.estimated ? 'estimado (tanque atual)' : plural(s.tanks, 'tanque', 'tanques'),
       s.costPerKm != null ? `${brl(s.costPerKm)}/km` : null].filter(Boolean).join(' · '),
   });

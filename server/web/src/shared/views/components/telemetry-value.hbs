@@ -1,0 +1,2 @@
+{{!-- Valor de destaque do Resumo: { value, unit } em fonte de telemetria, ou { value, text: true } numa frase. --}}
+<strong{{#unless v.text}} class="font-telemetry"{{/unless}}>{{v.value}}{{#if v.unit}} <small>{{v.unit}}</small>{{/if}}</strong>

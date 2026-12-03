@@ -97,8 +97,9 @@ describe('resumo do dispositivo', () => {
     });
     assert.equal(r.current.fuel, 'Etanol');
     assert.equal(r.current.since, 'Desde o abastecimento de 28/11, 11:42 (Etanol).');
-    assert.equal(r.current.km, '163 km');
-    assert.equal(r.current.kmPerL, '7,2 km/l');
+    assert.deepEqual(r.current.km, { value: '163', unit: 'km' });
+    assert.deepEqual(r.current.kmPerL, { value: '7,2', unit: 'km/l' });
+    assert.deepEqual(r.current.cost, { value: 'R$ 94,20', unit: '' });
     assert.equal(r.current.compare, 'Rendendo 74% do que a gasolina rendeu (9,7 km/l nos tanques fechados).');
     assert.equal(r.ethanol.sub, 'estimado (tanque atual) · R$ 0,58/km');
     assert.equal(r.gasoline.sub, '2 tanques · R$ 0,68/km');

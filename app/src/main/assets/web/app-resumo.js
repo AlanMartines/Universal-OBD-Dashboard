@@ -13,7 +13,7 @@ function rsHours(s) {
 }
 function rsText(id, text, missing) {
   const el = $(id);
-  el.textContent = text != null ? text : (missing || '--');
+  setNum(el, text != null ? text : (missing || '--'));
   el.classList.toggle('missing', text == null && !!missing);
 }
 

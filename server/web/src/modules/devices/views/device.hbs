@@ -225,10 +225,10 @@
         {{#if resumo.current}}
         <p class="small text-body-secondary mb-2">{{resumo.current.since}}</p>
         <div class="row row-cols-2 g-2 mb-2">
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Rodados</span><strong>{{resumo.current.km}}</strong><span class="small text-body-secondary">{{resumo.current.kmSub}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo até agora</span><strong>{{resumo.current.kmPerL}}</strong><span class="small text-body-secondary">{{resumo.current.liters}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto até agora</span><strong>{{resumo.current.cost}}</strong><span class="small text-body-secondary">{{resumo.current.price}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Tanque inteiro daria</span><strong>{{resumo.current.fullTank}}</strong><span class="small text-body-secondary">{{resumo.current.fullTankSub}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Rodados</span>{{> telemetryValue v=resumo.current.km}}<span class="small text-body-secondary">{{resumo.current.kmSub}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo até agora</span>{{> telemetryValue v=resumo.current.kmPerL}}<span class="small text-body-secondary">{{resumo.current.liters}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto até agora</span>{{> telemetryValue v=resumo.current.cost}}<span class="small text-body-secondary">{{resumo.current.price}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Tanque inteiro daria</span>{{> telemetryValue v=resumo.current.fullTank}}<span class="small text-body-secondary">{{resumo.current.fullTankSub}}</span></div></div>
         </div>
         {{#if resumo.current.compare}}<p class="small mb-2">{{resumo.current.compare}}</p>{{/if}}
         <p class="small text-body-secondary mb-0 stat-panel-foot">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
@@ -241,8 +241,8 @@
       <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-fuel-title" id="summary-fuel" data-resumo="{{resumo.data}}">
         <h2 class="h6 mb-3" id="summary-fuel-title"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Gasolina × etanol</h2>
         <div class="row row-cols-2 g-2 mb-2">
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasolina</span><strong>{{resumo.gasoline.kmPerL}}</strong><span class="small text-body-secondary">{{resumo.gasoline.sub}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Etanol</span><strong>{{resumo.ethanol.kmPerL}}</strong><span class="small text-body-secondary">{{resumo.ethanol.sub}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasolina</span>{{> telemetryValue v=resumo.gasoline.kmPerL}}<span class="small text-body-secondary">{{resumo.gasoline.sub}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Etanol</span>{{> telemetryValue v=resumo.ethanol.kmPerL}}<span class="small text-body-secondary">{{resumo.ethanol.sub}}</span></div></div>
         </div>
         <p class="small mb-2">{{resumo.verdict}}</p>
         <div class="row g-2 mb-2">
@@ -323,10 +323,10 @@
     <h2 class="h6 mb-1" id="maint-title"><i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>Manutenção</h2>
     <p class="small text-body-secondary mb-3">Espelho da aba Manutenção do app (é lá que se registra e edita). A situação usa o hodômetro mais recente{{#if maintenance.odometerKm}}: {{num maintenance.odometerKm 0}} km{{/if}}.</p>
     <dl class="row row-cols-2 row-cols-md-4 g-2 mb-0 maint-stats">
-      <div class="col"><dt class="small text-body-secondary">Vencidos</dt><dd class="h5 mb-0 {{#if maintenance.due}}text-danger{{/if}}">{{maintenance.due}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Perto de vencer</dt><dd class="h5 mb-0">{{maintenance.soon}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Itens</dt><dd class="h5 mb-0">{{maintenance.items.length}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Gasto registrado</dt><dd class="h5 mb-0">{{brl maintenance.totalCost}}</dd></div>
+      <div class="col"><dt class="small text-body-secondary">Vencidos</dt><dd class="h5 mb-0 font-telemetry {{#if maintenance.due}}text-danger{{/if}}">{{maintenance.due}}</dd></div>
+      <div class="col"><dt class="small text-body-secondary">Perto de vencer</dt><dd class="h5 mb-0 font-telemetry">{{maintenance.soon}}</dd></div>
+      <div class="col"><dt class="small text-body-secondary">Itens</dt><dd class="h5 mb-0 font-telemetry">{{maintenance.items.length}}</dd></div>
+      <div class="col"><dt class="small text-body-secondary">Gasto registrado</dt><dd class="h5 mb-0 font-telemetry">{{brl maintenance.totalCost}}</dd></div>
     </dl>
   </section>
   <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
@@ -430,9 +430,9 @@
     <h2 class="h6 mb-3" id="fuel-title"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</h2>
     {{#if fuel.items.length}}
     <div class="row row-cols-1 row-cols-sm-3 g-2 mb-3">
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo real</span><strong>{{#if fuel.summary.avgKmPerL}}{{num fuel.summary.avgKmPerL 1}} km/l{{else}}—{{/if}}</strong><span class="small text-body-secondary">entre tanques cheios</span></div></div>
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Custo por km</span><strong>{{brl fuel.summary.costPerKm}}</strong><span class="small text-body-secondary">{{brl fuel.summary.totalCost}} no total</span></div></div>
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto no mês</span><strong>{{#if fuel.month}}{{brl fuel.month.total}}{{else}}—{{/if}}</strong><span class="small text-body-secondary">{{fuel.month.label}}</span></div></div>
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo real</span><strong class="font-telemetry">{{#if fuel.summary.avgKmPerL}}{{num fuel.summary.avgKmPerL 1}} <small>km/l</small>{{else}}—{{/if}}</strong><span class="small text-body-secondary">entre tanques cheios</span></div></div>
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Custo por km</span><strong class="font-telemetry">{{brl fuel.summary.costPerKm}}</strong><span class="small text-body-secondary">{{brl fuel.summary.totalCost}} no total</span></div></div>
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto no mês</span><strong class="font-telemetry">{{#if fuel.month}}{{brl fuel.month.total}}{{else}}—{{/if}}</strong><span class="small text-body-secondary">{{fuel.month.label}}</span></div></div>
     </div>
     <p class="small text-body-secondary mb-2">Últimos abastecimentos registrados no app. Os apagados no app ficam aqui por {{fuel.removedDays}} dias, marcados, e não entram nas contas.</p>
     <div class="table-responsive">

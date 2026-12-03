@@ -109,6 +109,16 @@ window.onBridgeResult = (r) => {
 const $ = (id) => document.getElementById(id);
 const nf = (d) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? '--' : nf(d).format(v);
+/** Número de telemetria com a unidade à parte, como no painel: "7,2 km/l" vira 7,2 (Chakra Petch, largura fixa)
+ *  e <small class="u">km/l</small> (fonte do texto). Frase ou valor sem unidade no fim fica como veio. */
+function setNum(el, text) {
+  const m = typeof text === 'string' ? /^(.*\d)\s+([^\d\s]\S*)$/.exec(text) : null;
+  if (!m) { el.textContent = text; return; }
+  const u = document.createElement('small');
+  u.className = 'u';
+  u.textContent = m[2];
+  el.replaceChildren(m[1], ' ', u);
+}
 const parse = (s, fallback) => { try { return JSON.parse(s); } catch (e) { return fallback; } };
 
 /*

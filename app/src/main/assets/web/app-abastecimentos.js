@@ -34,7 +34,7 @@ async function loadFuel() {
   const s = data.summary || {};
   const last = data.intervals[0];
   // Valor que ainda não dá para calcular: frase curta do que falta, no lugar de "--"
-  const tile = (id, v, missing) => { const b = $(id); b.textContent = v != null ? v : missing; b.classList.toggle('missing', v == null); };
+  const tile = (id, v, missing) => { const b = $(id); setNum(b, v != null ? v : missing); b.classList.toggle('missing', v == null); };
   tile('fu-kml', s.avgKmPerL != null ? fmt(s.avgKmPerL, 1) + ' km/l' : null, 'falta 2º tanque cheio');
   $('fu-kml-note').textContent = last ? `último: ${fmt(last.kmPerL, 1)} km/l` : s.avgKmPerL != null ? 'entre tanques cheios' : '';
   tile('fu-rkm', s.costPerKm != null ? brl(s.costPerKm) : null, 'com o preço pago');

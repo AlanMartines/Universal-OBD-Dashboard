@@ -266,6 +266,9 @@ body.dash-fullscreen #dash-host { border-radius: 0; min-height: 0; }
   .split > .col:not(.col-sticky) > .list:last-child > :last-child { margin-bottom: 0; }
   .split > .col:not(.col-sticky) > .list:last-child > .empty:only-child { flex: 1 1 auto; justify-content: center; }
   .split > .span { grid-column: 1 / -1; }
+  /* Na grade, a separação dos blocos de cima vai neles: a margem no card de baixo descia só o da esquerda */
+  .split > .tiles { margin-bottom: 12px; }
+  .split > .tiles + .card { margin-top: 0; }
   .split > .col > h2:first-child, .split > .col > .history-head:first-child h2 { margin-top: 0; }
   #tab-settings.active { column-count: 2; column-gap: 16px; }
   #tab-settings .card { break-inside: avoid; }
@@ -345,7 +348,18 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .tile { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0; min-width: 0; }
 .tile .label { font-family: var(--f-label); font-size: 0.82rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile b { font-family: var(--f-num); font-weight: 700; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
-.tile b.missing { font-family: inherit; font-size: 0.82rem; font-weight: 500; color: var(--muted); line-height: 1.3; }
+/* Números de telemetria: a mesma Chakra Petch dos blocos (e do painel web), com largura fixa para não dançar.
+   A unidade pequena dentro deles (small.u, posta por setNum) volta à fonte do texto. */
+.font-telemetry,
+.big, .gauge-num, .sensor .val, .script-count,
+.computer .pc-now b, .pc-cell b, .pc-range b, .rs-bar-row b {
+  font-family: var(--f-num); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+}
+.font-telemetry small, .tile b small.u, .pc-cell b small.u, .pc-range b small.u, .sensor .val small.u {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 500; font-size: 0.6em; letter-spacing: normal; color: var(--muted);
+}
+.big small { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.tile b.missing, .pc-cell b.missing { font-family: inherit; font-size: 0.82rem; font-weight: 500; color: var(--muted); line-height: 1.3; }
 .tile small { color: var(--muted); font-size: 0.75rem; }
 .tiles + .card { margin-top: 12px; }
 #tab-maint > .tiles { margin-bottom: 12px; }
