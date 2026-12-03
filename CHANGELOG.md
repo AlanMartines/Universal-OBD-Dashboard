@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.99] - 2026-12-03
+
 ### Adicionado
 - **Tela Resumo, no app e no painel web** (pedido do Alan). Junta num lugar só o que estava espalhado entre Abastecer, o computador de bordo e os Relatórios, com os mesmos nomes nos dois:
   - **Tanque atual:** km rodados desde o último abastecimento (pelo hodômetro), litros estimados, km/l até agora, gasto até agora, quantos km o tanque inteiro daria nessa média e quanto ele rende em relação ao outro combustível.
