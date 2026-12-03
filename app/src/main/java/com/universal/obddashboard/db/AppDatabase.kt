@@ -32,7 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "obd_blackbox.db"
-        const val VERSION = 7
+        const val VERSION = 8
 
         @Volatile private var instance: AppDatabase? = null
 
@@ -113,7 +113,16 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_6_7_SQL.forEach { db.execSQL(it) }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        /** v8: documentos do carro (licenciamento, seguro, CNH) na mesma lista da manutenção, separados pelo tipo. */
+        val MIGRATION_7_8_SQL = listOf(
+            "ALTER TABLE `maintenance_items` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'service'",
+        )
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_7_8_SQL.forEach { db.execSQL(it) }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
         /** Fecha o banco para o backup ser restaurado; o próximo [get] reabre (e migra, se preciso). */
         fun closeForRestore() = synchronized(this) {

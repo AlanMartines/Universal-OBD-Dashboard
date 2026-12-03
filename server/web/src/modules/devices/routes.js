@@ -33,26 +33,36 @@ const FICHA_LEITURAS = [
 const ptDate = (ms) => new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const ptNum = (v) => Math.round(v).toLocaleString('pt-BR');
 
-/** Manutenção espelhada do app, pronta para a aba: texto do vencimento, selo e histórico. */
+/**
+ * Manutenção espelhada do app, pronta para a aba: texto do vencimento, selo e histórico. Os documentos do carro
+ * (licenciamento, seguro, CNH) vêm na mesma lista, com kind "document", e saem separados em [documents].
+ */
 export function buildMaintenance(m) {
+  const all = m.items.map((it) => {
+    const s = it.status;
+    const parts = [];
+    if (s.remainingKm != null) parts.push(s.remainingKm <= 0 ? `vencido há ${ptNum(-s.remainingKm)} km (era aos ${ptNum(s.nextKm)} km)` : `faltam ${ptNum(s.remainingKm)} km (aos ${ptNum(s.nextKm)} km)`);
+    else if (s.nextKm != null) parts.push(`aos ${ptNum(s.nextKm)} km`);
+    if (s.remainingDays != null) parts.push(s.remainingDays < 0 ? `vencido há ${-s.remainingDays} dias` : `até ${ptDate(s.nextAt)} (${s.remainingDays} dias)`);
+    const [label, tone, icon] = MT_LABEL[s.level] ?? MT_LABEL.UNKNOWN;
+    const last = it.records[0];
+    return {
+      ...it, label, tone, icon,
+      when: parts.join(' · ') || 'Sem próxima troca anotada.',
+      last: last ? `${ptDate(last.ts)}${last.odometerKm != null ? ' · ' + ptNum(last.odometerKm) + ' km' : ''}` : null,
+      history: it.records.map((r) => ({ ...r, dateText: ptDate(r.ts) })),
+      spent: it.records.reduce((sum, r) => sum + (r.cost ?? 0), 0),
+      renewed: last ? ptDate(last.ts) : null,
+    };
+  });
+  const items = all.filter((i) => i.kind !== 'document');
+  const documents = all.filter((i) => i.kind === 'document');
   return {
     ...m,
-    items: m.items.map((it) => {
-      const s = it.status;
-      const parts = [];
-      if (s.remainingKm != null) parts.push(s.remainingKm <= 0 ? `vencido há ${ptNum(-s.remainingKm)} km (era aos ${ptNum(s.nextKm)} km)` : `faltam ${ptNum(s.remainingKm)} km (aos ${ptNum(s.nextKm)} km)`);
-      else if (s.nextKm != null) parts.push(`aos ${ptNum(s.nextKm)} km`);
-      if (s.remainingDays != null) parts.push(s.remainingDays < 0 ? `vencido há ${-s.remainingDays} dias` : `até ${ptDate(s.nextAt)} (${s.remainingDays} dias)`);
-      const [label, tone, icon] = MT_LABEL[s.level] ?? MT_LABEL.UNKNOWN;
-      const last = it.records[0];
-      return {
-        ...it, label, tone, icon,
-        when: parts.join(' · ') || 'Sem próxima troca anotada.',
-        last: last ? `${ptDate(last.ts)}${last.odometerKm != null ? ' · ' + ptNum(last.odometerKm) + ' km' : ''}` : null,
-        history: it.records.map((r) => ({ ...r, dateText: ptDate(r.ts) })),
-        spent: it.records.reduce((sum, r) => sum + (r.cost ?? 0), 0),
-      };
-    }),
+    items,
+    documents,
+    // O gasto do quadro é o dos serviços; o dos documentos (IPVA, seguro) aparece em cada um
+    totalCost: items.reduce((s, i) => s + i.spent, 0),
   };
 }
 

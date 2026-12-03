@@ -222,6 +222,8 @@ export default function deviceRoutes(app, { pool, live, limit }) {
                 nextKm: { type: ['number', 'null'], exclusiveMinimum: 0, maximum: 10000000 },
                 nextAt: { type: ['integer', 'null'], minimum: 0, maximum: 8640000000000000 },
                 notes: { type: ['string', 'null'], maxLength: 300 },
+                // App 0.9.105 ou mais novo; sem o campo, é serviço
+                kind: { type: 'string', enum: ['service', 'document'] },
               },
             },
           },
@@ -257,9 +259,10 @@ export default function deviceRoutes(app, { pool, live, limit }) {
       await client.query('DELETE FROM maintenance_items WHERE device_id = $1', [request.device.id]);
       for (const it of items) {
         await client.query(
-          `INSERT INTO maintenance_items (device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes)
-           VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7::bigint / 1000.0) END, $8)`,
-          [request.device.id, it.id, it.name, it.intervalKm ?? null, it.intervalMonths ?? null, it.nextKm ?? null, it.nextAt ?? null, it.notes ?? null],
+          `INSERT INTO maintenance_items (device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes, kind)
+           VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7::bigint / 1000.0) END, $8, $9)`,
+          [request.device.id, it.id, it.name, it.intervalKm ?? null, it.intervalMonths ?? null, it.nextKm ?? null, it.nextAt ?? null, it.notes ?? null,
+            it.kind ?? 'service'],
         );
       }
       for (const r of records) {

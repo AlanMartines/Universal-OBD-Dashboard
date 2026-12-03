@@ -350,6 +350,20 @@
     {{> emptyState icon="fa-wrench" title="Nenhuma manutenção enviada" text="Os itens da aba Manutenção do app aparecem aqui depois do próximo envio ao painel (app 0.9.40 ou mais novo)."}}
   </section>
   {{/if}}
+  {{#if maintenance.documents.length}}
+  <section class="stat-panel mb-3" aria-labelledby="docs-title">
+    <h2 class="h6 mb-1" id="docs-title"><i class="fa-solid fa-id-card me-1" aria-hidden="true"></i>Documentos</h2>
+    <p class="small text-body-secondary mb-3">Licenciamento, IPVA, seguro e CNH anotados no app (Manutenção → Documentos). Vencem só pela data; o app avisa 30 dias antes. Não aparecem para o mecânico nem na ficha da oficina.</p>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Documento</th><th scope="col">Situação</th><th scope="col">Vencimento</th><th scope="col">Última renovação</th><th scope="col" class="text-end">Gasto</th></tr></thead>
+        <tbody>
+          {{#each maintenance.documents}}<tr><td>{{name}}{{#if notes}}<div class="small text-body-secondary">{{notes}}</div>{{/if}}</td><td><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</span></td><td>{{when}}</td><td>{{#if renewed}}{{renewed}}{{else}}—{{/if}}</td><td class="text-end">{{#if spent}}{{brl spent}}{{else}}—{{/if}}</td></tr>{{/each}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{/if}}
   </div>
 
   <div class="tab-pane fade" id="pane-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0">

@@ -108,6 +108,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
                         JSONObject()
                             .put("id", v.item.id)
                             .put("name", v.item.name)
+                            .put("kind", v.item.kind)
                             .put("intervalKm", v.item.intervalKm.orNull())
                             .put("intervalMonths", v.item.intervalMonths ?: JSONObject.NULL)
                             .put("notes", v.item.notes ?: JSONObject.NULL)
@@ -133,6 +134,12 @@ class MaintenanceBridge(private val activity: MainActivity) {
                 for (p in presets()) put(
                     JSONObject().put("name", p.name).put("intervalKm", p.intervalKm.orNull())
                         .put("intervalMonths", p.intervalMonths ?: JSONObject.NULL).put("notes", p.notes ?: JSONObject.NULL),
+                )
+            })
+            .put("docPresets", JSONArray().apply {
+                for (p in Maintenance.DOC_PRESETS) put(
+                    JSONObject().put("name", p.name).put("intervalMonths", p.intervalMonths ?: JSONObject.NULL)
+                        .put("notes", p.notes ?: JSONObject.NULL),
                 )
             })
             .put("presetsFromProfile", runCatching { activity.currentProfile().profile.maintenancePlan.isNotEmpty() }.getOrDefault(false))
@@ -169,12 +176,13 @@ class MaintenanceBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun saveMaintenanceItem(requestId: String, json: String) = activity.answerAsync(requestId) {
         val o = JSONObject(json)
+        if (o.optString("kind") == MaintenanceItemEntity.KIND_DOCUMENT) return@answerAsync saveDocument(o)
         val name = o.optTextOrNull("name") ?: return@answerAsync err("Escolha o item ou dê um nome.")
         val notes = o.optTextOrNull("notes")
         val dao = db().maintenanceDao()
         val id = o.optLongOrNull("id")
         if (id != null) {
-            val cur = dao.item(id, vehicle()) ?: return@answerAsync err("Item não encontrado.")
+            val cur = dao.item(id, vehicle())?.takeIf { !it.isDocument } ?: return@answerAsync err("Item não encontrado.")
             val last = dao.records(vehicle()).filter { it.itemId == id }
             val lastKm = last.firstOrNull { it.odometerKm != null }?.odometerKm
             val (due, e) = nextDue(o, lastKm)
@@ -197,6 +205,41 @@ class MaintenanceBridge(private val activity: MainActivity) {
         ok
     }
 
+    /**
+     * Documento do carro: {id?, name, notes, nextAt (vencimento), months? (renova a cada)}. Vence só pela data, sem
+     * hodômetro; não cria registro (a primeira renovação anotada vira o histórico).
+     */
+    private suspend fun saveDocument(o: JSONObject): String {
+        val name = o.optTextOrNull("name") ?: return err("Escolha o documento ou dê um nome.")
+        val at = o.optLongOrNull("nextAt")?.takeIf { it > MIN_DATE_MS } ?: return err("Informe a data de vencimento.")
+        val months = o.optLongOrNull("months")?.toInt()?.takeIf { it in 1..240 }
+        val dao = db().maintenanceDao()
+        val id = o.optLongOrNull("id")
+        if (id != null) {
+            val cur = dao.item(id, vehicle())?.takeIf { it.isDocument } ?: return err("Documento não encontrado.")
+            dao.updateItem(cur.copy(name = name, notes = o.optTextOrNull("notes"), nextAt = at, intervalMonths = months))
+        } else {
+            dao.insertItem(MaintenanceItemEntity(vehicleId = vehicle(), name = name, intervalMonths = months, notes = o.optTextOrNull("notes"),
+                createdAt = System.currentTimeMillis(), nextAt = at, kind = MaintenanceItemEntity.KIND_DOCUMENT))
+        }
+        RemoteSync.syncSoon(activity)
+        return ok
+    }
+
+    /** Documento renovado: {itemId, timestamp, cost?, notes?, nextAt (novo vencimento)}. Vira um registro, sem km. */
+    private suspend fun renewDocument(item: MaintenanceItemEntity, o: JSONObject): String {
+        val at = o.optLongOrNull("timestamp") ?: System.currentTimeMillis()
+        if (at > System.currentTimeMillis() + 60_000) return err("A data da renovação não pode ser no futuro.")
+        val next = o.optLongOrNull("nextAt")?.takeIf { it > MIN_DATE_MS } ?: return err("Informe o novo vencimento.")
+        if (next <= at) return err("O novo vencimento precisa ser depois da renovação.")
+        val dao = db().maintenanceDao()
+        dao.insertRecord(MaintenanceRecordEntity(itemId = item.id, vehicleId = vehicle(), timestamp = at,
+            cost = o.optDoubleOrNull("cost")?.takeIf { it >= 0 }, notes = o.optTextOrNull("notes")))
+        dao.updateItem(item.copy(nextAt = next))
+        RemoteSync.syncSoon(activity)
+        return ok
+    }
+
     @JavascriptInterface
     fun deleteMaintenanceItem(requestId: String, id: Long) = activity.answerAsync(requestId) {
         val dao = db().maintenanceDao()
@@ -216,6 +259,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
         val itemId = o.optLongOrNull("itemId") ?: return@answerAsync err("Item não informado.")
         val dao = db().maintenanceDao()
         val item = dao.item(itemId, vehicle()) ?: return@answerAsync err("Item não encontrado.")
+        if (item.isDocument) return@answerAsync renewDocument(item, o)
         val at = o.optLongOrNull("timestamp") ?: System.currentTimeMillis()
         if (at > System.currentTimeMillis() + 60_000) return@answerAsync err("A data não pode ser no futuro.")
         val km = o.optDoubleOrNull("odometerKm")?.takeIf { it >= 0 }

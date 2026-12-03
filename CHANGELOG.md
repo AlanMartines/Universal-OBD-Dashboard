@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Documentos do carro com vencimento.** Em Manutenção, uma seção Documentos guarda o licenciamento (CRLV), o IPVA, o seguro e a CNH (ou outro qualquer) com a data de vencimento e, se quiser, de quantos em quantos meses renova. O app avisa 30 dias antes e no vencimento, pela mesma faixa e notificação da manutenção ("Documento perto de vencer"). O botão Renovado anota a data, o custo e o novo vencimento, já sugerido. Vai no backup e ao painel, numa tabela própria na aba Manutenção; o mecânico (conta da oficina ou link) não vê os documentos, e eles não entram na ficha da oficina.
+
 ## [0.9.104] - 2026-12-03
 
 ### Segurança

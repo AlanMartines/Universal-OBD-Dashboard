@@ -1631,6 +1631,34 @@ describe('API', () => {
       assert.ok(new Date(mec.access_until) > new Date());
     });
 
+    test('documentos do carro: o dono vê, o mecânico não (nem nas contagens nem no gasto)', async () => {
+      const dia = 86400000;
+      const body = {
+        items: [
+          { id: 1, name: 'Troca de óleo do motor', nextAt: Date.now() + 100 * dia, kind: 'service' },
+          { id: 2, name: 'IPVA', intervalMonths: 12, nextAt: Date.now() - dia, kind: 'document' },
+          { id: 3, name: 'Filtro de ar' },
+        ],
+        records: [{ id: 9, itemId: 2, ts: Date.now() - 400 * dia, cost: 812.5 }],
+      };
+      const post = await app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${carro.deviceToken}` }, payload: body });
+      assert.equal(post.statusCode, 200);
+      const ruim = await app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${carro.deviceToken}` },
+        payload: { items: [{ id: 1, name: 'x', kind: 'outro' }], records: [] } });
+      assert.equal(ruim.statusCode, 400);
+      const doDono = (await internal(app, 'GET', `/internal/devices/${carro.id}/maintenance`, { token: dono })).json();
+      assert.deepEqual(doDono.items.map((i) => [i.name, i.kind]).sort(), [['Filtro de ar', 'service'], ['IPVA', 'document'], ['Troca de óleo do motor', 'service']]);
+      assert.equal(doDono.due, 1);
+      assert.equal(doDono.totalCost, 812.5);
+      const doMec = (await comoMec('GET', `/internal/devices/${carro.id}/maintenance`)).json();
+      assert.deepEqual(doMec.items.map((i) => i.name).sort(), ['Filtro de ar', 'Troca de óleo do motor']);
+      assert.equal(doMec.due, 0);
+      assert.equal(doMec.totalCost, 0);
+      const visao = (await comoMec('GET', '/internal/devices/overview')).json().vehicles.find((v) => v.id === carro.id);
+      assert.equal(visao.maintenanceDue, 0);
+      assert.equal((await internal(app, 'GET', '/internal/devices/overview', { token: dono })).json().vehicles.find((v) => v.id === carro.id).maintenanceDue, 1);
+    });
+
     test('dono troca os veículos do mecânico; prazo vencido derruba a sessão e o login', async () => {
       const troca = await internal(app, 'POST', `/internal/admin/users/${mecId}/mechanic`, { token: dono, body: { deviceIds: [outro.id], accessDays: null } });
       assert.equal(troca.statusCode, 200);

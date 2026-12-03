@@ -349,11 +349,46 @@
         </div>
         <p class="small muted">O km da próxima troca é o principal; a data é opcional e só vale se for futura. Vence pelo que chegar primeiro. Os itens do manual só sugerem os valores: vale o que o mecânico passar. Avisa perto de vencer, e uma notificação por dia ao começar a captura.</p>
       </div>
+
+      <div class="card form" id="doc-rec-form" hidden>
+        <span class="label">Documento renovado</span>
+        <b id="doc-rec-name"></b>
+        <div class="row">
+          <label class="grow">Renovado em <input id="doc-rec-when" type="date"></label>
+          <label class="grow">Novo vencimento <input id="doc-rec-next" type="date"></label>
+        </div>
+        <div class="row">
+          <label class="grow">Custo (R$) <input id="doc-rec-cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="grow">Observação <input id="doc-rec-notes" type="text" maxlength="200"></label>
+        </div>
+        <div class="row">
+          <button id="doc-rec-save" class="btn btn-primary">Salvar renovação</button>
+          <button id="doc-rec-cancel" class="btn">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="card form">
+        <span class="label" id="doc-form-title">Novo documento</span>
+        <label>Documento <select id="doc-sel"></select></label>
+        <label id="doc-name-wrap" hidden>Nome <input id="doc-name" type="text" maxlength="80" placeholder="Ex.: Vistoria do GNV"></label>
+        <div class="row">
+          <label class="grow">Vence em <input id="doc-next" type="date"></label>
+          <label class="grow">Renova a cada (meses) <input id="doc-months" type="number" min="1" max="240" step="1" inputmode="numeric" placeholder="opcional"></label>
+        </div>
+        <label>Observação <input id="doc-notes" type="text" maxlength="200" placeholder="Ex.: seguradora, corretor"></label>
+        <div class="row">
+          <button id="doc-save" class="btn btn-primary">Salvar documento</button>
+          <button id="doc-cancel" class="btn" hidden>Cancelar edição</button>
+        </div>
+        <p class="small muted">Vence só pela data. O app avisa 30 dias antes, como na manutenção. Na renovação, o novo vencimento vem sugerido pelo "renova a cada".</p>
+      </div>
       </div>
 
       <div class="col">
       <h2>Itens</h2>
       <div id="mt-list" class="list"></div>
+      <h2>Documentos</h2>
+      <div id="doc-list" class="list"></div>
       </div>
     </section>
 
