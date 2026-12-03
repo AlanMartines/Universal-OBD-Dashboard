@@ -38,6 +38,20 @@ interface TripDao {
     )
     suspend fun fuelSamples(from: Long, to: Long, vehicleId: String): List<FuelSample>
 
+    /** Consumo gravado no período, menos o da viagem [exceptTripId] (computador de bordo: a viagem em andamento conta à parte). */
+    @Query(
+        """SELECT l.timestamp, l.fuel_lph AS lph FROM telemetry_log l JOIN trips t ON t.id = l.trip_id
+           WHERE l.timestamp >= :from AND t.vehicle_id = :vehicleId AND t.id != :exceptTripId ORDER BY l.timestamp""",
+    )
+    suspend fun fuelSamplesSinceExcept(from: Long, vehicleId: String, exceptTripId: Long): List<FuelSample>
+
+    /** Última amostra com [pattern] nos extras (ex.: o hodômetro do painel), para quando não há captura. */
+    @Query(
+        """SELECT l.extra_json FROM telemetry_log l JOIN trips t ON t.id = l.trip_id
+           WHERE t.vehicle_id = :vehicleId AND l.extra_json LIKE :pattern ORDER BY l.timestamp DESC LIMIT 1""",
+    )
+    suspend fun lastExtraLike(vehicleId: String, pattern: String): String?
+
     /** Consumo gravado de todas as viagens do veículo, menos [keepTripId] (antes de apagar o histórico). */
     @Query(
         """SELECT l.timestamp, l.fuel_lph AS lph FROM telemetry_log l JOIN trips t ON t.id = l.trip_id

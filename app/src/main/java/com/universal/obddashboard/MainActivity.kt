@@ -248,7 +248,7 @@ class MainActivity : ComponentActivity() {
         realKmPerL = runCatching { FuelLog.summary(db.fuelUpDao().all(Vehicles.selectedId(this))).avgKmPerL }.getOrNull()
         computerBase = runCatching {
             val current = TelemetryHub.state.value.tripId?.takeIf { ObdForegroundService.isRunning }
-            TripComputerStore.load(this, db, Vehicles.selectedId(this), current, currentProfile().profile.fuel)
+            TripComputerStore.load(this, db, Vehicles.selectedId(this), current, currentProfile().profile.fuel, currentProfile().profile.roles.odometer)
         }.getOrNull()
     }
 

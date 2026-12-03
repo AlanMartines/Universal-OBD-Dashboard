@@ -84,6 +84,21 @@ object TripComputer {
         return acc
     }
 
+    /**
+     * "Desde o abastecimento" pelo hodômetro do painel do carro: km = hodômetro de agora − o anotado no abastecimento;
+     * litros = consumo minuto a minuto desde a marca nas viagens já fechadas ([litersClosed], com o guardado das
+     * apagadas) + o resto da viagem em andamento. Não depende do resumo das viagens: apagar o histórico ou zerar
+     * as viagens guardadas não muda a conta. null sem os dois hodômetros (aí vale a soma das viagens).
+     */
+    fun sinceFuelUpByOdometer(
+        mark: TripMark, fuelUpOdometerKm: Double?, odometerNowKm: Double?, litersClosed: Double,
+        current: Leg?, currentTripId: Long?, currentStartedAt: Long?,
+    ): Leg? {
+        if (fuelUpOdometerKm == null || odometerNowKm == null || odometerNowKm < fuelUpOdometerKm) return null
+        val liters = sinceMark(mark, Leg(0.0, litersClosed), null, current, currentTripId, currentStartedAt).liters
+        return Leg(odometerNowKm - fuelUpOdometerKm, liters)
+    }
+
     /** R$/km a partir do preço por litro e do km/l. */
     fun costPerKm(pricePerL: Double?, kmPerL: Double?): Double? =
         if (pricePerL == null || kmPerL == null || kmPerL <= 0) null else pricePerL / kmPerL

@@ -4,7 +4,9 @@ import android.content.Context
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.db.HistoryKeeper
+import com.universal.obddashboard.fuel.FuelCalibration
 import com.universal.obddashboard.obd.FuelSettings
+import org.json.JSONObject
 import kotlin.math.abs
 
 /**
@@ -28,9 +30,18 @@ object TripComputerStore {
         val previous: List<Leg>,
         val pricePerL: Double?,
         val reserveL: Double,
+        /** Hodômetro anotado no último abastecimento. */
+        val fuelUpOdometerKm: Double? = null,
+        /** Litros desde a marca do abastecimento nas viagens fechadas (consumo minuto a minuto + o guardado). */
+        val fuelUpLitersClosed: Double = 0.0,
+        /** Id do hodômetro do painel no perfil e a última leitura gravada dele (para quando não há captura). */
+        val odometerId: String? = null,
+        val lastOdometerKm: Double? = null,
     )
 
-    suspend fun load(context: Context, db: AppDatabase, vehicleId: String, currentTripId: Long?, fuel: FuelSettings?): Base {
+    suspend fun load(
+        context: Context, db: AppDatabase, vehicleId: String, currentTripId: Long?, fuel: FuelSettings?, odometerId: String? = null,
+    ): Base {
         suspend fun period(mark: TripMark?): Period? {
             mark ?: return null
             // Viagens gravadas e as já apagadas (o resumo delas fica guardado): apagar o histórico não zera os parciais
@@ -44,7 +55,19 @@ object TripComputerStore {
         val fuelUp = lastFuelUp?.let { f ->
             period(fuelMark?.takeIf { abs(it.since - f.timestamp) <= FUEL_MARK_MATCH_MS } ?: TripMark(f.timestamp, null, 0.0, 0.0))
         }
+        // Pelo hodômetro: litros minuto a minuto desde a marca, fora a viagem em andamento (somada no retrato)
+        val fuelLiters = fuelUp?.let { p ->
+            FuelCalibration.integrateLiters(db.tripDao().fuelSamplesSinceExcept(p.mark.since, vehicleId, currentTripId ?: -1)) +
+                db.fuelTallyDao().litersBetween(p.mark.since, Long.MAX_VALUE, vehicleId)
+        } ?: 0.0
+        val lastOdo = odometerId?.let { id ->
+            db.tripDao().lastExtraLike(vehicleId, "%\"$id\"%")?.let { runCatching { JSONObject(it).getDouble(id) }.getOrNull() }
+        }
         return Base(
+            fuelUpOdometerKm = lastFuelUp?.odometerKm,
+            fuelUpLitersClosed = fuelLiters,
+            odometerId = odometerId,
+            lastOdometerKm = lastOdo,
             fuelUp = fuelUp,
             tripA = period(AppSettings.tripMark(context, AppSettings.MARK_TRIP_A)),
             previous = HistoryKeeper.recentLegs(db, RECENT_TRIPS, vehicleId).filter { it.first != currentTripId }.map { Leg(it.second, it.third) },
@@ -116,7 +139,11 @@ object TripComputerStore {
         val d = s.derived
         val current = if (running && s.tripId != null) Leg(s.tripDistanceKm, d.tripFuelUsedL) else null
         fun since(p: Period?) = p?.let { TripComputer.sinceMark(it.mark, it.closedAfter, it.markTripFinal, current, s.tripId, s.tripStartedAt) }
-        val sinceFuel = since(base?.fuelUp)
+        // Desde o abastecimento: pelo hodômetro do painel quando há os dois; senão, pela soma das viagens
+        val odoNow = base?.odometerId?.let { id -> s.readings[id]?.value?.takeIf { running } } ?: base?.lastOdometerKm
+        val sinceFuel = base?.fuelUp?.let { p ->
+            TripComputer.sinceFuelUpByOdometer(p.mark, base.fuelUpOdometerKm, odoNow, base.fuelUpLitersClosed, current, s.tripId, s.tripStartedAt)
+        } ?: since(base?.fuelUp)
         val recent = TripComputer.recent(current ?: Leg.ZERO, base?.previous.orEmpty())
         val rangeKmPerL = TripComputer.rangeKmPerL(sinceFuel, realKmPerL, recent)
         val (toReserve, toEmpty) = TripComputer.range(fuelL, rangeKmPerL, base?.reserveL ?: 0.0)

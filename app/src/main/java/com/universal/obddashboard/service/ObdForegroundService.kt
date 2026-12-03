@@ -690,7 +690,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 if (System.currentTimeMillis() - pcLoadedAt > PC_REFRESH_MS) {
                     pcLoadedAt = System.currentTimeMillis()
                     val db = AppDatabase.get(c)
-                    pcBase = runCatching { TripComputerStore.load(c, db, vehicleId, t.tripId, loaded.profile.fuel) }.getOrNull()
+                    pcBase = runCatching { TripComputerStore.load(c, db, vehicleId, t.tripId, loaded.profile.fuel, loaded.profile.roles.odometer) }.getOrNull()
                     pcRealKmPerL = runCatching { FuelLog.summary(db.fuelUpDao().all(vehicleId)).avgKmPerL }.getOrNull()
                 }
                 val pc = TripComputerStore.snapshot(pcBase, s, true, pcRealKmPerL, s.derived.fuelRemainingL)

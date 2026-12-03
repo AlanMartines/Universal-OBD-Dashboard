@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.100] - 2026-12-03
+
+### Corrigido
+- **Computador de bordo: "Desde o abastecimento" contava menos km do que o carro rodou** (achado do Alan em 03/12: 79 km contra 163 km pelo hodômetro). A conta somava o resumo das viagens; com as viagens guardadas zeradas no Histórico (ou viagens apagadas uma a uma), as de antes sumiam e a média, a autonomia e o painel web passavam a contar só dali para a frente. Agora, com o hodômetro do painel do carro (escuta CAN) e o anotado no abastecimento, os km saem da diferença entre os dois e os litros do consumo minuto a minuto (o mesmo da calibração), que não dependem do resumo das viagens. Sem os dois hodômetros, segue a soma das viagens. O Parcial A continua pelas viagens.
+
 ## [0.9.99] - 2026-12-03
 
 ### Adicionado
