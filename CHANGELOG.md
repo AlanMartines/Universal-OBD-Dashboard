@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.109] - 2026-12-03
+
 ### Alterado
 - **App: o resumo do fim da viagem fecha sozinho em 15 s,** com a contagem e a barra de tempo, como o aviso da escuta CAN. Tocar no resumo para a contagem, para ler com calma; aí ele fecha pelo botão. Os números do resumo também passam a usar a fonte de telemetria.
 
