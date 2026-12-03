@@ -1,4 +1,5 @@
 import { createMatcher } from '../map-match.js';
+import { consumptionReport } from '../consumo.js';
 import { fuelSummary } from '../fuel.js';
 import { maintenanceOverview } from '../maintenance.js';
 import { audit, FUEL_REMOVED_DAYS } from '../db.js';
@@ -368,6 +369,70 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     // Os removidos no app aparecem na lista, marcados, mas não entram nas contas.
     const summary = fuelSummary(items.filter((f) => f.removedAt === null));
     return { items: items.reverse().slice(0, 100), summary, removedDays: FUEL_REMOVED_DAYS };
+  });
+
+  // Resumo: tanque atual, gasolina × etanol e uso (as mesmas contas da tela Resumo do app).
+  app.get('/internal/devices/:id/summary', { preValidation: requireReady, schema: { params: uuidParam } }, async (request) => {
+    const device = await loadDevice(request);
+    const [fuel, trips, health, info] = await Promise.all([
+      pool.query(
+        `SELECT ts, odometer_km, liters, total_price, price_per_liter, fuel_type, ethanol_pct, full_tank
+           FROM fuel_ups WHERE device_id = $1 AND removed_at IS NULL ORDER BY ts`,
+        [device.id],
+      ),
+      // Viagens montadas das amostras guardadas: distância e combustível somados no tempo (como a aba Viagens)
+      pool.query(
+        `WITH s AS (
+           SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
+                  extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt
+             FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL)
+         SELECT min(ts) AS started, max(ts) AS ended,
+                coalesce(sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END), 0) AS km,
+                coalesce(sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END), 0) AS liters
+           FROM s GROUP BY trip_id`,
+        [device.id],
+      ),
+      pool.query('SELECT coalesce(sum(km), 0) AS km, coalesce(sum(liters), 0) AS liters FROM health_daily WHERE device_id = $1', [device.id]),
+      pool.query(
+        `SELECT coalesce(d.odometer_km, (SELECT (metrics->>'odometer_km')::float FROM telemetry_samples
+                  WHERE device_id = d.id AND metrics ? 'odometer_km' ORDER BY ts DESC LIMIT 1)) AS odometer,
+                (SELECT (metrics->>'dash.tankL')::float FROM telemetry_samples
+                  WHERE device_id = d.id AND metrics ? 'dash.tankL' ORDER BY ts DESC LIMIT 1) AS tank,
+                extract(epoch FROM date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') * 1000 AS month_start
+           FROM devices d WHERE d.id = $1`,
+        [device.id],
+      ),
+    ]);
+    const items = fuel.rows.map((r) => ({
+      ts: r.ts.getTime(), odometerKm: r.odometer_km, liters: r.liters, totalPrice: r.total_price,
+      pricePerLiter: r.price_per_liter, fuelType: r.fuel_type, ethanolPct: r.ethanol_pct, fullTank: r.full_tank,
+    }));
+    const now = Date.now();
+    const list = trips.rows.map((r) => ({ start: r.started.getTime(), end: r.ended.getTime(), km: r.km, liters: r.liters }));
+    const period = (from) => {
+      const t = list.filter((x) => x.start >= from);
+      return {
+        km: t.reduce((s, x) => s + x.km, 0), trips: t.length,
+        drivingS: t.reduce((s, x) => s + (x.end - x.start) / 1000, 0), litersEst: t.reduce((s, x) => s + x.liters, 0),
+      };
+    };
+    const monthStart = Number(info.rows[0].month_start);
+    const since = items.length ? items[items.length - 1].ts : null;
+    // Tudo: km e litros do resumo diário (guardado além da limpeza); viagens e tempo, das amostras guardadas
+    const kept = period(-Infinity);
+    const usage = {
+      week: period(now - 7 * 864e5), month: period(monthStart), monthStart,
+      total: { ...kept, km: Math.max(kept.km, Number(health.rows[0].km)), litersEst: Math.max(kept.litersEst, Number(health.rows[0].liters)) },
+      km30: period(now - 30 * 864e5).km,
+      firstTripTs: list.length ? Math.min(...list.map((x) => x.start)) : null,
+      kmSinceFuelUpTrips: since === null ? null : period(since).km,
+    };
+    const litersSince = since === null ? 0 : list.filter((x) => x.start >= since).reduce((s, x) => s + x.liters, 0);
+    const capacity = info.rows[0].tank > 0 ? info.rows[0].tank : 48;
+    return {
+      ...consumptionReport(items, usage, info.rows[0].odometer, litersSince, capacity, now),
+      retentionDays: config.retentionDays,
+    };
   });
 
   app.get('/internal/devices/:id/history', {

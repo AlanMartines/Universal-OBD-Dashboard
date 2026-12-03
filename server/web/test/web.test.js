@@ -82,6 +82,34 @@ describe('relatórios do dispositivo', () => {
   });
 });
 
+describe('resumo do dispositivo', () => {
+  test('mesmas frases da tela Resumo do app', async () => {
+    const { buildResumo } = await import('../src/modules/devices/resumo.js');
+    const u = { km: 163, trips: 28, drivingS: 26000, litersEst: 22.7, spent: 0 };
+    const r = buildResumo({
+      current: { since: Date.parse('2026-11-28T14:42:00Z'), fuel: 'ethanol', fuelType: 'ethanol', pricePerL: 4.15, km: 163, kmSource: 'odometer',
+        litersEst: 22.7, kmPerL: 163 / 22.7, costEst: 94.2, fullTankKm: (163 / 22.7) * 48, otherKmPerL: 9.7, ratioToOther: 0.74 },
+      gasoline: { tanks: 2, km: 777, liters: 80, kmPerL: 9.7, costPerKm: 0.68, lastPricePerL: 6.55, estimated: false },
+      ethanol: { tanks: 0, km: 163, liters: 22.7, kmPerL: 163 / 22.7, costPerKm: 0.58, lastPricePerL: 4.15, estimated: true },
+      ratio: 0.74, ratioEstimated: true, ethanolMaxPrice: 4.85, cheaper: 'ethanol', savingPct: 0.15,
+      week: u, month: u, total: u, kmPerDay30: 34, capacityL: 48, retentionDays: 90,
+      chart: [{ from: Date.parse('2026-11-05T12:00:00Z'), to: Date.parse('2026-11-16T12:00:00Z'), kmPerL: 9.95, fuel: 'gasoline' }],
+    });
+    assert.equal(r.current.fuel, 'Etanol');
+    assert.equal(r.current.since, 'Desde o abastecimento de 28/11, 11:42 (Etanol).');
+    assert.equal(r.current.km, '163 km');
+    assert.equal(r.current.kmPerL, '7,2 km/l');
+    assert.equal(r.current.compare, 'Rendendo 74% do que a gasolina rendeu (9,7 km/l nos tanques fechados).');
+    assert.equal(r.ethanol.sub, 'estimado (tanque atual) · R$ 0,58/km');
+    assert.equal(r.gasoline.sub, '2 tanques · R$ 0,68/km');
+    assert.ok(r.verdict.startsWith('Neste carro o etanol rende 74% da gasolina (estimativa, falta fechar um tanque).'));
+    assert.ok(r.verdict.includes('o etanol compensa até R$ 4,85/L'));
+    assert.equal(r.usage[2].note, 'Viagens e tempo dirigindo: dos últimos 90 dias guardados no painel.');
+    assert.deepEqual(JSON.parse(r.data).chart, [{ label: '05/11–16/11', kmPerL: 10, fuel: 'gasoline' }]);
+    assert.equal(buildResumo(null), null);
+  });
+});
+
 describe('senhas vazadas (k-anonimato)', () => {
   test('só o prefixo do hash sai; preenchimento com 0 não conta; falha do serviço deixa passar', async () => {
     const { createPwnedCheck } = await import('../src/shared/pwned.js');

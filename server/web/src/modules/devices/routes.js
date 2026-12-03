@@ -1,5 +1,6 @@
 import { ago } from '../account/user-agent.js';
 import { appHealth, buildHealth } from './health.js';
+import { buildResumo } from './resumo.js';
 import { Readable } from 'node:stream';
 import { ApiError, message } from '../../shared/errors.js';
 import { pageParam, pagerFor } from '../../shared/pagination.js';
@@ -153,6 +154,8 @@ export default function devicesRoutes(app, {
       // A saúde é um extra: se a API ainda não a tiver (atualização em andamento), a página abre sem ela.
       api(request, 'GET', `/internal/devices/${data.device.id}/health`).catch(() => ({ days: [] })),
     ]);
+    // O Resumo é um extra: se a API ainda não o tiver (atualização em andamento), a página abre sem ele.
+    const summary = await api(request, 'GET', `/internal/devices/${data.device.id}/summary`).catch(() => null);
     const maintenance = await api(request, 'GET', `/internal/devices/${data.device.id}/maintenance`)
       .catch(() => ({ items: [], totalCost: 0, due: 0, soon: 0, odometerKm: null }));
     // Links da oficina: só o dono do veículo (a API recusa os demais; aí o cartão não aparece).
@@ -179,6 +182,7 @@ export default function devicesRoutes(app, {
       trips: tripsShown,
       report,
       reportJson: JSON.stringify(report.chart),
+      resumo: buildResumo(summary),
       health,
       healthJson: JSON.stringify(health.chart),
       appHealth: appHealth(data.latest?.metrics),
@@ -193,7 +197,7 @@ export default function devicesRoutes(app, {
       lastValidJson: JSON.stringify(data.lastValid ?? {}),
       limitsJson: JSON.stringify(data.device.dashLimits),
       ...DEVICE_ASSETS,
-      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/health.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
+      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/resumo.js', '/modules/devices/health.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
       pageModules: data.locationAllowed ? ['/modules/devices/route.js'] : [],
       pageCss: ['/modules/devices/devices.css', ...(data.locationAllowed ? ['/vendor/maplibre/maplibre-gl.css'] : [])],
       locationAllowed: data.locationAllowed,

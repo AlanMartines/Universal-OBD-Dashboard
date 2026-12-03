@@ -22,7 +22,7 @@ const SAIDA = join(HERE, 'telas-capturas');
 const APP_WEB = join(HERE, '../../../app/src/main/assets/web/index.html');
 const CHROME = process.env.CHROME_BIN || 'google-chrome';
 const LOOKS = ['minimal', 'capsule', 'hud', 'sport', 'classic', 'horizon'];
-const ABAS_APP = ['panel', 'fuel', 'history', 'settings', 'sensors'];
+const ABAS_APP = ['panel', 'fuel', 'summary', 'history', 'settings', 'sensors'];
 
 /* ------------------------------------------------------------------ Chrome pelo protocolo de depuração */
 async function abrirChrome() {
@@ -210,6 +210,14 @@ for (const escuro of [false, true]) {
   const dono = sessao(painel.dono);
   for (const [nome, caminho] of [['painel', '/painel'], ['dispositivo', `/dispositivos/${painel.dev.id}`], ['meus-dados', '/meus-dados']]) {
     await conferir(`${tema}-${nome}`, () => aba.ir(u(caminho), { escuro, ...dono }));
+  }
+  for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#resumo`), { escuro, largura, altura, ...dono });
+      await esperar(800);
+      const ok = await aba.avaliar(`document.getElementById('pane-summary').classList.contains('active') && /Gasolina × etanol/.test(document.getElementById('pane-summary').innerText)`);
+      if (!ok) throw new Error('a aba Resumo não abriu');
+    });
   }
   await conferir(`${tema}-percurso`, async () => {
     await aba.ir(u(`/dispositivos/${painel.dev.id}#percurso`), { escuro, ...dono });

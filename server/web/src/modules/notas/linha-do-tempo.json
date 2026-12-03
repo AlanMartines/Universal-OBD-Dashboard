@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "Tela Resumo, no app e no painel web",
+      "text": "(pedido do Alan). Junta num lugar só o que estava espalhado entre Abastecer, o computador de bordo e os Relatórios, com os mesmos nomes nos dois: Tanque atual: km rodados desde o último abastecimento (pelo hodômetro), litros estimados, km/l até agora, gasto até agora, quantos km o tanque inteiro daria nessa média e quanto ele rende em relação ao outro combustível. Gasolina × etanol: km/l e R$/km de cada um nos tanques fechados, quanto o etanol rende em relação à gasolina neste carro, até que preço ele compensa e qual saiu mais barato por km com os últimos preços pagos. Sem tanque fechado de um deles, o tanque atual entra como estimativa (a partir de 50 km). Dois campos para digitar os preços do posto e saber na hora qual compensa. Uso: km, viagens, tempo dirigindo, litros estimados e gasto nos últimos 7 dias, no mês e no total, e a média de km por dia. Consumo de cada tanque: km/l de cada tanque cheio, em verde a gasolina e em amarelo o etanol. No app fica em Mais → Resumo (e num link na aba Abastecer); no painel, na aba Resumo do veículo."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.98",
   "date": "2026-12-02",
   "sections": [

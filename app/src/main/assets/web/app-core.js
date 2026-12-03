@@ -36,6 +36,11 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   getSensorCalibration: () => '{"running":false,"trims":{"pitchDeg":0,"rollDeg":0,"headingDeg":0},"limits":{"tiltDeg":15,"headingDeg":45},"imu":{"upAxis":"−X","upOffDeg":15,"upLocked":true,"forwardAxis":"+Z","forwardOffDeg":4,"forwardLocked":false},"compass":null}',
   setSensorTrims: () => 'ok', forgetSensorCalibration: () => 'ok', calibrateBattery: () => 'ok', clearBatteryCalibration: () => 'ok', applyBatteryFactor: () => 'ok',
   getDashboardSettings: () => '{"rpmMax":7000,"rpmRedline":6250,"speedMax":200,"speedCorrectionPct":0}', setDashboardSettings: () => 'ok', resetDashboardSettings: () => 'ok',
+  getConsumptionReport: () => JSON.stringify({ current: { since: Date.now() - 4 * 864e5, fuel: 'ethanol', fuelType: 'ethanol', pricePerL: 4.15, km: 163, kmSource: 'odometer', litersEst: 22.7, kmPerL: 7.2, costEst: 94.2, fullTankKm: 345, otherKmPerL: 9.7, ratioToOther: 0.74 },
+    gasoline: { tanks: 2, km: 777, liters: 80, kmPerL: 9.7, costPerKm: 0.68, lastPricePerL: 6.55, estimated: false }, ethanol: { tanks: 0, km: 163, liters: 22.7, kmPerL: 7.2, costPerKm: 0.58, lastPricePerL: 4.15, estimated: true },
+    ratio: 0.74, ratioEstimated: true, ethanolMaxPrice: 4.85, cheaper: 'ethanol', savingPct: 0.15, kmPerDay30: 34, capacityL: 48,
+    week: { km: 240, trips: 22, drivingS: 26000, litersEst: 31, spent: 0 }, month: { km: 90, trips: 9, drivingS: 9000, litersEst: 12, spent: 0 }, total: { km: 3100, trips: 175, drivingS: 330000, litersEst: 320, spent: 2100 },
+    chart: [{ from: Date.now() - 30 * 864e5, to: Date.now() - 17 * 864e5, kmPerL: 9.95, fuel: 'gasoline' }, { from: Date.now() - 17 * 864e5, to: Date.now() - 5 * 864e5, kmPerL: 9.5, fuel: 'gasoline' }] }),
   getFuelUps: () => '{"items":[],"summary":{"count":0},"intervals":[]}', addFuelUp: () => 'ok', deleteFuelUp: () => 'ok', updateFuelUp: () => 'ok',
   getFuelSyncStatus: () => '{"paired":true,"inSync":false,"sentAt":null}', sendFuelUpsNow: () => 'ok',
   setFuelCorrection: () => 'ok',
@@ -225,6 +230,7 @@ document.querySelectorAll('.tab').forEach((btn) => btn.addEventListener('click',
   if (btn.dataset.tab === 'history' || btn.dataset.tab === 'faults') loadHistory();
   if (btn.dataset.tab === 'settings') loadSettings();
   if (btn.dataset.tab === 'fuel') loadFuel();
+  if (btn.dataset.tab === 'summary') loadSummary();
   if (btn.dataset.tab === 'maint') loadMaintenance();
   updateDashMode();
 }));
