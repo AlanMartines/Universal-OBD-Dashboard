@@ -135,6 +135,7 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
      * @throws IOException se o link Bluetooth caiu
      */
     override suspend fun sendRaw(command: String, timeoutMs: Long): String = ioMutex.withLock {
+        ObdReadOnly.require(command)   // carro só consulta: última barreira antes do Bluetooth
         if (output == null) throw IOException("Bluetooth desconectado")
         val deferred = CompletableDeferred<String>()
         synchronized(lock) {
@@ -151,6 +152,7 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
     }
 
     override suspend fun monitor(command: String, durationMs: Long, onLine: (String) -> Unit) = ioMutex.withLock {
+        ObdReadOnly.require(command)
         val deferred = CompletableDeferred<String>()
         synchronized(lock) {
             rxBuffer.setLength(0)

@@ -348,6 +348,11 @@ object ProfileParser {
     }
 
     fun compile(profile: VehicleProfile): LoadedProfile {
+        for (init in profile.initCommands) {
+            if (!init.replace(" ", "").uppercase().startsWith("AT")) throw ProfileException(
+                "init_commands: '$init' recusado: a inicialização só aceita comandos AT do adaptador"
+            )
+        }
         val commands = mutableListOf<CompiledCommand>()
         val outputs = LinkedHashMap<String, OutputMeta>()
 
@@ -489,6 +494,9 @@ object ProfileParser {
         val cmd = raw.replace(" ", "").uppercase()
         val valid = cmd.startsWith("AT") || (cmd.length % 2 == 0 && cmd.isNotEmpty() && cmd.all { it in HEX })
         if (!valid) throw ProfileException("$ctx: comando '$raw' inválido (esperado AT... ou hexadecimal)")
+        if (!ObdReadOnly.isAllowed(cmd)) throw ProfileException(
+            "$ctx: comando '$raw' recusado: o app só consulta o carro (modos ${ObdReadOnly.ALLOWED_MODES.joinToString(", ")})"
+        )
         return cmd
     }
 
