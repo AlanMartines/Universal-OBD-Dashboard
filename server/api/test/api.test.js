@@ -327,6 +327,15 @@ describe('API', () => {
       assert.equal(data.summary.intervals.length, 1);
       assert.equal(data.summary.intervals[0].kmPerL, 400 / 30);
       assert.equal(data.summary.intervals[0].fuelType, 'gasoline');
+      // Resumo: o mesmo tanque no gráfico; o tanque atual começa no último abastecimento
+      const summary = (await internal(app, 'GET', `/internal/devices/${dev.id}/summary`, { token: alice })).json();
+      assert.equal(summary.chart.length, 1);
+      assert.equal(summary.chart[0].fuel, 'gasoline');
+      assert.equal(summary.gasoline.tanks, 1);
+      assert.equal(summary.current.since, full2.ts);
+      assert.equal(summary.current.fuel, 'gasoline');
+      assert.equal(summary.ethanol.kmPerL, null);
+      assert.equal(typeof summary.total.trips, 'number');
       // Edição no celular (parcial vira cheio) e exclusão: a lista nova vale
       assert.equal((await send([full1, { ...part, fullTank: true, odometerKm: 1200 }])).statusCode, 200);
       data = await read();

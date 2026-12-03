@@ -8,6 +8,7 @@ import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.db.FuelUpEntity
 import com.universal.obddashboard.export.TripExportFiles
+import com.universal.obddashboard.fuel.ConsumptionReport
 import com.universal.obddashboard.fuel.FuelCalibration
 import com.universal.obddashboard.fuel.FuelLog
 import com.universal.obddashboard.orNull
@@ -24,6 +25,71 @@ import org.json.JSONObject
  * O que consulta o banco responde de forma assíncrona ([MainActivity.answerAsync]).
  */
 class FuelBridge(private val activity: MainActivity) {
+
+    private companion object {
+        /** Viagens lidas para o Resumo (gravadas e apagadas, cada lista). */
+        const val REPORT_TRIPS = 5000
+    }
+
+    /**
+     * Tela Resumo: tanque atual, gasolina × etanol e uso ([ConsumptionReport]).
+     * [odometerKm] = hodômetro de agora pela tela (painel do carro ou Total do app); negativo = sem.
+     */
+    @JavascriptInterface
+    fun getConsumptionReport(requestId: String, odometerKm: Double) = activity.answerAsync(requestId) {
+        val db = AppDatabase.get(activity)
+        val vehicle = Vehicles.selectedId(activity)
+        val list = db.fuelUpDao().all(vehicle)
+        val capacity = runCatching { activity.currentProfile().profile.fuel?.tankCapacityL }.getOrNull() ?: 48.0
+        val now = System.currentTimeMillis()
+        // Viagens gravadas e as já apagadas (resumo guardado), sem repetir
+        val live = db.tripDao().recentTrips(REPORT_TRIPS, vehicle)
+            .map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
+        val ids = live.map { it.id }.toSet()
+        val kept = db.keptHistoryDao().recent(REPORT_TRIPS, vehicle).filter { it.id !in ids }
+            .map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
+        val since = list.maxOfOrNull { it.timestamp }
+        val liters = since?.let {
+            FuelCalibration.integrateLiters(db.tripDao().fuelSamples(it, now, vehicle)) + db.fuelTallyDao().litersBetween(it, now, vehicle)
+        } ?: 0.0
+        val r = ConsumptionReport.build(list, live + kept, odometerKm.takeIf { it >= 0 }, liters, capacity, now)
+        fun fuelName(f: FuelCalibration.Fuel) = if (f == FuelCalibration.Fuel.ETHANOL) "ethanol" else "gasoline"
+        fun stats(s: ConsumptionReport.FuelStats) = JSONObject().put("tanks", s.tanks).put("km", s.km).put("liters", s.liters)
+            .put("kmPerL", s.kmPerL.orNull()).put("costPerKm", s.costPerKm.orNull())
+            .put("lastPricePerL", s.lastPricePerL.orNull()).put("estimated", s.estimated)
+        fun usage(u: ConsumptionReport.Usage) = JSONObject().put("km", u.km).put("trips", u.trips).put("drivingS", u.drivingS)
+            .put("litersEst", u.litersEst).put("spent", u.spent)
+        JSONObject()
+            .put(
+                "current",
+                r.current?.let { c ->
+                    JSONObject().put("since", c.since).put("fuel", fuelName(c.fuel)).put("fuelType", c.fuelType)
+                        .put("pricePerL", c.pricePerL.orNull()).put("km", c.km).put("kmSource", c.kmSource)
+                        .put("litersEst", c.litersEst).put("kmPerL", c.kmPerL.orNull()).put("costEst", c.costEst.orNull())
+                        .put("fullTankKm", c.fullTankKm.orNull()).put("otherKmPerL", c.otherKmPerL.orNull())
+                        .put("ratioToOther", c.ratioToOther.orNull())
+                } ?: JSONObject.NULL,
+            )
+            .put("gasoline", stats(r.gasoline))
+            .put("ethanol", stats(r.ethanol))
+            .put("ratio", r.ratio.orNull())
+            .put("ratioEstimated", r.ratioEstimated)
+            .put("ethanolMaxPrice", r.ethanolMaxPrice.orNull())
+            .put("cheaper", r.cheaper ?: JSONObject.NULL)
+            .put("savingPct", r.savingPct.orNull())
+            .put("week", usage(r.week))
+            .put("month", usage(r.month))
+            .put("total", usage(r.total))
+            .put("kmPerDay30", r.kmPerDay30.orNull())
+            .put("capacityL", capacity)
+            .put(
+                "chart",
+                JSONArray().apply {
+                    r.chart.forEach { p -> put(JSONObject().put("from", p.from).put("to", p.to).put("kmPerL", p.kmPerL).put("fuel", fuelName(p.fuel))) }
+                },
+            )
+            .toString()
+    }
 
     /** {items, summary, intervals (com litros estimados pelo app no período), ve} */
     @JavascriptInterface

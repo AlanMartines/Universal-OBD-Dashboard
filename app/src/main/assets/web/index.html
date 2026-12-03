@@ -120,6 +120,54 @@
       </div>
     </section>
 
+    <!-- ===================== RESUMO ===================== -->
+    <section id="tab-summary" class="tab-page split">
+      <div class="tiles span">
+        <div class="card tile"><span class="label">7 dias</span><b id="rs-week-km">--</b><small id="rs-week-sub">&nbsp;</small></div>
+        <div class="card tile"><span class="label">No mês</span><b id="rs-month-km">--</b><small id="rs-month-sub">&nbsp;</small></div>
+        <div class="card tile"><span class="label">Por dia</span><b id="rs-day-km">--</b><small>média de 30 dias</small></div>
+      </div>
+      <div class="col">
+      <div class="card">
+        <div class="row-between"><span class="label">Tanque atual</span><span id="rs-cur-fuel" class="pill"></span></div>
+        <p id="rs-cur-since" class="small muted"></p>
+        <div class="pc-grid">
+          <div class="pc-cell"><span class="label">Rodados</span><b id="rs-cur-km">--</b><small id="rs-cur-km-sub">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Consumo até agora</span><b id="rs-cur-kml">--</b><small id="rs-cur-l">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Gasto até agora</span><b id="rs-cur-cost">--</b><small id="rs-cur-price">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Tanque inteiro daria</span><b id="rs-cur-full">--</b><small id="rs-cur-full-sub">&nbsp;</small></div>
+        </div>
+        <p id="rs-cur-compare" class="small"></p>
+        <p class="small muted">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
+      </div>
+      <div class="card">
+        <span class="label">Uso</span>
+        <div id="rs-usage" class="list small"></div>
+      </div>
+      </div>
+      <div class="col">
+      <div class="card">
+        <span class="label">Gasolina × etanol</span>
+        <div class="pc-grid">
+          <div class="pc-cell"><span class="label">Gasolina</span><b id="rs-g-kml">--</b><small id="rs-g-sub">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Etanol</span><b id="rs-e-kml">--</b><small id="rs-e-sub">&nbsp;</small></div>
+        </div>
+        <p id="rs-verdict" class="small"></p>
+        <div class="row">
+          <label class="grow">Gasolina no posto (R$/L) <input id="rs-price-g" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="grow">Etanol no posto (R$/L) <input id="rs-price-e" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        </div>
+        <p id="rs-price-result" class="small"></p>
+        <p class="small muted">Consumo medido entre tanques cheios, separado pelo combustível do tanque (metade ou mais da bomba de etanol conta como etanol). Sem tanque fechado de um deles, entra o tanque atual como estimativa.</p>
+      </div>
+      <div class="card">
+        <span class="label">Consumo de cada tanque</span>
+        <div id="rs-chart" class="rs-chart"></div>
+        <p class="small muted"><span class="rs-dot rs-gasoline"></span> Gasolina <span class="rs-dot rs-ethanol"></span> Etanol</p>
+      </div>
+      </div>
+    </section>
+
     <!-- ===================== SENSORES ===================== -->
     <section id="tab-sensors" class="tab-page">
       <div id="esp-card" class="card esp-card" hidden>
@@ -143,7 +191,7 @@
         <div class="card tile"><span class="label">Custo/km</span><b id="fu-rkm">--</b><small id="fu-rkm-note">&nbsp;</small></div>
         <div class="card tile"><span class="label">No mês</span><b id="fu-month">--</b><small id="fu-month-note">&nbsp;</small></div>
       </div>
-      <p id="fu-breakeven" class="muted small span"></p>
+      <p class="muted small span"><span id="fu-breakeven"></span> <a href="#" data-goto="summary">Ver o Resumo</a></p>
 
       <div class="col col-sticky">
       <div class="card form">
@@ -716,6 +764,7 @@
     <button class="tab" data-tab="settings" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></button>
     <button type="button" class="nav-more" id="nav-more" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg><span>Mais</span></button>
     <div class="more-menu" id="more-menu" hidden>
+      <button class="tab" data-tab="summary" aria-label="Resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Resumo</span></button>
       <button class="tab" data-tab="panel" aria-label="Detalhes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Detalhes</span></button>
       <button class="tab" data-tab="sensors" aria-label="Sensores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Sensores</span></button>
       <button class="tab" data-tab="maint" aria-label="Manutenção"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg><span>Manutenção</span></button>
@@ -961,6 +1010,7 @@
   <script src="app-painel.js"></script>
   <script src="app-historico.js"></script>
   <script src="app-abastecimentos.js"></script>
+  <script src="app-resumo.js"></script>
   <script src="app-manutencao.js"></script>
   <script src="app-ajustes.js"></script>
   <script src="app-console.js"></script>
