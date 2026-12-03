@@ -272,30 +272,9 @@ O APK de debug é assinado com a chave fixa `app/debug.keystore` (versionada de 
 
 ### Releases
 
-Ao enviar uma tag `vX.Y.Z`, o workflow [release.yml](.github/workflows/release.yml) roda os testes, gera o APK **assinado com a chave de release** e publica em *Releases* com as notas da seção `## [X.Y.Z]` do CHANGELOG. Tags `v0.*` saem como *pre-release*.
+Ao enviar uma tag `vX.Y.Z`, o workflow [release.yml](.github/workflows/release.yml) confere a versão, roda os testes e a análise, gera o APK **assinado com a chave de distribuição** e publica em *Releases*, com o `.sha256` e as notas da seção `## [X.Y.Z]` do CHANGELOG. Tags `v0.*` saem como *pre-release*.
 
-**Configuração (uma vez):**
-1. No seu computador, rode `scripts/criar-chave-release.sh`. Ele cria `~/.android-keys/universal-obd-release.jks` (fora do repositório) e um `.base64.txt` dela.
-2. Em *Settings → Secrets and variables → Actions*, cadastre `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD` e `RELEASE_KEY_ALIAS` (o script mostra os valores).
-3. Apague o `.base64.txt` e faça **backup da chave e da senha num cofre fora do servidor**: o Android só instala uma atualização assinada pelo mesmo certificado. Sem a chave, quem já instalou o app só consegue a versão nova desinstalando (e perdendo viagens e ajustes).
-4. Recomendado: em *Settings → Environments*, abra o `android-release` (criado na primeira execução) e, em *Deployment branches and tags*, escolha "Selected branches and tags" com a regra de tag `v*`. Mova para ele os quatro secrets da chave: assim só as tags de versão chegam à chave.
-5. Opcional: a variável `ANDROID_SIGNING_CERT_SHA256` troca a impressão digital do certificado que o workflow espera (a atual fica no próprio `release.yml`; é pública). Só muda se a chave mudar.
-
-**Publicar uma versão:**
-1. No CHANGELOG, mova o conteúdo de `[Não lançado]` para `## [X.Y.Z] - AAAA-MM-DD` e atualize os links do rodapé.
-2. Em `app/build.gradle.kts`, ajuste `versionName = "X.Y.Z"` e incremente `versionCode`.
-3. Commit (`chore: versão X.Y.Z`), depois `git tag vX.Y.Z` e `git push origin master vX.Y.Z`.
-
-O workflow falha com uma mensagem clara, sem publicar nada, se:
-- a tag não apontar para um commit do `master`;
-- a tag não bater com `versionName`, ou o `versionCode` não for maior que o de todas as versões já publicadas (anti-downgrade);
-- a seção do CHANGELOG não existir ou os secrets não estiverem configurados;
-- os testes ou a análise (lint) falharem;
-- o APK sair assinado com outro certificado (a chave de depuração, uma chave nova) ou com `debuggable=true`.
-
-Cada versão sai com o APK e o `.sha256` dele. Antes de instalar, dá para conferir: `sha256sum -c universal-obd-dashboard-vX.Y.Z.apk.sha256`. Tags publicadas não são reescritas: correção é versão nova, com `versionCode` maior.
-
-Para assinar um release localmente, defina as mesmas variáveis (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) no ambiente ou em `~/.gradle/gradle.properties` e rode `./gradlew :app:assembleRelease`. Sem elas o Gradle gera `app-release-unsigned.apk`.
+Configuração no GitHub (environment `android-release`), conferências do workflow, guarda da chave e passo a passo: [RELEASE_MANAGEMENT.md](RELEASE_MANAGEMENT.md).
 
 > O APK de release usa outra chave, então não atualiza um APK de debug instalado (nem o contrário): troque de um para o outro desinstalando antes.
 
