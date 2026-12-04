@@ -70,7 +70,44 @@ describe('encaixe nas ruas', () => {
     };
     const legs = legsFromMatch(chunk, body);
     assert.equal(legs[0].raw, true);
-    assert.equal(legs[0].coords.length, 2);
+    // Reta entre as pontas encaixadas, não a volta
+    assert.deepEqual(legs[0].coords, [[-50, -10], [-50, -9.99975]]);
     assert.equal(legs[1].raw, undefined);
+    // Sem vão: cada perna começa onde a anterior terminou
+    for (let i = 1; i < legs.length; i += 1) assert.deepEqual(legs[i].coords[0], legs[i - 1].coords.at(-1));
+  });
+
+  test('emenda a reta do fim com a última perna encaixada (sem vão no desenho)', () => {
+    const chunk = [pt(0), pt(1), pt(2, { lon: -50.0002 })];
+    const body = {
+      code: 'Ok',
+      tracepoints: [{ matchings_index: 0, waypoint_index: 0 }, { matchings_index: 0, waypoint_index: 1 }, null],
+      // A rua fica 5 m ao lado das posições cruas
+      matchings: [{ legs: [{ distance: 11, steps: [{ geometry: { coordinates: [[-50.00005, -10], [-50.00005, -9.9999]] } }] }] }],
+    };
+    const legs = legsFromMatch(chunk, body);
+    assert.equal(legs.length, 2);
+    assert.equal(legs[1].raw, true);
+    assert.deepEqual(legs[1].coords[0], [-50.00005, -9.9999]);
+    assert.deepEqual(legs[1].coords.at(-1), [-50.0002, chunk[2].lat]);
+  });
+
+  test('posição fora da rua (garagem) fica com o GPS cru, emendada na rua', () => {
+    const chunk = [pt(0), pt(1), pt(2, { lon: -50.0003 })];
+    const geo = (a, b) => ({ geometry: { coordinates: [[-50, a], [-50, b]] } });
+    const body = {
+      code: 'Ok',
+      tracepoints: [
+        { matchings_index: 0, waypoint_index: 0, distance: 2 },
+        { matchings_index: 0, waypoint_index: 1, distance: 3 },
+        { matchings_index: 0, waypoint_index: 2, distance: 25 }, // dentro do lote
+      ],
+      matchings: [{ legs: [{ distance: 11, steps: [geo(-10, -9.9999)] }, { distance: 11, steps: [geo(-9.9999, -9.9998)] }] }],
+    };
+    const legs = legsFromMatch(chunk, body);
+    assert.equal(legs[0].raw, undefined);
+    assert.equal(legs[1].raw, true);
+    assert.deepEqual(legs[1].coords.at(-1), [-50.0003, chunk[2].lat]); // termina na posição crua
+    assert.deepEqual(legs[1].coords[0], legs[0].coords.at(-1)); // sem vão
   });
 });

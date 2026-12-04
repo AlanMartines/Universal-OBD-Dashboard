@@ -9,6 +9,9 @@
  * Perna pelas ruas muito mais longa do que o carro poderia ter andado também volta reta: parado ou
  * manobrando (na garagem, no estacionamento), o GPS oscila uns metros para trás e o OSRM, que não faz
  * meia-volta no meio da rua, dá a volta na quadra para "voltar" alguns metros.
+ *
+ * Posição longe da rua (garagem, dentro do lote, estacionamento) não é puxada para a rua: o trecho até
+ * ela fica com o GPS cru, emendado no trecho encaixado.
  */
 
 /** O OSRM aceita até --max-matching-size posições por pedido; o compose sobe com 500. */
@@ -23,6 +26,11 @@ const DETOUR_FACTOR = 3;
 const SPEED_FACTOR = 1.5;
 const MIN_KMH = 10;
 const SLACK_M = 50;
+/**
+ * Fora da rua: o OSRM puxou a posição mais que isso. Andando, 99 % das posições ficam a até ~8 m da
+ * rua; parado na garagem, de 15 a 30 m (viagens de 01 a 04/12).
+ */
+const OFFROAD_M = 12;
 
 const rad = Math.PI / 180;
 function meters(a, b) {
@@ -95,6 +103,7 @@ export function legsFromMatch(chunk, body) {
     if (!byMatching.has(tp.matchings_index)) byMatching.set(tp.matchings_index, []);
     byMatching.get(tp.matchings_index)[tp.waypoint_index] = i;
   });
+  const offroad = (i) => Number(body.tracepoints[i]?.distance) > OFFROAD_M;
   const legs = [];
   let lastMatched = null;
   const sorted = [...byMatching.keys()].sort((a, b) => a - b);
@@ -111,8 +120,13 @@ export function legsFromMatch(chunk, body) {
       if (!to) return;
       const coords = (leg.steps || []).flatMap((s) => (s.geometry && Array.isArray(s.geometry.coordinates) ? s.geometry.coordinates : []))
         .filter(validCoord).map((c) => [c[0], c[1]]);
-      if (coords.length < 2 || !plausibleLeg(chunk[order[j]], to, leg.distance)) {
+      if (coords.length < 2 || offroad(order[j]) || offroad(order[j + 1])) {
         legs.push(...rawLegs([chunk[order[j]], to]));
+        return;
+      }
+      // Volta impossível: reta entre as pontas já encaixadas na rua (emenda com as pernas vizinhas)
+      if (!plausibleLeg(chunk[order[j]], to, leg.distance)) {
+        legs.push({ t: to.t, speed: to.speed ?? null, raw: true, coords: [coords[0], coords[coords.length - 1]] });
         return;
       }
       legs.push({ t: to.t, speed: to.speed ?? null, coords });
@@ -121,6 +135,19 @@ export function legsFromMatch(chunk, body) {
   }
   if (!legs.length) return rawLegs(chunk);
   if (lastMatched !== null && lastMatched < chunk.length - 1) legs.push(...rawLegs(chunk.slice(lastMatched)));
+  return stitch(legs);
+}
+
+/**
+ * Emenda as pernas: cada uma começa onde a anterior terminou. A perna encaixada acaba na posição
+ * puxada para a rua e a reta seguinte começava na posição crua do GPS, deixando um vão no desenho.
+ */
+export function stitch(legs) {
+  for (let i = 1; i < legs.length; i += 1) {
+    const end = legs[i - 1].coords[legs[i - 1].coords.length - 1];
+    const start = legs[i].coords[0];
+    if (end[0] !== start[0] || end[1] !== start[1]) legs[i] = { ...legs[i], coords: [end, ...legs[i].coords] };
+  }
   return legs;
 }
 
@@ -160,7 +187,16 @@ export function createMatcher({ url, fetchImpl = fetch, timeoutMs = 5000 }) {
         }
       }
       await Promise.all(Array.from({ length: Math.min(PARALLEL, chunks.length) }, worker));
-      return out.flat();
+      // Pedaço que continua o anterior (mesma posição na emenda) também se emenda no desenho;
+      // depois de um buraco de tempo, não.
+      const legs = [];
+      out.forEach((chunkLegs, i) => {
+        if (i > 0 && chunks[i][0] === chunks[i - 1][chunks[i - 1].length - 1] && legs.length && chunkLegs.length) {
+          [, chunkLegs[0]] = stitch([legs[legs.length - 1], chunkLegs[0]]);
+        }
+        legs.push(...chunkLegs);
+      });
+      return legs;
     },
   };
 }

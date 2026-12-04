@@ -8,6 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 - **Painel: "Ajustar às ruas" não dá mais volta na quadra com o carro parado.** Parado ou manobrando (na garagem, no estacionamento), o GPS oscila alguns metros e o encaixe nas ruas desenhava a volta inteira no quarteirão para "voltar" esses metros. Agora um trecho pelas ruas muito mais longo do que o carro poderia ter andado (pela distância e pela velocidade) fica em linha reta, como sem o ajuste. Nas viagens de 01 a 04/12, isso corrige de 1 a 3 trechos por viagem.
+- **Painel: "Ajustar às ruas" só encaixa o que está na rua.** Posição a mais de 12 m da rua (garagem, dentro do lote, estacionamento, rua de condomínio que não está no mapa) fica com o desenho do GPS, como sem o ajuste, e o traço segue emendado no trecho da rua, sem vão entre um e outro.
 
 ## [0.9.110] - 2026-12-04
 
