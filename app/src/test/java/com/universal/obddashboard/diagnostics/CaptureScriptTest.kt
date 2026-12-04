@@ -40,7 +40,7 @@ class CaptureScriptTest {
     }
 
     @Test fun warningLightsComeBetweenIgnitionAndIdle() {
-        // Luzes de aviso (óleo, bateria, injeção): acesas com a chave ligada, apagam na partida (pedido do Alan, 01/12/2026)
+        // Luzes de aviso (óleo, bateria, injeção): acesas com a chave ligada, apagam na partida (01/12/2026)
         val s = CaptureScript.parse(generic)
         val ids = s.groups.map { it.id }
         val luzes = s.groups.first { it.id == "warning_lights" }

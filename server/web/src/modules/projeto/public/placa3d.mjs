@@ -509,7 +509,7 @@ function iniciar() {
     g.add(caixa(2.6, 2.0, 4.3, M.preto, fimUsb - 18.5, cy + 6.7, topo));        // diodo SMA
     g.add(caixa(2.6, 0.05, 0.7, M.estanho, fimUsb - 18.5, cy + 8.4, topo + 2.0));
     for (let k = 0; k < 5; k++) g.add(smd(fimUsb - 22.3, cy - 2.4 + k * 1.2, topo, 1.6, 0.8, M.resistor));
-    // LEDs conferidos na placa do Alan (11/11/2026): azul do lado do 3V3, vermelho do lado do VIN
+    // LEDs conferidos na placa real (11/11/2026): azul do lado do 3V3, vermelho do lado do VIN
     g.add(smd(fimUsb - 22.3, cy - 4.3, topo, 1.6, 0.8, M.ledEsp));             // LED azul (D2): o que o firmware pisca
     g.add(smd(fimUsb - 22.3, cy + 4.7, topo, 1.6, 0.8, M.ledPwr));             // LED vermelho: energia
     poe(g, 'esp32', 'ESP32 DevKit V1 (30 pinos), encaixado nas barras fêmea');
@@ -1482,7 +1482,7 @@ function iniciar() {
       const bt = new THREE.Mesh(new THREE.BoxGeometry(27, 1.6, 13), [PCB.tja, PCB.tja, PCB.tja, std(0xffffff, 0.45, 0, { map: texBt }), PCB.tja, PCB.tja]);
       bt.position.copy(W(x - 9, y + 1.5, zBt - 0.8));
       g.add(bt);
-      // regulador U4 (SOT-23) e os 3 LEDs na face de baixo, na ponta oposta à antena (foto da placa do Alan):
+      // regulador U4 (SOT-23) e os 3 LEDs na face de baixo, na ponta oposta à antena (foto da placa real):
       // dois verdes que piscam com o tráfego OBD e o vermelho de energia, sempre aceso
       g.add(caixa(2.9, 1.0, 1.6, M.preto, x + 7, y - 0.5, zBt - 1.0));
       elmLeds = [[0x00e676, 4.4, 'trafego'], [0x00e676, 0, 'trafego'], [0xff1744, -5.3, 'energia']].map(([c, dy, papel]) => {

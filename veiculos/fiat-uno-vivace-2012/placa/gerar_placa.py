@@ -55,7 +55,7 @@ RES = [
 ]
 # Ilhas de ligação dos módulos e do cabo
 # TJA1050: módulo de 22 x 11 mm. Barra de 4 pinos (VCC, TX, RX, GND) encaixada numa barra fêmea na coluna 11, linhas
-# 19 a 22 (pedido do Alan em 10/11/2026: módulos removíveis); o módulo fica deitado para a direita. CANH e CANL ficam na
+# 19 a 22 (10/11/2026: módulos removíveis); o módulo fica deitado para a direita. CANH e CANL ficam na
 # outra ponta, cerca de 19,4 mm adiante, fora da grade: dois fios curtos soldados por cima do módulo terminam num
 # conector Dupont fêmea de 2 vias, encaixado numa barra macho de 2 pinos em (16,24) e (17,24), abaixo do módulo.
 TJA_PINS = {'VCC': (11, 19), 'TX': (11, 20), 'RX': (11, 21), 'GND': (11, 22)}
@@ -111,7 +111,7 @@ TRACKS = [
     ('CAN-L', BLU, [(17, 24), (18, 24)]),
     ('GND do BMP180', BLK, [(14, 13), (14, 17)]),
     ('5 V do BMP180', RED, [(15, 17), (16, 17)]),
-    # J1 e J2 por baixo (29/11/2026, sugestão do Alan): antes eram fios isolados por cima, apertados embaixo do ESP32.
+    # J1 e J2 por baixo (29/11/2026): antes eram fios isolados por cima, apertados embaixo do ESP32.
     # O RX sai do R1 (11,3), desce uma linha e corre pela linha 4 e pela coluna 17 até o RX que vem do TJA1050; o CANH
     # desce pela coluna 18 desde a linha 7. O R4 (16,7) chega ao (18,7) pelo fio isolado F3, por cima da trilha do RX.
     ('RX (J1 por baixo)', YEL, [(11, 3), (11, 4), (17, 4), (17, 17)]),
@@ -173,7 +173,7 @@ if VARIANTE == 'sn65':
     BOTTOM_WIRES.append(('F4', YEL, [(7, 3), (7.5, 3.5), (16.5, 3.5), (16.5, 21.5), (16, 22)],
                          'D21 → CRX do SN65HVD230 (fio direto, sem divisor), entre as colunas 16 e 17'))
 TRANS_PINS = SN_PINS or TJA_PINS
-# TVS (01/12/2026, pedido do Alan): P6KE18A (600 W de pico, unidirecional) entre o 12 V com fusível e o GND. Grampeia os
+# TVS (01/12/2026): P6KE18A (600 W de pico, unidirecional) entre o 12 V com fusível e o GND. Grampeia os
 # picos da rede do carro (≤ 25,2 V, abaixo dos 26 V máximos do RT8272) e não conduz com o carro ligado (começa em 17,1 V;
 # o alternador dá 14,4 V). Num pico grande ou ligado ao contrário, ele conduz e queima o fusível: a placa fica protegida.
 # Montado em pé (DO-15, pernas a 2,54 mm), nas duas versões: corpo sobre o anodo (10,20), que vai ao GND da coluna 9
@@ -239,7 +239,7 @@ BUCK_MM = 21.0
 BUCK_PINS = {'EN': (8, 14), 'IN-': (8, 15), 'IN+': (8, 16), 'OUT-': (1, 20), 'OUT+': (1, 21)}
 BUCK_COL = {'EN': '#9e9e9e', 'IN-': BLK, 'IN+': PUR, 'OUT-': BLK, 'OUT+': RED}
 
-# Pontos de teste (16/11/2026, pedido do Alan): laços de metal soldados num furo, para encostar a ponta do multímetro
+# Pontos de teste (16/11/2026): laços de metal soldados num furo, para encostar a ponta do multímetro
 # (ou prender a garra jacaré) sem procurar perna de componente. Tipo Keystone 5000 (vermelho) e 5001 (preto), furo de
 # 1 mm; ou uma sobra de perna de resistor dobrada em laço. Ficam onde nada passa por cima (ESP32, módulos, fusível e os
 # fios J1 a J3) e são os mesmos nas duas versões. O D34 e o 3V3 ficam embaixo do ESP32: mede-se na solda do próprio pino,
@@ -292,7 +292,7 @@ class Svg:
                 f'viewBox="{-p} {-p} {self.w + 2 * p} {self.h + 2 * p}">\n' + '\n'.join(self.o) + '\n</svg>\n')
 
 
-# Numeração impressa na placa comprada (5 x 7 cm, 18 x 24, foto do Alan em 22/11/2026): colunas com letras B a Q e as
+# Numeração impressa na placa comprada (5 x 7 cm, 18 x 24, foto de 22/11/2026): colunas com letras B a Q e as
 # duas das pontas sem letra; linhas de 24 (em cima, do lado das letras) a 01 (embaixo, do lado do "5CM*7CM"). Na
 # orientação dos desenhos (cabo OBD embaixo), as colunas batem e as linhas se invertem: linha r do desenho = 25 - r
 # impressa. Os desenhos mostram as duas numerações; a impressa em azul.

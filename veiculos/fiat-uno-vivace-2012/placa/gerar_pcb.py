@@ -1,6 +1,6 @@
 """Gera a PCB de duas faces (trilhas fixas, para fábrica como JLCPCB ou PCBWay) da escuta CAN do Uno, versão SN65HVD230.
 
-Exemplo de versão 2 da placa ilhada (pedido do Alan em 21/11/2026): mesmas peças, mesmas posições na grade de 2,54 mm e
+Exemplo de versão 2 da placa ilhada (21/11/2026): mesmas peças, mesmas posições na grade de 2,54 mm e
 mesmo tamanho (50 x 70 mm), para caber na mesma caixa e manter os módulos encaixados em barras fêmea. As posições vêm do
 gerar_placa.py (versão SN65HVD230): mudou a placa ilhada, esta acompanha. Só R4 e TP3 têm lugar próprio aqui, para as
 trilhas não se cruzarem. Face de cima: alimentação, CAN, 3V3 e LED. Face de baixo: plano de GND e os sinais que cruzam a

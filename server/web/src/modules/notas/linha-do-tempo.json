@@ -299,7 +299,7 @@
     "items": [
      {
       "title": "Publicação das versões mais conferida",
-      "text": "(ideias do processo de releases de outro projeto do Alan). Antes de publicar, o workflow agora recusa: tag fora do master; versionCode que não seja maior que o de todas as versões já publicadas; APK assinado com outro certificado que não o da chave de distribuição (a impressão digital fica no release.yml); APK com debuggable=true. Também roda a análise (lint) junto com os testes, guarda a chave no runner só com permissão 600 e publica o .sha256 junto do APK. O job usa o environment android-release, para os secrets ficarem liberados só às tags v*. README → Releases explica a configuração, a guarda da chave e como conferir o APK."
+      "text": "(ideias do processo de releases de outro projeto). Antes de publicar, o workflow agora recusa: tag fora do master; versionCode que não seja maior que o de todas as versões já publicadas; APK assinado com outro certificado que não o da chave de distribuição (a impressão digital fica no release.yml); APK com debuggable=true. Também roda a análise (lint) junto com os testes, guarda a chave no runner só com permissão 600 e publica o .sha256 junto do APK. O job usa o environment android-release, para os secrets ficarem liberados só às tags v*. README → Releases explica a configuração, a guarda da chave e como conferir o APK."
      }
     ]
    }
@@ -315,7 +315,7 @@
     "items": [
      {
       "title": "Computador de bordo: \"Desde o abastecimento\" contava menos km do que o carro rodou",
-      "text": "(achado do Alan em 03/12: 79 km contra 163 km pelo hodômetro). A conta somava o resumo das viagens; com as viagens guardadas zeradas no Histórico (ou viagens apagadas uma a uma), as de antes sumiam e a média, a autonomia e o painel web passavam a contar só dali para a frente. Agora, com o hodômetro do painel do carro (escuta CAN) e o anotado no abastecimento, os km saem da diferença entre os dois e os litros do consumo minuto a minuto (o mesmo da calibração), que não dependem do resumo das viagens. Sem os dois hodômetros, segue a soma das viagens. O Parcial A continua pelas viagens."
+      "text": "(achado em 03/12: 79 km contra 163 km pelo hodômetro). A conta somava o resumo das viagens; com as viagens guardadas zeradas no Histórico (ou viagens apagadas uma a uma), as de antes sumiam e a média, a autonomia e o painel web passavam a contar só dali para a frente. Agora, com o hodômetro do painel do carro (escuta CAN) e o anotado no abastecimento, os km saem da diferença entre os dois e os litros do consumo minuto a minuto (o mesmo da calibração), que não dependem do resumo das viagens. Sem os dois hodômetros, segue a soma das viagens. O Parcial A continua pelas viagens."
      }
     ]
    }
@@ -331,7 +331,7 @@
     "items": [
      {
       "title": "Tela Resumo, no app e no painel web",
-      "text": "(pedido do Alan). Junta num lugar só o que estava espalhado entre Abastecer, o computador de bordo e os Relatórios, com os mesmos nomes nos dois: Tanque atual: km rodados desde o último abastecimento (pelo hodômetro), litros estimados, km/l até agora, gasto até agora, quantos km o tanque inteiro daria nessa média e quanto ele rende em relação ao outro combustível. Gasolina × etanol: km/l e R$/km de cada um nos tanques fechados, quanto o etanol rende em relação à gasolina neste carro, até que preço ele compensa e qual saiu mais barato por km com os últimos preços pagos. Sem tanque fechado de um deles, o tanque atual entra como estimativa (a partir de 50 km). Dois campos para digitar os preços do posto e saber na hora qual compensa. Uso: km, viagens, tempo dirigindo, litros estimados e gasto nos últimos 7 dias, no mês e no total, e a média de km por dia. Consumo de cada tanque: km/l de cada tanque cheio, em verde a gasolina e em amarelo o etanol. No app fica em Mais → Resumo (e num link na aba Abastecer); no painel, na aba Resumo do veículo."
+      "text": ". Junta num lugar só o que estava espalhado entre Abastecer, o computador de bordo e os Relatórios, com os mesmos nomes nos dois: Tanque atual: km rodados desde o último abastecimento (pelo hodômetro), litros estimados, km/l até agora, gasto até agora, quantos km o tanque inteiro daria nessa média e quanto ele rende em relação ao outro combustível. Gasolina × etanol: km/l e R$/km de cada um nos tanques fechados, quanto o etanol rende em relação à gasolina neste carro, até que preço ele compensa e qual saiu mais barato por km com os últimos preços pagos. Sem tanque fechado de um deles, o tanque atual entra como estimativa (a partir de 50 km). Dois campos para digitar os preços do posto e saber na hora qual compensa. Uso: km, viagens, tempo dirigindo, litros estimados e gasto nos últimos 7 dias, no mês e no total, e a média de km por dia. Consumo de cada tanque: km/l de cada tanque cheio, em verde a gasolina e em amarelo o etanol. No app fica em Mais → Resumo (e num link na aba Abastecer); no painel, na aba Resumo do veículo."
      }
     ]
    }
@@ -347,7 +347,7 @@
     "items": [
      {
       "title": "Luz da injeção confirmada (Uno)",
-      "text": "O Alan viu, na partida, a luz amarela da injeção apagar primeiro, depois a da bateria e a do óleo. Na rede, o 0x281 byte 2 bit 4 apaga uns 0,4 s depois de o motor pegar e de 0,7 a 1,2 s antes das luzes do óleo e da carga, em todas as partidas gravadas. O nome passa de \"Luz da injeção, provável\" para \"Luz da injeção\", no app e no painel web. As luzes do óleo e da carga continuam como A e B: na rede elas apagam juntas, e a diferença que se vê é do próprio painel do carro."
+      "text": "Na partida, a luz amarela da injeção apaga primeiro no painel do carro, depois a da bateria e a do óleo. Na rede, o 0x281 byte 2 bit 4 apaga uns 0,4 s depois de o motor pegar e de 0,7 a 1,2 s antes das luzes do óleo e da carga, em todas as partidas gravadas. O nome passa de \"Luz da injeção, provável\" para \"Luz da injeção\", no app e no painel web. As luzes do óleo e da carga continuam como A e B: na rede elas apagam juntas, e a diferença que se vê é do próprio painel do carro."
      }
     ]
    }
@@ -363,7 +363,7 @@
     "items": [
      {
       "title": "Roteiro de captura: separar a luz do óleo da luz da carga",
-      "text": "(pedido do Alan). No grupo \"Luzes de aviso do painel\", entre a chave ligada e a partida, dois passos opcionais com o motor parado: \"Sensor do óleo solto: só a luz da carga acesa\" (o mecânico solta o conector do interruptor de pressão do óleo, perto do filtro) e \"Sensor do óleo ligado de novo: as duas acesas\". No Uno, as duas luzes mudam juntas na rede (0x380 b2 bit 3 e 0x3C0 b0 bit 6); com esses passos dá para saber qual é qual. Bom para fazer na troca de óleo. Nunca dar a partida com o conector solto."
+      "text": ". No grupo \"Luzes de aviso do painel\", entre a chave ligada e a partida, dois passos opcionais com o motor parado: \"Sensor do óleo solto: só a luz da carga acesa\" (o mecânico solta o conector do interruptor de pressão do óleo, perto do filtro) e \"Sensor do óleo ligado de novo: as duas acesas\". No Uno, as duas luzes mudam juntas na rede (0x380 b2 bit 3 e 0x3C0 b0 bit 6); com esses passos dá para saber qual é qual. Bom para fazer na troca de óleo. Nunca dar a partida com o conector solto."
      }
     ]
    }
@@ -379,7 +379,7 @@
     "items": [
      {
       "title": "Luzes do óleo e da carga pela escuta CAN (Uno)",
-      "text": "Achadas na gravação do Alan de 01/12 com o grupo \"Luzes de aviso do painel\" do Roteiro de captura e conferidas em 18 partidas: 0x380 byte 2 bit 3 e 0x3C0 byte 0 bit 6. Ficam acesas com a chave ligada, apagam logo depois da partida e voltam uns 3 s depois de o motor parar. Como as duas mudam juntas, ainda não se sabe qual é qual; por isso os nomes são \"Luz de aviso A\" e \"Luz de aviso B\". Com o motor girando, se uma delas acender por 5 s, sai o alerta crítico \"Luz do óleo ou da carga acesa com o motor ligado\". Também entrou a provável luz da injeção (0x281 byte 2 bit 4). O painel web mostra as três (acesa ou apagada) em Motor."
+      "text": "Achadas na gravação de 01/12 com o grupo \"Luzes de aviso do painel\" do Roteiro de captura e conferidas em 18 partidas: 0x380 byte 2 bit 3 e 0x3C0 byte 0 bit 6. Ficam acesas com a chave ligada, apagam logo depois da partida e voltam uns 3 s depois de o motor parar. Como as duas mudam juntas, ainda não se sabe qual é qual; por isso os nomes são \"Luz de aviso A\" e \"Luz de aviso B\". Com o motor girando, se uma delas acender por 5 s, sai o alerta crítico \"Luz do óleo ou da carga acesa com o motor ligado\". Também entrou a provável luz da injeção (0x281 byte 2 bit 4). O painel web mostra as três (acesa ou apagada) em Motor."
      }
     ]
    }
@@ -395,11 +395,11 @@
     "items": [
      {
       "title": "Roteiro de captura: grupo \"Luzes de aviso do painel\"",
-      "text": "(pedido do Alan), logo depois da ignição: chave ligada com o motor parado por 30 s (as luzes do óleo, da bateria e da injeção acesas) e depois a partida (elas apagam), para achar na rede os bits delas. Vale para qualquer carro."
+      "text": ", logo depois da ignição: chave ligada com o motor parado por 30 s (as luzes do óleo, da bateria e da injeção acesas) e depois a partida (elas apagam), para achar na rede os bits delas. Vale para qualquer carro."
      },
      {
       "title": "Placa: proteção contra picos (D1, TVS P6KE18A)",
-      "text": ", pedido do Alan. Fica entre o 12 V com fusível e o GND, em pé entre o RT8272 e o transceptor (catodo em J06, anodo em J05; 12 V pelo fio isolado F5, por baixo). Com o carro ligado ele não conduz; num pico, segura a tensão abaixo dos 26 V máximos do RT8272 e, num pico grande, queima o fusível. Entrou junto na placa ilhada (desenhos, esquema, modelo 3D e README), no modelo da KiCad e nas PCBs de fábrica TJA1050 e SN65HVD230 (ERC e DRC zerados)."
+      "text": ". Fica entre o 12 V com fusível e o GND, em pé entre o RT8272 e o transceptor (catodo em J06, anodo em J05; 12 V pelo fio isolado F5, por baixo). Com o carro ligado ele não conduz; num pico, segura a tensão abaixo dos 26 V máximos do RT8272 e, num pico grande, queima o fusível. Entrou junto na placa ilhada (desenhos, esquema, modelo 3D e README), no modelo da KiCad e nas PCBs de fábrica TJA1050 e SN65HVD230 (ERC e DRC zerados)."
      }
     ]
    },
@@ -409,7 +409,7 @@
     "items": [
      {
       "title": "Painel: a linha do percurso sumia depois de uma atualização",
-      "text": "(achado do Alan em 01/12). Os scripts e as bibliotecas ficavam até 7 dias no cache do navegador, sem a versão no endereço, e depois de um deploy ele misturava arquivos velhos e novos até recarregar sem cache. Agora o navegador confere cada um a cada página (sem mudança, só uma resposta curta \"igual\") e pega a versão nova na hora. As imagens e o mapa de ruas continuam no cache."
+      "text": "(achado em 01/12). Os scripts e as bibliotecas ficavam até 7 dias no cache do navegador, sem a versão no endereço, e depois de um deploy ele misturava arquivos velhos e novos até recarregar sem cache. Agora o navegador confere cada um a cada página (sem mudança, só uma resposta curta \"igual\") e pega a versão nova na hora. As imagens e o mapa de ruas continuam no cache."
      },
      {
       "title": "Placa, versão SN65HVD230",
@@ -443,7 +443,7 @@
     "items": [
      {
       "title": "Tela Dinâmica: números mais calmos",
-      "text": "(pedido do Alan). Força G (frente e lado), inclinação, rolagem, giro e a rampa da rua seguiam cada leitura do sensor (5 por segundo) e trocavam a casa decimal sem parar. Agora o texto mostra uma média de cerca de 1 s e só troca quando ela muda pelo menos 0,015 g, 0,15° ou 0,3 °/s (cerca de 5 vezes menos trocas; uma arrancada ou curva de verdade aparece em menos de 1 s). A bolinha da força G, o horizonte e a rosa dos ventos continuam seguindo o valor na hora. Vale também para os cartões Aceleração, Curva e Inclinação e para o painel web."
+      "text": ". Força G (frente e lado), inclinação, rolagem, giro e a rampa da rua seguiam cada leitura do sensor (5 por segundo) e trocavam a casa decimal sem parar. Agora o texto mostra uma média de cerca de 1 s e só troca quando ela muda pelo menos 0,015 g, 0,15° ou 0,3 °/s (cerca de 5 vezes menos trocas; uma arrancada ou curva de verdade aparece em menos de 1 s). A bolinha da força G, o horizonte e a rosa dos ventos continuam seguindo o valor na hora. Vale também para os cartões Aceleração, Curva e Inclinação e para o painel web."
      }
     ]
    },
@@ -453,7 +453,7 @@
     "items": [
      {
       "title": "Tela Dinâmica: as curvas aparecem desde a saída",
-      "text": "O giro só aparecia depois de o app medir o desvio do giroscópio numa parada quieta; numa viagem que começa sem parar (o ELM327 ainda conectando), as curvas demoravam. Na volta do almoço de 01/12, levaram 8 minutos, e até lá a aceleração também saiu cerca de 15 % menor. Agora o último desvio medido fica salvo com a calibração do sensor (vai no backup) e vale desde a saída; a primeira parada quieta o corrige. Achado do Alan."
+      "text": "O giro só aparecia depois de o app medir o desvio do giroscópio numa parada quieta; numa viagem que começa sem parar (o ELM327 ainda conectando), as curvas demoravam. Na volta do almoço de 01/12, levaram 8 minutos, e até lá a aceleração também saiu cerca de 15 % menor. Agora o último desvio medido fica salvo com a calibração do sensor (vai no backup) e vale desde a saída; a primeira parada quieta o corrige."
      }
     ]
    }
@@ -469,7 +469,7 @@
     "items": [
      {
       "title": "Saúde do carro: \"Zerar\" em cada parte",
-      "text": "(ideia do Alan). Ao lado do selo de cada parte (Arrefecimento, Elétrica, Admissão, Marcha lenta, Mistura, Escape, Sensores de temperatura, Embreagem), um botão do mesmo desenho zera só o histórico daquela parte; as outras continuam aprendidas. A Elétrica leva junto a conferência da bateria do ESP32 com a rede. O botão geral virou \"Recomeçar tudo (depois de um conserto)\"."
+      "text": ". Ao lado do selo de cada parte (Arrefecimento, Elétrica, Admissão, Marcha lenta, Mistura, Escape, Sensores de temperatura, Embreagem), um botão do mesmo desenho zera só o histórico daquela parte; as outras continuam aprendidas. A Elétrica leva junto a conferência da bateria do ESP32 com a rede. O botão geral virou \"Recomeçar tudo (depois de um conserto)\"."
      },
      {
       "title": "Histórico: totais guardados por parte",
@@ -499,7 +499,7 @@
     "items": [
      {
       "title": "Nomes dos botões padronizados",
-      "text": "(pedido do Alan): exportar sempre como \"Exportar … (.extensão)\". Viagens: \"Exportar tudo (.zip)\" (era \"Exportar todos\"); cada viagem: \"Exportar (.csv)\" e \"Exportar (.gpx)\" (eram \"CSV\" e \"GPX\"); abastecimentos: \"Exportar (.csv)\"; gravações de diagnóstico e de escuta: \"Exportar (.gz)\"; importar: \"Escolher arquivo (.csv)\"; backup: \"Gerar backup (.zip)\" e \"Restaurar backup (.zip)…\". O veículo passou de \"Excluir\" para \"Apagar veículo\", como o resto do app. No painel web, o mesmo padrão: a viagem tem \"Exportar (.csv)\" e \"Exportar (.gpx)\" (eram \"CSV\" e \"GPX\") e \"Excluir\" virou \"Apagar\" (usuários, dispositivos, mapas e a própria conta), nos botões, nas confirmações e nos avisos."
+      "text": "exportar sempre como \"Exportar … (.extensão)\". Viagens: \"Exportar tudo (.zip)\" (era \"Exportar todos\"); cada viagem: \"Exportar (.csv)\" e \"Exportar (.gpx)\" (eram \"CSV\" e \"GPX\"); abastecimentos: \"Exportar (.csv)\"; gravações de diagnóstico e de escuta: \"Exportar (.gz)\"; importar: \"Escolher arquivo (.csv)\"; backup: \"Gerar backup (.zip)\" e \"Restaurar backup (.zip)…\". O veículo passou de \"Excluir\" para \"Apagar veículo\", como o resto do app. No painel web, o mesmo padrão: a viagem tem \"Exportar (.csv)\" e \"Exportar (.gpx)\" (eram \"CSV\" e \"GPX\") e \"Excluir\" virou \"Apagar\" (usuários, dispositivos, mapas e a própria conta), nos botões, nas confirmações e nos avisos."
      }
     ]
    }
@@ -515,11 +515,11 @@
     "items": [
      {
       "title": "Registrar abastecimento: litros, valor pago e preço por litro se completam",
-      "text": "Preenchendo dois, o terceiro é calculado, em qualquer combinação (antes, só valor ⇄ preço, e só com os litros já preenchidos; valor + preço não davam os litros). Os dois últimos campos digitados mandam. Pedido do Alan."
+      "text": "Preenchendo dois, o terceiro é calculado, em qualquer combinação (antes, só valor ⇄ preço, e só com os litros já preenchidos; valor + preço não davam os litros). Os dois últimos campos digitados mandam."
      },
      {
       "title": "Ajustes → Calibração dos sensores → Tensão da bateria",
-      "text": "a tela mostra o fator em uso (e se veio do multímetro ou foi digitado), aceita digitar o fator direto (de 0,80 a 1,50) e o antigo \"Zerar\" virou \"Voltar para ×1,00\", com o aviso de recalibrar ao trocar a placa, o divisor ou o ESP32. Pedido do Alan: com a placa nova, a leitura crua ficou certa e o fator 1,209 da placa antiga passou a aumentar a tensão (17,3 V na tela com 14,1 V na rede)."
+      "text": "a tela mostra o fator em uso (e se veio do multímetro ou foi digitado), aceita digitar o fator direto (de 0,80 a 1,50) e o antigo \"Zerar\" virou \"Voltar para ×1,00\", com o aviso de recalibrar ao trocar a placa, o divisor ou o ESP32. Motivo: com a placa nova, a leitura crua ficou certa e o fator 1,209 da placa antiga passou a aumentar a tensão (17,3 V na tela com 14,1 V na rede)."
      }
     ]
    },
@@ -529,11 +529,11 @@
     "items": [
      {
       "title": "Firmware da escuta CAN 2.0",
-      "text": "(firmware/esp32-can-listen, pedido do Alan em 30/11/2026). As mesmas linhas da 1.7 (o app lê tudo igual), com o funcionamento refeito: uma tarefa para cada função (rede CAN com a prioridade mais alta, sensores em ritmo fixo, uma única tarefa de saída e o supervisor), buffer de saída de 16 KB com reserva para o estado e os sensores, saída em blocos, BMP180 sem esperar parado, cão de guarda, I2C com tempo-limite e destrave, sensor que some é procurado de novo e volta sozinho, a rede CAN é vigiada e reiniciada se parar, descanso que não acorda por ruído, CPU a 160 MHz e Bluetooth com menos potência. Linha nova # saude a cada 10 s, para as gravações. A 1.7 fica em firmware/esp32-can-listen-1_7, para voltar se precisar."
+      "text": "(firmware/esp32-can-listen, 30/11/2026). As mesmas linhas da 1.7 (o app lê tudo igual), com o funcionamento refeito: uma tarefa para cada função (rede CAN com a prioridade mais alta, sensores em ritmo fixo, uma única tarefa de saída e o supervisor), buffer de saída de 16 KB com reserva para o estado e os sensores, saída em blocos, BMP180 sem esperar parado, cão de guarda, I2C com tempo-limite e destrave, sensor que some é procurado de novo e volta sozinho, a rede CAN é vigiada e reiniciada se parar, descanso que não acorda por ruído, CPU a 160 MHz e Bluetooth com menos potência. Linha nova # saude a cada 10 s, para as gravações. A 1.7 fica em firmware/esp32-can-listen-1_7, para voltar se precisar."
      },
      {
       "title": "Roteiro de medição na bancada da placa ilhada",
-      "text": "(placa/medir-bancada.svg e a seção \"Medições na bancada\" do README, pedido do Alan em 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do gerar_placa.py junto com os outros desenhos (só na versão TJA1050)."
+      "text": "(placa/medir-bancada.svg e a seção \"Medições na bancada\" do README, 30/11/2026). Para quando a escuta não recebe quadros da CAN ou não entra em descanso: a placa montada, vista de cima, com 13 pontos numerados, o fio provisório do CANL ao TP2 que imita a rede em repouso, os valores esperados e os testes do dominante e do descanso, com uma fonte de 12 V no lugar do carro. Sai do gerar_placa.py junto com os outros desenhos (só na versão TJA1050)."
      },
      {
       "title": "Firmware de diagnóstico da placa (firmware/diagnostico-placa)",
@@ -547,11 +547,11 @@
     "items": [
      {
       "title": "Caixa da placa 10 mm mais alta e sem os apoios dos sensores",
-      "text": "(pedido do Alan depois da primeira impressão, 29/11/2026). Agora mede 75 × 86,5 × 39,5 mm por fora (35,5 mm de altura por dentro); os batentes da tampa que seguram a placa e a tampa do fusível cresceram os mesmos 10 mm, e o suporte do LED tricolor subiu junto. Os apoios do LSM6DS3, do GY-273 e do BMP180 no fundo saíram: atrapalhavam, e o espaço livre é mais útil (os módulos vão com fita dupla-face onde couberem). O furo do cabo OBD continua no meio da altura (19,75 mm do fundo). STL, OpenSCAD, desenho com as cotas e o modelo 3D do painel atualizados."
+      "text": "(depois da primeira impressão, 29/11/2026). Agora mede 75 × 86,5 × 39,5 mm por fora (35,5 mm de altura por dentro); os batentes da tampa que seguram a placa e a tampa do fusível cresceram os mesmos 10 mm, e o suporte do LED tricolor subiu junto. Os apoios do LSM6DS3, do GY-273 e do BMP180 no fundo saíram: atrapalhavam, e o espaço livre é mais útil (os módulos vão com fita dupla-face onde couberem). O furo do cabo OBD continua no meio da altura (19,75 mm do fundo). STL, OpenSCAD, desenho com as cotas e o modelo 3D do painel atualizados."
      },
      {
       "title": "Placa ilhada: J1 e J2 por baixo",
-      "text": "(sugestão do Alan, 29/11/2026). Os dois fios isolados que passavam por cima, apertados embaixo do ESP32, viraram trilhas de fio estanhado: o RX sai do R1 (K22), corre pela linha 21 e desce pela coluna Q até Q08; o CANH desce pela última coluna, de 18 a 08. Do R4 (P18) até a última coluna, um fio isolado de uns 5 mm por baixo (F3), por cima da trilha da coluna Q. Conferido no KiCad (ERC e DRC zerados). Na versão SN65HVD230 (aviso do Alan), o J2 vira o mesmo F3 + a trilha da coluna 18; o J1 (D21 → CRX) não tem caminho só de fio estanhado (o CRX fica cercado pelo 3V3, pelo CTX e pelo CANH) e vira o fio isolado F4, por baixo, entre as ilhas."
+      "text": "(29/11/2026). Os dois fios isolados que passavam por cima, apertados embaixo do ESP32, viraram trilhas de fio estanhado: o RX sai do R1 (K22), corre pela linha 21 e desce pela coluna Q até Q08; o CANH desce pela última coluna, de 18 a 08. Do R4 (P18) até a última coluna, um fio isolado de uns 5 mm por baixo (F3), por cima da trilha da coluna Q. Conferido no KiCad (ERC e DRC zerados). Na versão SN65HVD230, o J2 vira o mesmo F3 + a trilha da coluna 18; o J1 (D21 → CRX) não tem caminho só de fio estanhado (o CRX fica cercado pelo 3V3, pelo CTX e pelo CANH) e vira o fio isolado F4, por baixo, entre as ilhas."
      }
     ]
    },

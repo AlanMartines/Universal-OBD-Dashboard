@@ -46,7 +46,7 @@ Cores: vermelho 12 V e 5 V, roxo 12 V depois do fusível, preto GND, laranja 3V3
 
 ### Numeração impressa na placa
 
-A placa comprada (5 × 7 cm, 18 × 24 furos, fenolite com ilhas soltas só numa face; foto do Alan em 22/11/2026) tem a própria numeração: **colunas com letras de B a Q**, e as duas das pontas sem letra; **linhas de 24 a 01**. Com a placa na orientação dos desenhos (face dos componentes para cima, letras em cima e o "5CM*7CM" embaixo, do lado do cabo OBD):
+A placa comprada (5 × 7 cm, 18 × 24 furos, fenolite com ilhas soltas só numa face; foto de 22/11/2026) tem a própria numeração: **colunas com letras de B a Q**, e as duas das pontas sem letra; **linhas de 24 a 01**. Com a placa na orientação dos desenhos (face dos componentes para cima, letras em cima e o "5CM*7CM" embaixo, do lado do cabo OBD):
 
 - **colunas batem:** coluna 2 = B, 3 = C … 17 = Q; a 1 e a 18 não têm letra;
 - **linhas se invertem:** linha do desenho = **25 − número impresso** (a linha 2 do desenho é a 23 impressa; a 24 do desenho, a 01).
@@ -113,14 +113,14 @@ Caixa para impressora 3D, em duas peças (base e tampa), gerada pelo [`caixa.py`
 
 | Medida | Valor |
 |---|---|
-| Por fora (sem torres e abas) | 75 × 86,5 × 39,5 mm (base 37,5 mm + tampa 2 mm). Ficou 10 mm mais alta depois da primeira impressão (29/11/2026), a pedido do Alan |
+| Por fora (sem torres e abas) | 75 × 86,5 × 39,5 mm (base 37,5 mm + tampa 2 mm). Ficou 10 mm mais alta depois da primeira impressão (29/11/2026) |
 | Por dentro | 71 × 82,5 × 35,5 mm |
 | Paredes, fundo e tampa | 2 mm |
 | Placa | a 5,5 mm do fundo, em 4 apoios nos cantos, com guias em L por fora de cada canto (0,3 mm de folga) |
 | Parafusos da tampa | 4 × M3 × 12 mm nas torres dos cantos, por fora da caixa: furo-guia de 2,6 mm nas torres (o parafuso abre a rosca no plástico) e de 3,4 mm na tampa; 80 × 91,5 mm entre os centros |
 | Abas para prender no carro | uma de cada lado, rente ao fundo, com 18,5 mm para fora: **furo de 4,5 mm** para parafuso M4 (89 mm entre os furos) e, mais na ponta, **fenda de 5,4 × 2,2 mm** para abraçadeira de nylon (tipo Hellermann) de até 5 mm de largura (104,2 mm entre as fendas). Dá para usar parafuso, abraçadeira ou os dois. Com as abas, a base mede 112 × 99,5 mm na mesa da impressora |
 | Abertura do USB (parede direita) | Janela de 13 × 9,3 mm (a 18,2 mm do fundo da base, com parede por cima desde que a caixa subiu), para o cabo de gravar ou recuperar o firmware sem abrir a caixa. Do lado de fora até o conector do ESP32 são uns 21 mm: o plugue precisa entrar isso |
-| Furo do cabo OBD | Redondo, de 5 mm, na parede direita, na mesma direção do cabo, com o centro no meio da altura (19,75 mm do fundo da base, metade dos 39,5 mm com a tampa) e a 80 mm da borda de cima. Trocou o rasgo com lingueta em 20/11/2026. A capa do cabo mede 5 mm (medida em 20/11): o furo fica justo, como o Alan escolheu; se não passar na peça impressa, aumente `OBD_FURO_R` em `caixa.py` ou passe uma broca de 5 mm |
+| Furo do cabo OBD | Redondo, de 5 mm, na parede direita, na mesma direção do cabo, com o centro no meio da altura (19,75 mm do fundo da base, metade dos 39,5 mm com a tampa) e a 80 mm da borda de cima. Trocou o rasgo com lingueta em 20/11/2026. A capa do cabo mede 5 mm (medida em 20/11): o furo fica justo, por escolha; se não passar na peça impressa, aumente `OBD_FURO_R` em `caixa.py` ou passe uma broca de 5 mm |
 | Tampa | Fechada, sem furos: imprima em material transparente (PETG transparente ou natural) para ver os LEDs sem abrir. Por dentro, um suporte de 5,2 mm segura o LED tricolor |
 
 Como montar:
@@ -323,7 +323,7 @@ As trilhas de 12 V (coluna 8) e de GND (coluna 9) correm lado a lado nas linhas 
 | C1 100 nF | (5,19) – (7,19) | junção do D34 → GND (filtro) |
 | D1 P6KE18A | (10,19) – (10,20), em pé | 12 V com fusível (catodo) → GND: [proteção contra picos](#proteção-contra-picos-d1-tvs) |
 
-**Fio isolado por cima da placa** (até 29/11/2026, o J1 e o J2 também iam por cima, embaixo do ESP32; viraram trilhas por baixo, sugestão do Alan)
+**Fio isolado por cima da placa** (até 29/11/2026, o J1 e o J2 também iam por cima, embaixo do ESP32; viraram trilhas por baixo)
 
 | | Caminho | Função |
 |---|---|---|

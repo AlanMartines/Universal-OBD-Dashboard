@@ -11,7 +11,7 @@ Peças sobrepostas nos STL são normais: os fatiadores (PrusaSlicer, Cura, Bambu
 Coordenadas como as da placa: x para a direita, y para baixo (linha 1 em cima), z para cima, em mm; a face de cima
 da placa perfurada fica em z = 1,6 e a de baixo em z = 0. Gerado por gerar_3d.py (que importa este arquivo).
 
-Escolhas do Alan (10/11/2026): o LSM6DS3 e o BMP180 ficam dentro (o BMP180 começou fora e entrou a pedido dele); tampa
+Escolhas de projeto (10/11/2026): o LSM6DS3 e o BMP180 ficam dentro (o BMP180 começou fora e entrou depois); tampa
 com 4 parafusos M3; abas com furo para prender no carro; abertura para o USB do ESP32. Depois da primeira impressão
 (29/11/2026): caixa 10 mm mais alta (os batentes da tampa crescem junto) e sem os apoios dos sensores no fundo, que
 atrapalhavam; os módulos ficam soltos, presos com fita dupla-face onde couberem.
@@ -38,7 +38,7 @@ GUIA_FUNDO = 12.0            # profundidade do furo-guia
 LED_SUPORTE_R = 2.6          # encaixe do LED de 5 mm (5,2 mm: entra justo, a aba de 5,8 mm fica embaixo)
 LED_SUPORTE_H = 5.0
 PASSA_R = 1.7                # furo de passagem na tampa (3,4 mm)
-# Cabo OBD (pedido do Alan, 20/11/2026): furo redondo de 5 mm na parede direita, no lugar do rasgo com lingueta,
+# Cabo OBD (20/11/2026): furo redondo de 5 mm na parede direita, no lugar do rasgo com lingueta,
 # na mesma direção do cabo e no meio da altura (entre o fundo da base e o topo da tampa, que é também o meio por dentro)
 OBD_FURO_R = 2.5
 OBD_FURO_Z = (PISO_Z - FUNDO + TOPO_Z + TAMPA) / 2

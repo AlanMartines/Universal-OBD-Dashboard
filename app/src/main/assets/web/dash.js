@@ -42,7 +42,7 @@ window.Dash = (function () {
   };
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   /**
-   * Número calmo para ler (tela Dinâmica, pedido do Alan em 01/12/2026): o sensor manda 5 leituras por segundo e o texto
+   * Número calmo para ler (tela Dinâmica, 01/12/2026): o sensor manda 5 leituras por segundo e o texto
    * pulava na casa decimal a cada uma. A média segue o valor em [tauMs], e o texto só troca quando ela se afasta pelo
    * menos [step] do que está escrito. Só o texto: a bolinha, o horizonte e a rosa dos ventos seguem o valor na hora.
    */

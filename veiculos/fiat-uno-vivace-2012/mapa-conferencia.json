@@ -78,7 +78,7 @@
       "exemplo": "b2 90 → 80",
       "situacao": "confirmado",
       "data": "2026-12-02",
-      "prova": "O Alan viu a luz apagar antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas.",
+      "prova": "No painel do carro, a luz apaga antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas.",
       "app": "can_engine_light"
      },
      {
@@ -426,7 +426,7 @@
    "situacao": "ajuste_fino",
    "data": "2026-12-04",
    "resultado": "Lê ~2 % acima, de forma estável (razão 0,98).",
-   "proximo": "Fator 0,98 aplicado no app pelo Alan; o padrão do código continua 1,00."
+   "proximo": "Fator 0,98 aplicado no app; o padrão do código continua 1,00."
   },
   {
    "nome": "Distância",

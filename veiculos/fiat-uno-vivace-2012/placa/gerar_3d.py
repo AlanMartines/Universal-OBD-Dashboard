@@ -252,7 +252,7 @@ for name, col, pts, _ in g.JUMPERS:
 # Comprimento do cabo encurtado no desenho (o de verdade tem 30 cm).
 OBD_Z = caixa.OBD_FURO_Z                        # altura do centro do cabo: a do furo da parede direita (meio da caixa)
 OBD_BOCA = (g.W + 12.0, g.H + 6.0)              # boca da capa (x, y)
-OBD_CAPA_R, OBD_CAPA_FIM = 2.5, g.W + 36.0      # capa de 5 mm (medida pelo Alan em 20/11/2026)
+OBD_CAPA_R, OBD_CAPA_FIM = 2.5, g.W + 36.0      # capa de 5 mm (medida em 20/11/2026)
 OBD_PLUG = {'x0': g.W + 44.0, 'l': 26.0, 'w': 42.0, 'h': 17.0}   # corpo do plugue macho (boca virada para longe da placa)
 _ordem = ['16', '4', '5', '14']
 
@@ -287,7 +287,7 @@ for x, y in bx:
     cyl('placa', GOLD, (x, y, -1.0), (x, y, T + MALE_H + 6.0), 0.32)
 
 # ---------------------------------------------------------------- Sensor BMP180 (GY-68) na ponta do cabo
-# Dentro da caixa, à direita da placa (pedido do Alan em 10/11/2026), deitado num apoio do fundo, com a barra de 5 pinos
+# Dentro da caixa, à direita da placa (10/11/2026), deitado num apoio do fundo, com a barra de 5 pinos
 # virada para a placa e os pinos para baixo. Cabo de 4 fios com conector fêmea nas duas pontas: sai por cima da placa,
 # desce rente à borda direita, corre perto do fundo e chega por baixo do sensor (como o do LSM6DS3).
 MOD_Z0 = caixa.PISO_Z + 13.9      # módulos dos sensores: o cabo faz a curva embaixo deles, logo acima do fundo

@@ -64,7 +64,7 @@
 /* ---------------------------------------------------------------- Cor da marca
    O mesmo verde do app (assets/web/style.css): no claro um verde mais fechado, que dá contraste com
    texto branco; no escuro o verde vivo do app, com texto escuro por cima. Substitui o azul do Bootstrap.
-   (Na v0.9.67 virou o azul dos mostradores; voltou ao verde a pedido do Alan em 22/11/2026.) */
+   (Na v0.9.67 virou o azul dos mostradores; voltou ao verde a 22/11/2026.) */
 :root,
 [data-bs-theme="light"] {
   --app-brand: #0f7a40;

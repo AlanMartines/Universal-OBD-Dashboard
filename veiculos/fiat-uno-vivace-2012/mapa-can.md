@@ -52,7 +52,7 @@ Não verificado: b0 bit 1 (2× em 2), bit 0 (2× em 2); b1, 8 bits (1 a 2 trocas
 | b1 bit 7 | Partida concluída (motor parado) | 1 com o motor parado ou na partida; 0 depois que o motor pega | `b1 81 → 01` | **Pendente de validação** (04/12/2026) | Em 20 viagens: apaga de 2 a 25 s depois da partida, ainda no pico de rotação (1.000 a 1.850 rpm), e volta perto do desligamento. No Ducato X250 ele demora ~20 s para voltar: para saber se o motor está ligado, a rotação é mais segura. |  |
 | b2 bit 7 | Plena carga (provável corte do A/C) | 1 no uso normal; 0 com o pedal quase no fundo | `b2 C0 → 40` | **Pendente de validação** (04/11/2026) | Borboleta mediana 38 %, MAP ~91 kPa. Falta acelerar forte com o A/C ligado. Contra: no Ducato X250 este bit fica sempre ligado, inclusive em marcha lenta, e uma fonte do Panda chama esse valor de motor funcionando normal. |  |
 | b2 bit 6 | Ar-condicionado ligado | 1 com o compressor pedido | `b2 C0` | **Confirmado** (04/11/2026) | Roteiro de captura, 3 vezes, 99 % das janelas; a marcha lenta sobe ~100 rpm. | `can_ac` |
-| b2 bit 4 | Luz da injeção | 1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar | `b2 90 → 80` | **Confirmado** (02/12/2026) | O Alan viu a luz apagar antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas. | `can_engine_light` |
+| b2 bit 4 | Luz da injeção | 1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar | `b2 90 → 80` | **Confirmado** (02/12/2026) | No painel do carro, a luz apaga antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas. | `can_engine_light` |
 | b3 | Temperatura do motor | b3 − 40 °C | `75 = 77 °C` | **Confirmado** (04/11/2026) | Igual à da linha K (ELM327), diferença média abaixo de 0,3 °C. | `can_coolant_temp` |
 | b4 | Consumo da injeção | b4 × 0,66 L/h | `0A = 6,6 L/h` | **Confirmado** (16/11/2026) | Bateu com o consumo calculado em quatro viagens (±3 %) e com a bomba entre dois tanques cheios (+2,2 %). | `can_fuel_lph` |
 | b5–b6 | Rotação | (b6 × 256 + b5) ÷ 8 rpm | `08 25 = 1.185 rpm` | **Confirmado** (04/11/2026) | Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms. | `can_rpm` |
@@ -190,7 +190,7 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 | Rotação | CAN × OBD | **Certo** (01/12/2026) | Razão 1,003. |  |
 | Temperatura do motor | CAN × OBD | **Certo** (01/12/2026) | Iguais. |  |
 | Tensão da rede | CAN × ATRV do ELM327 | **Certo** (01/12/2026) | +0,06 V. |  |
-| Bateria pelo ESP32 | Divisor do ESP32 × ATRV | **Ajuste fino** (04/12/2026) | Lê ~2 % acima, de forma estável (razão 0,98). | Fator 0,98 aplicado no app pelo Alan; o padrão do código continua 1,00. |
+| Bateria pelo ESP32 | Divisor do ESP32 × ATRV | **Ajuste fino** (04/12/2026) | Lê ~2 % acima, de forma estável (razão 0,98). | Fator 0,98 aplicado no app; o padrão do código continua 1,00. |
 | Distância | App × hodômetro do painel | **Certo** (01/12/2026) | Bateu dentro da resolução de 1 km do painel. |  |
 | Consumo | App × CAN × bomba | **Em andamento** (01/12/2026) | CAN +2,2 % sobre a bomba entre dois tanques; o app fica ~9,8 % acima da CAN. | No próximo tanque cheio: se der de novo +2 %, injeção 0,646 e eficiência volumétrica 0,97. |
 | Calibração do etanol | App × bomba com etanol | **Em andamento** (01/12/2026) | Sem tanque cheio só de etanol ainda. | Conferir com um tanque cheio de etanol. |
