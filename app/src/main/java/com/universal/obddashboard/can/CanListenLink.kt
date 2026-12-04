@@ -34,6 +34,9 @@ class CanListenLink(
     @Volatile var decoded = 0L
         private set
 
+    /** Medidor do Bluetooth do lado do celular, um por conexão. */
+    @Volatile private var meter = LinkMeter()
+
     /** Conexão em uso: [close] a derruba na hora, sem esperar o cancelamento chegar à leitura. */
     @Volatile private var activeSerial: BluetoothSerialManager? = null
 
@@ -44,7 +47,18 @@ class CanListenLink(
 
     private fun handle(line: String) {
         onRaw?.invoke(line)
-        if (line.startsWith("#")) Esp32Info.apply(info, line, System.currentTimeMillis(), frames)?.let { info = it; onInfo(it); return }
+        val now = System.currentTimeMillis()
+        meter.take(now)?.let { w ->
+            info = info.withLink(w)
+            onInfo(info)
+            onValues(mapOf(LINK_LINES_S to w.linesPerSec, LINK_GAP_MS to w.maxGapMs.toDouble(), LINK_DROPPED to info.linkDropped.toDouble()), now)
+        }
+        if (line.startsWith("#")) Esp32Info.apply(info, line, now, frames)?.let {
+            info = it
+            onInfo(it)
+            if (line.startsWith("# saude ")) saudeReadings(it).takeIf { r -> r.isNotEmpty() }?.let { r -> onValues(r, now) }
+            return
+        }
         Slcan.parseAmbient(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseImu(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseMag(line)?.let { onValues(it, System.currentTimeMillis()); return }
@@ -87,7 +101,8 @@ class CanListenLink(
                 onStatus("Escuta CAN conectada")
                 onLink(LINK_CONNECTED)
                 waitMs = RETRY_MIN_MS
-                serial.listenLines(::handle)
+                meter = LinkMeter()
+                serial.listenLines(meter, ::handle)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -103,6 +118,20 @@ class CanListenLink(
     }
 
     companion object {
+        /** Leituras do Bluetooth da escuta (vão à gravação e ao painel). */
+        const val LINK_LINES_S = "esp_link_lines_s"
+        const val LINK_GAP_MS = "esp_link_gap_ms"
+        const val LINK_DROPPED = "esp_link_dropped"
+        const val BT_CONG_S = "esp_bt_cong_s"
+        const val BT_WAIT_MS = "esp_bt_wait_ms"
+        const val BT_FAIL_B = "esp_bt_fail_b"
+
+        /** Leituras da linha "# saude" já aplicada a [i]: só as que o firmware mandou. */
+        fun saudeReadings(i: Esp32Info): Map<String, Double> = buildMap {
+            i.btCongPerSec?.let { put(BT_CONG_S, it) }
+            i.btWaitMaxMs?.let { put(BT_WAIT_MS, it.toDouble()); put(BT_FAIL_B, i.btFailBytes.toDouble()) }
+        }
+
         const val LINK_CONNECTING = "connecting"
         const val LINK_CONNECTED = "connected"
         const val LINK_LOST = "lost"

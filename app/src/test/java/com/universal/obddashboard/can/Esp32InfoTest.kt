@@ -78,4 +78,45 @@ class Esp32InfoTest {
         // A leitura não é estado: segue para os valores (o "ok" vem de quem lê a linha)
         assertNull(Esp32Info.apply(Esp32Info(), "# bateria v=12.63 min=12.41 repouso=12.58 menor=9.87", 0L, 0L))
     }
+
+    private val SAUDE = "# saude v=2.2 ligado=123s heap_min=150000 buffer_max=3%% descartados=0 bt=1 alertas_erro=0 " +
+        "passivo=0 fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=descanso reinicios_anormais=0 " +
+        "bt_conexoes=1 bt_quedas=0 bt_engasgos=%d bt_espera_max=%dms bt_espera_total=40ms bt_envios=250 bt_bytes=27000 bt_falhas=%d"
+
+    @Test fun saudeLineBluetoothFields() {
+        val f = Esp32Info.saudeFields(SAUDE.format(5, 3, 0))!!
+        assertEquals("123", f["ligado"])
+        assertEquals("3", f["buffer_max"])
+        assertEquals("descanso", f["motivo"])
+        assertEquals("2.2", f["v"])
+        val i = feed(0L to "# esp32-can-listen 2.2", 1_000L to SAUDE.format(100, 3, 0), 11_000L to SAUDE.format(150, 80, 120), 21_000L to SAUDE.format(150, 5, 30))
+        assertEquals(0.0, i.btCongPerSec!!, 1e-9)
+        assertEquals(5L, i.btWaitMaxMs)
+        assertEquals(150L, i.btFailBytes)
+        val mid = feed(1_000L to SAUDE.format(100, 3, 0), 11_000L to SAUDE.format(150, 80, 0))
+        assertEquals(5.0, mid.btCongPerSec!!, 1e-9)
+        assertEquals(80L, mid.btWaitMaxMs)
+    }
+
+    @Test fun saudeFromOlderFirmwareHasNoWait() {
+        // Firmware 2.1: sem bt_espera_max nem bt_falhas
+        val i = feed(0L to "# saude v=2.1 ligado=10s bt_engasgos=4", 10_000L to "# saude v=2.1 ligado=20s bt_engasgos=24")
+        assertEquals(2.0, i.btCongPerSec!!, 1e-9)
+        assertNull(i.btWaitMaxMs)
+        assertEquals(0L, i.btFailBytes)
+        assertNull(Esp32Info.saudeFields("# stats quadros=1 perdidos=0 erros=0"))
+    }
+
+    @Test fun counterResetAfterRestartGivesNoRate() {
+        val i = feed(0L to "# saude v=2.2 bt_engasgos=500", 10_000L to "# saude v=2.2 bt_engasgos=3")
+        assertNull(i.btCongPerSec)
+    }
+
+    @Test fun linkWindowAccumulatesDrops() {
+        val w = LinkMeter.Window(10.0, 25_000, 820, 140, 2)
+        val i = Esp32Info().withLink(w).withLink(w.copy(dropped = 3))
+        assertEquals(82.0, i.linkLinesPerSec!!, 1e-9)
+        assertEquals(140L, i.linkGapMaxMs)
+        assertEquals(5L, i.linkDropped)
+    }
 }

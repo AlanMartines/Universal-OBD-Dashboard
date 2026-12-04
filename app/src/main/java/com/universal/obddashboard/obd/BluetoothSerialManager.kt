@@ -25,6 +25,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * Transporte serial Bluetooth clássico (SPP/RFCOMM) para adaptadores ELM327.
@@ -55,6 +56,8 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
     @Volatile private var output: OutputStream? = null
     @Volatile private var readerThread: Thread? = null
     @Volatile private var closing = false
+    /** Durante [listenLines]: mede o que chega do ESP32 (bytes, pausas, linhas recusadas). */
+    @Volatile private var meter: com.universal.obddashboard.can.LinkMeter? = null
 
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
@@ -179,24 +182,49 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
 
     /**
      * Só leitura, para o adaptador de escuta (ESP32): entrega cada linha a [onLine] até o link cair.
-     * Nada é escrito no socket. [onLine] roda na thread de leitura: deve ser rápido.
+     * Nada é escrito no socket.
+     *
+     * A thread de leitura só esvazia o soquete e enfileira as linhas; [onLine] roda numa thread própria.
+     * Assim decifrar e gravar não atrasam a leitura: a fila de recebimento do celular não enche e o
+     * ESP32 não precisa esperar (os "engasgos" do Bluetooth). [meter], se dado, mede o que chega.
      * @throws IOException quando o link cai
      */
-    suspend fun listenLines(onLine: (String) -> Unit) {
+    suspend fun listenLines(meter: com.universal.obddashboard.can.LinkMeter? = null, onLine: (String) -> Unit) {
         if (socket == null) throw IOException("Bluetooth desconectado")
         val done = CompletableDeferred<String>()
+        val queue = LinkedBlockingQueue<String>(LISTEN_QUEUE_MAX)
+        val worker = Thread({
+            try {
+                while (true) {
+                    val line = queue.take()
+                    try {
+                        onLine(line)
+                    } catch (e: RuntimeException) {
+                        Log.w(TAG, "Linha da escuta não processada: ${e.message}")
+                    }
+                }
+            } catch (_: InterruptedException) {
+                // fim da escuta
+            }
+        }, "esp32-lines").apply {
+            isDaemon = true
+            start()
+        }
         synchronized(lock) {
             rxBuffer.setLength(0)
             pending = done
-            lineSink = onLine
+            this.meter = meter
+            lineSink = { line -> meter?.onLine(queue.offer(line)) ?: queue.offer(line) }
         }
         try {
             done.await()
         } finally {
             synchronized(lock) {
                 lineSink = null
+                this.meter = null
                 if (pending === done) pending = null
             }
+            worker.interrupt()
         }
     }
 
@@ -236,11 +264,13 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
 
     private fun startReader(input: InputStream) {
         readerThread = Thread({
-            val buf = ByteArray(256)
+            // 4 KB por leitura: a escuta CAN manda um fluxo contínuo; pedaços pequenos esvaziavam o soquete devagar
+            val buf = ByteArray(READ_BUFFER)
             try {
                 while (!Thread.currentThread().isInterrupted) {
                     val n = input.read(buf)
                     if (n < 0) throw IOException("Fim de stream")
+                    meter?.onRead(System.currentTimeMillis(), n)
                     synchronized(lock) {
                         for (i in 0 until n) {
                             val c = (buf[i].toInt() and 0xFF).toChar()
@@ -282,6 +312,9 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
     companion object {
         private const val TAG = "BtSerial"
         private const val MONITOR_STOP_TIMEOUT_MS = 3000L
+        private const val READ_BUFFER = 4096
+        /** Linhas da escuta à espera de processamento (~4 min a 82 linhas/s); cheia, a linha é descartada e contada. */
+        private const val LISTEN_QUEUE_MAX = 20_000
         val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     }
 }

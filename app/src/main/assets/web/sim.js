@@ -146,7 +146,7 @@ window.ObdSim = (function () {
 
     return {
       running: true, diagRecording: true, profileId: meta.id, vehicleName: meta.vehicleName,
-      canLink: 'connected', canInfo: { firmware: '1.4', bitrateKbps: 50, bmp: 'ok', lsm: 'ok', mag: 'ok', magChip: 'qmc5883l', batt: 'ok', frames: 48210, lost: 0, busErrors: 0, framesPerSec: 312, statsAt: Date.now(), appFrames: 48190, resting: false, error: null, restarts: 0 },
+      canLink: 'connected', canInfo: { firmware: '2.2', bitrateKbps: 50, bmp: 'ok', lsm: 'ok', mag: 'ok', magChip: 'qmc5883l', batt: 'ok', frames: 48210, lost: 0, busErrors: 0, framesPerSec: 312, statsAt: Date.now(), appFrames: 48190, resting: false, error: null, restarts: 0, btCongPerSec: 2.1, btWaitMaxMs: 12, btFailBytes: 0, linkLinesPerSec: 82, linkGapMaxMs: 140, linkDropped: 0 },
       connection: 'STREAMING', statusMessage: 'Capturando • ' + meta.ecuModel, power: 'ACTIVE',
       readings,
       derived: {

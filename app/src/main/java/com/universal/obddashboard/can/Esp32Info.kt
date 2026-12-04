@@ -28,7 +28,25 @@ data class Esp32Info(
     val error: String? = null,
     /** Quantas vezes o ESP32 reiniciou nesta captura (contador voltou para trás ou nova linha de versão). */
     val restarts: Int = 0,
+    /** Bluetooth, pelo ESP32 (linha "# saude"): engasgos por segundo (o celular sem crédito para receber). */
+    val btCongPerSec: Double? = null,
+    /** Contador acumulado de engasgos e quando chegou, para a taxa acima. */
+    val btCong: Long? = null,
+    val btCongAt: Long? = null,
+    /** O envio que mais esperou a fila do Bluetooth nos últimos 10 s, em ms (firmware 2.2). */
+    val btWaitMaxMs: Long? = null,
+    /** Bytes que o ESP32 não conseguiu mandar nesta conexão (fila do Bluetooth cheia por 1 s; firmware 2.2). */
+    val btFailBytes: Long = 0,
+    /** Bluetooth, pelo celular ([LinkMeter]): linhas por segundo e a maior pausa entre leituras na última janela. */
+    val linkLinesPerSec: Double? = null,
+    val linkGapMaxMs: Long? = null,
+    /** Linhas que o app recebeu mas não deu conta de processar nesta conexão. */
+    val linkDropped: Long = 0,
 ) {
+    /** Junta a janela medida pelo celular. */
+    fun withLink(w: LinkMeter.Window): Esp32Info =
+        copy(linkLinesPerSec = w.linesPerSec, linkGapMaxMs = w.maxGapMs, linkDropped = linkDropped + w.dropped)
+
     companion object {
         private val VERSION = Regex("^# esp32-can-listen (\\S+)$")
         private val BITRATE = Regex("^# listen-only (\\d+) kbps$")
@@ -36,6 +54,18 @@ data class Esp32Info(
         private val SENSOR = Regex("^# (bmp180|lsm6ds3) (ok|ausente|sem resposta)\\b.*$")
         private val MAG = Regex("^# mag (ok|ausente|sem resposta)(?: (qmc5883l|qmc5883p|hmc5883l)\\b)?.*$")
         private val ERROR = Regex("^# ERRO (.+)$")
+        private val FIELD = Regex("(\\w+)=(\\S+)")
+        private val UNIT = Regex("^(-?\\d+(?:\\.\\d+)?)(?:ms|s|%)$")
+
+        /** Campos "chave=valor" da linha "# saude", sem as unidades (ms, s, %). */
+        fun saudeFields(line: String): Map<String, String>? {
+            val l = line.trim()
+            if (!l.startsWith("# saude ")) return null
+            return FIELD.findAll(l).associate { m ->
+                val v = m.groupValues[2]
+                m.groupValues[1] to (UNIT.matchEntire(v)?.groupValues?.get(1) ?: v)
+            }
+        }
 
         /** Novo estado se a linha diz algo do adaptador; null se não é linha de estado. */
         fun apply(cur: Esp32Info, line: String, now: Long, appFrames: Long): Esp32Info? {
@@ -48,6 +78,7 @@ data class Esp32Info(
                     firmware = m.groupValues[1], resting = false, error = null,
                     restarts = cur.restarts + if (again) 1 else 0,
                     framesPerSec = null, statsAt = null, frames = null,
+                    btCongPerSec = null, btCong = null, btCongAt = null, btWaitMaxMs = null,
                 )
             }
             BITRATE.matchEntire(l)?.let { return cur.copy(bitrateKbps = it.groupValues[1].toInt()) }
@@ -68,6 +99,18 @@ data class Esp32Info(
                     frames = frames, lost = m.groupValues[2].toLong(), busErrors = m.groupValues[3].toLong(),
                     framesPerSec = fps, statsAt = now, appFrames = appFrames, resting = false,
                     restarts = cur.restarts + if (reset && cur.firmware == null) 1 else 0,
+                )
+            }
+            saudeFields(l)?.let { f ->
+                val cong = f["bt_engasgos"]?.toLongOrNull()
+                val prev = cur.btCong
+                val prevAt = cur.btCongAt
+                val rate = if (cong != null && prev != null && prevAt != null && cong >= prev && now > prevAt) (cong - prev) * 1000.0 / (now - prevAt) else null
+                return cur.copy(
+                    btCongPerSec = rate ?: cur.btCongPerSec.takeIf { cong == null },
+                    btCong = cong, btCongAt = if (cong != null) now else null,
+                    btWaitMaxMs = f["bt_espera_max"]?.toLongOrNull(),
+                    btFailBytes = cur.btFailBytes + (f["bt_falhas"]?.toLongOrNull() ?: 0),
                 )
             }
             if (l == "# bateria ausente") return cur.copy(batt = "ausente")

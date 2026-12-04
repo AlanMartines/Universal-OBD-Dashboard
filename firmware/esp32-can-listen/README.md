@@ -4,6 +4,23 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.2
+
+A 2.2 muda só o envio pelo Bluetooth e acrescenta medidas na linha `# saude`. As linhas são as mesmas, e o app lê tudo igual.
+
+- **Menos pacotes pelo Bluetooth:** a saída espera até 40 ms para juntar as linhas num bloco de até 990 bytes. A biblioteca BluetoothSerial manda um pacote (até 330 bytes) cada vez que a fila dela esvazia e espera a confirmação do celular antes do próximo. Com um envio pequeno a cada ~10 ms (2.1), quase cada linha virava um pacote, e cada pacote gasta um "crédito" do Bluetooth: os `bt_engasgos` das gravações (mais de mil por viagem, sem perder dados). O atraso a mais é de até 40 ms.
+- **Medidas do envio** (dos últimos 10 s, zeradas a cada linha):
+
+```
+# saude v=2.2 ... bt_engasgos=12 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000 bt_falhas=0
+```
+
+- **bt_espera_max e bt_espera_total:** quanto o envio esperou a fila do Bluetooth (a maior espera e a soma). Engasgo curto não importa; espera longa, sim.
+- **bt_envios e bt_bytes:** blocos e bytes enviados ao celular.
+- **bt_falhas:** bytes que a fila do Bluetooth recusou depois de 1 s cheia, perdidos no caminho para o celular. Deve ficar em 0.
+
+O limite da linha passou de 320 para 400 caracteres.
+
 ## Versão 2.1
 
 A 2.1 é a 2.0 com mais informação na linha `# saude`, para as gravações explicarem reinícios e falhas do Bluetooth. O resto não muda, e o app lê tudo igual.
@@ -72,7 +89,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.1` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.2` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
 
 ### Partição: Huge APP
 

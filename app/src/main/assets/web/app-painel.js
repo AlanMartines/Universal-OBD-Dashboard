@@ -131,13 +131,21 @@ function renderEspCard(s) {
     // Divisor da bateria só a partir do firmware 1.6
     i.batt ? 'Bateria: ' + (ESP_SENSOR[i.batt] || '?') : null,
     i.restarts ? `reiniciou ${i.restarts}×` : null,
+    // Bluetooth da escuta: o que o celular recebe (linhas/s, maior pausa) e o que o ESP32 sente ao enviar
+    i.linkLinesPerSec != null ? 'Bluetooth: ' + fmt(i.linkLinesPerSec, 0) + ' linhas/s' : null,
+    i.linkGapMaxMs != null ? 'maior pausa ' + fmt(i.linkGapMaxMs, 0) + ' ms' : null,
+    i.btCongPerSec != null ? 'engasgos ' + fmt(i.btCongPerSec, 1) + '/s' : null,
+    i.btWaitMaxMs != null ? 'espera máx. ' + fmt(i.btWaitMaxMs, 0) + ' ms' : null,
+    i.btFailBytes ? fmt(i.btFailBytes, 0) + ' bytes não enviados' : null,
+    i.linkDropped ? fmt(i.linkDropped, 0) + ' linhas descartadas no app' : null,
   ].filter(Boolean);
   const kv = $('esp-kv');
   kv.textContent = '';
   for (const p of parts) { const sp = document.createElement('span'); sp.textContent = p; kv.appendChild(sp); }
   const note = i.error ? `O ESP32 parou: ${i.error}. Ele não enviou nada à rede e tenta de novo em 10 min.`
     : i.resting ? 'A rede do carro parou e o ESP32 entrou em descanso; acorda sozinho quando a rede voltar.'
-      : i.lost ? 'Quadros perdidos: o ESP32 não deu conta de tudo que passou na rede (fila cheia).' : '';
+      : i.lost ? 'Quadros perdidos: o ESP32 não deu conta de tudo que passou na rede (fila cheia).'
+        : i.btFailBytes || i.linkDropped ? 'Dados perdidos no Bluetooth: o celular não recebeu a tempo.' : '';
   $('esp-note').textContent = note;
   $('esp-note').hidden = !note;
 }

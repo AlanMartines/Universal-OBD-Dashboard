@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.1.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.2.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -20,7 +20,7 @@
  *     CAN (prioridade mais alta): recebe os quadros do TWAI e monta as linhas;
  *     sensores: bateria a 100 Hz, LSM6DS3 a 50 Hz e bússola a 20 Hz em ritmo fixo, e o BMP180 sem
  *       travar (pede a medida e volta depois, em vez de esperar 31 ms parado);
- *     saída: a única que escreve na USB e no Bluetooth, em blocos de até 512 bytes. Se o Bluetooth
+ *     saída: a única que escreve na USB e no Bluetooth, em blocos de até 990 bytes (2.2). Se o Bluetooth
  *       engasgar, só ela espera; as outras seguem guardando num buffer de 16 KB;
  *     supervisor (o loop): LEDs, estatísticas e o descanso.
  *   Na 1.7 tudo rodava num laço só: um engasgo do Bluetooth ou a espera do BMP180 atrasavam a leitura
@@ -42,6 +42,16 @@
  * - bt_conexoes, bt_quedas e bt_engasgos: conexões e quedas do Bluetooth e quantas vezes o envio engasgou
  *   (o celular não deu conta), para explicar intervalos sem dados nas gravações.
  *
+ * O que muda da 2.1 (envio pelo Bluetooth; as linhas são as mesmas):
+ * - Blocos maiores e menos pacotes: a saída espera até 40 ms para juntar as linhas num bloco de até 990 bytes.
+ *   A biblioteca BluetoothSerial manda um pacote (até 330 bytes) cada vez que a fila dela esvazia e espera a
+ *   confirmação do celular antes do próximo; com um envio pequeno a cada ~10 ms, quase cada linha virava um
+ *   pacote. Cada pacote gasta um "crédito" do Bluetooth: com menos pacotes, o celular fica sem crédito menos
+ *   vezes (os engasgos). Atraso a mais: até 40 ms.
+ * - Na linha "# saude", medidas dos últimos 10 s: bt_espera_max (o envio que mais esperou a fila do Bluetooth,
+ *   em ms), bt_espera_total (soma das esperas), bt_envios, bt_bytes e bt_falhas (bytes que a fila recusou depois
+ *   de 1 s cheia: perdidos no caminho para o celular). Engasgo curto não importa; espera longa ou falha, sim.
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -53,9 +63,10 @@
  *   GY-273 (QMC5883L, QMC5883P ou HMC5883L): # mag x=12.3 y=-4.5 z=30.1           (a cada 200 ms)
  *   Bateria (divisor R5 100 kΩ / R6 20 kΩ no D34): # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87  (a cada 1 s)
  * Saúde (a cada 10 s, junto do "# stats"):
- *   # saude v=2.1 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
+ *   # saude v=2.2 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
- *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0
+ *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
+ *     bt_falhas=0
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
  * Placa: "ESP32 Dev Module", partição Huge APP, no pacote esp32 da Espressif (2.x ou 3.x). Guia: README.md.
@@ -76,7 +87,7 @@
 #include "freertos/stream_buffer.h"
 #include "freertos/task.h"
 
-#define VERSAO "2.1"
+#define VERSAO "2.2"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -111,7 +122,8 @@ const uint32_t WDT_MS = 20000;
 // Buffer de saída: guarda as linhas enquanto a USB e o Bluetooth enviam. RESERVA fica só para o estado e os sensores.
 const size_t SAIDA_TAM = 16384;
 const size_t SAIDA_RESERVA = 1024;
-const size_t SAIDA_BLOCO = 512;
+const size_t SAIDA_BLOCO = 990;          // três pacotes cheios da BluetoothSerial (330 bytes cada)
+const uint32_t SAIDA_JUNTA_MS = 40;      // espera até 40 ms para juntar linhas num bloco só
 
 // I2C dos sensores (fora dos pinos do CAN).
 const int I2C_SDA = 25;
@@ -186,7 +198,7 @@ bool saida(const char *s, size_t n, bool prioridade) {
 
 // Uma linha de estado ("# ...") ou de sensor, com o fim de linha.
 void sendLine(const char *line) {
-  char buf[320];
+  char buf[400];
   int n = snprintf(buf, sizeof(buf), "%s\r\n", line);
   if (n < 0) return;
   if (n >= (int)sizeof(buf)) {   // cortada: ainda termina com a quebra de linha
@@ -197,6 +209,9 @@ void sendLine(const char *line) {
   if (!saida(buf, n, true)) estadoDescartado++;
 }
 
+// Envio pelo Bluetooth nos últimos 10 s (zerados a cada "# saude"): só a tarefa de saída soma.
+std::atomic<uint32_t> btEsperaMaxMs{0}, btEsperaTotalMs{0}, btEnvios{0}, btBytes{0}, btFalhas{0};
+
 void tarefaSaida(void *) {
   esp_task_wdt_add(NULL);
   static uint8_t bloco[SAIDA_BLOCO];
@@ -204,9 +219,22 @@ void tarefaSaida(void *) {
     esp_task_wdt_reset();
     size_t n = xStreamBufferReceive(saidaBuf, bloco, sizeof(bloco), pdMS_TO_TICKS(50));
     if (n) {
+      // Junta as linhas que chegarem nos próximos SAIDA_JUNTA_MS: um bloco maior, menos pacotes pelo Bluetooth
+      if (n < SAIDA_BLOCO) {
+        vTaskDelay(pdMS_TO_TICKS(SAIDA_JUNTA_MS));
+        n += xStreamBufferReceive(saidaBuf, bloco + n, sizeof(bloco) - n, 0);
+      }
       Serial.write(bloco, n);
-      if (bt.hasClient()) bt.write(bloco, n);   // se o Bluetooth engasgar, só esta tarefa espera
-      if (n < SAIDA_BLOCO) vTaskDelay(pdMS_TO_TICKS(10));   // junta mais linhas: menos envios pequenos pelo Bluetooth
+      if (bt.hasClient()) {
+        uint32_t t0 = millis();
+        // Só espera com a fila da biblioteca cheia; cheia por 1 s, ela recusa o bloco (devolve 0)
+        if (bt.write(bloco, n) != n) btFalhas += n;
+        uint32_t espera = millis() - t0;
+        btEnvios++;
+        btBytes += n;
+        btEsperaTotalMs += espera;
+        if (espera > btEsperaMaxMs.load()) btEsperaMaxMs = espera;
+      }
     } else if (pedidoDormir) {
       Serial.flush();
       esp_task_wdt_delete(NULL);
@@ -901,7 +929,7 @@ void loop() {
     lastStats = now;
     twai_status_info_t st = {};
     twai_get_status_info(&st);
-    char line[320];
+    char line[400];
     // Mesma linha da 1.7 (o app lê exatamente assim): perdidos soma os do TWAI e os que não couberam no buffer
     snprintf(line, sizeof(line), "# stats quadros=%lu perdidos=%lu erros=%lu", (unsigned long)quadros,
              (unsigned long)(st.rx_missed_count + st.rx_overrun_count + descartados), (unsigned long)st.bus_error_count);
@@ -909,13 +937,16 @@ void loop() {
     snprintf(line, sizeof(line),
              "# saude v=" VERSAO " ligado=%lus heap_min=%lu buffer_max=%u%% descartados=%lu bt=%d alertas_erro=%lu passivo=%lu "
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
-             "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu",
+             "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
+             "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
              (unsigned long)i2cRecuperacoes, (unsigned long)falsosDespertares, motivoInicio,
              (unsigned long)reiniciosAnormais, (unsigned long)btConexoes.load(), (unsigned long)btQuedas.load(),
-             (unsigned long)btEngasgos.load());
+             (unsigned long)btEngasgos.load(), (unsigned long)btEsperaMaxMs.exchange(0),
+             (unsigned long)btEsperaTotalMs.exchange(0), (unsigned long)btEnvios.exchange(0),
+             (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0));
     sendLine(line);
   }
   delay(10);

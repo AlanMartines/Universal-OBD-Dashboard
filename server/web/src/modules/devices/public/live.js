@@ -55,6 +55,10 @@
     esp_batt_rest: ['Bateria em repouso (ESP32)', 'V', 2], esp_batt_lowest: ['Bateria, menor desde que ligou (ESP32)', 'V', 2],
     'derived.battRestV': ['Bateria em repouso', 'V', 2], 'derived.battCrankV': ['Bateria na partida', 'V', 2],
     'derived.battDiffV': ['Bateria: ESP32 − carro', 'V', 2],
+    // Bluetooth da escuta CAN: medido pelo celular (linhas, pausa, descartes) e pelo ESP32 (engasgos, espera, falhas)
+    esp_link_lines_s: ['Bluetooth: linhas recebidas', 'linhas/s', 0], esp_link_gap_ms: ['Bluetooth: maior pausa (celular)', 'ms', 0],
+    esp_link_dropped: ['Bluetooth: linhas descartadas no app', '', 0], esp_bt_cong_s: ['Bluetooth: engasgos (ESP32)', '/s', 1],
+    esp_bt_wait_ms: ['Bluetooth: espera máxima (ESP32)', 'ms', 0], esp_bt_fail_b: ['Bluetooth: bytes não enviados (ESP32)', 'bytes', 0],
     phone_ax: ['Aceleração X (celular)', 'g', 3], phone_ay: ['Aceleração Y (celular)', 'g', 3], phone_az: ['Aceleração Z (celular)', 'g', 3],
     phone_gx: ['Rotação X (celular)', '°/s', 1], phone_gy: ['Rotação Y (celular)', '°/s', 1], phone_gz: ['Rotação Z (celular)', '°/s', 1],
     phone_peak: ['Pico de impacto (celular)', 'g', 2], phone_pressure: ['Pressão do ar (celular)', 'hPa', 1],
@@ -137,6 +141,7 @@
     ['Fontes cruzadas', ['derived.positionEstimated', 'derived.estDistanceM', 'derived.speedFactor', 'derived.speedFactorKm', 'derived.engineOn',
       'derived.engineSource', 'derived.imuSource', 'derived.pressureSource', 'derived.slopeBaroPct', 'derived.slopeDiffDeg',
       'phone_ax', 'phone_ay', 'phone_az', 'phone_gx', 'phone_gy', 'phone_gz', 'phone_peak']],
+    ['Escuta CAN (ESP32)', ['esp_link_lines_s', 'esp_link_gap_ms', 'esp_link_dropped', 'esp_bt_cong_s', 'esp_bt_wait_ms', 'esp_bt_fail_b']],
     ['Outros', []],
   ];
 
