@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Aparência do app (Ajustes → Aparência): escuro (padrão), claro ou automático.
+ * Aparência do app (Ajustes → Painel e alertas → Aparência): escuro (padrão), claro ou automático.
  * Carregado no <head> para a tela já abrir com o tema certo, sem piscar.
  *
  * Automático: no navegador segue o sistema; dentro do app (a WebView nem sempre informa o tema do

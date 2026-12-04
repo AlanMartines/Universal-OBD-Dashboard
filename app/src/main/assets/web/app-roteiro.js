@@ -45,7 +45,7 @@ function scriptRpm() {
 function scriptReadiness() {
   const s = lastState;
   if (!s || !s.running) return { ok: false, text: 'Toque em Iniciar (topo do app) e espere conectar. As marcas vão para o arquivo da captura.' };
-  if (!s.diagRecording) return { ok: false, text: 'Esta captura não está gravando o diagnóstico. Marque Gravação de diagnóstico em Ajustes, encerre e inicie a captura de novo.' };
+  if (!s.diagRecording) return { ok: false, text: 'Esta captura não está gravando o diagnóstico. Marque Gravação de diagnóstico em Ajustes → Diagnóstico, encerre e inicie a captura de novo.' };
   const v = scriptSpeed();
   const passenger = !!(scriptStep && scriptStep.passenger);
   if (passenger) return { ok: true, passenger: true, text: 'Passo do passageiro: só ele mexe no celular. O motorista só dirige.' };

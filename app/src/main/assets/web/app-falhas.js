@@ -36,7 +36,7 @@ function faultItem(code, kind) {
   } else {
     const hint = document.createElement('span');
     hint.className = 'small muted';
-    hint.textContent = 'Configure a IA em Ajustes para analisar.';
+    hint.textContent = 'Configure a IA em Ajustes → Dados e backup para analisar.';
     actions.appendChild(hint);
   }
   el.appendChild(actions);

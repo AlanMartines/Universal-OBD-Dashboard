@@ -66,7 +66,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
     }
 
     /**
-     * Ajustes → Escuta CAN → Testar: conecta ao ESP32 por [seconds] e devolve os últimos valores de cada
+     * Ajustes → Conexões → Escuta CAN → Testar: conecta ao ESP32 por [seconds] e devolve os últimos valores de cada
      * sinal do perfil. Só lê. Com captura em andamento o adaptador já está em uso por ela.
      */
     @JavascriptInterface
@@ -122,7 +122,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
         "Falha ao exportar: ${e.message}"
     }
 
-    /** Ajustes → Gravação de diagnóstico: todas as gravações num .zip, no menu de compartilhamento. */
+    /** Ajustes → Diagnóstico → Gravação de diagnóstico: todas as gravações num .zip, no menu de compartilhamento. */
     @JavascriptInterface
     fun exportAllDiagnostics(requestId: String) = activity.answerAsync(requestId) {
         try {
@@ -136,7 +136,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
         }
     }
 
-    /** Ajustes → Gravação de diagnóstico: apaga todas de uma vez, menos a que estiver gravando. */
+    /** Ajustes → Diagnóstico → Gravação de diagnóstico: apaga todas de uma vez, menos a que estiver gravando. */
     @JavascriptInterface
     fun deleteAllDiagnostics(): String = try {
         val r = DiagnosticFiles.deleteAll(activity)

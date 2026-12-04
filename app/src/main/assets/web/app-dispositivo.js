@@ -5,8 +5,8 @@ const READY_ACTIONS = {
   bluetooth: () => bridge.requestPermissions(), location: () => bridge.requestPermissions(),
   notifications: () => bridge.openNotificationSettings(), bgLocation: () => bridge.requestBackgroundLocation(),
   battery: () => bridge.openAppSettings(),
-  adapter: () => $('adapter-select').scrollIntoView({ behavior: 'smooth', block: 'center' }),
-  trigger: () => $('trigger-list').scrollIntoView({ behavior: 'smooth', block: 'center' }),
+  adapter: () => showInSettings($('adapter-select')),
+  trigger: () => showInSettings($('trigger-list')),
 };
 
 function renderReadiness() {

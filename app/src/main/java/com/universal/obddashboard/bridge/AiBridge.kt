@@ -141,7 +141,7 @@ class AiBridge(private val activity: MainActivity) {
         val c = AiSettings.config(activity)
         val key = AiSettings.apiKey(activity)
         when {
-            !c.ready || key == null -> return pushAiResult(requestId, null, "Configure o assistente em Ajustes → Assistente IA")
+            !c.ready || key == null -> return pushAiResult(requestId, null, "Configure o assistente em Ajustes → Dados e backup → Assistente IA")
             consentKind != null && consentKind !in c.consents -> return pushAiResult(requestId, null, "Confira o texto que será enviado e toque em Enviar")
             !activity.isOnline() -> return pushAiResult(requestId, null, "Sem internet: o assistente IA só funciona online")
         }

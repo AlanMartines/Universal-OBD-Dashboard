@@ -188,7 +188,7 @@ Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam ne
 - **Hodômetro sincronizado (app v0.9.21, 05/11/2026):** o Total do app acompanhou o `0x603` a cada km (12 acertos, evento `odometer_sync`) e terminou igual ao painel. O visor central do painel mostra o relógio; a temperatura é o marcador de barras à direita (C a H), que fica no meio com o motor quente.
 - **Ainda não feitos com o roteiro:** freio de mão, ré, setas, pisca-alerta e limpadores.
 
-**No app:** velocidade, nível do tanque, hodômetro e parcial estão na seção `can_listen` do perfil. Basta escolher o ESP32 em Ajustes → Escuta CAN. Rotação, temperatura e tensão entram como `can_rpm`, `can_coolant_temp` e `can_voltage`: aparecem no "Testar (15 s)", em Sensores e nas exportações, sem substituir as leituras do ELM327.
+**No app:** velocidade, nível do tanque, hodômetro e parcial estão na seção `can_listen` do perfil. Basta escolher o ESP32 em Ajustes → Conexões → Escuta CAN. Rotação, temperatura e tensão entram como `can_rpm`, `can_coolant_temp` e `can_voltage`: aparecem no "Testar (15 s)", em Sensores e nas exportações, sem substituir as leituras do ELM327.
 
 **Comparação com o ELM327 em 04/11/2026** (duas viagens com os dois adaptadores ligados juntos, ~1.350 leituras pareadas pelo relógio da gravação de diagnóstico):
 

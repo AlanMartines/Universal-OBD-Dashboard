@@ -2,7 +2,7 @@
 <!--
   Nada sai do aparelho pelo backup do Android, nem para a nuvem nem na transferência para um celular
   novo: o banco tem o percurso pelo GPS, e as preferências guardam o token do painel e a chave da IA.
-  Para trocar de celular, use o backup do próprio app (Ajustes → Backup completo), que deixa as chaves de fora.
+  Para trocar de celular, use o backup do próprio app (Ajustes → Dados e backup → Backup completo), que deixa as chaves de fora.
   No Android 11 ou anterior, quem desliga tudo é o allowBackup="false" do manifesto.
 -->
 <data-extraction-rules>

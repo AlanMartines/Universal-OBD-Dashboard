@@ -619,7 +619,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             this, loaded.canSignals,
             onValues = { raw, ts ->
                 lastCanValuesAt = SystemClock.elapsedRealtime()
-                // Bateria do ESP32 com a calibração feita no app (Ajustes → Calibração dos sensores)
+                // Bateria do ESP32 com a calibração feita no app (Ajustes → Calibração)
                 val values = AppSettings.batteryCalibration(this)?.apply(raw) ?: raw
                 TelemetryHub.mergeValues(values, ts)
                 val s = TelemetryHub.state.value

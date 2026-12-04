@@ -20,7 +20,7 @@
   --c-accent: #6fd3ff; --c-seg-off: #14181d; --c-ok: #33d17a; --c-warn: #ffb21e; --c-bad: #ff3b3b;
   --c-ring: #1d2126; --c-fill-a: #f4f6f8; --c-fill-b: #737b85; --c-glow: rgba(88, 214, 255, .55);
 }
-/* À noite, mostradores mais escuros (Ajustes → Aparência): só o brilho, as cores ficam as mesmas. A faixa
+/* À noite, mostradores mais escuros (Ajustes → Painel e alertas → Aparência): só o brilho, as cores ficam as mesmas. A faixa
    de alerta fica fora, no brilho normal, para não perder o destaque. */
 .cluster.night-dim > :not(.cl-alert) { filter: brightness(var(--night-dim, 1)); }
 .cluster[data-scheme="day"] {

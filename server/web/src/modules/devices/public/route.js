@@ -217,7 +217,7 @@ if (card) {
       }
       box.hidden = true;
       drawProfile();
-      say('Sem localização neste período. Para registrar o percurso, ligue "Incluir localização GPS" em Ajustes → Telemetria remota, no app.');
+      say('Sem localização neste período. Para registrar o percurso, ligue "Incluir localização GPS" em Ajustes → Conexões → Telemetria remota, no app.');
       return;
     }
     if (!(snapOn && data.snapStatus === 'unavailable')) say(hasMap ? '' : 'O mapa de ruas ainda não foi instalado neste servidor. O traçado aparece sem as ruas.');

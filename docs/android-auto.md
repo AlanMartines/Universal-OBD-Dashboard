@@ -49,4 +49,4 @@ O que funciona hoje:
 
 O que não resolve: `adb install -i com.android.vending`, porque o Android Auto confere quem iniciou a instalação, e não o nome informado.
 
-Sem a tela do carro, a captura continua no celular. Para ela começar sozinha, marque a central como gatilho em *Ajustes → Bluetooth → Início automático pelo carro*.
+Sem a tela do carro, a captura continua no celular. Para ela começar sozinha, marque a central como gatilho em *Ajustes → Conexões → Bluetooth → Início automático pelo carro*.

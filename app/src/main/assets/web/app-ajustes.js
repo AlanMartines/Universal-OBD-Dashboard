@@ -87,28 +87,89 @@ $('vehicle-delete').addEventListener('click', async () => {
 });
 
 /**
- * Índice dos Ajustes: um botão por cartão visível, com o nome curto da seção, que rola até ele. Refeito a cada
- * abertura da aba, porque alguns cartões aparecem ou somem conforme o veículo (escuta CAN, por exemplo).
+ * Ajustes em subtelas: a tela inicial (#settings-home) tem o Pronto para viajar e o menu das seções; cada
+ * item abre a sua subtela (#sub-*), com voltar no topo e pelo Voltar do Android (appBack). Os cartões e
+ * os campos são os mesmos de antes: só mudaram de lugar.
  */
-function buildSettingsIndex() {
-  const page = $('tab-settings');
-  const nav = $('settings-index');
-  nav.replaceChildren();
-  const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  page.querySelectorAll(':scope > .card').forEach((card) => {
-    const t = card.querySelector('.label');
-    if (card.hidden || !t) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = t.textContent.split(/[:(]/)[0].replace(/ deste veículo$/, '').replace(/ \(ESP32\)$/, '').trim();
-    b.addEventListener('click', () => card.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
-    nav.appendChild(b);
-  });
+let settingsSub = null;
+
+function showSettingsHome() {
+  document.querySelectorAll('.settings-sub').forEach((el) => { el.hidden = true; });
+  $('settings-home').hidden = false;
+  const voltou = settingsSub;
+  settingsSub = null;
+  renderSettingsMenu();
+  if (voltou) {
+    const item = document.querySelector(`.settings-item[data-sub="${voltou}"]`);
+    if (item) item.focus({ preventScroll: true });
+  }
+  $('tab-settings').closest('main').scrollTop = 0;
 }
 
+function openSettingsSub(name) {
+  const sub = $('sub-' + name);
+  if (!sub) return;
+  $('settings-home').hidden = true;
+  document.querySelectorAll('.settings-sub').forEach((el) => { el.hidden = el !== sub; });
+  settingsSub = name;
+  $('tab-settings').closest('main').scrollTop = 0;
+  const back = sub.querySelector('.sub-back');
+  if (back) back.focus({ preventScroll: true });
+}
+
+/** Abre os Ajustes na subtela que tem [el] e rola até ele (roteiro de boas-vindas, "Corrigir" do Pronto para viajar). */
+function showInSettings(el, block = 'center') {
+  if (!el) return;
+  const tab = document.querySelector('.tab[data-tab="settings"]');
+  if (tab && !tab.classList.contains('active')) tab.click();
+  const sub = el.closest('.settings-sub');
+  if (sub) openSettingsSub(sub.id.replace(/^sub-/, '')); else showSettingsHome();
+  const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  setTimeout(() => el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block }), 60);
+}
+
+/** Linha de resumo de cada seção, com o que já está na tela (sem perguntar nada ao app). */
+function renderSettingsMenu() {
+  const opt = (id) => { const sel = $(id); return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : ''; };
+  const set = (k, text) => { const el = $('sum-' + k); if (el) el.textContent = text; };
+  set('veiculo', opt('vehicle-select') || 'Veículo, hodômetro, combustível e perfis');
+  const obd = $('adapter-names').value.trim();
+  const esp = $('can-card').hidden ? '' : opt('can-adapter');
+  set('conexoes', [obd ? 'OBD: ' + obd : 'Adaptador OBD não escolhido', esp && 'Escuta: ' + esp].filter(Boolean).join(' · '));
+  const alarmes = $('alarm-list').querySelectorAll('.item').length;
+  set('painel', ['Tema ' + (opt('app-theme') || '').split(' (')[0].toLowerCase(), alarmes ? `${alarmes} alarme${alarmes > 1 ? 's' : ''}` : 'sem alarmes'].join(' · '));
+  set('calibracao', 'Movimento, bússola, celular e bateria');
+  set('diagnostico', $('diag-enabled').checked ? 'Gravação de diagnóstico ligada' : 'Gravação de diagnóstico desligada');
+  set('dados', 'Backup completo e assistente IA');
+}
+
+document.querySelectorAll('.settings-item[data-sub]').forEach((b) => b.addEventListener('click', () => openSettingsSub(b.dataset.sub)));
+document.querySelectorAll('.sub-back').forEach((b) => b.addEventListener('click', showSettingsHome));
+
+/**
+ * Voltar do Android (MainActivity): fecha o que estiver por cima, um passo por vez. true = tratado aqui;
+ * false = nada aberto, o sistema segue (sai do app).
+ */
+window.appBack = function appBack() {
+  const dialogs = [...document.querySelectorAll('dialog[open]')];
+  if (dialogs.length) {
+    const d = dialogs[dialogs.length - 1];
+    if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close();
+    return true;
+  }
+  // Painéis por cima da tela (Sobre, Assistente IA, Roteiro, ajuda): o próprio botão Fechar, que faz a limpeza de cada um
+  const paineis = [...document.querySelectorAll('.ai-panel:not([hidden])')];
+  if (paineis.length) {
+    const fechar = paineis[paineis.length - 1].querySelector('[id$="-close"]');
+    if (fechar) { fechar.click(); return true; }
+  }
+  if (typeof moreMenu !== 'undefined' && !moreMenu.hidden) { setMoreOpen(false); return true; }
+  if (settingsSub && $('tab-settings').classList.contains('active')) { showSettingsHome(); return true; }
+  return false;
+};
+
 function loadSettings() {
-  queueMicrotask(buildSettingsIndex);
+  queueMicrotask(renderSettingsMenu);
   loadAiSettings();
   const profiles = parse(bridge.listProfiles(), []);
   loadVehicles(profiles);

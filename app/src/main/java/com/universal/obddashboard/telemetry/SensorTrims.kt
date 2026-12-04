@@ -3,7 +3,7 @@ package com.universal.obddashboard.telemetry
 import java.util.Locale
 
 /**
- * Ajuste fino à mão dos sensores do ESP32 (Ajustes → Calibração dos sensores), em graus, somado por cima do que o app
+ * Ajuste fino à mão dos sensores do ESP32 (Ajustes → Calibração), em graus, somado por cima do que o app
  * aprende sozinho. Cada módulo e cada montagem têm suas diferenças: aqui se corrige sem mexer no código e sem
  * estragar a calibração automática. Zero em tudo é o mesmo que não ter ajuste.
  */

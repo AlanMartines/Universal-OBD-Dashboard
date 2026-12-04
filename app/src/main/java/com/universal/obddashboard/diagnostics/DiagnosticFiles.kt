@@ -34,7 +34,7 @@ object DiagnosticFiles {
     }
 
     /**
-     * Ajustes → Gravação de diagnóstico → Exportar tudo: todas as gravações num .zip (a que está gravando entra com
+     * Ajustes → Diagnóstico → Gravação de diagnóstico → Exportar tudo: todas as gravações num .zip (a que está gravando entra com
      * o que já foi escrito). Os .jsonl compactam bem, como no .gz de cada arquivo.
      */
     fun exportAllZip(context: Context): File {

@@ -96,7 +96,7 @@ data class DerivedMetrics(
     val gyroBiasZ: Double? = null,
     /** Ângulo do celular no suporte em relação à frente do carro (°), aprendido com o GPS. */
     val phoneMountDeg: Double? = null,
-    /** Ajuste fino à mão em uso (°), null quando zero (Ajustes → Calibração dos sensores). */
+    /** Ajuste fino à mão em uso (°), null quando zero (Ajustes → Calibração). */
     val trimPitchDeg: Double? = null,
     val trimRollDeg: Double? = null,
     val trimHeadingDeg: Double? = null,
@@ -278,7 +278,7 @@ object TelemetryHub {
     /**
      * Pedido da tela para os sensores do ESP32, consumido pelo serviço durante a captura:
      * - aba Dinâmica: [LEVEL] (Zerar nível), [FORWARD] (Calibrar frente);
-     * - Ajustes → Calibração dos sensores: [FORGET_IMU] (esquecer nível e frente), [FORGET_COMPASS] (zerar a bússola do
+     * - Ajustes → Calibração: [FORGET_IMU] (esquecer nível e frente), [FORGET_COMPASS] (zerar a bússola do
      *   ESP32), [FORGET_PHONE] (reaprender o celular no suporte), [TRIMS] (ajuste fino mudou, reler), [FORGET_SPEED]
      *   (reaprender o fator da velocidade pelo GPS).
      */

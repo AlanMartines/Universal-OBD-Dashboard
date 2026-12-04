@@ -261,7 +261,7 @@ class FuelBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun sendFuelUpsNow(requestId: String) = activity.answerAsync(requestId) {
         when (RemoteSync.sendFuelUpsNow(activity)) {
-            null -> "Pareie este veículo em Ajustes → Telemetria remota e ligue o envio."
+            null -> "Pareie este veículo em Ajustes → Conexões → Telemetria remota e ligue o envio."
             RemoteSync.FuelSync.OFFLINE -> "Sem conexão com o servidor. A lista sobe no próximo envio."
             RemoteSync.FuelSync.REFUSED -> "O servidor recusou a lista. Confira se o painel está atualizado."
             else -> "ok"
