@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.110] - 2026-12-04
+
 ### Alterado
 - **App: leitura mais rápida do Bluetooth da escuta CAN.** O app lê o ESP32 em blocos de 4 KB (antes 256 bytes) e separa a leitura do processamento: uma tarefa só esvazia o Bluetooth e outra decifra e grava. Assim o celular não segura o envio do ESP32 enquanto processa (os "engasgos").
 - **Firmware da escuta CAN 2.2: menos pacotes e maiores.** O ESP32 espera até 40 ms para juntar as linhas em blocos de até 990 bytes (três pacotes cheios), em vez de mandar quase cada linha num pacote. Atraso a mais: até 40 ms. Gravar pelo cabo USB.
