@@ -28,7 +28,7 @@ Os seis temas do painel no modo noite, em cada aba do rodapé (dados do simulado
 - **Perfil Uno Vivace Incluso**: Mapeamento completo para Fiat Uno Vivace 1.0 Flex (ECU Magneti Marelli IAW 7GF).
 
 ## Hardware Recomendado
-- Adaptador OBD2 Bluetooth (SPP) compatível com ELM327, inclusive os clones "v1.5" com PIC18F25K80, usados no desenvolvimento. Adaptadores com chip STN (OBDLink) também funcionam. *Ajustes → Console da rede → Identificar adaptador* mostra o que é o seu.
+- Adaptador OBD2 Bluetooth (SPP) compatível com ELM327, inclusive os clones "v1.5" com PIC18F25K80, usados no desenvolvimento. Adaptadores com chip STN (OBDLink) também funcionam. *Ajustes → Diagnóstico → Console da rede → Identificar adaptador* mostra o que é o seu.
 - Dispositivo Android 8.0+ compatível com Android Auto.
 - O app **só faz consultas** ao carro: leituras do modo 01, códigos de falha, identificação e comandos do próprio adaptador. Nada é escrito na ECU.
 
@@ -87,10 +87,10 @@ Um ELM327 via SPP responde tipicamente 10–25 requisições/s. Com 4 PIDs a cad
 | Bluetooth cai e não reconecta (`reconnect_attempts`, padrão 6) | salva a viagem e encerra |
 | Adaptador responde mas a ECU não (ignição ainda desligada) | espera até `ignition_wait_s` (5 min) antes de encerrar |
 | ECU sem resposta por `ecu_silence_timeout_s` (ignição desligada com adaptador ainda energizado) | salva a viagem e encerra |
-| OBD **e** GPS ≤ limiar pelo tempo de *Ajustes → Captura* (5, 15 ou 30 min, ou nunca; padrão 15) | notificação "Continuar / Encerrar" (também no Android Auto); polling e GPS em baixa potência |
+| OBD **e** GPS ≤ limiar pelo tempo de *Ajustes → Diagnóstico → Captura* (5, 15 ou 30 min, ou nunca; padrão 15) | notificação "Continuar / Encerrar" (também no Android Auto); polling e GPS em baixa potência |
 | Sem resposta em `idle_confirm_timeout_s` | salva a viagem e encerra |
 
-> **Adaptadores ELM327 são passivos**: o evento `ACL_CONNECTED` só ocorre quando o telefone abre o socket. Para início 100% automático, cadastre em *Ajustes → Dispositivos-gatilho* o nome Bluetooth da multimídia do carro ou use o Android Auto. No Android 12+ o sistema pode bloquear o início a partir de segundo plano; nesse caso aparece uma notificação "Toque para iniciar".
+> **Adaptadores ELM327 são passivos**: o evento `ACL_CONNECTED` só ocorre quando o telefone abre o socket. Para início 100% automático, cadastre em *Ajustes → Conexões → Dispositivos-gatilho* o nome Bluetooth da multimídia do carro ou use o Android Auto. No Android 12+ o sistema pode bloquear o início a partir de segundo plano; nesse caso aparece uma notificação "Toque para iniciar".
 
 ### Exportação de viagens
 
@@ -105,7 +105,7 @@ O código fica em `export/TripExporter.kt` (Kotlin puro, testado na JVM) e `expo
 
 ### Gravação de diagnóstico
 
-Para testes em veículos novos e para calibração, ative *Ajustes → Gravação de diagnóstico*. A partir da próxima captura, cada sessão gera um arquivo `diag_<data>_<perfil>.jsonl`, com uma linha JSON por evento:
+Para testes em veículos novos e para calibração, ative *Ajustes → Diagnóstico → Gravação de diagnóstico*. A partir da próxima captura, cada sessão gera um arquivo `diag_<data>_<perfil>.jsonl`, com uma linha JSON por evento:
 
 | `type` | Conteúdo |
 |---|---|
@@ -116,11 +116,11 @@ Para testes em veículos novos e para calibração, ative *Ajustes → Gravaçã
 | `snapshot` | 1×/s: leituras, métricas derivadas, GPS, estado de conexão/energia |
 | `status`, `power`, `alert`, `dtcs`, `pid_status`, `error`, `stop` | eventos da sessão |
 
-Em *Ajustes*, cada arquivo tem **Exportar (.gz)** (menu de compartilhar). Falhas fatais do app ficam em `crash_<data>.txt` na mesma lista. Ocupa cerca de 5–10 MB por hora (bem menos compactado).
+Em *Ajustes → Diagnóstico*, cada arquivo tem **Exportar (.gz)** (menu de compartilhar). Falhas fatais do app ficam em `crash_<data>.txt` na mesma lista. Ocupa cerca de 5–10 MB por hora (bem menos compactado).
 
 ### Assistente IA (opcional)
 
-*Ajustes → Assistente IA* liga um botão **Explicar com IA** em cada código de falha, nas falhas ativas e no histórico. O app manda à IA o veículo, o motor/ECU, o código, a descrição do perfil e as leituras do momento da falha (rotação, velocidade, carga, temperatura), e mostra a resposta: significado, causas prováveis, gravidade e o que verificar.
+*Ajustes → Dados e backup → Assistente IA* liga um botão **Explicar com IA** em cada código de falha, nas falhas ativas e no histórico. O app manda à IA o veículo, o motor/ECU, o código, a descrição do perfil e as leituras do momento da falha (rotação, velocidade, carga, temperatura), e mostra a resposta: significado, causas prováveis, gravidade e o que verificar.
 
 - **Provedores:** qualquer API no formato OpenAI (`POST <endereço>/chat/completions`, chave em `Authorization: Bearer`).
 
@@ -154,7 +154,7 @@ Em *Ajustes*, cada arquivo tem **Exportar (.gz)** (menu de compartilhar). Falhas
 
 ### Telemetria remota (opcional)
 
-*Ajustes → Telemetria remota* envia as leituras para um servidor próprio ([server/](server/README.md)). Fica desligada até você parear.
+*Ajustes → Conexões → Telemetria remota* envia as leituras para um servidor próprio ([server/](server/README.md)). Fica desligada até você parear.
 
 - **Pareamento:** no painel, crie o dispositivo e use o código de uso único no app. O app gera um identificador aleatório e não usa IMEI nem MAC.
 - **O que sai:** só as leituras dos sensores, o horário, o número da viagem e os códigos de falha ativos. VIN não é enviado. O GPS tem opção própria, desligada por padrão.
@@ -166,7 +166,7 @@ Em *Ajustes*, cada arquivo tem **Exportar (.gz)** (menu de compartilhar). Falhas
 
 ### Console da rede (escuta CAN)
 
-*Ajustes → Console da rede* abre uma tela tipo terminal que escuta por 60 s o tráfego CAN dos pinos 6/14, somente ouvindo: o ELM327 fica em modo silencioso (`ATCSM1`) e só recebe comandos `AT`. Se o adaptador não aceitar o modo silencioso, a escuta é cancelada. Com *Velocidade: automática*, o app experimenta 500, 250, 125, 100, 83,3, 50 e 33,3 kbps por 4 s cada e escuta na que trouxe mais quadros. No fim, mostra um resumo por ID com os bytes que variaram.
+*Ajustes → Diagnóstico → Console da rede* abre uma tela tipo terminal que escuta por 60 s o tráfego CAN dos pinos 6/14, somente ouvindo: o ELM327 fica em modo silencioso (`ATCSM1`) e só recebe comandos `AT`. Se o adaptador não aceitar o modo silencioso, a escuta é cancelada. Com *Velocidade: automática*, o app experimenta 500, 250, 125, 100, 83,3, 50 e 33,3 kbps por 4 s cada e escuta na que trouxe mais quadros. No fim, mostra um resumo por ID com os bytes que variaram.
 
 **Identificar adaptador** (no mesmo console) envia só comandos internos do adaptador, nunca ao carro: `ATZ`, `ATI`, `AT@1`, `AT@2`, `ATPPS`, `ATCSM1`, `STI` e `ATRV`. Com as respostas, o app aponta clone de ELM327, chip STN (OBDLink) ou "nenhum sinal de clone". Um adaptador é clone quando declara uma versão que a Elm Electronics nunca lançou (como a v1.5) ou quando diz ser v1.4 ou mais nova sem conhecer `ATCSM`/`ATPPS`. O resultado fica em `diag_<data>_console-identificar.jsonl`.
 
@@ -176,7 +176,7 @@ Se o adaptador for um clone sem `ATCSM`, como o usado no desenvolvimento, a escu
 
 ### Continuidade da viagem
 
-Depois de uma **desconexão automática** (ignição desligada, queda de Bluetooth, inatividade sem resposta, app reiniciado pelo sistema), uma captura que começa até **1 hora** depois (ajustável em *Ajustes → Captura*) **continua a mesma viagem**: mesmos totais no histórico, mesmo CSV/GPX e mesmo arquivo de diagnóstico (com um evento `resume`). Encerrar à mão (*Encerrar viagem* no app, na notificação ou no Android Auto, ou *Encerrar agora* na inatividade) faz a próxima captura começar uma viagem nova. A varredura de diagnóstico da ECU roda uma vez por dia por veículo, e *Ajustes → Pronto para viajar* lista as permissões e ajustes de bateria que mantêm a captura e o GPS em segundo plano.
+Depois de uma **desconexão automática** (ignição desligada, queda de Bluetooth, inatividade sem resposta, app reiniciado pelo sistema), uma captura que começa até **1 hora** depois (ajustável em *Ajustes → Diagnóstico → Captura*) **continua a mesma viagem**: mesmos totais no histórico, mesmo CSV/GPX e mesmo arquivo de diagnóstico (com um evento `resume`). Encerrar à mão (*Encerrar viagem* no app, na notificação ou no Android Auto, ou *Encerrar agora* na inatividade) faz a próxima captura começar uma viagem nova. A varredura de diagnóstico da ECU roda uma vez por dia por veículo, e *Ajustes → Pronto para viajar* lista as permissões e ajustes de bateria que mantêm a captura e o GPS em segundo plano.
 
 ### Painel de instrumentos
 
@@ -202,7 +202,7 @@ O card **Calibração do consumo** compara, em cada intervalo entre tanques chei
 
 ### Backup completo
 
-*Ajustes → Backup completo* gera um `.zip` com o banco (viagens, telemetria, falhas, abastecimentos, respostas da IA), os ajustes e os perfis importados, para guardar ou levar para outro celular. **Restaurar backup** substitui tudo pelo conteúdo do arquivo, migrando o banco se o backup for de uma versão anterior, e recusa backups de versões mais novas. A chave de API da IA não entra no backup. Com esse CSV, `tools/trip-report --fuel-csv` calibra o consumo intervalo a intervalo.
+*Ajustes → Dados e backup → Backup completo* gera um `.zip` com o banco (viagens, telemetria, falhas, abastecimentos, respostas da IA), os ajustes e os perfis importados, para guardar ou levar para outro celular. **Restaurar backup** substitui tudo pelo conteúdo do arquivo, migrando o banco se o backup for de uma versão anterior, e recusa backups de versões mais novas. A chave de API da IA não entra no backup. Com esse CSV, `tools/trip-report --fuel-csv` calibra o consumo intervalo a intervalo.
 
 ## Perfis JSON
 

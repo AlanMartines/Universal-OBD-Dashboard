@@ -92,7 +92,7 @@ async function loadFuelSync(again) {
   clearTimeout(fuSyncRecheck);
   if (s.paired && !s.inSync && !again) fuSyncRecheck = setTimeout(() => loadFuelSync(true), 4000);
   $('fu-sync').disabled = !s.paired;
-  $('fu-sync-status').textContent = !s.paired ? 'Pareie este veículo em Ajustes → Telemetria remota para ver no painel.'
+  $('fu-sync-status').textContent = !s.paired ? 'Pareie este veículo em Ajustes → Conexões → Telemetria remota para ver no painel.'
     : s.inSync ? `Painel atualizado${s.sentAt ? ' em ' + dt(s.sentAt) : ''}.` : 'Alterações aguardando envio ao painel.';
 }
 

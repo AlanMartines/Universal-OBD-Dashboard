@@ -4,6 +4,24 @@
   "date": null,
   "sections": [
    {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "App: Ajustes em sete seções, cada uma na sua tela",
+      "text": "A tela de Ajustes, que juntava 19 cartões numa rolagem só, virou um menu: Veículo, Conexões, Painel e alertas, Calibração, Diagnóstico, Dados e backup e Sobre, cada uma com uma linha de resumo (veículo em uso, adaptador, tema e alarmes, gravação de diagnóstico ligada ou não, versão). O Pronto para viajar continua no alto. Os campos e o backup não mudam: os cartões só mudaram de lugar. No tablet e no celular deitado, cada seção fica em duas colunas alinhadas."
+     },
+     {
+      "title": "App: botão Voltar do Android",
+      "text": "Fecha primeiro o que estiver aberto (janela, menu Mais, Sobre, Assistente IA, roteiro, seção dos Ajustes); sem nada aberto, sai do app como antes."
+     },
+     {
+      "title": "Caminhos dos ajustes nos textos do app, do painel e da documentação",
+      "text": "passam a citar a seção (por exemplo, Ajustes → Conexões → Telemetria remota)."
+     }
+    ]
+   },
+   {
     "kind": "fixed",
     "title": "Corrigido",
     "items": [

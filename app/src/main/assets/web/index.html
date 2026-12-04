@@ -435,355 +435,441 @@
 
     <!-- ===================== AJUSTES ===================== -->
     <section id="tab-settings" class="tab-page">
-      <!-- Índice: um botão por cartão visível (app-ajustes.js, buildSettingsIndex) -->
-      <nav id="settings-index" class="settings-index" aria-label="Seções dos Ajustes"></nav>
-      <div class="card">
-        <div class="row-between"><span class="label">Pronto para viajar</span><span id="ready-summary" class="pill"></span></div>
-        <div id="readiness" class="readiness"></div>
-        <div class="row"><button id="welcome-open" class="btn btn-small" type="button">Rever o roteiro de primeiro uso</button></div>
-      </div>
-
-      <div class="card form">
-        <span class="label">Hodômetro do carro</span>
-        <div class="row">
-          <label class="grow">Km no painel agora
-            <input id="odometer" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 52300">
-          </label>
-          <button id="save-odometer" class="btn">Salvar</button>
-        </div>
-        <p id="odometer-source" class="small" hidden>Atualizado sozinho pelo painel do carro (escuta CAN) durante a captura.</p>
-        <p id="odometer-result" class="muted small">O "Total" do painel passa a acompanhar o hodômetro do carro, somando as viagens a partir de agora. Deixe vazio e salve para voltar a somar só as viagens gravadas.</p>
-      </div>
-
-      <div class="card form">
-        <span class="label">Captura</span>
-        <label>Encerrar depois de parado por
-          <select id="idle-timeout">
-            <option value="5">5 min</option><option value="15">15 min</option>
-            <option value="30">30 min</option><option value="45">45 min</option><option value="0">Nunca (só com a ignição desligada)</option>
-          </select>
-        </label>
-        <label>Continuar a mesma viagem se recomeçar em até
-          <select id="resume-window">
-            <option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option>
-            <option value="180">3 horas</option><option value="720">12 horas</option><option value="0">Nunca (sempre viagem nova)</option>
-          </select>
-        </label>
-        <p class="muted small">Desconexões automáticas (motor desligado, Bluetooth caiu, parada longa) continuam a mesma viagem e o mesmo arquivo de diagnóstico. Se você tocar em <b>Encerrar viagem</b>, a próxima captura começa uma viagem nova. Vale a partir da próxima captura.</p>
-      </div>
-
-      <div class="card form" id="vehicle-card">
-        <span class="label">Veículo</span>
-        <label>Veículo em uso
-          <select id="vehicle-select"></select>
-        </label>
-        <div class="row">
-          <label class="grow">Nome
-            <input id="vehicle-name" type="text" maxlength="40" autocomplete="off">
-          </label>
-          <label class="grow">Placa (opcional)
-            <input id="vehicle-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
-          </label>
-        </div>
-        <label>Perfil do modelo
-          <select id="profile-select"></select>
-        </label>
-        <p class="muted small" id="profile-info"></p>
-        <div class="row">
-          <button id="vehicle-save" class="btn">Salvar nome</button>
-          <button id="vehicle-new" class="btn">Novo veículo</button>
-          <button id="vehicle-delete" class="btn btn-danger-outline">Apagar veículo</button>
-        </div>
-        <div id="vehicle-new-form" hidden>
-          <label>Nome do novo veículo
-            <input id="vehicle-new-name" type="text" maxlength="40" autocomplete="off">
-          </label>
-          <label>Perfil do modelo
-            <select id="vehicle-new-profile"></select>
-          </label>
-          <label>Placa (opcional)
-            <input id="vehicle-new-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
-          </label>
-          <div class="row"><button id="vehicle-new-add" class="btn btn-primary">Adicionar e usar</button></div>
-        </div>
-        <p class="muted small">Hodômetro, tanque, etanol, adaptador, gatilhos, mostradores, alarmes, tempos, calibração, viagens, abastecimentos, falhas e telemetria remota ficam separados por veículo. Ao conectar o adaptador cadastrado em outro veículo, o app troca sozinho antes da captura.</p>
-        <p id="vehicle-result" class="small"></p>
-      </div>
-
-      <div class="card form" id="theme-card">
-        <span class="label">Aparência</span>
-        <label>Tema do app
-          <select id="app-theme">
-            <option value="dark">Escuro</option>
-            <option value="light">Claro</option>
-            <option value="auto">Automático (claro de dia, escuro à noite)</option>
-          </select>
-        </label>
-        <p class="muted small">Vale para as abas do app. Os mostradores da aba Painel têm dia e noite próprios, no botão do próprio painel.</p>
-        <label>Brilho dos mostradores à noite
-          <select id="dash-night-dim">
-            <option value="100">Normal</option>
-            <option value="80">80 %</option>
-            <option value="60">60 %</option>
-            <option value="40">40 % (mais escuro)</option>
-          </select>
-        </label>
-        <label>Tela do celular à noite, com a aba Painel aberta
-          <select id="dash-night-screen">
-            <option value="0">Brilho do sistema</option>
-            <option value="30">30 %</option>
-            <option value="15">15 %</option>
-            <option value="5">5 % (mínimo)</option>
-          </select>
-        </label>
-        <p class="muted small">Valem quando os mostradores estão no modo noite (no automático, das 18 h às 6 h). Fora da aba Painel ou de dia, a tela volta ao brilho do sistema. Não ofusca no carro à noite.</p>
-      </div>
-
-      <div class="card form" id="dash-card">
-        <span class="label">Mostradores</span>
-        <label>Velocidade máxima da escala
-          <select id="dash-speed-max"></select>
-        </label>
-        <label>RPM máximo da escala
-          <select id="dash-rpm-max"></select>
-        </label>
-        <label>Início da faixa vermelha (RPM)
-          <input id="dash-redline" type="number" min="500" max="20000" step="50" inputmode="numeric">
-        </label>
-        <label>Correção da velocidade
-          <select id="dash-correction"></select>
-        </label>
-        <div id="dash-suggestion" hidden>
-          <p class="small" id="dash-suggestion-text"></p>
-          <button id="dash-suggestion-use" class="btn btn-small">Usar sugestão</button>
-        </div>
-        <p class="muted small">A correção só muda o número mostrado no app, no Android Auto e no Painel do veículo. O que é gravado, a distância e o consumo não mudam. Vale para este perfil.</p>
-        <div class="row">
-          <button id="dash-save" class="btn btn-primary">Salvar</button>
-          <button id="dash-reset" class="btn">Usar valores do perfil</button>
-        </div>
-        <p id="dash-result" class="small"></p>
-      </div>
-
-      <div class="card form" id="alarm-card">
-        <span class="label">Meus alarmes</span>
-        <div id="alarm-list"></div>
-        <label>Sinal
-          <select id="alarm-output"></select>
-        </label>
-        <div class="row">
-          <label class="grow">Condição
-            <select id="alarm-above"><option value="1">Acima de</option><option value="0">Abaixo de</option></select>
-          </label>
-          <label class="grow">Valor
-            <input id="alarm-value" type="number" step="any" inputmode="decimal">
-          </label>
-        </div>
-        <label class="check"><input id="alarm-critical" type="checkbox"> Alarme crítico</label>
-        <div class="row"><button id="alarm-add" class="btn">Adicionar</button></div>
-        <p class="muted small">Dispara depois de 3 s na condição. Alterações valem a partir da próxima captura.</p>
-        <p id="alarm-status" class="small"></p>
-        <p id="alarm-result" class="small"></p>
-      </div>
-
-      <div class="card form" id="timers-card">
-        <span class="label">Desempenho</span>
-        <div id="timer-list"></div>
-        <p class="muted small">Os tempos são medidos sozinhos durante a captura, pela velocidade do mostrador. São aproximados. Acelere só onde for seguro e permitido.</p>
-        <div class="row"><button id="timer-clear" class="btn">Zerar tempos</button></div>
-      </div>
-
-      <div class="card form" id="fuel-form">
-        <span class="label">Combustível</span>
-        <label>Etanol da bomba no tanque
-          <select id="ethanol"></select>
-        </label>
-        <p class="muted small">0% = só gasolina. A gasolina já sai da bomba com etanol por lei (comum e aditivada: 32%; premium: 25%), e isso já está no cálculo: não some aqui. Informe só a parte do tanque que veio da bomba de etanol. Ajustado sozinho ao registrar um abastecimento na hora, em Abastecimentos.</p>
-        <div class="row">
-          <label class="grow">Nível atual (L)
-            <input id="fuel-level" type="number" min="0" step="0.5" inputmode="decimal">
-          </label>
-          <button id="save-fuel" class="btn">Salvar</button>
-          <button id="tank-full" class="btn">Tanque cheio</button>
-        </div>
-      </div>
-
-      <div class="card form">
-        <span class="label">Bluetooth: adaptador e gatilhos</span>
-        <label>Adaptador OBD
-          <select id="adapter-select"></select>
-        </label>
-        <label>Nome/MAC do adaptador (preenchido pela lista ou digitado)
-          <input id="adapter-names" type="text" placeholder="OBDII">
-        </label>
-        <span class="label">Dispositivos-gatilho: ao conectar, iniciam a captura (ex.: multimídia do carro)</span>
-        <div id="trigger-list" class="trigger-list"></div>
-        <label>Outros gatilhos (nome ou MAC, separados por vírgula)
-          <input id="extra-triggers" type="text" placeholder="CAR MULTIMEDIA">
-        </label>
-        <div class="row">
-          <button id="save-bt" class="btn btn-primary">Salvar Bluetooth</button>
-          <button id="refresh-bt" class="btn">Atualizar lista</button>
-        </div>
-        <p id="bt-result" class="small muted"></p>
-      </div>
-
-      <div class="card form" id="can-card" hidden>
-        <span class="label">Escuta CAN (ESP32) deste veículo</span>
-        <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta: o app não envia nada ao adaptador. Os sinais vêm do perfil do veículo.</p>
-        <label>Adaptador de escuta
-          <select id="can-adapter"></select>
-        </label>
-        <div class="row">
-          <button id="can-save" class="btn btn-primary">Salvar</button>
-          <button id="can-test" class="btn">Testar (15 s)</button>
-        </div>
-        <div id="can-result" class="list small"></div>
-      </div>
-
-      <div class="card form" id="sensor-card">
-        <span class="label">Calibração dos sensores</span>
-        <p class="muted small">O app aprende sozinho a posição do sensor de movimento e da bússola do ESP32 e onde o celular está no suporte. Cada módulo tem suas diferenças, por isso nada disso fica fixo no código. Aqui você vê os valores e, se precisar, corrige à mão. Nada é enviado ao ESP32 nem ao carro.</p>
-        <div id="sc-values" class="list small"></div>
-        <span class="label">Ajuste fino</span>
-        <p class="muted small">Somado por cima do que foi aprendido. Use se, num piso plano, a inclinação não marcar zero, ou se a bússola puxar sempre para um lado. Vale na hora, inclusive durante a captura.</p>
-        <label>Inclinação frontal (positivo levanta a frente)
-          <select id="sc-pitch"></select>
-        </label>
-        <label>Inclinação lateral (positivo baixa o lado direito)
-          <select id="sc-roll"></select>
-        </label>
-        <label>Rumo das bússolas (positivo gira para a direita)
-          <select id="sc-heading"></select>
-        </label>
-        <div class="row">
-          <button id="sc-save" class="btn btn-primary">Salvar ajuste</button>
-          <button id="sc-zero" class="btn">Zerar ajuste</button>
-          <button id="sc-help-open" class="btn sc-help-btn" aria-label="Como fazer o ajuste fino" title="Como fazer">ⓘ</button>
-        </div>
-        <span class="label">Tensão da bateria (ESP32)</span>
-        <p id="bat-fator-atual" class="small"></p>
-        <p class="muted small">Meça a bateria com o multímetro (ponta preta no −, vermelha no +) e digite o valor: o app corrige a leitura do ESP32, sem gravar firmware. Calibre com o carro desligado e descansado ou com o motor em marcha lenta estável, nunca na partida. Vale para este veículo.</p>
-        <label>Multímetro na bateria agora (V)
-          <input id="bat-multimetro" type="text" inputmode="decimal" maxlength="6" placeholder="ex.: 12,6" autocomplete="off">
-        </label>
-        <div class="row">
-          <button id="bat-calibrar" class="btn btn-primary">Calibrar</button>
-        </div>
-        <p class="muted small">Ou digite o fator direto (de 0,80 a 1,50), se já souber. Trocou a placa, o divisor ou o ESP32? Volte para ×1,00 e calibre de novo.</p>
-        <label>Fator (×)
-          <input id="bat-fator" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 1,00" autocomplete="off">
-        </label>
-        <div class="row">
-          <button id="bat-aplicar" class="btn btn-primary">Aplicar fator</button>
-          <button id="bat-zerar" class="btn">Voltar para ×1,00</button>
-        </div>
-        <span class="label">Recomeçar o aprendizado</span>
-        <p class="muted small">Use ao trocar o módulo de lugar ou por outro. O desvio do giroscópio não tem botão: ele muda a cada vez que o ESP32 liga e é medido de novo, sozinho, nos primeiros segundos parado.</p>
-        <div class="row">
-          <button id="sc-forget-imu" class="btn btn-small">Esquecer nível e frente</button>
-          <button id="sc-forget-compass" class="btn btn-small">Zerar bússola do ESP32</button>
-          <button id="sc-forget-phone" class="btn btn-small">Reaprender o celular</button>
-          <button id="sc-forget-speed" class="btn btn-small">Reaprender o fator da velocidade</button>
-        </div>
-        <p id="sc-result" class="small"></p>
-      </div>
-
-      <div class="card form">
-        <span class="label">Gravação de diagnóstico</span>
-        <label class="check"><input id="diag-enabled" type="checkbox">
-          Gravar tráfego OBD bruto, varredura da ECU, eventos e GPS (1×/s) para análise</label>
-        <p class="muted small">Vale a partir da próxima captura. Cerca de 5–10 MB por hora; arquivos com mais de 30 dias são apagados. Exporte cada arquivo em .gz ou todos de uma vez em .zip.</p>
-        <div id="diag-files" class="list"></div>
-        <div class="row" id="diag-clear-row" hidden><button id="diag-export-all" class="btn btn-small">Exportar tudo (.zip)</button><button id="diag-clear" class="btn btn-small btn-danger-outline">Apagar todas as gravações</button></div>
-        <div id="script-entry" hidden>
-          <p class="muted small">Roteiro de captura: passos guiados por voz (portas, luzes, pedais, ventilação…) que marcam no arquivo de diagnóstico o instante exato de cada ação, para mapear a rede do carro. Só marca e lê: nada é enviado ao carro.</p>
-          <button id="script-open" class="btn">Abrir roteiro de captura</button>
-        </div>
-      </div>
-
-      <div class="card form">
-        <span class="label">Backup completo</span>
-        <p class="muted small">Um arquivo .zip com viagens, telemetria, falhas, abastecimentos, respostas da IA, ajustes e perfis importados, para guardar ou levar para outro celular. Leva também a configuração da IA e o endereço do painel. Por segurança, ficam de fora a chave de API da IA e o pareamento com o painel: depois de restaurar, cole a chave e pareie de novo (no painel, Dispositivos → novo código). Arquivos de diagnóstico ficam de fora (exporte-os à parte).</p>
-        <div class="row">
-          <button id="backup-export" class="btn btn-primary">Gerar backup (.zip)</button>
-          <button id="backup-restore" class="btn btn-danger-outline">Restaurar backup (.zip)…</button>
-        </div>
-        <p id="backup-result" class="small"></p>
-      </div>
-
-      <div class="card form" id="remote-card">
-        <span class="label">Telemetria remota deste veículo (opcional)</span>
-        <p class="muted small">Envia as leituras do carro para o seu painel na internet. Sai só o que os sensores medem, o horário e o número da viagem. VIN não é enviado, e o GPS só sai se você ligar a opção abaixo. O servidor nunca envia comandos ao carro.</p>
-        <div id="remote-pair">
-          <label>Endereço do servidor <input id="remote-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>
-          <label>Código de pareamento <input id="remote-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Gerado em Dispositivos, no painel"></label>
-          <div class="row"><button id="remote-pair-btn" class="btn btn-primary">Parear</button></div>
-        </div>
-        <div id="remote-paired" hidden>
-          <p class="small"><b id="remote-name"></b> em <span id="remote-server"></span></p>
-          <p class="small">Aguardando envio: <b id="remote-pending">0</b> · Último envio: <span id="remote-last">ainda não</span></p>
-          <label class="check"><input id="remote-enabled" type="checkbox"> Enviar durante a captura</label>
-          <label class="check"><input id="remote-gps" type="checkbox"> Incluir localização GPS</label>
-          <div class="row">
-            <button id="remote-send" class="btn">Enviar agora</button>
-            <button id="remote-unpair" class="btn btn-danger-outline">Remover pareamento</button>
+      <!-- Ajustes em subtelas: o menu (#settings-home) abre cada seção (#sub-*); voltar pelo topo ou pelo Voltar do Android (app-ajustes.js) -->
+      <div id="settings-home" class="split">
+        <div class="col">
+          <div class="card">
+            <div class="row-between"><span class="label">Pronto para viajar</span><span id="ready-summary" class="pill"></span></div>
+            <div id="readiness" class="readiness"></div>
+            <div class="row"><button id="welcome-open" class="btn btn-small" type="button">Rever o roteiro de primeiro uso</button></div>
           </div>
         </div>
-        <p class="muted small">ID desta instalação: <span id="remote-install"></span></p>
-        <p id="remote-result" class="small"></p>
-      </div>
-
-      <div class="card form" id="ai-card">
-        <span class="label">Assistente IA (opcional)</span>
-        <p class="muted small">Explica códigos de falha com a IA que você escolher. Só funciona com internet e usa créditos da sua conta no provedor. Envia apenas dados do veículo e da falha, nunca GPS, trajeto ou VIN.</p>
-        <label class="check"><input id="ai-enabled" type="checkbox"> Ativar o assistente</label>
-        <label>Provedor <select id="ai-provider"></select></label>
-        <label>Endereço da API <input id="ai-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…/v1/"></label>
-        <label>Chave de API <input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <div class="row">
-          <label class="grow">Modelo <input id="ai-model" type="text" autocapitalize="off" spellcheck="false"></label>
-          <button id="ai-models-btn" class="btn" type="button">Atualizar modelos</button>
+        <div class="col">
+          <nav id="settings-menu" class="card settings-menu" aria-label="Seções dos Ajustes">
+          <button type="button" class="settings-item" data-sub="veiculo">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>
+            <span class="si-text"><b>Veículo</b><small id="sum-veiculo" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="conexoes">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+            <span class="si-text"><b>Conexões</b><small id="sum-conexoes" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="painel">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4.2-4.2"/><circle cx="12" cy="16" r="1.3"/></svg>
+            <span class="si-text"><b>Painel e alertas</b><small id="sum-painel" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="calibracao">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><circle cx="12" cy="12" r="1.5"/></svg>
+            <span class="si-text"><b>Calibração</b><small id="sum-calibracao" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="diagnostico">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+            <span class="si-text"><b>Diagnóstico</b><small id="sum-diagnostico" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="dados">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+            <span class="si-text"><b>Dados e backup</b><small id="sum-dados" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" id="about-open">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.2"/></svg>
+            <span class="si-text"><b>Sobre</b><small id="about-version" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          </nav>
         </div>
-        <label id="ai-model-list-wrap" hidden>Modelos da sua conta <select id="ai-model-list"></select></label>
-        <div class="row">
-          <button id="ai-save" class="btn btn-primary">Salvar</button>
-          <button id="ai-test" class="btn">Testar conexão</button>
-          <button id="ai-clear" class="btn btn-danger-outline">Remover chave</button>
+      </div>
+      <div class="settings-sub" id="sub-veiculo" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Veículo</h2>
         </div>
-        <p id="ai-result" class="small"></p>
-      </div>
-
-      <div class="card form">
-        <span class="label">Console da rede (escuta)</span>
-        <p class="muted small">Escuta por 60 s o que os módulos do carro trocam na rede CAN (pinos 6/14), sem enviar nada. Exige um adaptador com modo silencioso (ATCSM); sem ele, a escuta é cancelada. Use com a captura encerrada. <b>Identificar adaptador</b> mostra se o ELM327 é original ou clone, usando só comandos internos do adaptador.</p>
-        <button id="console-open" class="btn">Abrir console</button>
-      </div>
-
-      <div class="card form">
-        <span class="label">Perfis de veículo</span>
-        <label>Importar perfil JSON
-          <textarea id="profile-json" rows="5" placeholder='{ "profile_id": "...", ... }'></textarea>
-        </label>
-        <button id="import-profile" class="btn">Validar e importar</button>
-        <p id="import-result" class="small"></p>
-      </div>
-
-      <div class="card form">
-        <span class="label">Permissões</span>
-        <div id="permissions" class="small"></div>
-        <div class="row">
-          <button id="ask-permissions" class="btn">Solicitar permissões</button>
-          <button id="ask-bgloc" class="btn">Localização o tempo todo</button>
-          <button id="open-app-settings" class="btn">Bateria e ajustes do app</button>
+        <div class="sub-body split">
+          <div class="col">
+            <div class="card form" id="vehicle-card">
+              <span class="label">Veículo</span>
+              <label>Veículo em uso
+                <select id="vehicle-select"></select>
+              </label>
+              <div class="row">
+                <label class="grow">Nome
+                  <input id="vehicle-name" type="text" maxlength="40" autocomplete="off">
+                </label>
+                <label class="grow">Placa (opcional)
+                  <input id="vehicle-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
+                </label>
+              </div>
+              <label>Perfil do modelo
+                <select id="profile-select"></select>
+              </label>
+              <p class="muted small" id="profile-info"></p>
+              <div class="row">
+                <button id="vehicle-save" class="btn">Salvar nome</button>
+                <button id="vehicle-new" class="btn">Novo veículo</button>
+                <button id="vehicle-delete" class="btn btn-danger-outline">Apagar veículo</button>
+              </div>
+              <div id="vehicle-new-form" hidden>
+                <label>Nome do novo veículo
+                  <input id="vehicle-new-name" type="text" maxlength="40" autocomplete="off">
+                </label>
+                <label>Perfil do modelo
+                  <select id="vehicle-new-profile"></select>
+                </label>
+                <label>Placa (opcional)
+                  <input id="vehicle-new-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
+                </label>
+                <div class="row"><button id="vehicle-new-add" class="btn btn-primary">Adicionar e usar</button></div>
+              </div>
+              <p class="muted small">Hodômetro, tanque, etanol, adaptador, gatilhos, mostradores, alarmes, tempos, calibração, viagens, abastecimentos, falhas e telemetria remota ficam separados por veículo. Ao conectar o adaptador cadastrado em outro veículo, o app troca sozinho antes da captura.</p>
+              <p id="vehicle-result" class="small"></p>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card form">
+              <span class="label">Hodômetro do carro</span>
+              <div class="row">
+                <label class="grow">Km no painel agora
+                  <input id="odometer" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 52300">
+                </label>
+                <button id="save-odometer" class="btn">Salvar</button>
+              </div>
+              <p id="odometer-source" class="small" hidden>Atualizado sozinho pelo painel do carro (escuta CAN) durante a captura.</p>
+              <p id="odometer-result" class="muted small">O "Total" do painel passa a acompanhar o hodômetro do carro, somando as viagens a partir de agora. Deixe vazio e salve para voltar a somar só as viagens gravadas.</p>
+            </div>
+            <div class="card form" id="fuel-form">
+              <span class="label">Combustível</span>
+              <label>Etanol da bomba no tanque
+                <select id="ethanol"></select>
+              </label>
+              <p class="muted small">0% = só gasolina. A gasolina já sai da bomba com etanol por lei (comum e aditivada: 32%; premium: 25%), e isso já está no cálculo: não some aqui. Informe só a parte do tanque que veio da bomba de etanol. Ajustado sozinho ao registrar um abastecimento na hora, em Abastecimentos.</p>
+              <div class="row">
+                <label class="grow">Nível atual (L)
+                  <input id="fuel-level" type="number" min="0" step="0.5" inputmode="decimal">
+                </label>
+                <button id="save-fuel" class="btn">Salvar</button>
+                <button id="tank-full" class="btn">Tanque cheio</button>
+              </div>
+            </div>
+            <div class="card form">
+              <span class="label">Perfis de veículo</span>
+              <label>Importar perfil JSON
+                <textarea id="profile-json" rows="5" placeholder='{ "profile_id": "...", ... }'></textarea>
+              </label>
+              <button id="import-profile" class="btn">Validar e importar</button>
+              <p id="import-result" class="small"></p>
+            </div>
+          </div>
         </div>
-        <p class="muted small">Em celulares Xiaomi/Redmi/POCO: em "Bateria e ajustes do app", escolha <b>Economia de bateria → Sem restrições</b> e ative <b>Início automático</b>. Sem isso o sistema pode cortar o GPS e a captura com a tela desligada.</p>
       </div>
-
-      <div class="card about-card">
-        <img src="eletroinfo.svg" width="40" height="40" alt="">
-        <div class="grow"><b>Universal OBD Dashboard</b><div id="about-version" class="small muted"></div></div>
-        <button id="about-open" class="btn">Sobre</button>
+      <div class="settings-sub" id="sub-conexoes" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Conexões</h2>
+        </div>
+        <div class="sub-body split">
+          <div class="col">
+            <div class="card form">
+              <span class="label">Bluetooth: adaptador e gatilhos</span>
+              <label>Adaptador OBD
+                <select id="adapter-select"></select>
+              </label>
+              <label>Nome/MAC do adaptador (preenchido pela lista ou digitado)
+                <input id="adapter-names" type="text" placeholder="OBDII">
+              </label>
+              <span class="label">Dispositivos-gatilho: ao conectar, iniciam a captura (ex.: multimídia do carro)</span>
+              <div id="trigger-list" class="trigger-list"></div>
+              <label>Outros gatilhos (nome ou MAC, separados por vírgula)
+                <input id="extra-triggers" type="text" placeholder="CAR MULTIMEDIA">
+              </label>
+              <div class="row">
+                <button id="save-bt" class="btn btn-primary">Salvar Bluetooth</button>
+                <button id="refresh-bt" class="btn">Atualizar lista</button>
+              </div>
+              <p id="bt-result" class="small muted"></p>
+            </div>
+            <div class="card form" id="can-card" hidden>
+              <span class="label">Escuta CAN (ESP32) deste veículo</span>
+              <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta: o app não envia nada ao adaptador. Os sinais vêm do perfil do veículo.</p>
+              <label>Adaptador de escuta
+                <select id="can-adapter"></select>
+              </label>
+              <div class="row">
+                <button id="can-save" class="btn btn-primary">Salvar</button>
+                <button id="can-test" class="btn">Testar (15 s)</button>
+              </div>
+              <div id="can-result" class="list small"></div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card form" id="remote-card">
+              <span class="label">Telemetria remota deste veículo (opcional)</span>
+              <p class="muted small">Envia as leituras do carro para o seu painel na internet. Sai só o que os sensores medem, o horário e o número da viagem. VIN não é enviado, e o GPS só sai se você ligar a opção abaixo. O servidor nunca envia comandos ao carro.</p>
+              <div id="remote-pair">
+                <label>Endereço do servidor <input id="remote-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>
+                <label>Código de pareamento <input id="remote-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Gerado em Dispositivos, no painel"></label>
+                <div class="row"><button id="remote-pair-btn" class="btn btn-primary">Parear</button></div>
+              </div>
+              <div id="remote-paired" hidden>
+                <p class="small"><b id="remote-name"></b> em <span id="remote-server"></span></p>
+                <p class="small">Aguardando envio: <b id="remote-pending">0</b> · Último envio: <span id="remote-last">ainda não</span></p>
+                <label class="check"><input id="remote-enabled" type="checkbox"> Enviar durante a captura</label>
+                <label class="check"><input id="remote-gps" type="checkbox"> Incluir localização GPS</label>
+                <div class="row">
+                  <button id="remote-send" class="btn">Enviar agora</button>
+                  <button id="remote-unpair" class="btn btn-danger-outline">Remover pareamento</button>
+                </div>
+              </div>
+              <p class="muted small">ID desta instalação: <span id="remote-install"></span></p>
+              <p id="remote-result" class="small"></p>
+            </div>
+            <div class="card form">
+              <span class="label">Permissões</span>
+              <div id="permissions" class="small"></div>
+              <div class="row">
+                <button id="ask-permissions" class="btn">Solicitar permissões</button>
+                <button id="ask-bgloc" class="btn">Localização o tempo todo</button>
+                <button id="open-app-settings" class="btn">Bateria e ajustes do app</button>
+              </div>
+              <p class="muted small">Em celulares Xiaomi/Redmi/POCO: em "Bateria e ajustes do app", escolha <b>Economia de bateria → Sem restrições</b> e ative <b>Início automático</b>. Sem isso o sistema pode cortar o GPS e a captura com a tela desligada.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-sub" id="sub-painel" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Painel e alertas</h2>
+        </div>
+        <div class="sub-body split">
+          <div class="col">
+            <div class="card form" id="theme-card">
+              <span class="label">Aparência</span>
+              <label>Tema do app
+                <select id="app-theme">
+                  <option value="dark">Escuro</option>
+                  <option value="light">Claro</option>
+                  <option value="auto">Automático (claro de dia, escuro à noite)</option>
+                </select>
+              </label>
+              <p class="muted small">Vale para as abas do app. Os mostradores da aba Painel têm dia e noite próprios, no botão do próprio painel.</p>
+              <label>Brilho dos mostradores à noite
+                <select id="dash-night-dim">
+                  <option value="100">Normal</option>
+                  <option value="80">80 %</option>
+                  <option value="60">60 %</option>
+                  <option value="40">40 % (mais escuro)</option>
+                </select>
+              </label>
+              <label>Tela do celular à noite, com a aba Painel aberta
+                <select id="dash-night-screen">
+                  <option value="0">Brilho do sistema</option>
+                  <option value="30">30 %</option>
+                  <option value="15">15 %</option>
+                  <option value="5">5 % (mínimo)</option>
+                </select>
+              </label>
+              <p class="muted small">Valem quando os mostradores estão no modo noite (no automático, das 18 h às 6 h). Fora da aba Painel ou de dia, a tela volta ao brilho do sistema. Não ofusca no carro à noite.</p>
+            </div>
+            <div class="card form" id="dash-card">
+              <span class="label">Mostradores</span>
+              <label>Velocidade máxima da escala
+                <select id="dash-speed-max"></select>
+              </label>
+              <label>RPM máximo da escala
+                <select id="dash-rpm-max"></select>
+              </label>
+              <label>Início da faixa vermelha (RPM)
+                <input id="dash-redline" type="number" min="500" max="20000" step="50" inputmode="numeric">
+              </label>
+              <label>Correção da velocidade
+                <select id="dash-correction"></select>
+              </label>
+              <div id="dash-suggestion" hidden>
+                <p class="small" id="dash-suggestion-text"></p>
+                <button id="dash-suggestion-use" class="btn btn-small">Usar sugestão</button>
+              </div>
+              <p class="muted small">A correção só muda o número mostrado no app, no Android Auto e no Painel do veículo. O que é gravado, a distância e o consumo não mudam. Vale para este perfil.</p>
+              <div class="row">
+                <button id="dash-save" class="btn btn-primary">Salvar</button>
+                <button id="dash-reset" class="btn">Usar valores do perfil</button>
+              </div>
+              <p id="dash-result" class="small"></p>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card form" id="alarm-card">
+              <span class="label">Meus alarmes</span>
+              <div id="alarm-list"></div>
+              <label>Sinal
+                <select id="alarm-output"></select>
+              </label>
+              <div class="row">
+                <label class="grow">Condição
+                  <select id="alarm-above"><option value="1">Acima de</option><option value="0">Abaixo de</option></select>
+                </label>
+                <label class="grow">Valor
+                  <input id="alarm-value" type="number" step="any" inputmode="decimal">
+                </label>
+              </div>
+              <label class="check"><input id="alarm-critical" type="checkbox"> Alarme crítico</label>
+              <div class="row"><button id="alarm-add" class="btn">Adicionar</button></div>
+              <p class="muted small">Dispara depois de 3 s na condição. Alterações valem a partir da próxima captura.</p>
+              <p id="alarm-status" class="small"></p>
+              <p id="alarm-result" class="small"></p>
+            </div>
+            <div class="card form" id="timers-card">
+              <span class="label">Desempenho</span>
+              <div id="timer-list"></div>
+              <p class="muted small">Os tempos são medidos sozinhos durante a captura, pela velocidade do mostrador. São aproximados. Acelere só onde for seguro e permitido.</p>
+              <div class="row"><button id="timer-clear" class="btn">Zerar tempos</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-sub" id="sub-calibracao" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Calibração</h2>
+        </div>
+        <div class="sub-body sub-narrow">
+          <div class="card form" id="sensor-card">
+            <span class="label">Calibração dos sensores</span>
+            <p class="muted small">O app aprende sozinho a posição do sensor de movimento e da bússola do ESP32 e onde o celular está no suporte. Cada módulo tem suas diferenças, por isso nada disso fica fixo no código. Aqui você vê os valores e, se precisar, corrige à mão. Nada é enviado ao ESP32 nem ao carro.</p>
+            <div id="sc-values" class="list small"></div>
+            <span class="label">Ajuste fino</span>
+            <p class="muted small">Somado por cima do que foi aprendido. Use se, num piso plano, a inclinação não marcar zero, ou se a bússola puxar sempre para um lado. Vale na hora, inclusive durante a captura.</p>
+            <label>Inclinação frontal (positivo levanta a frente)
+              <select id="sc-pitch"></select>
+            </label>
+            <label>Inclinação lateral (positivo baixa o lado direito)
+              <select id="sc-roll"></select>
+            </label>
+            <label>Rumo das bússolas (positivo gira para a direita)
+              <select id="sc-heading"></select>
+            </label>
+            <div class="row">
+              <button id="sc-save" class="btn btn-primary">Salvar ajuste</button>
+              <button id="sc-zero" class="btn">Zerar ajuste</button>
+              <button id="sc-help-open" class="btn sc-help-btn" aria-label="Como fazer o ajuste fino" title="Como fazer">ⓘ</button>
+            </div>
+            <span class="label">Tensão da bateria (ESP32)</span>
+            <p id="bat-fator-atual" class="small"></p>
+            <p class="muted small">Meça a bateria com o multímetro (ponta preta no −, vermelha no +) e digite o valor: o app corrige a leitura do ESP32, sem gravar firmware. Calibre com o carro desligado e descansado ou com o motor em marcha lenta estável, nunca na partida. Vale para este veículo.</p>
+            <label>Multímetro na bateria agora (V)
+              <input id="bat-multimetro" type="text" inputmode="decimal" maxlength="6" placeholder="ex.: 12,6" autocomplete="off">
+            </label>
+            <div class="row">
+              <button id="bat-calibrar" class="btn btn-primary">Calibrar</button>
+            </div>
+            <p class="muted small">Ou digite o fator direto (de 0,80 a 1,50), se já souber. Trocou a placa, o divisor ou o ESP32? Volte para ×1,00 e calibre de novo.</p>
+            <label>Fator (×)
+              <input id="bat-fator" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 1,00" autocomplete="off">
+            </label>
+            <div class="row">
+              <button id="bat-aplicar" class="btn btn-primary">Aplicar fator</button>
+              <button id="bat-zerar" class="btn">Voltar para ×1,00</button>
+            </div>
+            <span class="label">Recomeçar o aprendizado</span>
+            <p class="muted small">Use ao trocar o módulo de lugar ou por outro. O desvio do giroscópio não tem botão: ele muda a cada vez que o ESP32 liga e é medido de novo, sozinho, nos primeiros segundos parado.</p>
+            <div class="row">
+              <button id="sc-forget-imu" class="btn btn-small">Esquecer nível e frente</button>
+              <button id="sc-forget-compass" class="btn btn-small">Zerar bússola do ESP32</button>
+              <button id="sc-forget-phone" class="btn btn-small">Reaprender o celular</button>
+              <button id="sc-forget-speed" class="btn btn-small">Reaprender o fator da velocidade</button>
+            </div>
+            <p id="sc-result" class="small"></p>
+          </div>
+        </div>
+      </div>
+      <div class="settings-sub" id="sub-diagnostico" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Diagnóstico</h2>
+        </div>
+        <div class="sub-body split">
+          <div class="col">
+            <div class="card form">
+              <span class="label">Captura</span>
+              <label>Encerrar depois de parado por
+                <select id="idle-timeout">
+                  <option value="5">5 min</option><option value="15">15 min</option>
+                  <option value="30">30 min</option><option value="45">45 min</option><option value="0">Nunca (só com a ignição desligada)</option>
+                </select>
+              </label>
+              <label>Continuar a mesma viagem se recomeçar em até
+                <select id="resume-window">
+                  <option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option>
+                  <option value="180">3 horas</option><option value="720">12 horas</option><option value="0">Nunca (sempre viagem nova)</option>
+                </select>
+              </label>
+              <p class="muted small">Desconexões automáticas (motor desligado, Bluetooth caiu, parada longa) continuam a mesma viagem e o mesmo arquivo de diagnóstico. Se você tocar em <b>Encerrar viagem</b>, a próxima captura começa uma viagem nova. Vale a partir da próxima captura.</p>
+            </div>
+            <div class="card form">
+              <span class="label">Console da rede (escuta)</span>
+              <p class="muted small">Escuta por 60 s o que os módulos do carro trocam na rede CAN (pinos 6/14), sem enviar nada. Exige um adaptador com modo silencioso (ATCSM); sem ele, a escuta é cancelada. Use com a captura encerrada. <b>Identificar adaptador</b> mostra se o ELM327 é original ou clone, usando só comandos internos do adaptador.</p>
+              <button id="console-open" class="btn">Abrir console</button>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card form">
+              <span class="label">Gravação de diagnóstico</span>
+              <label class="check"><input id="diag-enabled" type="checkbox">
+                Gravar tráfego OBD bruto, varredura da ECU, eventos e GPS (1×/s) para análise</label>
+              <p class="muted small">Vale a partir da próxima captura. Cerca de 5–10 MB por hora; arquivos com mais de 30 dias são apagados. Exporte cada arquivo em .gz ou todos de uma vez em .zip.</p>
+              <div id="diag-files" class="list"></div>
+              <div class="row" id="diag-clear-row" hidden><button id="diag-export-all" class="btn btn-small">Exportar tudo (.zip)</button><button id="diag-clear" class="btn btn-small btn-danger-outline">Apagar todas as gravações</button></div>
+              <div id="script-entry" hidden>
+                <p class="muted small">Roteiro de captura: passos guiados por voz (portas, luzes, pedais, ventilação…) que marcam no arquivo de diagnóstico o instante exato de cada ação, para mapear a rede do carro. Só marca e lê: nada é enviado ao carro.</p>
+                <button id="script-open" class="btn">Abrir roteiro de captura</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-sub" id="sub-dados" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Dados e backup</h2>
+        </div>
+        <div class="sub-body split">
+          <div class="col">
+            <div class="card form">
+              <span class="label">Backup completo</span>
+              <p class="muted small">Um arquivo .zip com viagens, telemetria, falhas, abastecimentos, respostas da IA, ajustes e perfis importados, para guardar ou levar para outro celular. Leva também a configuração da IA e o endereço do painel. Por segurança, ficam de fora a chave de API da IA e o pareamento com o painel: depois de restaurar, cole a chave e pareie de novo (no painel, Dispositivos → novo código). Arquivos de diagnóstico ficam de fora (exporte-os à parte).</p>
+              <div class="row">
+                <button id="backup-export" class="btn btn-primary">Gerar backup (.zip)</button>
+                <button id="backup-restore" class="btn btn-danger-outline">Restaurar backup (.zip)…</button>
+              </div>
+              <p id="backup-result" class="small"></p>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card form" id="ai-card">
+              <span class="label">Assistente IA (opcional)</span>
+              <p class="muted small">Explica códigos de falha com a IA que você escolher. Só funciona com internet e usa créditos da sua conta no provedor. Envia apenas dados do veículo e da falha, nunca GPS, trajeto ou VIN.</p>
+              <label class="check"><input id="ai-enabled" type="checkbox"> Ativar o assistente</label>
+              <label>Provedor <select id="ai-provider"></select></label>
+              <label>Endereço da API <input id="ai-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…/v1/"></label>
+              <label>Chave de API <input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <div class="row">
+                <label class="grow">Modelo <input id="ai-model" type="text" autocapitalize="off" spellcheck="false"></label>
+                <button id="ai-models-btn" class="btn" type="button">Atualizar modelos</button>
+              </div>
+              <label id="ai-model-list-wrap" hidden>Modelos da sua conta <select id="ai-model-list"></select></label>
+              <div class="row">
+                <button id="ai-save" class="btn btn-primary">Salvar</button>
+                <button id="ai-test" class="btn">Testar conexão</button>
+                <button id="ai-clear" class="btn btn-danger-outline">Remover chave</button>
+              </div>
+              <p id="ai-result" class="small"></p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1006,7 +1092,7 @@
     </section>
     <section class="welcome-step" hidden>
       <h3>Pronto para começar a captura</h3>
-      <p>Com o carro ligado, toque em <b>Iniciar</b> no alto da tela. A captura também pode começar sozinha ao conectar a multimídia do carro (Ajustes → Dispositivos-gatilho).</p>
+      <p>Com o carro ligado, toque em <b>Iniciar</b> no alto da tela. A captura também pode começar sozinha ao conectar a multimídia do carro (Ajustes → Conexões → Dispositivos-gatilho).</p>
       <p class="muted small">Este roteiro pode ser revisto em Ajustes → Pronto para viajar.</p>
     </section>
     <div class="dialog-actions">

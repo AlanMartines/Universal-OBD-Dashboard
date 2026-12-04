@@ -67,7 +67,7 @@ class AppBridge(private val activity: MainActivity) {
     }
 
     /**
-     * Ajustes → Calibração dos sensores: o que está guardado (posição do módulo, bússola do ESP32) e o ajuste fino. Os
+     * Ajustes → Calibração: o que está guardado (posição do módulo, bússola do ESP32) e o ajuste fino. Os
      * valores medidos na captura (desvio do giroscópio, ângulo do celular) chegam pelo estado, em `derived`.
      */
     @JavascriptInterface
@@ -455,7 +455,7 @@ class AppBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setAdapterNames(csv: String) = AppSettings.setAdapterNames(activity, csv)
 
-    /** Ajustes → Escuta CAN: adaptador ESP32 deste veículo. Vale a partir da próxima captura. */
+    /** Ajustes → Conexões → Escuta CAN: adaptador ESP32 deste veículo. Vale a partir da próxima captura. */
     @JavascriptInterface
     fun setCanAdapter(csv: String): String {
         AppSettings.setCanAdapterNames(activity, csv)
@@ -503,7 +503,7 @@ class AppBridge(private val activity: MainActivity) {
     }
 
     /**
-     * Brilho da tela à noite com o Painel aberto (Ajustes → Aparência): [level] de 0,01 a 1 fixa o brilho só
+     * Brilho da tela à noite com o Painel aberto (Ajustes → Painel e alertas → Aparência): [level] de 0,01 a 1 fixa o brilho só
      * desta janela; qualquer outro valor (o app manda -1) devolve o brilho do sistema. Não mexe no ajuste do
      * Android: ao sair do app, vale o de sempre.
      */

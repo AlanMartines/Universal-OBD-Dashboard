@@ -53,7 +53,7 @@ Faça isso com o módulo desligado do carro.
 
 ### Com o app e o ESP32: Roteiro de captura
 
-Com o ESP32 escolhido em Ajustes → Escuta CAN e a **Gravação de diagnóstico** ligada, o app tem uma tela guiada: Ajustes → Gravação de diagnóstico → **Abrir roteiro de captura**. Ela serve a qualquer veículo:
+Com o ESP32 escolhido em Ajustes → Conexões → Escuta CAN e a **Gravação de diagnóstico** ligada, o app tem uma tela guiada: Ajustes → Diagnóstico → Gravação de diagnóstico → **Abrir roteiro de captura**. Ela serve a qualquer veículo:
 
 - **Passos comuns a quase todo carro:** portas, porta-malas, capô, cintos, pedais, freio de mão, ré, luzes, setas, limpadores, travas, vidros, ventilação, ar-condicionado, desembaçador, direção, rotações fixas, indicador de economia e eletroventilador. O que o carro não tiver, pule.
 - **Luzes de aviso do painel** (óleo, bateria, injeção): um grupo próprio, logo depois da ignição. Chave ligada com o motor parado por 30 s (as luzes acesas) e depois a partida (elas apagam); a análise procura os bits que mudam nessa troca. Entre os dois, há dois passos opcionais para separar a luz do óleo da luz da carga, que costumam mudar juntas: com a chave ligada, o conector do interruptor de pressão do óleo solto (só a luz do óleo apaga) e depois ligado de novo. Bom para fazer na troca de óleo, com o mecânico; nunca dar a partida com o conector solto.
@@ -63,7 +63,7 @@ Com o ESP32 escolhido em Ajustes → Escuta CAN e a **Gravação de diagnóstico
 
 O roteiro genérico fica em [`capture-scripts/generic.json`](../app/src/main/assets/capture-scripts/generic.json). Um perfil pode trazer o próprio roteiro em `capture-scripts/<profile_id>.json` (ver [criar-perfil.md](criar-perfil.md)).
 
-Para analisar, exporte o .gz em Ajustes → Gravação de diagnóstico e rode:
+Para analisar, exporte o .gz em Ajustes → Diagnóstico → Gravação de diagnóstico e rode:
 
 ```bash
 python3 tools/can-capture/roteiro_app.py diag_….jsonl.gz [--passo door_driver]

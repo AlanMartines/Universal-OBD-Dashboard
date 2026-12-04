@@ -5,7 +5,7 @@ const landscape = window.matchMedia('(orientation: landscape)');
 let dashMode = '';
 
 /** Paisagem com o Painel aberto → tela cheia; Painel aberto durante a captura → tela sempre ligada. */
-/** Tela do celular à noite (Ajustes → Aparência): 0 = brilho do sistema; senão, a porcentagem. */
+/** Tela do celular à noite (Ajustes → Painel e alertas → Aparência): 0 = brilho do sistema; senão, a porcentagem. */
 const NIGHT_SCREEN_KEY = 'dash.nightScreen';
 function nightScreen() {
   try { return [30, 15, 5].includes(Number(localStorage.getItem(NIGHT_SCREEN_KEY))) ? Number(localStorage.getItem(NIGHT_SCREEN_KEY)) : 0; } catch (e) { return 0; }

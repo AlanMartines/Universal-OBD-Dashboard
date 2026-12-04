@@ -119,7 +119,7 @@ Testado em 04/11/2026, com o ESP32 alimentado pelo USB:
 | ELM327 | 4, 5, 7 e 16 | 6 e 14: clones costumam ter 120 Ω entre eles |
 | ESP32 + TJA1050 | 14 (CAN-L) e 5 (terra de sinal) | todos os outros |
 
-- O app conecta os dois ao mesmo tempo: o ELM327 em Ajustes → Adaptador e o ESP32 em Ajustes → Escuta CAN.
+- O app conecta os dois ao mesmo tempo: o ELM327 em Ajustes → Conexões → Adaptador e o ESP32 em Ajustes → Conexões → Escuta CAN.
 - O ESP32 aceita um cliente Bluetooth por vez. Feche outros apps de terminal antes de capturar.
 - Resultado da comparação entre as duas fontes: [notas do carro](README.md#rede-do-painel-pinos-614-pesquisa-de-24102026).
 

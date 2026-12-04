@@ -107,7 +107,7 @@ object BackupManager {
             val fuelUps = db.fuelUpDao().count()
             val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", "BR")).format(Date(contents.manifest.createdAt))
             val todo = buildList {
-                if ((ai["enabled"] as? BackupArchive.PrefValue.B)?.v == true && !AiSettings.hasKey(context)) add("cole a chave da IA em Ajustes → Assistente IA")
+                if ((ai["enabled"] as? BackupArchive.PrefValue.B)?.v == true && !AiSettings.hasKey(context)) add("cole a chave da IA em Ajustes → Dados e backup → Assistente IA")
                 if (remote.keys.any { it.startsWith("base_url@") } && RemoteSettings.token(context) == null) add("pareie com o painel (no painel: Dispositivos → novo código)")
             }
             val pending = if (todo.isEmpty()) "" else " Falta: " + todo.joinToString("; ") + "."

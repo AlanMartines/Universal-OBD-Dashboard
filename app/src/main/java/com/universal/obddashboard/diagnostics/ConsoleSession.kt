@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
 
 /**
- * Console de diagnóstico (Ajustes → Console da rede): uma escuta passiva de [CanListener] por vez,
+ * Console de diagnóstico (Ajustes → Diagnóstico → Console da rede): uma escuta passiva de [CanListener] por vez,
  * com conexão Bluetooth própria. Cada execução vira um arquivo diag_<data>_console-escuta.jsonl,
  * listado, exportado e apagado como os demais arquivos de diagnóstico.
  *

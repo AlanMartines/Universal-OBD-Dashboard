@@ -38,13 +38,7 @@ $('welcome-open').addEventListener('click', openWelcome);
 document.querySelectorAll('[data-welcome-go]').forEach((b) => {
   b.addEventListener('click', () => {
     closeWelcome();
-    const settings = document.querySelector('.tab[data-tab="settings"]');
-    if (settings) settings.click();
-    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    setTimeout(() => {
-      const alvo = document.getElementById(b.dataset.welcomeGo);
-      if (alvo) alvo.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
-    }, 200);
+    showInSettings(document.getElementById(b.dataset.welcomeGo));
   });
 });
 

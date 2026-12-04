@@ -21,7 +21,7 @@
     <!-- Roteiro de captura: vibra a cada "liga" e "desliga" -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Só o assistente IA opcional (Ajustes → Assistente IA) usa a internet. -->
+    <!-- Só o assistente IA opcional (Ajustes → Dados e backup → Assistente IA) usa a internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

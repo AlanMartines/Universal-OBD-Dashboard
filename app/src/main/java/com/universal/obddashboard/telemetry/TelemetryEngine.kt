@@ -39,7 +39,7 @@ class TelemetryEngine(
     imuCalibration: ImuMotion.Calibration? = null,
     /** Tabela da bússola (magnetômetro do ESP32 contra o rumo do GPS), salva entre as capturas. */
     compassCalibration: Compass.Calibration? = null,
-    /** Ajuste fino à mão (Ajustes → Calibração dos sensores). */
+    /** Ajuste fino à mão (Ajustes → Calibração). */
     trims: SensorTrims = SensorTrims(),
     /** Orientação aprendida do celular no suporte (reserva do sensor de movimento do ESP32). */
     phoneImuCalibration: ImuMotion.Calibration? = null,

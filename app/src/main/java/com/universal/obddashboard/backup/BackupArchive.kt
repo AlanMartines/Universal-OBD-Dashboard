@@ -23,7 +23,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * Backup completo (Ajustes → Backup): um .zip com manifesto, banco (viagens, telemetria, falhas,
+ * Backup completo (Ajustes → Dados e backup → Backup completo): um .zip com manifesto, banco (viagens, telemetria, falhas,
  * abastecimentos, respostas da IA), ajustes do app, perfis importados, configuração da IA e endereço do
  * painel. A chave de API da IA e o pareamento com o painel não entram: ficam só no Keystore do aparelho.
  */

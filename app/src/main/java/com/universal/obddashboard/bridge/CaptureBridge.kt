@@ -19,7 +19,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * Ponte JavaScript "AndroidCapture": roteiro de captura (Ajustes → Escuta CAN). A tela conduz os passos;
+ * Ponte JavaScript "AndroidCapture": roteiro de captura (Ajustes → Conexões → Escuta CAN). A tela conduz os passos;
  * aqui ficam o roteiro do perfil, as marcas no arquivo de diagnóstico, a voz e a vibração. Nada vai ao carro.
  */
 class CaptureBridge(private val activity: MainActivity) {

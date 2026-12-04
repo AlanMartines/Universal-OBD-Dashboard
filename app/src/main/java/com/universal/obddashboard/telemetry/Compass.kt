@@ -28,7 +28,7 @@ import kotlin.math.sqrt
  *    do módulo e o resto da distorção.
  * Precisa de faixas nas quatro direções. Se o módulo for mexido, a bússola passa a discordar do GPS e recomeça.
  *
- * Ajuste fino ([headingTrimDeg], Ajustes → Calibração dos sensores): graus somados ao rumo das bússolas. O do GPS não
+ * Ajuste fino ([headingTrimDeg], Ajustes → Calibração): graus somados ao rumo das bússolas. O do GPS não
  * muda, porque é o de referência.
  *
  * Tempo real ([update] com o giro do carro): o GPS dá um rumo a cada 1 ou 2 s, e já atrasado (sai da diferença entre
@@ -199,7 +199,7 @@ class Compass(calibration: Calibration? = null) {
         phoneLearnedS += dt
     }
 
-    /** Reaprende onde o celular está no suporte (Ajustes → Calibração dos sensores). */
+    /** Reaprende onde o celular está no suporte (Ajustes → Calibração). */
     fun forgetPhone() = resetPhone()
 
     private fun resetPhone() {

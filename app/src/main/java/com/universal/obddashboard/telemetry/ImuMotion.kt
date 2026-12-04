@@ -18,7 +18,7 @@ import kotlin.math.tan
  * - **Frente:** direção em que o sensor acusa aceleração quando a velocidade do OBD sobe ou desce.
  * - **Remontagem:** parado, se a gravidade ficar longe do "cima" aprendido por [RESET_S], recomeça.
  *
- * Ajuste fino (Ajustes → Calibração dos sensores): [pitchTrimDeg] e [rollTrimDeg] somam graus à inclinação frontal e
+ * Ajuste fino (Ajustes → Calibração): [pitchTrimDeg] e [rollTrimDeg] somam graus à inclinação frontal e
  * lateral, por cima do que foi aprendido (a aceleração e a força lateral acompanham).
  *
  * Dois ajustes à mão (aba Dinâmica), que passam a valer no lugar do aprendizado automático:
@@ -539,7 +539,7 @@ class ImuMotion(private val restored: Calibration? = null) {
     }
 
     /**
-     * Esquece o nível e a frente (Ajustes → Calibração dos sensores, ao trocar o módulo de lugar): volta a aprender do
+     * Esquece o nível e a frente (Ajustes → Calibração, ao trocar o módulo de lugar): volta a aprender do
      * zero. O desvio do giroscópio fica, porque é do chip e não da posição.
      */
     fun forget() {
