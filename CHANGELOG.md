@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.111] - 2026-12-04
+
 ### Alterado
 - **App: Ajustes em sete seções, cada uma na sua tela.** A tela de Ajustes, que juntava 19 cartões numa rolagem só, virou um menu: Veículo, Conexões, Painel e alertas, Calibração, Diagnóstico, Dados e backup e Sobre, cada uma com uma linha de resumo (veículo em uso, adaptador, tema e alarmes, gravação de diagnóstico ligada ou não, versão). O Pronto para viajar continua no alto. Os campos e o backup não mudam: os cartões só mudaram de lugar. No tablet e no celular deitado, cada seção fica em duas colunas alinhadas.
 - **App: botão Voltar do Android.** Fecha primeiro o que estiver aberto (janela, menu Mais, Sobre, Assistente IA, roteiro, seção dos Ajustes); sem nada aberto, sai do app como antes.
