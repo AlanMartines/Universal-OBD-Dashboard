@@ -1,0 +1,30 @@
+/* Mapa de conferência (/projeto/conferencia): grade de bits da rede CAN e tabelas das medidas. */
+.conf-legenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0; list-style: none; font-size: 0.875rem; }
+.conf-legenda li { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Grade: uma linha por byte (b0..b7), uma coluna por bit (7..0). A letra repete a cor. */
+.conf-grade {
+  display: grid;
+  grid-template-columns: 2.4rem repeat(8, minmax(1.6rem, 2.4rem));
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  font-family: var(--app-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.conf-cab, .conf-byte { font-size: 0.75rem; color: var(--bs-secondary-color); display: flex; align-items: center; justify-content: center; }
+.conf-byte { justify-content: flex-start; }
+.cbit {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.6rem; height: 1.6rem; border-radius: 0.25rem;
+  font-family: var(--app-font-num); font-weight: 600; font-size: 0.8rem; line-height: 1;
+  border: 1px solid transparent;
+}
+.cbit.s-confirmado { background: var(--bs-success); color: #fff; }
+.cbit.s-pendente { background: var(--bs-warning); color: #212529; }
+.cbit.s-nao_verificado { background: var(--bs-danger); color: #fff; }
+.cbit.s-constante { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border-color: var(--bs-border-color); }
+.cbit.s-sem_dados { background: transparent; color: var(--bs-secondary-color); border-color: var(--bs-border-color); border-style: dashed; }
+
+.conf-tabela { min-width: 720px; }
+.conf-id { scroll-margin-top: 5rem; }

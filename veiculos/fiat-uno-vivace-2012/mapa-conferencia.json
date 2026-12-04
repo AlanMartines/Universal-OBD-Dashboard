@@ -1,0 +1,558 @@
+{
+ "_comment": "Fonte do mapa de conferência deste carro. Gera o mapa-can.md e a página /projeto/conferencia do painel: python3 tools/can-capture/mapa_conferencia.py. Situações dos sinais: confirmado, pendente (visto, falta validar). As outras (não verificado, constante) saem do inventario-can.json. Exemplos fictícios; nada real (hodômetro, local).",
+ "veiculo": "Fiat Uno Vivace 1.0 Flex 2012 (IAW 7GF)",
+ "atualizado": "2026-12-04",
+ "can": {
+  "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only.",
+  "ids": [
+   {
+    "id": "040",
+    "nome": "Rajada (provável imobilizador)",
+    "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Nenhuma fonte cita esses IDs. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido).",
+    "sinais": []
+   },
+   {
+    "id": "041",
+    "nome": "Rajada (provável imobilizador)",
+    "nota": "Ver o 0x040: os bytes mudam a cada rajada, como numa troca cifrada.",
+    "sinais": []
+   },
+   {
+    "id": "180",
+    "nome": "Conforto",
+    "sinais": [
+     {
+      "byte": 2,
+      "bit": 4,
+      "nome": "Desembaçador traseiro ligado",
+      "formula": "1 com o desembaçador ligado",
+      "exemplo": "b2 10",
+      "situacao": "confirmado",
+      "data": "2026-11-04",
+      "prova": "Roteiro de captura, 3 vezes, 100 % das janelas.",
+      "app": "can_defog"
+     }
+    ],
+    "nota": "No Ducato X250 e no Punto 188 esta mensagem leva também freio, faróis e setas; no Uno eles não passam pela rede (fiação direta)."
+   },
+   {
+    "id": "281",
+    "nome": "Motor",
+    "sinais": [
+     {
+      "byte": 1,
+      "bit": 7,
+      "nome": "Partida concluída (motor parado)",
+      "formula": "1 com o motor parado ou na partida; 0 depois que o motor pega",
+      "exemplo": "b1 81 → 01",
+      "situacao": "pendente",
+      "data": "2026-12-04",
+      "prova": "Em 20 viagens: apaga de 2 a 25 s depois da partida, ainda no pico de rotação (1.000 a 1.850 rpm), e volta perto do desligamento. No Ducato X250 ele demora ~20 s para voltar: para saber se o motor está ligado, a rotação é mais segura."
+     },
+     {
+      "byte": 2,
+      "bit": 7,
+      "nome": "Plena carga (provável corte do A/C)",
+      "formula": "1 no uso normal; 0 com o pedal quase no fundo",
+      "exemplo": "b2 C0 → 40",
+      "situacao": "pendente",
+      "data": "2026-11-04",
+      "prova": "Borboleta mediana 38 %, MAP ~91 kPa. Falta acelerar forte com o A/C ligado. Contra: no Ducato X250 este bit fica sempre ligado, inclusive em marcha lenta, e uma fonte do Panda chama esse valor de motor funcionando normal."
+     },
+     {
+      "byte": 2,
+      "bit": 6,
+      "nome": "Ar-condicionado ligado",
+      "formula": "1 com o compressor pedido",
+      "exemplo": "b2 C0",
+      "situacao": "confirmado",
+      "data": "2026-11-04",
+      "prova": "Roteiro de captura, 3 vezes, 99 % das janelas; a marcha lenta sobe ~100 rpm.",
+      "app": "can_ac"
+     },
+     {
+      "byte": 2,
+      "bit": 4,
+      "nome": "Luz da injeção",
+      "formula": "1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar",
+      "exemplo": "b2 90 → 80",
+      "situacao": "confirmado",
+      "data": "2026-12-02",
+      "prova": "O Alan viu a luz apagar antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas.",
+      "app": "can_engine_light"
+     },
+     {
+      "byte": 3,
+      "nome": "Temperatura do motor",
+      "formula": "b3 − 40 °C",
+      "exemplo": "75 = 77 °C",
+      "situacao": "confirmado",
+      "data": "2026-11-04",
+      "prova": "Igual à da linha K (ELM327), diferença média abaixo de 0,3 °C.",
+      "app": "can_coolant_temp"
+     },
+     {
+      "byte": 4,
+      "nome": "Consumo da injeção",
+      "formula": "b4 × 0,66 L/h",
+      "exemplo": "0A = 6,6 L/h",
+      "situacao": "confirmado",
+      "data": "2026-11-16",
+      "prova": "Bateu com o consumo calculado em quatro viagens (±3 %) e com a bomba entre dois tanques cheios (+2,2 %).",
+      "app": "can_fuel_lph"
+     },
+     {
+      "byte": 5,
+      "fim": 6,
+      "nome": "Rotação",
+      "formula": "(b6 × 256 + b5) ÷ 8 rpm",
+      "exemplo": "08 25 = 1.185 rpm",
+      "situacao": "confirmado",
+      "data": "2026-11-04",
+      "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms.",
+      "app": "can_rpm"
+     }
+    ]
+   },
+   {
+    "id": "2A0",
+    "nome": "Velocidade",
+    "sinais": [
+     {
+      "byte": 0,
+      "fim": 1,
+      "nome": "Velocidade",
+      "formula": "(b0 × 256 + b1) ÷ 16 km/h",
+      "exemplo": "03 80 = 56,0 km/h",
+      "situacao": "confirmado",
+      "data": "2026-11-02",
+      "prova": "Velocímetro e hodômetro parcial; mediana +0,6 km/h contra o OBD.",
+      "app": "can_speed"
+     },
+     {
+      "byte": 3,
+      "nome": "Contador de distância",
+      "formula": "+1 a cada ~10 m; volta a 0 depois de 255",
+      "exemplo": "7F → 80",
+      "situacao": "confirmado",
+      "data": "2026-12-04",
+      "prova": "Em 20 viagens, cada passo valeu de 9,7 a 9,8 m da distância pela velocidade do 0x2A0 (≈ 10 m reais, porque o hodômetro conta ~2 % a mais). O Punto 188 tem um contador igual (6 a 10 m por passo)."
+     }
+    ]
+   },
+   {
+    "id": "2C1",
+    "nome": "Desconhecido",
+    "nota": "Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Não acompanha nada lido pelo ELM327 (borboleta, carga, MAP, sonda lambda, avanço, ajuste da mistura, temperatura do ar, rotação, velocidade: correlação abaixo de 0,5 em todas as viagens). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero.",
+    "sinais": []
+   },
+   {
+    "id": "380",
+    "nome": "Painel",
+    "sinais": [
+     {
+      "byte": 0,
+      "bit": 3,
+      "nome": "Luzes acesas",
+      "formula": "1 com a lanterna ou o farol baixo",
+      "exemplo": "b0 08",
+      "situacao": "confirmado",
+      "data": "2026-11-18",
+      "prova": "Lanterna e farol baixo, 3 de 3; oposto ao 0x3C3 b2 bit 4 em todas as leituras.",
+      "app": "can_lights"
+     },
+     {
+      "byte": 2,
+      "bit": 6,
+      "nome": "Muda junto com a luz A ao desligar",
+      "formula": "Acende por ~0,25 s nas paradas",
+      "exemplo": "b2 48 → 58 → 48",
+      "situacao": "pendente",
+      "data": "2026-12-01",
+      "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel."
+     },
+     {
+      "byte": 2,
+      "bit": 4,
+      "nome": "Muda junto com a luz A ao desligar",
+      "formula": "Acende por ~0,25 s nas paradas",
+      "exemplo": "b2 48 → 58 → 48",
+      "situacao": "pendente",
+      "data": "2026-12-01",
+      "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel."
+     },
+     {
+      "byte": 2,
+      "bit": 3,
+      "nome": "Luz de aviso A (óleo ou carga)",
+      "formula": "1 com a luz acesa",
+      "exemplo": "b2 48 acesa, 40 apagada",
+      "situacao": "confirmado",
+      "data": "2026-12-01",
+      "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado.",
+      "app": "can_warn_a"
+     },
+     {
+      "byte": 4,
+      "bit": 1,
+      "nome": "Aviso de reserva (FUEL)",
+      "formula": "1 com o aviso aceso; quem pisca é o painel",
+      "exemplo": "b4 02",
+      "situacao": "pendente",
+      "data": "2026-11-28",
+      "prova": "Visto uma vez, 2,5 min depois de o nível chegar a 14 %. Falta ver junto com a luz do carro na próxima reserva.",
+      "app": "can_fuel_reserve"
+     },
+     {
+      "byte": 5,
+      "nome": "Nível do tanque",
+      "formula": "% do tanque de 48 L",
+      "exemplo": "32 = 50 % ≈ 24 L",
+      "situacao": "confirmado",
+      "data": "2026-11-03",
+      "prova": "Abastecimento de 7,47 L subiu 16 pontos; bate com o marcador do painel.",
+      "app": "fuel_level_pct"
+     }
+    ],
+    "nota": "No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram."
+   },
+   {
+    "id": "3C0",
+    "nome": "Painel",
+    "sinais": [
+     {
+      "byte": 0,
+      "bit": 6,
+      "nome": "Luz de aviso B (óleo ou carga)",
+      "formula": "1 com a luz acesa",
+      "exemplo": "b0 40 acesa, 00 apagada",
+      "situacao": "confirmado",
+      "data": "2026-12-01",
+      "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A).",
+      "app": "can_warn_b"
+     }
+    ]
+   },
+   {
+    "id": "3C3",
+    "nome": "Painel",
+    "sinais": [
+     {
+      "byte": 2,
+      "bit": 4,
+      "nome": "Luzes acesas (invertido)",
+      "formula": "0 com a lanterna ou o farol baixo",
+      "exemplo": "b2 10 → 00",
+      "situacao": "confirmado",
+      "data": "2026-11-18",
+      "prova": "Oposto ao 0x380 b0 bit 3 em todas as 3.600 leituras de duas viagens."
+     }
+    ],
+    "nota": "No Ducato X250 o 0x3C3 é o cinto; neste carro o cinto não passa pela rede."
+   },
+   {
+    "id": "3E0",
+    "nome": "Elétrica",
+    "sinais": [
+     {
+      "byte": 1,
+      "nome": "Tensão da bateria",
+      "formula": "b1 × 0,16 V",
+      "exemplo": "58 = 14,08 V",
+      "situacao": "confirmado",
+      "data": "2026-11-04",
+      "prova": "Igual ao ATRV do ELM327 (+0,1 V, passos de 0,16 V).",
+      "app": "can_voltage"
+     }
+    ]
+   },
+   {
+    "id": "603",
+    "nome": "Hodômetro",
+    "sinais": [
+     {
+      "byte": 1,
+      "fim": 3,
+      "nome": "Hodômetro total",
+      "formula": "Inteiro em km",
+      "exemplo": "01 E2 40 = 123.456 km",
+      "situacao": "confirmado",
+      "data": "2026-10-31",
+      "prova": "Duas leituras do painel; o app acompanhou a cada km (05/11).",
+      "app": "odometer_km"
+     }
+    ],
+    "nota": "No Ducato X250 o hodômetro tem 20 bits (metade baixa do b1, b2 e b3) e a mensagem traz também autonomia e consumo; neste carro os outros bytes nunca mudaram."
+   },
+   {
+    "id": "643",
+    "nome": "Hodômetro parcial",
+    "sinais": [
+     {
+      "byte": 5,
+      "fim": 7,
+      "nome": "Hodômetro parcial",
+      "formula": "Inteiro ÷ 160 km (passos de 100 m)",
+      "exemplo": "01 86 A0 = 625,0 km",
+      "situacao": "confirmado",
+      "data": "2026-10-31",
+      "prova": "Duas leituras do painel.",
+      "app": "trip_km"
+     }
+    ],
+    "nota": "No Ducato X250 a mensagem traz também consumo médio, velocidade média e tempo de viagem; neste carro os outros bytes nunca mudaram."
+   },
+   {
+    "id": "6E3",
+    "nome": "Provável configuração",
+    "sinais": [],
+    "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo."
+   },
+   {
+    "id": "700",
+    "nome": "Gerenciamento da rede",
+    "sinais": [],
+    "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes."
+   },
+   {
+    "id": "701",
+    "nome": "Gerenciamento da rede",
+    "sinais": [],
+    "nota": "Ver o 0x700: no Punto 188, o b1 vai de 04 (dormindo) a 06 (acordado)."
+   }
+  ],
+  "sem_sinal": [
+   {
+    "acao": "Porta do motorista",
+    "data": "2026-11-17",
+    "como": "Roteiro de captura, 3 de 3"
+   },
+   {
+    "acao": "Porta do passageiro",
+    "data": "2026-11-17",
+    "como": "Roteiro de captura, 3 de 3"
+   },
+   {
+    "acao": "Cinto do motorista",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura"
+   },
+   {
+    "acao": "Pedal de freio",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura"
+   },
+   {
+    "acao": "Farol alto e lampejo",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura"
+   },
+   {
+    "acao": "Farol de neblina",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura; só a tensão do 0x3E0 cai"
+   },
+   {
+    "acao": "Ventilação interna",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura"
+   },
+   {
+    "acao": "Direção",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura"
+   },
+   {
+    "acao": "Eletroventilador",
+    "data": "2026-11-04",
+    "como": "Roteiro de captura; só a tensão cai e a temperatura sobe"
+   },
+   {
+    "acao": "Setas e pisca-alerta",
+    "data": "2026-10-31",
+    "como": "Teste manual; falta repetir com o Roteiro"
+   },
+   {
+    "acao": "Freio de mão",
+    "data": "2026-10-31",
+    "como": "Teste manual; falta repetir com o Roteiro"
+   }
+  ],
+  "a_testar": [
+   "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). Pelas fontes, a A deve ser a carga e a B o óleo",
+   "Plena carga (0x281 b2 bit 7): acelerar até o fundo com o A/C ligado",
+   "Aviso de reserva junto com a luz do carro",
+   "0x2C1: gravar marcha lenta com A/C, direção esterçada e farol, para ver o que move o b1",
+   "Ré e limpadores",
+   "Setas, pisca-alerta e freio de mão pelo Roteiro"
+  ]
+ },
+ "medidas": [
+  {
+   "nome": "Velocidade",
+   "compara": "OBD × GPS × CAN",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "OBD/GPS 0,951 em retas; o fator aprendido (1,049) compensa. CAN/OBD 1,014.",
+   "proximo": ""
+  },
+  {
+   "nome": "Rotação",
+   "compara": "CAN × OBD",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Razão 1,003.",
+   "proximo": ""
+  },
+  {
+   "nome": "Temperatura do motor",
+   "compara": "CAN × OBD",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Iguais.",
+   "proximo": ""
+  },
+  {
+   "nome": "Tensão da rede",
+   "compara": "CAN × ATRV do ELM327",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "+0,06 V.",
+   "proximo": ""
+  },
+  {
+   "nome": "Bateria pelo ESP32",
+   "compara": "Divisor do ESP32 × ATRV",
+   "situacao": "ajuste_fino",
+   "data": "2026-12-04",
+   "resultado": "Lê ~2 % acima, de forma estável (razão 0,98).",
+   "proximo": "Fator 0,98 aplicado no app pelo Alan; o padrão do código continua 1,00."
+  },
+  {
+   "nome": "Distância",
+   "compara": "App × hodômetro do painel",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Bateu dentro da resolução de 1 km do painel.",
+   "proximo": ""
+  },
+  {
+   "nome": "Consumo",
+   "compara": "App × CAN × bomba",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "CAN +2,2 % sobre a bomba entre dois tanques; o app fica ~9,8 % acima da CAN.",
+   "proximo": "No próximo tanque cheio: se der de novo +2 %, injeção 0,646 e eficiência volumétrica 0,97."
+  },
+  {
+   "nome": "Calibração do etanol",
+   "compara": "App × bomba com etanol",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Sem tanque cheio só de etanol ainda.",
+   "proximo": "Conferir com um tanque cheio de etanol."
+  },
+  {
+   "nome": "Altitude",
+   "compara": "Barômetro (BMP180) × GPS",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "A barométrica, corrigida pelo GPS, acompanha o percurso.",
+   "proximo": ""
+  },
+  {
+   "nome": "Aceleração (Calibrar frente)",
+   "compara": "Acelerômetro × velocidade da CAN",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Escala 1,03 e 1,04; sinais iguais em 93–95 %.",
+   "proximo": ""
+  },
+  {
+   "nome": "Giro nas curvas",
+   "compara": "Giroscópio desde a partida",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "O desvio do giroscópio passou a ser salvo (v0.9.94).",
+   "proximo": "Conferir que as curvas aparecem na Dinâmica desde o começo da viagem."
+  },
+  {
+   "nome": "Bússola",
+   "compara": "GY-273 × rumo do GPS",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Calibração aprendendo pelo GPS: 94 %.",
+   "proximo": "Acompanhar até 100 % e conferir o rumo."
+  },
+  {
+   "nome": "Luz da injeção",
+   "compara": "CAN × painel",
+   "situacao": "certo",
+   "data": "2026-12-02",
+   "resultado": "Apaga antes das luzes do óleo e da carga, como no painel.",
+   "proximo": ""
+  },
+  {
+   "nome": "Luzes do óleo e da carga",
+   "compara": "CAN × painel",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "As duas (A e B) acompanham o painel, mas mudam juntas.",
+   "proximo": "Na troca de óleo, o teste do conector do óleo separa qual é qual."
+  },
+  {
+   "nome": "Aviso de reserva (FUEL)",
+   "compara": "CAN × painel",
+   "situacao": "andamento",
+   "data": "2026-11-28",
+   "resultado": "Visto uma vez.",
+   "proximo": "Na próxima reserva, ver se acende junto com o do carro."
+  },
+  {
+   "nome": "Pré-diagnóstico, fase 2",
+   "compara": "Avisos do app × o carro",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Saúde do carro normal nas viagens conferidas.",
+   "proximo": "Acompanhar mistura, escape, temperaturas e embreagem."
+  },
+  {
+   "nome": "Escuta CAN pelo Bluetooth",
+   "compara": "Saúde do ESP32 × app",
+   "situacao": "certo",
+   "data": "2026-12-04",
+   "resultado": "Firmware 2.2: 16–18 engasgos/min, nenhuma falha nem linha perdida.",
+   "proximo": ""
+  }
+ ],
+ "fontes": [
+  {
+   "nome": "Fiat Ducato X250 2009 (mesma família de IDs, 50 kbit/s, pinos 6/14), com gravações conferidas bit a bit",
+   "url": "https://github.com/danderik88/fiat-ducato-x250-wican"
+  },
+  {
+   "nome": "Fiat Punto 188 1.2 8V (outra família de IDs, leiautes parecidos; contador de distância e gerenciamento da rede)",
+   "url": "https://github.com/toufik97/punto-188-bcan"
+  },
+  {
+   "nome": "FiatForum, sinais da B-CAN do Stilo para o painel (alternador no 0x380)",
+   "url": "https://www.fiatforum.com/threads/stilo-b-can-signals-to-instrument-cluster.425751/"
+  },
+  {
+   "nome": "FiatForum, IDs da B-CAN do Panda 169",
+   "url": "https://www.fiatforum.com/threads/fiat-low-speed-can-b-ids.487801/"
+  },
+  {
+   "nome": "WiCAN, teste do nível e da reserva no Ducato",
+   "url": "https://github.com/meatpiHQ/wican-fw/issues/176"
+  },
+  {
+   "nome": "Vehicle Reverse Engineering Wiki, Fiat (Panda); lida só por trechos",
+   "url": "https://vehicle-reverse-engineering.fandom.com/wiki/Fiat"
+  },
+  {
+   "nome": "Esquema elétrico do Uno Vivace 1.0 Flex IAW 7GF (módulo de conforto, painel, imobilizador; sem Body Computer)",
+   "url": "https://www.manualmec.com.br/p-16018268-Uno-Vivace-1.0-Flex-Esquema-Eletrico--Injecao-Iaw-7GF"
+  }
+ ]
+}

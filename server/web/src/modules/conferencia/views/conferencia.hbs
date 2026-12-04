@@ -1,0 +1,121 @@
+<section class="projeto-hero mb-3">
+  <h1 class="h2 mb-2">Mapa de conferência</h1>
+  <p class="lead mb-0">O que já se sabe da rede CAN do {{mapa.veiculo}}, bit a bit, e a conferência de cada medida do app. Atualizado em <span class="font-telemetry">{{mapa.atualizado}}</span>.</p>
+</section>
+
+<ul class="notas-stats mb-3" aria-label="Resumo">
+  <li><b class="font-telemetry">{{mapa.sinais.confirmado}}</b><span>sinais confirmados na rede CAN</span></li>
+  <li><b class="font-telemetry">{{mapa.sinais.pendente}}</b><span>pendentes: vistos, falta a prova</span></li>
+  <li><b class="font-telemetry">{{mapa.naoVerificados}}</b><span>bits não verificados: mudam e ninguém sabe o quê</span></li>
+  <li><b class="font-telemetry">{{mapa.medidasCertas}} de {{mapa.medidas.length}}</b><span>medidas certas, conferidas com outra fonte</span></li>
+</ul>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item" role="presentation"><button class="nav-link active" id="aba-can" data-bs-toggle="tab" data-bs-target="#painel-can" type="button" role="tab" aria-controls="painel-can" aria-selected="true"><i class="fa-solid fa-network-wired me-1" aria-hidden="true"></i>Rede CAN</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="aba-medidas" data-bs-toggle="tab" data-bs-target="#painel-medidas" type="button" role="tab" aria-controls="painel-medidas" aria-selected="false"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Medidas</button></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="painel-can" role="tabpanel" aria-labelledby="aba-can" tabindex="0">
+    <div class="card mb-3">
+      <div class="card-body">
+        <p class="mb-2">{{mapa.rede}}</p>
+        <p class="mb-2 small text-body-secondary">Inventário: <span class="font-telemetry">{{mapa.inventario.gravacoes}}</span> gravações, <span class="font-telemetry">{{mapa.inventario.horas}}</span> h e <span class="font-telemetry">{{mapa.inventario.quadros}}</span> quadros (gerado em <span class="font-telemetry">{{mapa.inventario.gerado}}</span>). Só contagens: nenhum valor real. Os exemplos são fictícios.</p>
+        <ul class="conf-legenda mb-2" aria-label="Legenda da grade de bits">
+          {{#each mapa.contagem}}<li><span class="cbit s-{{situacao}}" aria-hidden="true">{{letra}}</span><span>{{texto}}: <span class="font-telemetry">{{bits}}</span> bits</span></li>{{/each}}
+        </ul>
+        <p class="mb-0 small"><a href="{{mapaUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>O mesmo mapa em markdown, no repositório</a></p>
+      </div>
+    </div>
+
+    {{#each mapa.ids}}
+    <section class="card mb-3 conf-id" id="id-{{id}}">
+      <div class="card-header d-flex flex-wrap align-items-baseline gap-2">
+        <h2 class="h6 fw-semibold mb-0"><span class="font-telemetry">0x{{id}}</span> · {{nome}}</h2>
+        <span class="small text-body-secondary"><span class="font-telemetry">{{tamanho}}</span> bytes{{#if hz}}, <span class="font-telemetry">~{{hz}}</span> por segundo{{/if}}, em <span class="font-telemetry">{{gravacoes}}</span> gravações</span>
+      </div>
+      <div class="card-body">
+        {{#if nota}}<p class="small mb-2">{{nota}}</p>{{/if}}
+        <div class="conf-grade" aria-label="Grade de bits do 0x{{id}}">
+          <span class="conf-canto" aria-hidden="true"></span>
+          <span class="conf-cab" aria-hidden="true">7</span><span class="conf-cab" aria-hidden="true">6</span><span class="conf-cab" aria-hidden="true">5</span><span class="conf-cab" aria-hidden="true">4</span><span class="conf-cab" aria-hidden="true">3</span><span class="conf-cab" aria-hidden="true">2</span><span class="conf-cab" aria-hidden="true">1</span><span class="conf-cab" aria-hidden="true">0</span>
+          {{#each grade}}
+          <span class="conf-byte">b{{byte}}</span>
+          {{#each bits}}<span class="cbit s-{{situacao}}" title="{{titulo}}">{{letra}}</span>{{/each}}
+          {{/each}}
+        </div>
+        {{#if sinais.length}}
+        <div class="table-responsive mt-3">
+          <table class="table table-sm table-striped table-hover align-top mb-0 conf-tabela">
+            <thead class="table-dark"><tr><th scope="col">Onde</th><th scope="col">Sinal</th><th scope="col">Fórmula</th><th scope="col">Exemplo</th><th scope="col">Situação</th><th scope="col">Prova</th><th scope="col">No app</th></tr></thead>
+            <tbody>
+              {{#each sinais}}
+              <tr><td class="text-nowrap">{{onde}}</td><td>{{nome}}</td><td>{{formula}}</td><td><code>{{exemplo}}</code></td><td class="text-nowrap"><span class="badge {{badge}}">{{situacaoTexto}}</span><br><span class="small font-telemetry">{{quando}}</span></td><td class="small">{{prova}}</td><td>{{#if app}}<code>{{app}}</code>{{/if}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+        {{/if}}
+        {{#if abertos.length}}
+        <p class="small mt-3 mb-0"><span class="badge text-bg-danger me-1">Não verificado</span>{{#each abertos}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.</p>
+        {{/if}}
+      </div>
+    </section>
+    {{/each}}
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-ban me-2" aria-hidden="true"></i>Ações sem sinal na rede</h2></div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped table-hover align-top mb-0">
+                <thead class="table-dark"><tr><th scope="col">Ação</th><th scope="col">Quando</th><th scope="col">Como</th></tr></thead>
+                <tbody>{{#each mapa.semSinal}}<tr><td>{{acao}}</td><td class="font-telemetry text-nowrap">{{quando}}</td><td class="small">{{como}}</td></tr>{{/each}}</tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-list-check me-2" aria-hidden="true"></i>A testar</h2></div>
+          <div class="card-body">
+            <ul class="mb-0">{{#each mapa.aTestar}}<li>{{this}}</li>{{/each}}</ul>
+          </div>
+        </section>
+      </div>
+    </div>
+    {{#if mapa.fontes.length}}
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Fontes cruzadas</h2></div>
+      <div class="card-body">
+        <p class="small mb-2">Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses, sempre conferidas nas gravações deste carro.</p>
+        <ul class="mb-0 small">{{#each mapa.fontes}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer">{{nome}}</a></li>{{/each}}</ul>
+      </div>
+    </section>
+    {{/if}}
+  </div>
+
+  <div class="tab-pane fade" id="painel-medidas" role="tabpanel" aria-labelledby="aba-medidas" tabindex="0">
+    <section class="card mb-3">
+      <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+        <h2 class="h6 fw-semibold mb-0 me-2">Conferência das medidas</h2>
+        {{#each mapa.medidasContagem}}<span class="badge {{badge}}">{{texto}}: <span class="font-telemetry">{{total}}</span></span>{{/each}}
+      </div>
+      <div class="card-body">
+        <p class="small text-body-secondary">Cada medida do app comparada com outra fonte (o painel do carro, o ELM327, o GPS, a bomba).</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover align-top mb-0 conf-tabela">
+            <thead class="table-dark"><tr><th scope="col">Medida</th><th scope="col">Compara</th><th scope="col">Situação</th><th scope="col">Resultado</th><th scope="col">Próximo passo</th></tr></thead>
+            <tbody>
+              {{#each mapa.medidas}}
+              <tr><td class="fw-medium">{{nome}}</td><td class="small">{{compara}}</td><td class="text-nowrap"><span class="badge {{badge}}">{{situacaoTexto}}</span><br><span class="small font-telemetry">{{quando}}</span></td><td class="small">{{resultado}}</td><td class="small">{{proximo}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

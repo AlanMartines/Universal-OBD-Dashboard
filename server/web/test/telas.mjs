@@ -187,7 +187,7 @@ const u = (caminho) => `${painel.webUrl}${caminho}`;
 for (const escuro of [false, true]) {
   const tema = escuro ? 'escuro' : 'claro';
   // Área pública
-  for (const [nome, caminho] of [['login', '/login'], ['projeto', '/projeto'], ['sobre', '/sobre'], ['notas', '/projeto/notas']]) {
+  for (const [nome, caminho] of [['login', '/login'], ['projeto', '/projeto'], ['sobre', '/sobre'], ['notas', '/projeto/notas'], ['conferencia', '/projeto/conferencia']]) {
     await conferir(`${tema}-${nome}`, () => aba.ir(u(caminho), { escuro }));
   }
   // Modelo 3D, nas quatro variações: o aviso de erro não pode aparecer

@@ -4,7 +4,7 @@
 
 ## Capturas pendentes
 
-O ELM327 e a escuta CAN pelo ESP32 estão em uso, e os sinais do mapa abaixo estão confirmados. Falta:
+O ELM327 e a escuta CAN pelo ESP32 estão em uso, e os sinais confirmados estão no [mapa da rede](mapa-can.md). Falta:
 
 | Quando | Equipamento | O que capturar | Sinal a confirmar |
 |---|---|---|---|
@@ -146,26 +146,7 @@ Para o receptor:
 - Com o CANH polarizado em 3,3 V por 1 kΩ e só o CAN-L ligado, a recepção funcionou a 50 kbit/s, sem perdas nem erros ([ligação](ligacao-can.md)).
 - Os 11,3 V da rede dormindo estão dentro do limite dos pinos do TJA1050 (±27 V) e do SN65HVD230 (−4 a 16 V).
 
-**Mapa da rede em 31/10/2026** (só escuta, com ignição ligada; valores dos exemplos fictícios):
-
-| ID | Bytes | Sinal | Fórmula | Situação |
-|---|---|---|---|---|
-| `0x603` | b1–b3 | Hodômetro total | Inteiro em km. Ex.: `01 E2 40` = 123.456 km | **Confirmado** com o painel em duas leituras |
-| `0x643` | b5–b7 | Hodômetro parcial | Inteiro ÷ 160, em km. Ex.: `01 86 A0` = 625,0 km. Avança de 16 em 16 (100 m) | **Confirmado** com o painel em duas leituras |
-| `0x2A0` | b0–b1 | Velocidade | Inteiro big-endian ÷ 16, em km/h. Ex.: `03 80` = 56,0 km/h | **Confirmado** em 02/11/2026 com o velocímetro e o hodômetro parcial |
-| `0x380` e `0x3C3` | `0x380` b0 bit 3; `0x3C3` b2 bit 4 (invertido) | Luzes acesas | 1 em `0x380` e 0 em `0x3C3` com as luzes acesas | **Confirmado** com lanterna e faróis; o farol alto não tem sinal próprio. Reconfirmado em 04/11/2026 com o Roteiro de captura (lanterna e farol baixo) e em 18/11/2026 (lanterna 3 de 3; os dois bits ficaram opostos em todas as 3.600 leituras de duas viagens). O farol baixo não tem bit próprio: com ele aceso a lanterna também está, e só a tensão do `0x3E0` cai cerca de 0,3 V |
-| `0x281` | b2 bit 6 | Ar-condicionado ligado | 1 com o compressor pedido. Ex.: b2 `C0` | **Confirmado** em 04/11/2026 com o Roteiro de captura (3 vezes; 99% das janelas). A marcha lenta sobe de ~845 para ~945 rpm |
-| `0x180` | b2 bit 4 | Desembaçador traseiro ligado | 1 com o desembaçador ligado | **Confirmado** em 04/11/2026 com o Roteiro de captura (3 vezes; 100% das janelas) |
-| `0x281` | b2 bit 7 | Plena carga (provável corte do A/C) | 1 no uso normal; 0 com o pedal quase no fundo (borboleta mediana 38%, MAP ~91 kPa) | Candidato: falta acelerar forte com o A/C ligado |
-| `0x281` | b4 | Consumo da injeção | `b4 × 0,66` L/h. Ex.: `0A` = 6,6 L/h. Marcha lenta ≈ 1,7 (≈ 1,1 L/h); sobe com o A/C e ao acelerar | Confirmado: a soma em quatro viagens de 04/11/2026 bateu com o consumo calculado pelo app (0,637 a 0,679 L por unidade·hora, ±3%), e entre dois tanques cheios (05 a 16/11/2026, 388 km, 53 viagens na cidade) deu 39,9 L contra 39,0 L na bomba (+2,2%, dentro da variação do gatilho da bomba). No app: `can_fuel_lph` O indicador de economia do painel acompanha este valor dividido pela velocidade (05/11/2026) |
-| `0x281` | b5–b6 | RPM | `(b6·256+b5)/8`, como na Ducato. Ex.: `08 25` = 1.185 rpm | **Confirmado** em 04/11/2026 com a linha K (ELM327) |
-| `0x281` | b3 | Temperatura do motor | `b3−40` °C, como na Ducato. Ex.: `75` = 77 °C | **Confirmado** em 04/11/2026 com a linha K (ELM327) |
-| `0x3E0` | b1 | Tensão da bateria | `b1×0,16` V. Ex.: `58` = 14,08 V | **Confirmado** em 04/11/2026 com o `ATRV` do ELM327 |
-| `0x380` | b5 | Nível do tanque | Inteiro em % do tanque de 48 L. Ex.: `32` = 50% ≈ 24 L | **Confirmado** em 03/11/2026 com um abastecimento e o marcador do painel |
-| `0x380` | b4 bit 1 | Aviso de reserva (símbolo de combustível piscando e "FUEL" no display) | 1 com o aviso aceso; o bit fica ligado fixo e quem pisca é o painel. Ex.: b4 `02` | Visto uma vez em 28/11/2026: ligou 2,5 min depois de o b5 chegar a 14% e ficou até a ignição desligar no posto; nunca ligou nas outras gravações. É o mesmo bit da Ducato X250. No app: `can_fuel_reserve` |
-| `0x380` e `0x3C0` | `0x380` b2 bit 3 (A); `0x3C0` b0 bit 6 (B) | Luzes do óleo e da carga (falta saber qual é qual) | 1 com a luz acesa. Ex.: `0x380` b2 `48` acesa, `40` apagada; `0x3C0` b0 `40` acesa, `00` apagada | **Confirmado** em 01/12/2026 com o Roteiro de captura (Luzes de aviso) e em 18 partidas de 25/11 a 01/12: acesas com a chave ligada, apagam de 0,2 a 2,3 s depois de o motor pegar e voltam uns 3 s depois de ele parar. Os dois mudam quase sempre no mesmo quadro (240 ms), também nas 22 paradas gravadas (voltam juntos 2,5 a 5 s depois): o painel parece comandar os dois juntos. Na partida, o Alan vê a luz da bateria apagar um pouco antes da do óleo, mas na rede os dois bits apagam no mesmo quadro (02/12/2026): a diferença é do próprio painel e não separa os dois. Em 4 de 7 paradas, o A acende sozinho por uns 0,25 s, junto com outros bits do mesmo byte, com a tensão normal e o motor ainda em marcha lenta: parece um passo do desligamento do painel, e também não separa. Qual é qual fica em aberto até o teste do conector do óleo (Roteiro de captura). No app: `can_warn_a`, `can_warn_b` e o alerta `warning_light_running` |
-| `0x281` | b2 bit 4 | Luz da injeção | 1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar, de 0,7 a 1,2 s antes das luzes do óleo e da carga. Ex.: b2 `90` → `80` | **Confirmado** em 02/12/2026: o Alan viu a luz amarela da injeção apagar primeiro, depois a da bateria e a do óleo; na rede, a injeção apaga antes em todas as partidas gravadas (18 de 25/11 a 01/12 e 4 de 01 e 02/12). Não volta ao desligar. No app: `can_engine_light` |
-| `0x281` | b1 bit 7 | Motor parado | 1 com a rotação abaixo de ~300 rpm. Ex.: b1 `81` → `01` | Visto em 01/12/2026 em todas as partidas e paradas |
+**Mapa da rede:** cada ID, byte e bit, com a situação (confirmado, pendente de validação, não verificado ou constante), a fórmula, a prova e o nome no app, está em [mapa-can.md](mapa-can.md), gerado de [mapa-conferencia.json](mapa-conferencia.json) e do inventário das gravações ([inventario-can.json](inventario-can.json), feito por `tools/can-capture/inventario.py`, só com contagens). A mesma informação está no painel, em `/projeto/conferencia`. As seções abaixo guardam como cada sinal foi achado.
 
 Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam nenhum byte. Os IDs `0x040` e `0x041` aparecem a cada 180 s, sem relação com as ações.
 
