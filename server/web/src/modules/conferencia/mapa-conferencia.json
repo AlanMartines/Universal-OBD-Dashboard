@@ -12,17 +12,17 @@
   {
    "situacao": "confirmado",
    "texto": "Confirmado",
-   "bits": 127
+   "bits": 129
   },
   {
    "situacao": "pendente",
    "texto": "Pendente de validação",
-   "bits": 5
+   "bits": 4
   },
   {
    "situacao": "nao_verificado",
    "texto": "Não verificado",
-   "bits": 55
+   "bits": 54
   },
   {
    "situacao": "constante",
@@ -31,8 +31,8 @@
   }
  ],
  "sinais": {
-  "confirmado": 16,
-  "pendente": 5
+  "confirmado": 18,
+  "pendente": 4
  },
  "ids": [
   {
@@ -1343,7 +1343,7 @@
   {
    "id": "281",
    "nome": "Motor",
-   "nota": "",
+   "nota": "O b7 fica em 04 o tempo todo. No Citroën Jumper o 04 é a ré, mas aqui não: fica igual com o carro andando para a frente.",
    "hz": 18.4,
    "gravacoes": 20,
    "tamanho": [
@@ -1353,12 +1353,12 @@
     {
      "byte": 1,
      "bit": 7,
-     "nome": "Partida concluída (motor parado)",
-     "formula": "1 com o motor parado ou na partida; 0 depois que o motor pega",
+     "nome": "Luz do óleo pedida pela injeção (provável)",
+     "formula": "1 com o motor parado; 0 quando a rotação chega ao pico da partida",
      "exemplo": "b1 81 → 01",
      "situacao": "pendente",
      "data": "2026-12-04",
-     "prova": "Em 20 viagens: apaga de 2 a 25 s depois da partida, ainda no pico de rotação (1.000 a 1.850 rpm), e volta perto do desligamento. No Ducato X250 ele demora ~20 s para voltar: para saber se o motor está ligado, a rotação é mais segura.",
+     "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado.",
      "onde": "b1 bit 7",
      "situacaoTexto": "Pendente de validação",
      "quando": "04/12/2026"
@@ -1366,15 +1366,15 @@
     {
      "byte": 2,
      "bit": 7,
-     "nome": "Plena carga (provável corte do A/C)",
-     "formula": "1 no uso normal; 0 com o pedal quase no fundo",
+     "nome": "Compressor do A/C liberado (0 = cortado pela injeção)",
+     "formula": "1 no uso normal; 0 enquanto a injeção corta o compressor",
      "exemplo": "b2 C0 → 40",
      "situacao": "pendente",
-     "data": "2026-11-04",
-     "prova": "Borboleta mediana 38 %, MAP ~91 kPa. Falta acelerar forte com o A/C ligado. Contra: no Ducato X250 este bit fica sempre ligado, inclusive em marcha lenta, e uma fonte do Panda chama esse valor de motor funcionando normal.",
+     "data": "2026-12-04",
+     "prova": "Em 20 viagens, cai só com o A/C ligado: 324 vezes, mediana de 3 s, quase todas abaixo de 10 s, na arrancada (começa a ~1.160 rpm e ~17 km/h, borboleta mediana de 32 % contra 18 %) ou com a marcha lenta baixa. Com o A/C desligado, fica sempre em 1. Falta ouvir o compressor desligar na arrancada.",
      "onde": "b2 bit 7",
      "situacaoTexto": "Pendente de validação",
-     "quando": "04/11/2026"
+     "quando": "04/12/2026"
     },
     {
      "byte": 2,
@@ -1403,6 +1403,19 @@
      "onde": "b2 bit 4",
      "situacaoTexto": "Confirmado",
      "quando": "02/12/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 0,
+     "nome": "Luz de temperatura alta (teste da lâmpada)",
+     "formula": "1 por 0,7 a 4,8 s ao ligar a chave ou quando o motor apaga",
+     "exemplo": "b2 91 → 90",
+     "situacao": "pendente",
+     "data": "2026-12-04",
+     "prova": "6 vezes em 3 viagens, sempre com a chave ligada e o motor parado (ao ligar ou logo depois de o motor apagar); nunca com o motor rodando. No painel do Punto 188, este bit acende a luz vermelha de temperatura.",
+     "onde": "b2 bit 0",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "04/12/2026"
     },
     {
      "byte": 3,
@@ -1516,7 +1529,7 @@
        "situacao": "pendente",
        "trocas": 31,
        "gravacoes": 19,
-       "titulo": "b1 bit 7: Partida concluída (motor parado) (31 trocas em 19 gravações)"
+       "titulo": "b1 bit 7: Luz do óleo pedida pela injeção (provável) (31 trocas em 19 gravações)"
       },
       {
        "bit": 6,
@@ -1578,7 +1591,7 @@
        "situacao": "pendente",
        "trocas": 658,
        "gravacoes": 9,
-       "titulo": "b2 bit 7: Plena carga (provável corte do A/C) (658 trocas em 9 gravações)"
+       "titulo": "b2 bit 7: Compressor do A/C liberado (0 = cortado pela injeção) (658 trocas em 9 gravações)"
       },
       {
        "bit": 6,
@@ -1624,10 +1637,10 @@
       },
       {
        "bit": 0,
-       "situacao": "nao_verificado",
+       "situacao": "pendente",
        "trocas": 6,
        "gravacoes": 3,
-       "titulo": "b2 bit 0: Não verificado (6 trocas em 3 gravações)"
+       "titulo": "b2 bit 0: Luz de temperatura alta (teste da lâmpada) (6 trocas em 3 gravações)"
       }
      ],
      "valores": 6
@@ -1944,7 +1957,6 @@
     }
    ],
    "abertos": [
-    "b2 bit 0 (6× em 3)",
     "b7 bit 2 (4× em 2)"
    ]
   },
@@ -2752,7 +2764,7 @@
   {
    "id": "380",
    "nome": "Painel",
-   "nota": "No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram.",
+   "nota": "No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram. O b6 passou de 0B para 0F por 0,2 s uma vez, quando o motor apagou com a chave ligada; no Citroën Jumper o 0F é a ignição desligada e, no Ducato X250, o 0A é o aviso do imobilizador.",
    "hz": 3.69,
    "gravacoes": 20,
    "tamanho": [
@@ -2776,28 +2788,28 @@
     {
      "byte": 2,
      "bit": 6,
-     "nome": "Muda junto com a luz A ao desligar",
-     "formula": "Acende por ~0,25 s nas paradas",
-     "exemplo": "b2 48 → 58 → 48",
-     "situacao": "pendente",
-     "data": "2026-12-01",
-     "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel.",
+     "nome": "Ignição ligada",
+     "formula": "1 com a chave na posição de marcha",
+     "exemplo": "b2 40 ligada, 18 desligada",
+     "situacao": "confirmado",
+     "data": "2026-12-04",
+     "prova": "Em 20 desligamentos, apaga no mesmo instante em que a injeção para de mandar o 0x281, e volta junto com ela. Igual ao Citroën Jumper (0x40/0x48 ligada, 0x18 desligada) e ao painel do Punto 188.",
      "onde": "b2 bit 6",
-     "situacaoTexto": "Pendente de validação",
-     "quando": "01/12/2026"
+     "situacaoTexto": "Confirmado",
+     "quando": "04/12/2026"
     },
     {
      "byte": 2,
      "bit": 4,
-     "nome": "Muda junto com a luz A ao desligar",
-     "formula": "Acende por ~0,25 s nas paradas",
-     "exemplo": "b2 48 → 58 → 48",
-     "situacao": "pendente",
-     "data": "2026-12-01",
-     "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel.",
+     "nome": "Ignição desligada",
+     "formula": "1 com a chave desligada, até a rede dormir",
+     "exemplo": "b2 18",
+     "situacao": "confirmado",
+     "data": "2026-12-04",
+     "prova": "O contrário do bit 6 em todos os 20 desligamentos; no Citroën Jumper o 0x18 é a ignição desligada.",
      "onde": "b2 bit 4",
-     "situacaoTexto": "Pendente de validação",
-     "quando": "01/12/2026"
+     "situacaoTexto": "Confirmado",
+     "quando": "04/12/2026"
     },
     {
      "byte": 2,
@@ -2807,7 +2819,7 @@
      "exemplo": "b2 48 acesa, 40 apagada",
      "situacao": "confirmado",
      "data": "2026-12-01",
-     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado.",
+     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador.",
      "app": "can_warn_a",
      "onde": "b2 bit 3",
      "situacaoTexto": "Confirmado",
@@ -2978,10 +2990,10 @@
       },
       {
        "bit": 6,
-       "situacao": "pendente",
+       "situacao": "confirmado",
        "trocas": 23,
        "gravacoes": 17,
-       "titulo": "b2 bit 6: Muda junto com a luz A ao desligar (23 trocas em 17 gravações)"
+       "titulo": "b2 bit 6: Ignição ligada (23 trocas em 17 gravações)"
       },
       {
        "bit": 5,
@@ -2992,10 +3004,10 @@
       },
       {
        "bit": 4,
-       "situacao": "pendente",
+       "situacao": "confirmado",
        "trocas": 23,
        "gravacoes": 17,
-       "titulo": "b2 bit 4: Muda junto com a luz A ao desligar (23 trocas em 17 gravações)"
+       "titulo": "b2 bit 4: Ignição desligada (23 trocas em 17 gravações)"
       },
       {
        "bit": 3,
@@ -3361,7 +3373,7 @@
      "exemplo": "b0 40 acesa, 00 apagada",
      "situacao": "confirmado",
      "data": "2026-12-01",
-     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A).",
+     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A). Contra: no painel do Ducato X250, testado na bancada, este bit acende a luz da bateria. As fontes divergem; o teste do conector do óleo decide.",
      "app": "can_warn_b",
      "onde": "b0 bit 6",
      "situacaoTexto": "Confirmado",
@@ -4147,7 +4159,7 @@
   {
    "id": "3E0",
    "nome": "Elétrica",
-   "nota": "",
+   "nota": "O b0 nunca muda: no Citroën Jumper ele é a temperatura externa, sensor que este Uno não tem.",
    "hz": 1.84,
    "gravacoes": 20,
    "tamanho": [
@@ -5473,7 +5485,7 @@
   {
    "id": "6E3",
    "nome": "Provável configuração",
-   "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo.",
+   "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo. No Ducato X250 quem manda este ID é o próprio painel.",
    "hz": 0.92,
    "gravacoes": 20,
    "tamanho": [
@@ -6393,8 +6405,8 @@
   }
  ],
  "aTestar": [
-  "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). Pelas fontes, a A deve ser a carga e a B o óleo",
-  "Plena carga (0x281 b2 bit 7): acelerar até o fundo com o A/C ligado",
+  "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo) e ver junto o 0x281 b1 bit 7 (luz do óleo pela injeção). Pelo painel do Punto 188, a A é a carga; pelo do Ducato X250, a B é a bateria",
+  "Corte do A/C (0x281 b2 bit 7): com o A/C ligado, arrancar e ouvir o compressor desligar por uns segundos",
   "Aviso de reserva junto com a luz do carro",
   "0x2C1: gravar marcha lenta com A/C, direção esterçada e farol, para ver o que move o b1",
   "Ré e limpadores",
@@ -6600,6 +6612,22 @@
   {
    "nome": "Esquema elétrico do Uno Vivace 1.0 Flex IAW 7GF (módulo de conforto, painel, imobilizador; sem Body Computer)",
    "url": "https://www.manualmec.com.br/p-16018268-Uno-Vivace-1.0-Flex-Esquema-Eletrico--Injecao-Iaw-7GF"
+  },
+  {
+   "nome": "Painel do Fiat Punto 188 no SimHub (11 bits, 50 kbit/s), sinais testados na bancada",
+   "url": "https://github.com/Metaln00b/Arduino-SimHubPunto"
+  },
+  {
+   "nome": "Painel do Fiat Ducato X250 na bancada (11 bits, 50 kbit/s)",
+   "url": "https://github.com/tnsozcan/ducato-x250-can-dashboard"
+  },
+  {
+   "nome": "Citroën Jumper (plataforma Ducato), B-CAN de 29 bits gravada no carro",
+   "url": "https://github.com/danielfett/miqro_can"
+  },
+  {
+   "nome": "Painel do Fiat Fiorino na bancada (29 bits, 50 kbit/s)",
+   "url": "https://github.com/raul-pineiro/Fiat-Fiorino-CAN-Dashboard"
   }
  ],
  "medidasContagem": [
