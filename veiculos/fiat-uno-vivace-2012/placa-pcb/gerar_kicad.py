@@ -752,7 +752,7 @@ def write_schematic():
     used = sorted({p['sym'] for p in PARTS})
     libsyms = '\n'.join(sym_text(n, f'{LIB}:{n}') for n in used)
     out = [f'(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid "{root}") (paper "A3")',
-           f'(title_block (title "Escuta CAN listen-only: Fiat Uno Vivace 2012 ({TRANS})") (date "2026-11-26") (rev "2.0") '
+           f'(title_block (title "Escuta CAN listen-only: Fiat Uno Vivace 2012/2013 ({TRANS})") (date "2026-11-26") (rev "2.0") '
            '(company "Universal OBD Dashboard") (comment 1 "Mesmo circuito da placa ilhada 5 x 7 cm (veiculos/fiat-uno-vivace-2012/placa)") '
            + ('(comment 2 "Só escuta: CTX preso no 3V3; CRX direto no D21; CANH em 3,3 V (R4)"))' if SN65 else
               '(comment 2 "Só escuta: TXD preso em 5 V; RXD por divisor; CANH em 3,3 V (R4)"))'),

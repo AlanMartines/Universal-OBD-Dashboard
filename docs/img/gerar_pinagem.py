@@ -1,7 +1,7 @@
 """Gera os desenhos de pinagem da tomada OBD2 (SVG, sem imagens de terceiros).
 
 - docs/img/pinagem-obd2.svg: pinagem da norma SAE J1962 e os pinos de cada protocolo;
-- veiculos/fiat-uno-vivace-2012/img/pinagem-obd2-uno.svg: o que tem em cada pino do Uno Vivace 2012 e a posição da
+- veiculos/fiat-uno-vivace-2012/img/pinagem-obd2-uno.svg: o que tem em cada pino do Uno Vivace 2012/2013 e a posição da
   tomada no carro (invertida: parte larga embaixo, pino 1 embaixo à direita, contando da direita para a esquerda).
 
 Copia os dois para server/web/src/modules/projeto/public/, de onde o painel os serve. Uso, na raiz do projeto ou
@@ -134,7 +134,7 @@ L = {4: ('Terra do chassi', COR['gnd']), 5: ('Terra de sinal', COR['gnd']),
      6: ('CAN-H da carroceria (≈ 0 V)', COR['canh']), 7: ('Linha K → injeção IAW 7GF', COR['k']),
      14: ('CAN-L da carroceria, 50 kbps', COR['canl']), 16: ('+12 V da bateria', COR['pwr'])}
 c, pos = conector(cx, cy, 1.0, {n: v[1] for n, v in L.items()})
-corpo = [f'<text x="40" y="44" class="t">Fiat Uno Vivace 2012: o que tem em cada pino</text>',
+corpo = [f'<text x="40" y="44" class="t">Fiat Uno Vivace 2012/2013: o que tem em cada pino</text>',
          f'<text x="40" y="70" class="s">Pinos 6 e 14 medidos no carro e 7 pelo manual Mecânica 2000; os demais não são usados pelo projeto.</text>']
 corpo += c + rotulos(pos, L, cy)
 # a mesma tomada nas duas posições: a da norma e a do Uno, que fica de cabeça para baixo
@@ -159,10 +159,10 @@ for i, (tit, linhas) in enumerate(cards):
     for j, ln in enumerate(linhas):
         corpo.append(f'<text x="{bx + 20}" y="{y0 + 72 + j * 30}">{esc(ln)}</text>')
 corpo.append(f'<text x="40" y="{H - 24}" class="s">Nada é enviado à rede CAN: o ESP32 só escuta, e o ELM327 só faz consultas de diagnóstico.</text>')
-desc = ('Tomada OBD2 do Fiat Uno Vivace 2012. No carro ela fica invertida: pino 1 embaixo, à direita, contando da direita para a esquerda (parte larga embaixo). Pino 4 terra do chassi, 5 terra de sinal, 6 CAN-H da carroceria, '
+desc = ('Tomada OBD2 do Fiat Uno Vivace 2012/2013. No carro ela fica invertida: pino 1 embaixo, à direita, contando da direita para a esquerda (parte larga embaixo). Pino 4 terra do chassi, 5 terra de sinal, 6 CAN-H da carroceria, '
         '7 linha K da injeção IAW 7GF, 14 CAN-L da carroceria a 50 kbps, 16 +12 V. O ELM327 usa a linha K (KWP rápido); '
         'a placa do ESP32 usa 16 pelo fusível, 4 e 5 de terra e 14 em listen-only, com o 6 isolado.')
-open(UNO, 'w').write(svg(W, H, 'Pinagem OBD2 do Fiat Uno Vivace 2012', desc, corpo))
+open(UNO, 'w').write(svg(W, H, 'Pinagem OBD2 do Fiat Uno Vivace 2012/2013', desc, corpo))
 for f in (GERAL, UNO):
     shutil.copy(f, PAINEL / f.name)
     print(f'ok: {f.relative_to(RAIZ)} (e a cópia do painel)')

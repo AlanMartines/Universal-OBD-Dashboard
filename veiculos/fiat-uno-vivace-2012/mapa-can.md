@@ -1,4 +1,4 @@
-# Mapa da rede CAN: Fiat Uno Vivace 1.0 Flex 2012 (IAW 7GF)
+# Mapa da rede CAN: Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)
 
 <!-- Gerado por tools/can-capture/mapa_conferencia.py a partir de mapa-conferencia.json e inventario-can.json. Não editar à mão. -->
 

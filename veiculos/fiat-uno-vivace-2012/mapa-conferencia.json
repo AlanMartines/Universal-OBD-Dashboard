@@ -1,6 +1,6 @@
 {
  "_comment": "Fonte do mapa de conferência deste carro. Gera o mapa-can.md e a página /projeto/conferencia do painel: python3 tools/can-capture/mapa_conferencia.py. Situações dos sinais: confirmado, pendente (visto, falta validar). As outras (não verificado, constante) saem do inventario-can.json. Exemplos fictícios; nada real (hodômetro, local).",
- "veiculo": "Fiat Uno Vivace 1.0 Flex 2012 (IAW 7GF)",
+ "veiculo": "Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)",
  "atualizado": "2026-12-04",
  "can": {
   "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only.",

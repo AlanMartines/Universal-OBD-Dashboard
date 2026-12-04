@@ -4,7 +4,7 @@ Cada carro mapeado tem aqui a sua própria pasta. Nada de um veículo vale autom
 
 | Veículo | ECU | Protocolo do motor | Escuta CAN | Situação |
 |---|---|---|---|---|
-| [Fiat Uno Vivace 2012](fiat-uno-vivace-2012/) | Magneti Marelli IAW 7GF | ISO 14230-4 KWP FAST (pino 7) | Pino 14, 50 kbit/s | Motor em uso. Rede CAN em mapeamento |
+| [Fiat Uno Vivace 2012/2013](fiat-uno-vivace-2012/) | Magneti Marelli IAW 7GF | ISO 14230-4 KWP FAST (pino 7) | Pino 14, 50 kbit/s | Motor em uso. Rede CAN em mapeamento |
 
 ## O que é comum e o que muda
 

@@ -11,7 +11,7 @@ body:
     id: vehicle
     attributes:
       label: Marca, modelo, ano e motor
-      placeholder: "Fiat Uno Vivace 2012, 1.0 Fire Flex"
+      placeholder: "Fiat Uno Vivace 2012/2013, 1.0 Fire Flex"
     validations:
       required: true
   - type: input

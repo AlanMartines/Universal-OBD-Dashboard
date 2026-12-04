@@ -10,7 +10,7 @@
 
   <!-- Carro -->
   <rect x="300" y="20" width="360" height="92" rx="10" fill="#eceff1" stroke="#455a64" stroke-width="1.5"/>
-  <text x="480" y="48" text-anchor="middle" font-size="17" font-weight="bold" fill="#263238">Carro: Uno Vivace 2012</text>
+  <text x="480" y="48" text-anchor="middle" font-size="17" font-weight="bold" fill="#263238">Carro: Uno Vivace 2012/2013</text>
   <text x="480" y="70" text-anchor="middle" font-size="13" fill="#455a64">central Magneti Marelli IAW 7GF</text>
   <text x="380" y="98" text-anchor="middle" font-size="12" fill="#1565c0">linha K · pino 7</text>
   <text x="590" y="98" text-anchor="middle" font-size="12" fill="#6a1b9a">rede CAN · pino 14</text>
