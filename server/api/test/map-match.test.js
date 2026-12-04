@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { cleanPoints, createMatcher, legsFromMatch, splitRuns } from '../src/map-match.js';
+import { cleanPoints, createMatcher, legsFromMatch, plausibleLeg, splitRuns } from '../src/map-match.js';
 
 // Coordenadas fictícias, em linha reta, ~11 m por passo e um ponto a cada 2 s.
 const T0 = Date.parse('2026-01-01T12:00:00Z');
@@ -51,5 +51,26 @@ describe('encaixe nas ruas', () => {
     const down = createMatcher({ url: 'http://osrm.test', fetchImpl: async () => new Response('', { status: 503 }) });
     await assert.rejects(down.match(pts, 60000));
     assert.equal(createMatcher({ url: '' }).enabled, false);
+  });
+
+  test('volta na quadra com o carro parado fica reta (GPS oscilando na garagem)', () => {
+    const parado = (i) => pt(i, { speed: 0, lat: -10 + i * 0.00005 });
+    // 10 s e ~6 m entre as posições, mas o OSRM deu 450 m de rua: impossível parado
+    assert.equal(plausibleLeg(parado(0), parado(5), 450), false);
+    assert.equal(plausibleLeg(parado(0), parado(5), 40), true);
+    // Andando a 40 km/h por 20 s (~220 m de rua com curvas): plausível
+    assert.equal(plausibleLeg(pt(0, { speed: 40 }), pt(10, { speed: 40 }), 300), true);
+    assert.equal(plausibleLeg(pt(0), pt(1), undefined), true);
+    const chunk = [parado(0), parado(5), parado(6)];
+    const step = (a, b) => ({ geometry: { coordinates: [[-50, a], [-50.003, a], [-50.003, b], [-50, b]] } });
+    const body = {
+      code: 'Ok',
+      tracepoints: [0, 1, 2].map((w) => ({ matchings_index: 0, waypoint_index: w })),
+      matchings: [{ legs: [{ distance: 450, steps: [step(-10, -9.99975)] }, { distance: 5, steps: [step(-9.99975, -9.9997)] }] }],
+    };
+    const legs = legsFromMatch(chunk, body);
+    assert.equal(legs[0].raw, true);
+    assert.equal(legs[0].coords.length, 2);
+    assert.equal(legs[1].raw, undefined);
   });
 });

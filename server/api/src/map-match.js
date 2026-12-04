@@ -5,6 +5,10 @@
  * Devolve "pernas": o caminho pelas ruas entre duas posições seguidas, com a velocidade e a hora da
  * posição de chegada (para colorir como o traço bruto). Trecho que o OSRM não consegue encaixar
  * (estacionamento, rua nova, sinal ruim) volta como linha reta entre as posições, marcado "raw".
+ *
+ * Perna pelas ruas muito mais longa do que o carro poderia ter andado também volta reta: parado ou
+ * manobrando (na garagem, no estacionamento), o GPS oscila uns metros para trás e o OSRM, que não faz
+ * meia-volta no meio da rua, dá a volta na quadra para "voltar" alguns metros.
  */
 
 /** O OSRM aceita até --max-matching-size posições por pedido; o compose sobe com 500. */
@@ -14,6 +18,11 @@ const PARALLEL = 4;
 const MAX_ACCURACY_M = 30;
 /** Salto mais rápido que isso entre duas posições é erro do GPS, não o carro. */
 const MAX_JUMP_KMH = 250;
+/** Perna plausível: até 3× a linha reta, ou 1,5× o que a velocidade permite (mínimo 10 km/h), mais 50 m de folga. */
+const DETOUR_FACTOR = 3;
+const SPEED_FACTOR = 1.5;
+const MIN_KMH = 10;
+const SLACK_M = 50;
 
 const rad = Math.PI / 180;
 function meters(a, b) {
@@ -60,6 +69,15 @@ export function splitRuns(points, gapMs) {
   return chunks.filter((c) => c.length >= 2);
 }
 
+/** A perna pelas ruas de [a] até [b] cabe no que o carro andou? (Sem a distância do OSRM, aceita.) */
+export function plausibleLeg(a, b, routeM) {
+  if (!Number.isFinite(routeM)) return true;
+  const straight = meters(a, b);
+  const dt = Math.max(0, (new Date(b.t) - new Date(a.t)) / 1000);
+  const kmh = Math.max(MIN_KMH, a.speed ?? 0, b.speed ?? 0);
+  return routeM <= Math.max(straight * DETOUR_FACTOR, (kmh / 3.6) * dt * SPEED_FACTOR) + SLACK_M;
+}
+
 const rawLegs = (chunk) => chunk.slice(1).map((p, i) => ({
   t: p.t, speed: p.speed ?? null, raw: true, coords: [[chunk[i].lon, chunk[i].lat], [p.lon, p.lat]],
 }));
@@ -93,7 +111,7 @@ export function legsFromMatch(chunk, body) {
       if (!to) return;
       const coords = (leg.steps || []).flatMap((s) => (s.geometry && Array.isArray(s.geometry.coordinates) ? s.geometry.coordinates : []))
         .filter(validCoord).map((c) => [c[0], c[1]]);
-      if (coords.length < 2) {
+      if (coords.length < 2 || !plausibleLeg(chunk[order[j]], to, leg.distance)) {
         legs.push(...rawLegs([chunk[order[j]], to]));
         return;
       }
