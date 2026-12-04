@@ -20,6 +20,18 @@ O app grava as marcas do Roteiro de captura no arquivo de diagnóstico, junto do
 python3 tools/can-capture/roteiro_app.py diag_….jsonl.gz [--passo door_driver]
 ```
 
+## Inventário e mapa de conferência
+
+O inventário conta, nas gravações de diagnóstico do app (.jsonl, .jsonl.gz, os .zip exportados ou pastas), o que muda em cada ID, byte e bit, sem guardar valores. O mapa junta isso ao que já se sabe (`veiculos/<carro>/mapa-conferencia.json`) e gera o `mapa-can.md` do carro e a página `/projeto/conferencia` do painel:
+
+```bash
+python3 tools/can-capture/inventario.py GRAVAÇÕES... --json veiculos/fiat-uno-vivace-2012/inventario-can.json
+python3 tools/can-capture/mapa_conferencia.py            # regrava o markdown e a cópia do painel
+python3 tools/can-capture/mapa_conferencia.py --conferir # só confere (o CI roda pelos testes)
+```
+
+Um bit que muda e não está no mapa aparece como "não verificado".
+
 ## Sessão guiada no carro
 
 ```bash

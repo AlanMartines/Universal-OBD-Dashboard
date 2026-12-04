@@ -294,6 +294,24 @@ describe('fluxo pelo navegador', () => {
     await apiCtx.pool.end();
   });
 
+  test('mapa de conferência: página pública com a grade de bits, os sinais e as medidas', async () => {
+    const { loadMapa } = await import('../src/modules/conferencia/routes.js');
+    const mapa = loadMapa();
+    const res = await web.inject({ method: 'GET', url: '/projeto/conferencia' });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /Mapa de conferência/);
+    assert.match(res.body, /0x281/);
+    assert.match(res.body, /can_rpm/);
+    assert.match(res.body, /class="cbit s-nao_verificado"/);
+    assert.match(res.body, /thead class="table-dark"/);
+    assert.match(res.body, /\/modules\/conferencia\/conferencia\.css/);
+    assert.ok(!/<script(?![^>]*src=)/.test(res.body), 'sem script embutido');
+    assert.ok(!/ style=/.test(res.body), 'sem estilo embutido');
+    // Cada bit da grade tem uma situação e uma letra (a cor nunca é o único sinal)
+    for (const i of mapa.ids) for (const b of i.grade) for (const x of b.bits) assert.ok(x.letra, `${i.id} b${b.byte} bit ${x.bit}`);
+    assert.equal(mapa.medidas.every((m) => m.badge), true);
+  });
+
   test('área pública do projeto abre sem login', async () => {
     for (const [url, text] of [['/projeto', 'Universal OBD Dashboard'], ['/sobre', 'Todo mundo pode contribuir'], ['/projeto/placa', 'id="cena"']]) {
       const res = await web.inject({ method: 'GET', url });

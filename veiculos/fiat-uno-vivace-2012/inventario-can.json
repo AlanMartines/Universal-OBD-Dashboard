@@ -1,0 +1,4544 @@
+{
+ "gerado": "2026-12-04",
+ "gravacoes": 20,
+ "horas": 5.34,
+ "quadros": 1256328,
+ "ids": [
+  {
+   "id": "040",
+   "quadros": 2,
+   "hz": null,
+   "tamanho": [
+    7
+   ],
+   "gravacoes": 2,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 2,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 2,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "041",
+   "quadros": 6,
+   "hz": null,
+   "tamanho": [
+    7
+   ],
+   "gravacoes": 2,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 0,
+       "trocas": 2,
+       "gravacoes": 2
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 5,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 4,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 3,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 2,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 1,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 0,
+       "trocas": 1,
+       "gravacoes": 1
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 3,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 2,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 2,
+       "gravacoes": 2
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 4,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 0,
+       "trocas": 2,
+       "gravacoes": 2
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 5,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 4,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 3,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 2,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 0,
+       "trocas": 2,
+       "gravacoes": 2
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 2,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 1,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 0,
+       "trocas": 1,
+       "gravacoes": 1
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 3,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 4,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 3,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 2,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 0,
+       "trocas": 1,
+       "gravacoes": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "180",
+   "quadros": 70899,
+   "hz": 3.69,
+   "tamanho": [
+    6
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "281",
+   "quadros": 352863,
+   "hz": 18.4,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 31,
+       "gravacoes": 19
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 6,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 658,
+       "gravacoes": 9
+      },
+      {
+       "bit": 6,
+       "trocas": 88,
+       "gravacoes": 9
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 15,
+       "gravacoes": 11
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 6,
+       "gravacoes": 3
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 75,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 49,
+       "gravacoes": 15
+      },
+      {
+       "bit": 6,
+       "trocas": 49,
+       "gravacoes": 15
+      },
+      {
+       "bit": 5,
+       "trocas": 59,
+       "gravacoes": 16
+      },
+      {
+       "bit": 4,
+       "trocas": 84,
+       "gravacoes": 17
+      },
+      {
+       "bit": 3,
+       "trocas": 168,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 413,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 805,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 1571,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 31,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 6269,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 22165,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 51255,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 97681,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 111689,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 256,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 94872,
+       "gravacoes": 20
+      },
+      {
+       "bit": 6,
+       "trocas": 109068,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 123017,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 126933,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 126637,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 128122,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 132021,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 124060,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 128,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 2,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 3860,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 5703,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 10632,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 20812,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 40346,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 71108,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 106175,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 4,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2A0",
+   "quadros": 177246,
+   "hz": 9.21,
+   "tamanho": [
+    4
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 6,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 108,
+       "gravacoes": 13
+      },
+      {
+       "bit": 1,
+       "trocas": 1376,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 2894,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 256,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 5858,
+       "gravacoes": 20
+      },
+      {
+       "bit": 6,
+       "trocas": 12023,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 24251,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 45110,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 63266,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 68977,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 69428,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 69871,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 256,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 96,
+       "gravacoes": 20
+      },
+      {
+       "bit": 6,
+       "trocas": 193,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 385,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 771,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 1542,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 3084,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 6169,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 12339,
+       "gravacoes": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2C1",
+   "quadros": 352863,
+   "hz": 18.4,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 26,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 2815,
+       "gravacoes": 20
+      },
+      {
+       "bit": 6,
+       "trocas": 4265,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 5318,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 6556,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 4197,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 4400,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 4624,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "380",
+   "quadros": 70929,
+   "hz": 3.69,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 12,
+       "gravacoes": 6
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 4,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 23,
+       "gravacoes": 17
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 23,
+       "gravacoes": 17
+      },
+      {
+       "bit": 3,
+       "trocas": 63,
+       "gravacoes": 19
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 39,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 14,
+       "gravacoes": 10
+      },
+      {
+       "bit": 5,
+       "trocas": 15,
+       "gravacoes": 8
+      },
+      {
+       "bit": 4,
+       "trocas": 27,
+       "gravacoes": 10
+      },
+      {
+       "bit": 3,
+       "trocas": 36,
+       "gravacoes": 10
+      },
+      {
+       "bit": 2,
+       "trocas": 49,
+       "gravacoes": 13
+      },
+      {
+       "bit": 1,
+       "trocas": 82,
+       "gravacoes": 18
+      },
+      {
+       "bit": 0,
+       "trocas": 120,
+       "gravacoes": 19
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 2,
+       "gravacoes": 1
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3C0",
+   "quadros": 70899,
+   "hz": 3.69,
+   "tamanho": [
+    4
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 41,
+       "gravacoes": 18
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3C3",
+   "quadros": 35456,
+   "hz": 1.84,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 12,
+       "gravacoes": 6
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3E0",
+   "quadros": 35445,
+   "hz": 1.84,
+   "tamanho": [
+    4
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 23,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 26,
+       "gravacoes": 15
+      },
+      {
+       "bit": 3,
+       "trocas": 325,
+       "gravacoes": 20
+      },
+      {
+       "bit": 2,
+       "trocas": 377,
+       "gravacoes": 20
+      },
+      {
+       "bit": 1,
+       "trocas": 803,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 1703,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "603",
+   "quadros": 17727,
+   "hz": 0.92,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 1,
+       "gravacoes": 1
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 124,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 5,
+       "trocas": 4,
+       "gravacoes": 4
+      },
+      {
+       "bit": 4,
+       "trocas": 8,
+       "gravacoes": 8
+      },
+      {
+       "bit": 3,
+       "trocas": 15,
+       "gravacoes": 14
+      },
+      {
+       "bit": 2,
+       "trocas": 30,
+       "gravacoes": 18
+      },
+      {
+       "bit": 1,
+       "trocas": 61,
+       "gravacoes": 20
+      },
+      {
+       "bit": 0,
+       "trocas": 123,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "643",
+   "quadros": 18891,
+   "hz": 0.98,
+   "tamanho": [
+    8
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 6,
+     "valores": 78,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 1,
+       "gravacoes": 1
+      },
+      {
+       "bit": 6,
+       "trocas": 2,
+       "gravacoes": 2
+      },
+      {
+       "bit": 5,
+       "trocas": 3,
+       "gravacoes": 3
+      },
+      {
+       "bit": 4,
+       "trocas": 5,
+       "gravacoes": 5
+      },
+      {
+       "bit": 3,
+       "trocas": 10,
+       "gravacoes": 10
+      },
+      {
+       "bit": 2,
+       "trocas": 19,
+       "gravacoes": 17
+      },
+      {
+       "bit": 1,
+       "trocas": 39,
+       "gravacoes": 18
+      },
+      {
+       "bit": 0,
+       "trocas": 77,
+       "gravacoes": 20
+      }
+     ]
+    },
+    {
+     "byte": 7,
+     "valores": 16,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 154,
+       "gravacoes": 20
+      },
+      {
+       "bit": 6,
+       "trocas": 309,
+       "gravacoes": 20
+      },
+      {
+       "bit": 5,
+       "trocas": 617,
+       "gravacoes": 20
+      },
+      {
+       "bit": 4,
+       "trocas": 1234,
+       "gravacoes": 20
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6E3",
+   "quadros": 17728,
+   "hz": 0.92,
+   "tamanho": [
+    5
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "700",
+   "quadros": 17729,
+   "hz": 0.92,
+   "tamanho": [
+    6
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 3,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 3,
+       "gravacoes": 2
+      }
+     ]
+    },
+    {
+     "byte": 2,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 3,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 4,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 5,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 20,
+       "gravacoes": 17
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "701",
+   "quadros": 17645,
+   "hz": 0.92,
+   "tamanho": [
+    2
+   ],
+   "gravacoes": 20,
+   "bytes": [
+    {
+     "byte": 0,
+     "valores": 1,
+     "muda": false,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 1,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    },
+    {
+     "byte": 1,
+     "valores": 2,
+     "muda": true,
+     "bits": [
+      {
+       "bit": 7,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 6,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 5,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 4,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 3,
+       "trocas": 0,
+       "gravacoes": 0
+      },
+      {
+       "bit": 2,
+       "trocas": 4,
+       "gravacoes": 2
+      },
+      {
+       "bit": 1,
+       "trocas": 4,
+       "gravacoes": 2
+      },
+      {
+       "bit": 0,
+       "trocas": 0,
+       "gravacoes": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6622 @@
+{
+ "veiculo": "Fiat Uno Vivace 1.0 Flex 2012 (IAW 7GF)",
+ "atualizado": "04/12/2026",
+ "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only.",
+ "inventario": {
+  "gravacoes": 20,
+  "horas": 5.34,
+  "quadros": 1256328,
+  "gerado": "04/12/2026"
+ },
+ "contagem": [
+  {
+   "situacao": "confirmado",
+   "texto": "Confirmado",
+   "bits": 127
+  },
+  {
+   "situacao": "pendente",
+   "texto": "Pendente de validação",
+   "bits": 5
+  },
+  {
+   "situacao": "nao_verificado",
+   "texto": "Não verificado",
+   "bits": 55
+  },
+  {
+   "situacao": "constante",
+   "texto": "Constante",
+   "bits": 557
+  }
+ ],
+ "sinais": {
+  "confirmado": 16,
+  "pendente": 5
+ },
+ "ids": [
+  {
+   "id": "040",
+   "nome": "Rajada (provável imobilizador)",
+   "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Nenhuma fonte cita esses IDs. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido).",
+   "hz": null,
+   "gravacoes": 2,
+   "tamanho": [
+    7
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "041",
+   "nome": "Rajada (provável imobilizador)",
+   "nota": "Ver o 0x040: os bytes mudam a cada rajada, como numa troca cifrada.",
+   "hz": null,
+   "gravacoes": 2,
+   "tamanho": [
+    7
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b0 bit 1: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b0 bit 0: Não verificado (2 trocas em 2 gravações)"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 7: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b1 bit 6: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 5: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 4: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b1 bit 3: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 2: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 1: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b1 bit 0: Não verificado (1 trocas em 1 gravações)"
+      }
+     ],
+     "valores": 3
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b2 bit 7: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b2 bit 6: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b2 bit 4: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b2 bit 3: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b2 bit 2: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b2 bit 0: Não verificado (2 trocas em 2 gravações)"
+      }
+     ],
+     "valores": 3
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b3 bit 7: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b3 bit 5: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b3 bit 4: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b3 bit 1: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b3 bit 0: Não verificado (2 trocas em 2 gravações)"
+      }
+     ],
+     "valores": 3
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b4 bit 7: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b4 bit 6: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b4 bit 5: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b4 bit 4: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b4 bit 3: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b4 bit 2: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b4 bit 1: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b4 bit 0: Não verificado (2 trocas em 2 gravações)"
+      }
+     ],
+     "valores": 3
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b5 bit 3: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b5 bit 2: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b5 bit 1: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b5 bit 0: Não verificado (1 trocas em 1 gravações)"
+      }
+     ],
+     "valores": 3
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b6 bit 7: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b6 bit 5: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b6 bit 4: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b6 bit 3: Não verificado (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b6 bit 2: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b6 bit 1: Não verificado (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b6 bit 0: Não verificado (1 trocas em 1 gravações)"
+      }
+     ],
+     "valores": 3
+    }
+   ],
+   "abertos": [
+    "b0 bit 1 (2× em 2), bit 0 (2× em 2)",
+    "b1, 8 bits (1 a 2 trocas)",
+    "b2, 6 bits (1 a 2 trocas)",
+    "b3, 5 bits (1 a 2 trocas)",
+    "b4, 8 bits (1 a 2 trocas)",
+    "b5, 4 bits (1 a 2 trocas)",
+    "b6, 7 bits (1 a 2 trocas)"
+   ]
+  },
+  {
+   "id": "180",
+   "nome": "Conforto",
+   "nota": "No Ducato X250 e no Punto 188 esta mensagem leva também freio, faróis e setas; no Uno eles não passam pela rede (fiação direta).",
+   "hz": 3.69,
+   "gravacoes": 20,
+   "tamanho": [
+    6
+   ],
+   "sinais": [
+    {
+     "byte": 2,
+     "bit": 4,
+     "nome": "Desembaçador traseiro ligado",
+     "formula": "1 com o desembaçador ligado",
+     "exemplo": "b2 10",
+     "situacao": "confirmado",
+     "data": "2026-11-04",
+     "prova": "Roteiro de captura, 3 vezes, 100 % das janelas.",
+     "app": "can_defog",
+     "onde": "b2 bit 4",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/11/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Desembaçador traseiro ligado"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "281",
+   "nome": "Motor",
+   "nota": "",
+   "hz": 18.4,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [
+    {
+     "byte": 1,
+     "bit": 7,
+     "nome": "Partida concluída (motor parado)",
+     "formula": "1 com o motor parado ou na partida; 0 depois que o motor pega",
+     "exemplo": "b1 81 → 01",
+     "situacao": "pendente",
+     "data": "2026-12-04",
+     "prova": "Em 20 viagens: apaga de 2 a 25 s depois da partida, ainda no pico de rotação (1.000 a 1.850 rpm), e volta perto do desligamento. No Ducato X250 ele demora ~20 s para voltar: para saber se o motor está ligado, a rotação é mais segura.",
+     "onde": "b1 bit 7",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "04/12/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 7,
+     "nome": "Plena carga (provável corte do A/C)",
+     "formula": "1 no uso normal; 0 com o pedal quase no fundo",
+     "exemplo": "b2 C0 → 40",
+     "situacao": "pendente",
+     "data": "2026-11-04",
+     "prova": "Borboleta mediana 38 %, MAP ~91 kPa. Falta acelerar forte com o A/C ligado. Contra: no Ducato X250 este bit fica sempre ligado, inclusive em marcha lenta, e uma fonte do Panda chama esse valor de motor funcionando normal.",
+     "onde": "b2 bit 7",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "04/11/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 6,
+     "nome": "Ar-condicionado ligado",
+     "formula": "1 com o compressor pedido",
+     "exemplo": "b2 C0",
+     "situacao": "confirmado",
+     "data": "2026-11-04",
+     "prova": "Roteiro de captura, 3 vezes, 99 % das janelas; a marcha lenta sobe ~100 rpm.",
+     "app": "can_ac",
+     "onde": "b2 bit 6",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/11/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 4,
+     "nome": "Luz da injeção",
+     "formula": "1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar",
+     "exemplo": "b2 90 → 80",
+     "situacao": "confirmado",
+     "data": "2026-12-02",
+     "prova": "O Alan viu a luz apagar antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas.",
+     "app": "can_engine_light",
+     "onde": "b2 bit 4",
+     "situacaoTexto": "Confirmado",
+     "quando": "02/12/2026"
+    },
+    {
+     "byte": 3,
+     "nome": "Temperatura do motor",
+     "formula": "b3 − 40 °C",
+     "exemplo": "75 = 77 °C",
+     "situacao": "confirmado",
+     "data": "2026-11-04",
+     "prova": "Igual à da linha K (ELM327), diferença média abaixo de 0,3 °C.",
+     "app": "can_coolant_temp",
+     "onde": "b3",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/11/2026"
+    },
+    {
+     "byte": 4,
+     "nome": "Consumo da injeção",
+     "formula": "b4 × 0,66 L/h",
+     "exemplo": "0A = 6,6 L/h",
+     "situacao": "confirmado",
+     "data": "2026-11-16",
+     "prova": "Bateu com o consumo calculado em quatro viagens (±3 %) e com a bomba entre dois tanques cheios (+2,2 %).",
+     "app": "can_fuel_lph",
+     "onde": "b4",
+     "situacaoTexto": "Confirmado",
+     "quando": "16/11/2026"
+    },
+    {
+     "byte": 5,
+     "fim": 6,
+     "nome": "Rotação",
+     "formula": "(b6 × 256 + b5) ÷ 8 rpm",
+     "exemplo": "08 25 = 1.185 rpm",
+     "situacao": "confirmado",
+     "data": "2026-11-04",
+     "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms.",
+     "app": "can_rpm",
+     "onde": "b5–b6",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/11/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "pendente",
+       "trocas": 31,
+       "gravacoes": 19,
+       "titulo": "b1 bit 7: Partida concluída (motor parado) (31 trocas em 19 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "pendente",
+       "trocas": 658,
+       "gravacoes": 9,
+       "titulo": "b2 bit 7: Plena carga (provável corte do A/C) (658 trocas em 9 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 88,
+       "gravacoes": 9,
+       "titulo": "b2 bit 6: Ar-condicionado ligado (88 trocas em 9 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 15,
+       "gravacoes": 11,
+       "titulo": "b2 bit 4: Luz da injeção (15 trocas em 11 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 6,
+       "gravacoes": 3,
+       "titulo": "b2 bit 0: Não verificado (6 trocas em 3 gravações)"
+      }
+     ],
+     "valores": 6
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 49,
+       "gravacoes": 15,
+       "titulo": "b3 bit 7: Temperatura do motor (49 trocas em 15 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 49,
+       "gravacoes": 15,
+       "titulo": "b3 bit 6: Temperatura do motor (49 trocas em 15 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 59,
+       "gravacoes": 16,
+       "titulo": "b3 bit 5: Temperatura do motor (59 trocas em 16 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 84,
+       "gravacoes": 17,
+       "titulo": "b3 bit 4: Temperatura do motor (84 trocas em 17 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 168,
+       "gravacoes": 20,
+       "titulo": "b3 bit 3: Temperatura do motor (168 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 413,
+       "gravacoes": 20,
+       "titulo": "b3 bit 2: Temperatura do motor (413 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 805,
+       "gravacoes": 20,
+       "titulo": "b3 bit 1: Temperatura do motor (805 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 1571,
+       "gravacoes": 20,
+       "titulo": "b3 bit 0: Temperatura do motor (1571 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 75
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Consumo da injeção"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Consumo da injeção"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Consumo da injeção"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 6269,
+       "gravacoes": 20,
+       "titulo": "b4 bit 4: Consumo da injeção (6269 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 22165,
+       "gravacoes": 20,
+       "titulo": "b4 bit 3: Consumo da injeção (22165 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 51255,
+       "gravacoes": 20,
+       "titulo": "b4 bit 2: Consumo da injeção (51255 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 97681,
+       "gravacoes": 20,
+       "titulo": "b4 bit 1: Consumo da injeção (97681 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 111689,
+       "gravacoes": 20,
+       "titulo": "b4 bit 0: Consumo da injeção (111689 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 31
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 94872,
+       "gravacoes": 20,
+       "titulo": "b5 bit 7: Rotação (94872 trocas em 20 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 109068,
+       "gravacoes": 20,
+       "titulo": "b5 bit 6: Rotação (109068 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 123017,
+       "gravacoes": 20,
+       "titulo": "b5 bit 5: Rotação (123017 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 126933,
+       "gravacoes": 20,
+       "titulo": "b5 bit 4: Rotação (126933 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 126637,
+       "gravacoes": 20,
+       "titulo": "b5 bit 3: Rotação (126637 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 128122,
+       "gravacoes": 20,
+       "titulo": "b5 bit 2: Rotação (128122 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 132021,
+       "gravacoes": 20,
+       "titulo": "b5 bit 1: Rotação (132021 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 124060,
+       "gravacoes": 20,
+       "titulo": "b5 bit 0: Rotação (124060 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 256
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 2,
+       "gravacoes": 1,
+       "titulo": "b6 bit 7: Rotação (2 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 3860,
+       "gravacoes": 20,
+       "titulo": "b6 bit 6: Rotação (3860 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 5703,
+       "gravacoes": 20,
+       "titulo": "b6 bit 5: Rotação (5703 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 10632,
+       "gravacoes": 20,
+       "titulo": "b6 bit 4: Rotação (10632 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 20812,
+       "gravacoes": 20,
+       "titulo": "b6 bit 3: Rotação (20812 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 40346,
+       "gravacoes": 20,
+       "titulo": "b6 bit 2: Rotação (40346 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 71108,
+       "gravacoes": 20,
+       "titulo": "b6 bit 1: Rotação (71108 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 106175,
+       "gravacoes": 20,
+       "titulo": "b6 bit 0: Rotação (106175 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 128
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 4,
+       "gravacoes": 2,
+       "titulo": "b7 bit 2: Não verificado (4 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    }
+   ],
+   "abertos": [
+    "b2 bit 0 (6× em 3)",
+    "b7 bit 2 (4× em 2)"
+   ]
+  },
+  {
+   "id": "2A0",
+   "nome": "Velocidade",
+   "nota": "",
+   "hz": 9.21,
+   "gravacoes": 20,
+   "tamanho": [
+    4
+   ],
+   "sinais": [
+    {
+     "byte": 0,
+     "fim": 1,
+     "nome": "Velocidade",
+     "formula": "(b0 × 256 + b1) ÷ 16 km/h",
+     "exemplo": "03 80 = 56,0 km/h",
+     "situacao": "confirmado",
+     "data": "2026-11-02",
+     "prova": "Velocímetro e hodômetro parcial; mediana +0,6 km/h contra o OBD.",
+     "app": "can_speed",
+     "onde": "b0–b1",
+     "situacaoTexto": "Confirmado",
+     "quando": "02/11/2026"
+    },
+    {
+     "byte": 3,
+     "nome": "Contador de distância",
+     "formula": "+1 a cada ~10 m; volta a 0 depois de 255",
+     "exemplo": "7F → 80",
+     "situacao": "confirmado",
+     "data": "2026-12-04",
+     "prova": "Em 20 viagens, cada passo valeu de 9,7 a 9,8 m da distância pela velocidade do 0x2A0 (≈ 10 m reais, porque o hodômetro conta ~2 % a mais). O Punto 188 tem um contador igual (6 a 10 m por passo).",
+     "onde": "b3",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/12/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Velocidade"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Velocidade"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Velocidade"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Velocidade"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Velocidade"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 108,
+       "gravacoes": 13,
+       "titulo": "b0 bit 2: Velocidade (108 trocas em 13 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 1376,
+       "gravacoes": 20,
+       "titulo": "b0 bit 1: Velocidade (1376 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 2894,
+       "gravacoes": 20,
+       "titulo": "b0 bit 0: Velocidade (2894 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 6
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 5858,
+       "gravacoes": 20,
+       "titulo": "b1 bit 7: Velocidade (5858 trocas em 20 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 12023,
+       "gravacoes": 20,
+       "titulo": "b1 bit 6: Velocidade (12023 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 24251,
+       "gravacoes": 20,
+       "titulo": "b1 bit 5: Velocidade (24251 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 45110,
+       "gravacoes": 20,
+       "titulo": "b1 bit 4: Velocidade (45110 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 63266,
+       "gravacoes": 20,
+       "titulo": "b1 bit 3: Velocidade (63266 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 68977,
+       "gravacoes": 20,
+       "titulo": "b1 bit 2: Velocidade (68977 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 69428,
+       "gravacoes": 20,
+       "titulo": "b1 bit 1: Velocidade (69428 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 69871,
+       "gravacoes": 20,
+       "titulo": "b1 bit 0: Velocidade (69871 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 256
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 96,
+       "gravacoes": 20,
+       "titulo": "b3 bit 7: Contador de distância (96 trocas em 20 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 193,
+       "gravacoes": 20,
+       "titulo": "b3 bit 6: Contador de distância (193 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 385,
+       "gravacoes": 20,
+       "titulo": "b3 bit 5: Contador de distância (385 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 771,
+       "gravacoes": 20,
+       "titulo": "b3 bit 4: Contador de distância (771 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 1542,
+       "gravacoes": 20,
+       "titulo": "b3 bit 3: Contador de distância (1542 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 3084,
+       "gravacoes": 20,
+       "titulo": "b3 bit 2: Contador de distância (3084 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 6169,
+       "gravacoes": 20,
+       "titulo": "b3 bit 1: Contador de distância (6169 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 12339,
+       "gravacoes": 20,
+       "titulo": "b3 bit 0: Contador de distância (12339 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 256
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "2C1",
+   "nome": "Desconhecido",
+   "nota": "Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Não acompanha nada lido pelo ELM327 (borboleta, carga, MAP, sonda lambda, avanço, ajuste da mistura, temperatura do ar, rotação, velocidade: correlação abaixo de 0,5 em todas as viagens). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero.",
+   "hz": 18.4,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "nao_verificado",
+       "trocas": 2815,
+       "gravacoes": 20,
+       "titulo": "b1 bit 7: Não verificado (2815 trocas em 20 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "nao_verificado",
+       "trocas": 4265,
+       "gravacoes": 20,
+       "titulo": "b1 bit 6: Não verificado (4265 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "nao_verificado",
+       "trocas": 5318,
+       "gravacoes": 20,
+       "titulo": "b1 bit 5: Não verificado (5318 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "nao_verificado",
+       "trocas": 6556,
+       "gravacoes": 20,
+       "titulo": "b1 bit 4: Não verificado (6556 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "nao_verificado",
+       "trocas": 4197,
+       "gravacoes": 20,
+       "titulo": "b1 bit 3: Não verificado (4197 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 4400,
+       "gravacoes": 20,
+       "titulo": "b1 bit 2: Não verificado (4400 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 4624,
+       "gravacoes": 20,
+       "titulo": "b1 bit 1: Não verificado (4624 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 26
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": [
+    "b1, 7 bits (2815 a 6556 trocas)"
+   ]
+  },
+  {
+   "id": "380",
+   "nome": "Painel",
+   "nota": "No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram.",
+   "hz": 3.69,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [
+    {
+     "byte": 0,
+     "bit": 3,
+     "nome": "Luzes acesas",
+     "formula": "1 com a lanterna ou o farol baixo",
+     "exemplo": "b0 08",
+     "situacao": "confirmado",
+     "data": "2026-11-18",
+     "prova": "Lanterna e farol baixo, 3 de 3; oposto ao 0x3C3 b2 bit 4 em todas as leituras.",
+     "app": "can_lights",
+     "onde": "b0 bit 3",
+     "situacaoTexto": "Confirmado",
+     "quando": "18/11/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 6,
+     "nome": "Muda junto com a luz A ao desligar",
+     "formula": "Acende por ~0,25 s nas paradas",
+     "exemplo": "b2 48 → 58 → 48",
+     "situacao": "pendente",
+     "data": "2026-12-01",
+     "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel.",
+     "onde": "b2 bit 6",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "01/12/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 4,
+     "nome": "Muda junto com a luz A ao desligar",
+     "formula": "Acende por ~0,25 s nas paradas",
+     "exemplo": "b2 48 → 58 → 48",
+     "situacao": "pendente",
+     "data": "2026-12-01",
+     "prova": "Em 4 de 7 paradas, junto com a luz A e a tensão normal: parece um passo do desligamento do painel.",
+     "onde": "b2 bit 4",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "01/12/2026"
+    },
+    {
+     "byte": 2,
+     "bit": 3,
+     "nome": "Luz de aviso A (óleo ou carga)",
+     "formula": "1 com a luz acesa",
+     "exemplo": "b2 48 acesa, 40 apagada",
+     "situacao": "confirmado",
+     "data": "2026-12-01",
+     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado.",
+     "app": "can_warn_a",
+     "onde": "b2 bit 3",
+     "situacaoTexto": "Confirmado",
+     "quando": "01/12/2026"
+    },
+    {
+     "byte": 4,
+     "bit": 1,
+     "nome": "Aviso de reserva (FUEL)",
+     "formula": "1 com o aviso aceso; quem pisca é o painel",
+     "exemplo": "b4 02",
+     "situacao": "pendente",
+     "data": "2026-11-28",
+     "prova": "Visto uma vez, 2,5 min depois de o nível chegar a 14 %. Falta ver junto com a luz do carro na próxima reserva.",
+     "app": "can_fuel_reserve",
+     "onde": "b4 bit 1",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "28/11/2026"
+    },
+    {
+     "byte": 5,
+     "nome": "Nível do tanque",
+     "formula": "% do tanque de 48 L",
+     "exemplo": "32 = 50 % ≈ 24 L",
+     "situacao": "confirmado",
+     "data": "2026-11-03",
+     "prova": "Abastecimento de 7,47 L subiu 16 pontos; bate com o marcador do painel.",
+     "app": "fuel_level_pct",
+     "onde": "b5",
+     "situacaoTexto": "Confirmado",
+     "quando": "03/11/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 12,
+       "gravacoes": 6,
+       "titulo": "b0 bit 3: Luzes acesas (12 trocas em 6 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "pendente",
+       "trocas": 23,
+       "gravacoes": 17,
+       "titulo": "b2 bit 6: Muda junto com a luz A ao desligar (23 trocas em 17 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "pendente",
+       "trocas": 23,
+       "gravacoes": 17,
+       "titulo": "b2 bit 4: Muda junto com a luz A ao desligar (23 trocas em 17 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 63,
+       "gravacoes": 19,
+       "titulo": "b2 bit 3: Luz de aviso A (óleo ou carga) (63 trocas em 19 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 4
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "pendente",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Aviso de reserva (FUEL)"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Nível do tanque"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 14,
+       "gravacoes": 10,
+       "titulo": "b5 bit 6: Nível do tanque (14 trocas em 10 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 15,
+       "gravacoes": 8,
+       "titulo": "b5 bit 5: Nível do tanque (15 trocas em 8 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 27,
+       "gravacoes": 10,
+       "titulo": "b5 bit 4: Nível do tanque (27 trocas em 10 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 36,
+       "gravacoes": 10,
+       "titulo": "b5 bit 3: Nível do tanque (36 trocas em 10 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 49,
+       "gravacoes": 13,
+       "titulo": "b5 bit 2: Nível do tanque (49 trocas em 13 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 82,
+       "gravacoes": 18,
+       "titulo": "b5 bit 1: Nível do tanque (82 trocas em 18 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 120,
+       "gravacoes": 19,
+       "titulo": "b5 bit 0: Nível do tanque (120 trocas em 19 gravações)"
+      }
+     ],
+     "valores": 39
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 2,
+       "gravacoes": 1,
+       "titulo": "b6 bit 2: Não verificado (2 trocas em 1 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": [
+    "b6 bit 2 (2× em 1)"
+   ]
+  },
+  {
+   "id": "3C0",
+   "nome": "Painel",
+   "nota": "",
+   "hz": 3.69,
+   "gravacoes": 20,
+   "tamanho": [
+    4
+   ],
+   "sinais": [
+    {
+     "byte": 0,
+     "bit": 6,
+     "nome": "Luz de aviso B (óleo ou carga)",
+     "formula": "1 com a luz acesa",
+     "exemplo": "b0 40 acesa, 00 apagada",
+     "situacao": "confirmado",
+     "data": "2026-12-01",
+     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A).",
+     "app": "can_warn_b",
+     "onde": "b0 bit 6",
+     "situacaoTexto": "Confirmado",
+     "quando": "01/12/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 41,
+       "gravacoes": 18,
+       "titulo": "b0 bit 6: Luz de aviso B (óleo ou carga) (41 trocas em 18 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "3C3",
+   "nome": "Painel",
+   "nota": "No Ducato X250 o 0x3C3 é o cinto; neste carro o cinto não passa pela rede.",
+   "hz": 1.84,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [
+    {
+     "byte": 2,
+     "bit": 4,
+     "nome": "Luzes acesas (invertido)",
+     "formula": "0 com a lanterna ou o farol baixo",
+     "exemplo": "b2 10 → 00",
+     "situacao": "confirmado",
+     "data": "2026-11-18",
+     "prova": "Oposto ao 0x380 b0 bit 3 em todas as 3.600 leituras de duas viagens.",
+     "onde": "b2 bit 4",
+     "situacaoTexto": "Confirmado",
+     "quando": "18/11/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 12,
+       "gravacoes": 6,
+       "titulo": "b2 bit 4: Luzes acesas (invertido) (12 trocas em 6 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "3E0",
+   "nome": "Elétrica",
+   "nota": "",
+   "hz": 1.84,
+   "gravacoes": 20,
+   "tamanho": [
+    4
+   ],
+   "sinais": [
+    {
+     "byte": 1,
+     "nome": "Tensão da bateria",
+     "formula": "b1 × 0,16 V",
+     "exemplo": "58 = 14,08 V",
+     "situacao": "confirmado",
+     "data": "2026-11-04",
+     "prova": "Igual ao ATRV do ELM327 (+0,1 V, passos de 0,16 V).",
+     "app": "can_voltage",
+     "onde": "b1",
+     "situacaoTexto": "Confirmado",
+     "quando": "04/11/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Tensão da bateria"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Tensão da bateria"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Tensão da bateria"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 26,
+       "gravacoes": 15,
+       "titulo": "b1 bit 4: Tensão da bateria (26 trocas em 15 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 325,
+       "gravacoes": 20,
+       "titulo": "b1 bit 3: Tensão da bateria (325 trocas em 20 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 377,
+       "gravacoes": 20,
+       "titulo": "b1 bit 2: Tensão da bateria (377 trocas em 20 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 803,
+       "gravacoes": 20,
+       "titulo": "b1 bit 1: Tensão da bateria (803 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 1703,
+       "gravacoes": 20,
+       "titulo": "b1 bit 0: Tensão da bateria (1703 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 23
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "603",
+   "nome": "Hodômetro",
+   "nota": "No Ducato X250 o hodômetro tem 20 bits (metade baixa do b1, b2 e b3) e a mensagem traz também autonomia e consumo; neste carro os outros bytes nunca mudaram.",
+   "hz": 0.92,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [
+    {
+     "byte": 1,
+     "fim": 3,
+     "nome": "Hodômetro total",
+     "formula": "Inteiro em km",
+     "exemplo": "01 E2 40 = 123.456 km",
+     "situacao": "confirmado",
+     "data": "2026-10-31",
+     "prova": "Duas leituras do painel; o app acompanhou a cada km (05/11).",
+     "app": "odometer_km",
+     "onde": "b1–b3",
+     "situacaoTexto": "Confirmado",
+     "quando": "31/10/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Hodômetro total"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Hodômetro total"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Hodômetro total"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Hodômetro total"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Hodômetro total"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Hodômetro total"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Hodômetro total"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Hodômetro total"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Hodômetro total"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Hodômetro total"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Hodômetro total"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Hodômetro total"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Hodômetro total"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Hodômetro total"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Hodômetro total"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b2 bit 0: Hodômetro total (1 trocas em 1 gravações)"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b3 bit 7: Hodômetro total (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b3 bit 6: Hodômetro total (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 4,
+       "gravacoes": 4,
+       "titulo": "b3 bit 5: Hodômetro total (4 trocas em 4 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 8,
+       "gravacoes": 8,
+       "titulo": "b3 bit 4: Hodômetro total (8 trocas em 8 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 15,
+       "gravacoes": 14,
+       "titulo": "b3 bit 3: Hodômetro total (15 trocas em 14 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 30,
+       "gravacoes": 18,
+       "titulo": "b3 bit 2: Hodômetro total (30 trocas em 18 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 61,
+       "gravacoes": 20,
+       "titulo": "b3 bit 1: Hodômetro total (61 trocas em 20 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 123,
+       "gravacoes": 20,
+       "titulo": "b3 bit 0: Hodômetro total (123 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 124
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b6 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "643",
+   "nome": "Hodômetro parcial",
+   "nota": "No Ducato X250 a mensagem traz também consumo médio, velocidade média e tempo de viagem; neste carro os outros bytes nunca mudaram.",
+   "hz": 0.98,
+   "gravacoes": 20,
+   "tamanho": [
+    8
+   ],
+   "sinais": [
+    {
+     "byte": 5,
+     "fim": 7,
+     "nome": "Hodômetro parcial",
+     "formula": "Inteiro ÷ 160 km (passos de 100 m)",
+     "exemplo": "01 86 A0 = 625,0 km",
+     "situacao": "confirmado",
+     "data": "2026-10-31",
+     "prova": "Duas leituras do painel.",
+     "app": "trip_km",
+     "onde": "b5–b7",
+     "situacaoTexto": "Confirmado",
+     "quando": "31/10/2026"
+    }
+   ],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Hodômetro parcial"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Hodômetro parcial"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Hodômetro parcial"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Hodômetro parcial"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Hodômetro parcial"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Hodômetro parcial"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 1: Hodômetro parcial"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Hodômetro parcial"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 6,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 1,
+       "gravacoes": 1,
+       "titulo": "b6 bit 7: Hodômetro parcial (1 trocas em 1 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 2,
+       "gravacoes": 2,
+       "titulo": "b6 bit 6: Hodômetro parcial (2 trocas em 2 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 3,
+       "gravacoes": 3,
+       "titulo": "b6 bit 5: Hodômetro parcial (3 trocas em 3 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 5,
+       "gravacoes": 5,
+       "titulo": "b6 bit 4: Hodômetro parcial (5 trocas em 5 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 10,
+       "gravacoes": 10,
+       "titulo": "b6 bit 3: Hodômetro parcial (10 trocas em 10 gravações)"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 19,
+       "gravacoes": 17,
+       "titulo": "b6 bit 2: Hodômetro parcial (19 trocas em 17 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 39,
+       "gravacoes": 18,
+       "titulo": "b6 bit 1: Hodômetro parcial (39 trocas em 18 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 77,
+       "gravacoes": 20,
+       "titulo": "b6 bit 0: Hodômetro parcial (77 trocas em 20 gravações)"
+      }
+     ],
+     "valores": 78
+    },
+    {
+     "byte": 7,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "confirmado",
+       "trocas": 154,
+       "gravacoes": 20,
+       "titulo": "b7 bit 7: Hodômetro parcial (154 trocas em 20 gravações)"
+      },
+      {
+       "bit": 6,
+       "situacao": "confirmado",
+       "trocas": 309,
+       "gravacoes": 20,
+       "titulo": "b7 bit 6: Hodômetro parcial (309 trocas em 20 gravações)"
+      },
+      {
+       "bit": 5,
+       "situacao": "confirmado",
+       "trocas": 617,
+       "gravacoes": 20,
+       "titulo": "b7 bit 5: Hodômetro parcial (617 trocas em 20 gravações)"
+      },
+      {
+       "bit": 4,
+       "situacao": "confirmado",
+       "trocas": 1234,
+       "gravacoes": 20,
+       "titulo": "b7 bit 4: Hodômetro parcial (1234 trocas em 20 gravações)"
+      },
+      {
+       "bit": 3,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 3: Hodômetro parcial"
+      },
+      {
+       "bit": 2,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 2: Hodômetro parcial"
+      },
+      {
+       "bit": 1,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 1: Hodômetro parcial"
+      },
+      {
+       "bit": 0,
+       "situacao": "confirmado",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b7 bit 0: Hodômetro parcial"
+      }
+     ],
+     "valores": 16
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "6E3",
+   "nome": "Provável configuração",
+   "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo.",
+   "hz": 0.92,
+   "gravacoes": 20,
+   "tamanho": [
+    5
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    }
+   ],
+   "abertos": []
+  },
+  {
+   "id": "700",
+   "nome": "Gerenciamento da rede",
+   "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes.",
+   "hz": 0.92,
+   "gravacoes": 20,
+   "tamanho": [
+    6
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 3,
+       "gravacoes": 2,
+       "titulo": "b1 bit 2: Não verificado (3 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "nao_verificado",
+       "trocas": 3,
+       "gravacoes": 2,
+       "titulo": "b1 bit 0: Não verificado (3 trocas em 2 gravações)"
+      }
+     ],
+     "valores": 2
+    },
+    {
+     "byte": 2,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b2 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 3,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b3 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 4,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b4 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 5,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 20,
+       "gravacoes": 17,
+       "titulo": "b5 bit 1: Não verificado (20 trocas em 17 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b5 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    }
+   ],
+   "abertos": [
+    "b1 bit 2 (3× em 2), bit 0 (3× em 2)",
+    "b5 bit 1 (20× em 17)"
+   ]
+  },
+  {
+   "id": "701",
+   "nome": "Gerenciamento da rede",
+   "nota": "Ver o 0x700: no Punto 188, o b1 vai de 04 (dormindo) a 06 (acordado).",
+   "hz": 0.92,
+   "gravacoes": 20,
+   "tamanho": [
+    2
+   ],
+   "sinais": [],
+   "grade": [
+    {
+     "byte": 0,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 2: Constante"
+      },
+      {
+       "bit": 1,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 1: Constante"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b0 bit 0: Constante"
+      }
+     ],
+     "valores": 1
+    },
+    {
+     "byte": 1,
+     "bits": [
+      {
+       "bit": 7,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 7: Constante"
+      },
+      {
+       "bit": 6,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 6: Constante"
+      },
+      {
+       "bit": 5,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 5: Constante"
+      },
+      {
+       "bit": 4,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 4: Constante"
+      },
+      {
+       "bit": 3,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 3: Constante"
+      },
+      {
+       "bit": 2,
+       "situacao": "nao_verificado",
+       "trocas": 4,
+       "gravacoes": 2,
+       "titulo": "b1 bit 2: Não verificado (4 trocas em 2 gravações)"
+      },
+      {
+       "bit": 1,
+       "situacao": "nao_verificado",
+       "trocas": 4,
+       "gravacoes": 2,
+       "titulo": "b1 bit 1: Não verificado (4 trocas em 2 gravações)"
+      },
+      {
+       "bit": 0,
+       "situacao": "constante",
+       "trocas": 0,
+       "gravacoes": 0,
+       "titulo": "b1 bit 0: Constante"
+      }
+     ],
+     "valores": 2
+    }
+   ],
+   "abertos": [
+    "b1 bit 2 (4× em 2), bit 1 (4× em 2)"
+   ]
+  }
+ ],
+ "semSinal": [
+  {
+   "acao": "Porta do motorista",
+   "data": "2026-11-17",
+   "como": "Roteiro de captura, 3 de 3",
+   "quando": "17/11/2026"
+  },
+  {
+   "acao": "Porta do passageiro",
+   "data": "2026-11-17",
+   "como": "Roteiro de captura, 3 de 3",
+   "quando": "17/11/2026"
+  },
+  {
+   "acao": "Cinto do motorista",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Pedal de freio",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Farol alto e lampejo",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Farol de neblina",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura; só a tensão do 0x3E0 cai",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Ventilação interna",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Direção",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Eletroventilador",
+   "data": "2026-11-04",
+   "como": "Roteiro de captura; só a tensão cai e a temperatura sobe",
+   "quando": "04/11/2026"
+  },
+  {
+   "acao": "Setas e pisca-alerta",
+   "data": "2026-10-31",
+   "como": "Teste manual; falta repetir com o Roteiro",
+   "quando": "31/10/2026"
+  },
+  {
+   "acao": "Freio de mão",
+   "data": "2026-10-31",
+   "como": "Teste manual; falta repetir com o Roteiro",
+   "quando": "31/10/2026"
+  }
+ ],
+ "aTestar": [
+  "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). Pelas fontes, a A deve ser a carga e a B o óleo",
+  "Plena carga (0x281 b2 bit 7): acelerar até o fundo com o A/C ligado",
+  "Aviso de reserva junto com a luz do carro",
+  "0x2C1: gravar marcha lenta com A/C, direção esterçada e farol, para ver o que move o b1",
+  "Ré e limpadores",
+  "Setas, pisca-alerta e freio de mão pelo Roteiro"
+ ],
+ "medidas": [
+  {
+   "nome": "Velocidade",
+   "compara": "OBD × GPS × CAN",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "OBD/GPS 0,951 em retas; o fator aprendido (1,049) compensa. CAN/OBD 1,014.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Rotação",
+   "compara": "CAN × OBD",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Razão 1,003.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Temperatura do motor",
+   "compara": "CAN × OBD",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Iguais.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Tensão da rede",
+   "compara": "CAN × ATRV do ELM327",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "+0,06 V.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Bateria pelo ESP32",
+   "compara": "Divisor do ESP32 × ATRV",
+   "situacao": "ajuste_fino",
+   "data": "2026-12-04",
+   "resultado": "Lê ~2 % acima, de forma estável (razão 0,98).",
+   "proximo": "Fator 0,98 aplicado no app pelo Alan; o padrão do código continua 1,00.",
+   "situacaoTexto": "Ajuste fino",
+   "quando": "04/12/2026"
+  },
+  {
+   "nome": "Distância",
+   "compara": "App × hodômetro do painel",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Bateu dentro da resolução de 1 km do painel.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Consumo",
+   "compara": "App × CAN × bomba",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "CAN +2,2 % sobre a bomba entre dois tanques; o app fica ~9,8 % acima da CAN.",
+   "proximo": "No próximo tanque cheio: se der de novo +2 %, injeção 0,646 e eficiência volumétrica 0,97.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Calibração do etanol",
+   "compara": "App × bomba com etanol",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Sem tanque cheio só de etanol ainda.",
+   "proximo": "Conferir com um tanque cheio de etanol.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Altitude",
+   "compara": "Barômetro (BMP180) × GPS",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "A barométrica, corrigida pelo GPS, acompanha o percurso.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Aceleração (Calibrar frente)",
+   "compara": "Acelerômetro × velocidade da CAN",
+   "situacao": "certo",
+   "data": "2026-12-01",
+   "resultado": "Escala 1,03 e 1,04; sinais iguais em 93–95 %.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Giro nas curvas",
+   "compara": "Giroscópio desde a partida",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "O desvio do giroscópio passou a ser salvo (v0.9.94).",
+   "proximo": "Conferir que as curvas aparecem na Dinâmica desde o começo da viagem.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Bússola",
+   "compara": "GY-273 × rumo do GPS",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Calibração aprendendo pelo GPS: 94 %.",
+   "proximo": "Acompanhar até 100 % e conferir o rumo.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Luz da injeção",
+   "compara": "CAN × painel",
+   "situacao": "certo",
+   "data": "2026-12-02",
+   "resultado": "Apaga antes das luzes do óleo e da carga, como no painel.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "02/12/2026"
+  },
+  {
+   "nome": "Luzes do óleo e da carga",
+   "compara": "CAN × painel",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "As duas (A e B) acompanham o painel, mas mudam juntas.",
+   "proximo": "Na troca de óleo, o teste do conector do óleo separa qual é qual.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Aviso de reserva (FUEL)",
+   "compara": "CAN × painel",
+   "situacao": "andamento",
+   "data": "2026-11-28",
+   "resultado": "Visto uma vez.",
+   "proximo": "Na próxima reserva, ver se acende junto com o do carro.",
+   "situacaoTexto": "Em andamento",
+   "quando": "28/11/2026"
+  },
+  {
+   "nome": "Pré-diagnóstico, fase 2",
+   "compara": "Avisos do app × o carro",
+   "situacao": "andamento",
+   "data": "2026-12-01",
+   "resultado": "Saúde do carro normal nas viagens conferidas.",
+   "proximo": "Acompanhar mistura, escape, temperaturas e embreagem.",
+   "situacaoTexto": "Em andamento",
+   "quando": "01/12/2026"
+  },
+  {
+   "nome": "Escuta CAN pelo Bluetooth",
+   "compara": "Saúde do ESP32 × app",
+   "situacao": "certo",
+   "data": "2026-12-04",
+   "resultado": "Firmware 2.2: 16–18 engasgos/min, nenhuma falha nem linha perdida.",
+   "proximo": "",
+   "situacaoTexto": "Certo",
+   "quando": "04/12/2026"
+  }
+ ],
+ "fontes": [
+  {
+   "nome": "Fiat Ducato X250 2009 (mesma família de IDs, 50 kbit/s, pinos 6/14), com gravações conferidas bit a bit",
+   "url": "https://github.com/danderik88/fiat-ducato-x250-wican"
+  },
+  {
+   "nome": "Fiat Punto 188 1.2 8V (outra família de IDs, leiautes parecidos; contador de distância e gerenciamento da rede)",
+   "url": "https://github.com/toufik97/punto-188-bcan"
+  },
+  {
+   "nome": "FiatForum, sinais da B-CAN do Stilo para o painel (alternador no 0x380)",
+   "url": "https://www.fiatforum.com/threads/stilo-b-can-signals-to-instrument-cluster.425751/"
+  },
+  {
+   "nome": "FiatForum, IDs da B-CAN do Panda 169",
+   "url": "https://www.fiatforum.com/threads/fiat-low-speed-can-b-ids.487801/"
+  },
+  {
+   "nome": "WiCAN, teste do nível e da reserva no Ducato",
+   "url": "https://github.com/meatpiHQ/wican-fw/issues/176"
+  },
+  {
+   "nome": "Vehicle Reverse Engineering Wiki, Fiat (Panda); lida só por trechos",
+   "url": "https://vehicle-reverse-engineering.fandom.com/wiki/Fiat"
+  },
+  {
+   "nome": "Esquema elétrico do Uno Vivace 1.0 Flex IAW 7GF (módulo de conforto, painel, imobilizador; sem Body Computer)",
+   "url": "https://www.manualmec.com.br/p-16018268-Uno-Vivace-1.0-Flex-Esquema-Eletrico--Injecao-Iaw-7GF"
+  }
+ ],
+ "medidasContagem": [
+  {
+   "situacao": "certo",
+   "texto": "Certo",
+   "total": 9
+  },
+  {
+   "situacao": "ajuste_fino",
+   "texto": "Ajuste fino",
+   "total": 1
+  },
+  {
+   "situacao": "andamento",
+   "texto": "Em andamento",
+   "total": 7
+  }
+ ]
+}
