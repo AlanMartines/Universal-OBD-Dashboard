@@ -8,7 +8,7 @@
    {
     "id": "040",
     "nome": "Rajada (provável imobilizador)",
-    "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Nenhuma fonte cita esses IDs. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido).",
+    "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista do Grande Punto (fórum do Multiecuscan, hoje fora do ar, vista só no trecho do buscador), o 040 é a resposta e o 041 o pedido do código do imobilizador.",
     "sinais": []
    },
    {
@@ -47,7 +47,7 @@
       "exemplo": "b1 81 → 01",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado."
+      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\"."
      },
      {
       "byte": 2,
@@ -200,7 +200,7 @@
       "exemplo": "b2 48 acesa, 40 apagada",
       "situacao": "confirmado",
       "data": "2026-12-01",
-      "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador.",
+      "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito.",
       "app": "can_warn_a"
      },
      {
@@ -318,7 +318,7 @@
     "id": "6E3",
     "nome": "Provável configuração",
     "sinais": [],
-    "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo. No Ducato X250 quem manda este ID é o próprio painel."
+    "nota": "Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo. No Ducato X250 quem manda este ID é o próprio painel. No Stilo, o 0x6E3 leva as configurações do painel (unidades, idioma, aviso de velocidade), e o 0x6E7 grava essas configurações; aqui os campos dessa lista ficam em zero, o que é compatível com o padrão de fábrica, mas não prova."
    },
    {
     "id": "700",
@@ -581,6 +581,14 @@
   {
    "nome": "Painel do Fiat Fiorino na bancada (29 bits, 50 kbit/s)",
    "url": "https://github.com/raul-pineiro/Fiat-Fiorino-CAN-Dashboard"
+  },
+  {
+   "nome": "Fiat Stilo com Raspberry Pi e MCP2515 (código que lê a rede do carro)",
+   "url": "https://github.com/bvdberg01/FiatStiloConnectNavOAP"
+  },
+  {
+   "nome": "Doblò 2016 com IAW 7GF-2 Flex: PIDs que a injeção responde pelo ELM327",
+   "url": "https://github.com/ferrarijonas/doblo-obd"
   }
  ]
 }

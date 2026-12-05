@@ -27,7 +27,7 @@ Os exemplos são fictícios.
 
 ### `0x040`: Rajada (provável imobilizador)
 
-7 bytes, em 2 gravações. Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Nenhuma fonte cita esses IDs. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido).
+7 bytes, em 2 gravações. Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista do Grande Punto (fórum do Multiecuscan, hoje fora do ar, vista só no trecho do buscador), o 040 é a resposta e o 041 o pedido do código do imobilizador.
 
 ### `0x041`: Rajada (provável imobilizador)
 
@@ -49,7 +49,7 @@ Não verificado: b0 bit 1 (2× em 2), bit 0 (2× em 2); b1, 8 bits (1 a 2 trocas
 
 | Onde | Sinal | Fórmula | Exemplo | Situação | Prova | No app |
 |---|---|---|---|---|---|---|
-| b1 bit 7 | Luz do óleo pedida pela injeção (provável) | 1 com o motor parado; 0 quando a rotação chega ao pico da partida | `b1 81 → 01` | **Pendente de validação** (04/12/2026) | Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. |  |
+| b1 bit 7 | Luz do óleo pedida pela injeção (provável) | 1 com o motor parado; 0 quando a rotação chega ao pico da partida | `b1 81 → 01` | **Pendente de validação** (04/12/2026) | Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o "Oil pressure stat". |  |
 | b2 bit 7 | Compressor do A/C liberado (0 = cortado pela injeção) | 1 no uso normal; 0 enquanto a injeção corta o compressor | `b2 C0 → 40` | **Pendente de validação** (04/12/2026) | Em 20 viagens, cai só com o A/C ligado: 324 vezes, mediana de 3 s, quase todas abaixo de 10 s, na arrancada (começa a ~1.160 rpm e ~17 km/h, borboleta mediana de 32 % contra 18 %) ou com a marcha lenta baixa. Com o A/C desligado, fica sempre em 1. Falta ouvir o compressor desligar na arrancada. |  |
 | b2 bit 6 | Ar-condicionado ligado | 1 com o compressor pedido | `b2 C0` | **Confirmado** (04/11/2026) | Roteiro de captura, 3 vezes, 99 % das janelas; a marcha lenta sobe ~100 rpm. | `can_ac` |
 | b2 bit 4 | Luz da injeção | 1 com a chave ligada antes da partida; 0 uns 0,4 s depois de o motor pegar | `b2 90 → 80` | **Confirmado** (02/12/2026) | No painel do carro, a luz apaga antes das do óleo e da carga; na rede, apaga antes em todas as 22 partidas gravadas. | `can_engine_light` |
@@ -84,7 +84,7 @@ Não verificado: b1, 7 bits (2815 a 6556 trocas).
 | b0 bit 3 | Luzes acesas | 1 com a lanterna ou o farol baixo | `b0 08` | **Confirmado** (18/11/2026) | Lanterna e farol baixo, 3 de 3; oposto ao 0x3C3 b2 bit 4 em todas as leituras. | `can_lights` |
 | b2 bit 6 | Ignição ligada | 1 com a chave na posição de marcha | `b2 40 ligada, 18 desligada` | **Confirmado** (04/12/2026) | Em 20 desligamentos, apaga no mesmo instante em que a injeção para de mandar o 0x281, e volta junto com ela. Igual ao Citroën Jumper (0x40/0x48 ligada, 0x18 desligada) e ao painel do Punto 188. |  |
 | b2 bit 4 | Ignição desligada | 1 com a chave desligada, até a rede dormir | `b2 18` | **Confirmado** (04/12/2026) | O contrário do bit 6 em todos os 20 desligamentos; no Citroën Jumper o 0x18 é a ignição desligada. |  |
-| b2 bit 3 | Luz de aviso A (óleo ou carga) | 1 com a luz acesa | `b2 48 acesa, 40 apagada` | **Confirmado** (01/12/2026) | Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. | `can_warn_a` |
+| b2 bit 3 | Luz de aviso A (óleo ou carga) | 1 com a luz acesa | `b2 48 acesa, 40 apagada` | **Confirmado** (01/12/2026) | Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. | `can_warn_a` |
 | b4 bit 1 | Aviso de reserva (FUEL) | 1 com o aviso aceso; quem pisca é o painel | `b4 02` | **Pendente de validação** (28/11/2026) | Visto uma vez, 2,5 min depois de o nível chegar a 14 %. Falta ver junto com a luz do carro na próxima reserva. | `can_fuel_reserve` |
 | b5 | Nível do tanque | % do tanque de 48 L | `32 = 50 % ≈ 24 L` | **Confirmado** (03/11/2026) | Abastecimento de 7,47 L subiu 16 pontos; bate com o marcador do painel. | `fuel_level_pct` |
 
@@ -132,7 +132,7 @@ Não verificado: b6 bit 2 (2× em 1).
 
 ### `0x6E3`: Provável configuração
 
-5 bytes, ~0,92 por segundo, em 20 gravações. Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo. No Ducato X250 quem manda este ID é o próprio painel.
+5 bytes, ~0,92 por segundo, em 20 gravações. Constante, com 5 bytes como no Ducato X250; no Stilo o vizinho 0x6E7 é descrito como configuração do veículo. No Ducato X250 quem manda este ID é o próprio painel. No Stilo, o 0x6E3 leva as configurações do painel (unidades, idioma, aviso de velocidade), e o 0x6E7 grava essas configurações; aqui os campos dessa lista ficam em zero, o que é compatível com o padrão de fábrica, mas não prova.
 
 ### `0x700`: Gerenciamento da rede
 
@@ -186,6 +186,8 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 - [Painel do Fiat Ducato X250 na bancada (11 bits, 50 kbit/s)](https://github.com/tnsozcan/ducato-x250-can-dashboard)
 - [Citroën Jumper (plataforma Ducato), B-CAN de 29 bits gravada no carro](https://github.com/danielfett/miqro_can)
 - [Painel do Fiat Fiorino na bancada (29 bits, 50 kbit/s)](https://github.com/raul-pineiro/Fiat-Fiorino-CAN-Dashboard)
+- [Fiat Stilo com Raspberry Pi e MCP2515 (código que lê a rede do carro)](https://github.com/bvdberg01/FiatStiloConnectNavOAP)
+- [Doblò 2016 com IAW 7GF-2 Flex: PIDs que a injeção responde pelo ELM327](https://github.com/ferrarijonas/doblo-obd)
 
 ## Conferência das medidas
 
