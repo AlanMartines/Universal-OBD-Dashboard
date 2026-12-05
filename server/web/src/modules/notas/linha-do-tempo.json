@@ -1,7 +1,7 @@
 [
  {
-  "version": "próxima",
-  "date": null,
+  "version": "0.9.112",
+  "date": "2026-12-04",
   "sections": [
    {
     "kind": "added",
@@ -14,6 +14,16 @@
      {
       "title": "Ferramenta: inventário da rede CAN",
       "text": "(tools/can-capture/inventario.py). Lê as gravações de diagnóstico do app (inclusive os .zip exportados) e conta, por ID, byte e bit, o que muda e em quantas gravações. Só guarda contagens, nunca valores. Descarta linhas emendadas no caminho, que viravam um quadro falso. O mapa_conferencia.py junta o inventário com o mapa conhecido e gera o markdown e a página; o CI confere se os dois estão em dia."
+     }
+    ]
+   },
+   {
+    "kind": "fixed",
+    "title": "Corrigido",
+    "items": [
+     {
+      "title": "App: rotação do painel (escuta CAN) no Uno",
+      "text": "O perfil lia a rotação nos bytes 5 e 6 do 0x281 ((b6 × 256 + b5) ÷ 8); o b5 é outro sinal, que zera no corte de combustível. Agora lê só o byte 6 × 32, com +16 para o centro do degrau, e 0 com o motor desligado. Conferido contra o ELM327 em 9 mil leituras com rotação estável: o erro médio cai de 12,0 para 9,8 rpm, e some a oscilação de até 32 rpm que o b5 causava."
      }
     ]
    }
