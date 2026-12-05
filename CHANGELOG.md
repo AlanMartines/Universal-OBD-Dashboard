@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.115] - 2026-12-05
+
 ### Corrigido
 - **App: data de hoje no registro da manutenção.** Ao marcar uma troca feita hoje de manhã, o app recusava a data com "A data não pode ser no futuro", porque o dia escolhido era gravado como meio-dia. Agora a data de hoje vale o instante do registro. A data em que o serviço foi feito continua só hoje ou antes; a da próxima troca pode ser futura. As mensagens dizem qual das duas datas está errada.
 
