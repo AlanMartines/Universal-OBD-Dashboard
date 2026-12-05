@@ -47,7 +47,7 @@
       "exemplo": "b1 81 → 01",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele. No manual do AlfaOBD, o \"interruptor da pressão do óleo\" aparece entre os parâmetros da própria injeção (ON quando a pressão é suficiente), como na apostila: quem lê o interruptor é a injeção."
+      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele. No manual do AlfaOBD, o \"interruptor da pressão do óleo\" aparece entre os parâmetros da própria injeção (ON quando a pressão é suficiente), como na apostila: quem lê o interruptor é a injeção. Pela apostila da Fiat Argentina da injeção IAW 4SF (Palio, 2006), a injeção manda ao painel pela rede de baixa velocidade a \"luz testigo de la presión de aceite\"; no 500 (eLearn da Fiat), o sensor do óleo vai à injeção, que passa o estado ao painel pela rede."
      },
      {
       "byte": 2,
@@ -89,7 +89,7 @@
       "exemplo": "b2 91 → 90",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "6 vezes em 3 viagens, sempre com a chave ligada e o motor parado (ao ligar ou logo depois de o motor apagar); nunca com o motor rodando. No painel do Punto 188, este bit acende a luz vermelha de temperatura."
+      "prova": "6 vezes em 3 viagens, sempre com a chave ligada e o motor parado (ao ligar ou logo depois de o motor apagar); nunca com o motor rodando. No painel do Punto 188, este bit acende a luz vermelha de temperatura. Pela apostila da Fiat Argentina da injeção IAW 4SF (Palio, 2006), a injeção manda ao painel pela rede de baixa velocidade a \"luz testigo de máxima temperatura\" (comandada pela rede, não pelo painel)."
      },
      {
       "byte": 3,
@@ -127,7 +127,7 @@
       "exemplo": "25 = 800 rpm (+16)",
       "situacao": "confirmado",
       "data": "2026-11-04",
-      "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms. Em 04/12/2026, com 9 mil leituras do ELM327 em rotação estável: b6 × 32 + 16 erra 9,8 rpm em média; a fórmula antiga, (b6 × 256 + b5) ÷ 8, erra 12,0. O b5 não é a parte baixa da rotação (ver o b5); o mapa do Punto 188, com a mesma família de quadros, também usa só o byte 6 × 32. O perfil do app passa a usar essa fórmula (0 com o motor desligado) a partir da próxima versão.",
+      "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms. Em 04/12/2026, com 9 mil leituras do ELM327 em rotação estável: b6 × 32 + 16 erra 9,8 rpm em média; a fórmula antiga, (b6 × 256 + b5) ÷ 8, erra 12,0. O b5 não é a parte baixa da rotação (ver o b5); o mapa do Punto 188, com a mesma família de quadros, também usa só o byte 6 × 32. O perfil do app passa a usar essa fórmula (0 com o motor desligado) a partir da próxima versão. O código do relógio feito com o painel do Stilo (Hackaday, 2015) também manda a rotação só no byte 6 do 0x281.",
       "app": "can_rpm"
      }
     ],
@@ -172,7 +172,7 @@
       "exemplo": "0C (pé fora, 5ª) → B2 (subida em 2ª)",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %."
+      "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %. Nas gravações, sobe também com a carga calculada do ELM327 (PID 04, r = 0,59) e, menos, com a borboleta (PID 11, r = 0,44); o MAP continua o mais parecido (0,61). Pela apostila da Fiat Argentina da IAW 4SF (Palio, 2006), além do 0x281 a injeção põe na rede o \"torque del motor\": é o candidato mais provável para o 0x2C1 b1 (torque ou carga, ainda sem escala)."
      }
     ]
    },
@@ -634,6 +634,18 @@
   {
    "nome": "Fiat: apostila do Linea (redes B-CAN, C-CAN e A-BUS; luzes do painel)",
    "url": "https://www.todomecanica.com/component/k2/download/1303_160094c80c04e2d3d335b240cf6f41b7.html"
+  },
+  {
+   "nome": "Fiat Auto Argentina: \"Inyección Magneti Marelli IAW 4SF\" (Palio, 2006): o que a injeção manda ao painel pela rede (luzes de temperatura e do óleo, torque do motor)",
+   "url": "https://www.todomecanica.com/component/k2/download/8196_b09d08619a8fa9b1536e07ba4482d0d2.html"
+  },
+  {
+   "nome": "Fiat: eLearn da arquitetura do 500 (em italiano): o óleo vai da injeção ao painel pela rede; estado do alternador e carga da bateria separados",
+   "url": "https://www.todomecanica.com/component/k2/download/9405_25084e21684e8855aa30359e15141b6a.html"
+  },
+  {
+   "nome": "Hackaday: relógio com o painel do Stilo pela B-CAN de 50 kbit/s (0x281 b3 temperatura, b6 rotação)",
+   "url": "https://hackaday.com/2015/07/03/instrument-cluster-clock-gets-the-show-on-the-road"
   }
  ]
 }
