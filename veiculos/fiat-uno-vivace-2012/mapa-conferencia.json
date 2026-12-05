@@ -3,7 +3,7 @@
  "veiculo": "Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)",
  "atualizado": "2026-12-04",
  "can": {
-  "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only.",
+  "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only. Pelo manual do AlfaOBD, a B-CAN fica nos pinos 1/9 (e a C-CAN nos 6/14) no Punto Evo, Punto 2012, Grande Punto, Doblò 263, Fiorino 225, 500, MiTo, Giulietta e Ducato 255; o Uno 327 não está nessa lista e usa a pinagem antiga, com a rede nos pinos 6/14, como a escuta confirma.",
   "ids": [
    {
     "id": "040",
@@ -47,7 +47,7 @@
       "exemplo": "b1 81 → 01",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele."
+      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele. No manual do AlfaOBD, o \"interruptor da pressão do óleo\" aparece entre os parâmetros da própria injeção (ON quando a pressão é suficiente), como na apostila: quem lê o interruptor é a injeção."
      },
      {
       "byte": 2,
@@ -160,11 +160,11 @@
      {
       "byte": 1,
       "nome": "Carga do motor (provável)",
-      "formula": "0 a 200, só pares; sobe com a pressão no coletor; 200 com o carro parado e o motor ligado",
+      "formula": "0 a 200, só pares; sobe com a pressão no coletor; 200 com o carro parado (ou abaixo de ~10 km/h) e o motor ligado",
       "exemplo": "0C (pé fora, 5ª) → B2 (subida em 2ª)",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP, e em 0 com o motor desligado: o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID."
+      "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %."
      }
     ]
    },
@@ -405,7 +405,7 @@
    "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). O esperado: o 0x281 b1 bit 7 (luz do óleo pela injeção) muda, e as luzes A (0x380) e B (0x3C0) não, porque as duas devem ser da carga",
    "Corte do A/C (0x281 b2 bit 7): com o A/C ligado, arrancar e ouvir o compressor desligar por uns segundos",
    "Aviso de reserva junto com a luz do carro",
-   "0x2C1 b1 (carga do motor, provável): parado, acelerar em ponto morto até 3.000 rpm (se ficar em 200, o parado é outro modo); andando em 2ª, pisar fundo e soltar o acelerador e ver se sobe e cai junto com o pedal",
+   "0x2C1 b1 (carga do motor, provável): andando em 2ª, pisar fundo e soltar o acelerador e ver se sobe e cai junto com o pedal (parado, já se sabe que fica em 200 mesmo acelerando)",
    "Ré e limpadores",
    "Setas, pisca-alerta e freio de mão pelo Roteiro"
   ]
@@ -614,6 +614,10 @@
   },
   {
    "nome": "Fiat: curso \"Sistemas multiplex: redes CAN\" (2011), arquitetura G1L do Novo Uno: nós e ligações do painel (NQS)"
+  },
+  {
+   "nome": "Manual do AlfaOBD: pinagem do conector OBD por modelo (B-CAN nos pinos 1/9 a partir do Grande Punto) e descrição dos parâmetros das centrais Fiat",
+   "url": "https://manualzz.com/doc/32522061/alfaobd-diagnostic-software-user-manual"
   }
  ]
 }
