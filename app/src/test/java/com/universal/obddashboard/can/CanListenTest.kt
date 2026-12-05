@@ -64,7 +64,9 @@ class CanListenTest {
         assertEquals(625.0, decode("t643800000000000186A0")["trip_km"]!!, 1e-9)
         // Rotação, temperatura e tensão: confirmados com o ELM327 em 04/11/2026
         val engine = decode("t2818030180750A082504")
-        assertEquals(1185.0, engine["can_rpm"]!!, 1e-9)
+        // Rotação: só o b6 × 32 (+16, o centro do degrau); o b5 é outro sinal (04/12/2026)
+        assertEquals(1200.0, engine["can_rpm"]!!, 1e-9)
+        assertEquals("motor desligado fica em 0", 0.0, decode("t2818030180750A000004")["can_rpm"]!!, 1e-9)
         assertEquals(77.0, engine["can_coolant_temp"]!!, 1e-9)
         assertEquals(14.08, decode("t3E080058000000000000")["can_voltage"]!!, 1e-9)
         // Consumo da injeção (provável): b4 × 0,66 L/h

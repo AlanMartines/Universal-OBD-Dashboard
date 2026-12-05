@@ -10,6 +10,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Painel: Mapa de conferência** (`/projeto/conferencia`, público). Na aba Rede CAN, cada ID mostra uma grade com os 8 bits de cada byte, marcados como confirmado, pendente de validação, não verificado (muda nas gravações e ainda não se sabe o que é) ou constante, com letra e cor; embaixo, a tabela dos sinais com fórmula, exemplo, data, prova e o nome usado no app. Também lista as ações que não mudam nada na rede e o que falta testar. Na aba Medidas, cada medida do app aparece como certo, ajuste fino, corrigir ou em andamento, com o resultado e o próximo passo. A mesma informação sai em markdown, no `mapa-can.md` da pasta do carro. O mapa foi cruzado com fontes da web (Ducato X250, Punto 188, fóruns da Fiat), sempre conferidas nas gravações deste carro: o 0x2A0 b3 é um contador de distância (~10 m por passo), o 0x281 b1 bit 7 é a partida concluída e o 0x700/0x701 é o gerenciamento da rede; as fontes aparecem no fim da aba.
 - **Ferramenta: inventário da rede CAN** (`tools/can-capture/inventario.py`). Lê as gravações de diagnóstico do app (inclusive os .zip exportados) e conta, por ID, byte e bit, o que muda e em quantas gravações. Só guarda contagens, nunca valores. Descarta linhas emendadas no caminho, que viravam um quadro falso. O `mapa_conferencia.py` junta o inventário com o mapa conhecido e gera o markdown e a página; o CI confere se os dois estão em dia.
 
+### Corrigido
+- **App: rotação do painel (escuta CAN) no Uno.** O perfil lia a rotação nos bytes 5 e 6 do 0x281 ((b6 × 256 + b5) ÷ 8); o b5 é outro sinal, que zera no corte de combustível. Agora lê só o byte 6 × 32, com +16 para o centro do degrau, e 0 com o motor desligado. Conferido contra o ELM327 em 9 mil leituras com rotação estável: o erro médio cai de 12,0 para 9,8 rpm, e some a oscilação de até 32 rpm que o b5 causava.
+
 ## [0.9.111] - 2026-12-04
 
 ### Alterado

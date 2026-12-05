@@ -12,12 +12,12 @@
   {
    "situacao": "confirmado",
    "texto": "Confirmado",
-   "bits": 129
+   "bits": 121
   },
   {
    "situacao": "pendente",
    "texto": "Pendente de validação",
-   "bits": 12
+   "bits": 20
   },
   {
    "situacao": "nao_verificado",
@@ -32,7 +32,7 @@
  ],
  "sinais": {
   "confirmado": 18,
-  "pendente": 5
+  "pendente": 6
  },
  "ids": [
   {
@@ -1445,15 +1445,26 @@
     },
     {
      "byte": 5,
-     "fim": 6,
+     "nome": "Desconhecido (zera no corte de combustível)",
+     "formula": "0 no cut-off; fora dele, espalhado de 0 a 255",
+     "exemplo": "00 no cut-off",
+     "situacao": "pendente",
+     "data": "2026-12-04",
+     "prova": "Com o consumo do b4 em zero (cut-off), fica em 0 em 88 % dos quadros; fora do cut-off, nunca é 0 e a mediana fica perto de 127 em qualquer rotação. Não acompanha o consumo, o MAP nem a rotação (correlações abaixo de 0,15), e não forma um número de 16 bits com o b4. No Punto 188, o byte equivalente é a parte baixa do tempo de injeção. Até 04/12 era lido como a parte baixa da rotação.",
+     "onde": "b5",
+     "situacaoTexto": "Pendente de validação",
+     "quando": "04/12/2026"
+    },
+    {
+     "byte": 6,
      "nome": "Rotação",
-     "formula": "(b6 × 256 + b5) ÷ 8 rpm",
-     "exemplo": "08 25 = 1.185 rpm",
+     "formula": "b6 × 32 rpm (+16 para o centro do degrau)",
+     "exemplo": "25 = 800 rpm (+16)",
      "situacao": "confirmado",
      "data": "2026-11-04",
-     "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms.",
+     "prova": "Igual à da linha K (ELM327), depois de alinhar o atraso de 400–500 ms. Em 04/12/2026, com 9 mil leituras do ELM327 em rotação estável: b6 × 32 + 16 erra 9,8 rpm em média; a fórmula antiga, (b6 × 256 + b5) ÷ 8, erra 12,0. O b5 não é a parte baixa da rotação (ver o b5); o mapa do Punto 188, com a mesma família de quadros, também usa só o byte 6 × 32. O perfil do app passa a usar essa fórmula (0 com o motor desligado) a partir da próxima versão.",
      "app": "can_rpm",
-     "onde": "b5–b6",
+     "onde": "b6",
      "situacaoTexto": "Confirmado",
      "quando": "04/11/2026"
     }
@@ -1774,59 +1785,59 @@
      "bits": [
       {
        "bit": 7,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 94872,
        "gravacoes": 20,
-       "titulo": "b5 bit 7: Rotação (94872 trocas em 20 gravações)"
+       "titulo": "b5 bit 7: Desconhecido (zera no corte de combustível) (94872 trocas em 20 gravações)"
       },
       {
        "bit": 6,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 109068,
        "gravacoes": 20,
-       "titulo": "b5 bit 6: Rotação (109068 trocas em 20 gravações)"
+       "titulo": "b5 bit 6: Desconhecido (zera no corte de combustível) (109068 trocas em 20 gravações)"
       },
       {
        "bit": 5,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 123017,
        "gravacoes": 20,
-       "titulo": "b5 bit 5: Rotação (123017 trocas em 20 gravações)"
+       "titulo": "b5 bit 5: Desconhecido (zera no corte de combustível) (123017 trocas em 20 gravações)"
       },
       {
        "bit": 4,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 126933,
        "gravacoes": 20,
-       "titulo": "b5 bit 4: Rotação (126933 trocas em 20 gravações)"
+       "titulo": "b5 bit 4: Desconhecido (zera no corte de combustível) (126933 trocas em 20 gravações)"
       },
       {
        "bit": 3,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 126637,
        "gravacoes": 20,
-       "titulo": "b5 bit 3: Rotação (126637 trocas em 20 gravações)"
+       "titulo": "b5 bit 3: Desconhecido (zera no corte de combustível) (126637 trocas em 20 gravações)"
       },
       {
        "bit": 2,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 128122,
        "gravacoes": 20,
-       "titulo": "b5 bit 2: Rotação (128122 trocas em 20 gravações)"
+       "titulo": "b5 bit 2: Desconhecido (zera no corte de combustível) (128122 trocas em 20 gravações)"
       },
       {
        "bit": 1,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 132021,
        "gravacoes": 20,
-       "titulo": "b5 bit 1: Rotação (132021 trocas em 20 gravações)"
+       "titulo": "b5 bit 1: Desconhecido (zera no corte de combustível) (132021 trocas em 20 gravações)"
       },
       {
        "bit": 0,
-       "situacao": "confirmado",
+       "situacao": "pendente",
        "trocas": 124060,
        "gravacoes": 20,
-       "titulo": "b5 bit 0: Rotação (124060 trocas em 20 gravações)"
+       "titulo": "b5 bit 0: Desconhecido (zera no corte de combustível) (124060 trocas em 20 gravações)"
       }
      ],
      "valores": 256
@@ -2830,7 +2841,7 @@
      "exemplo": "b2 48 acesa, 40 apagada",
      "situacao": "confirmado",
      "data": "2026-12-01",
-     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. Em 10 partidas de 01 a 04/12, apagou antes do 0x281 b1 bit 7 em 7 (de 0,05 a 0,50 s), junto com a B; como o 0x281 passa 18 vezes por segundo e o 0x380 só 3,7, a diferença não vem da amostragem. Pela apostila da Fiat, o painel lê direto pelo fio o D+ do alternador: a A e a B devem ser as duas da carga, e a luz do óleo deve vir do 0x281 b1 bit 7.",
+     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. Em 10 partidas de 01 a 04/12, apagou antes do 0x281 b1 bit 7 em 7 (de 0,05 a 0,50 s), junto com a B; como o 0x281 passa 18 vezes por segundo e o 0x380 só 3,7, a diferença não vem da amostragem. Pela apostila da Fiat, o painel lê direto pelo fio o D+ do alternador: a A e a B devem ser as duas da carga, e a luz do óleo deve vir do 0x281 b1 bit 7. Pela apostila da Fiat da arquitetura G1 do Palio (de onde o 327 deriva), o painel lê o D+ do alternador pelo fio, no pino 15 (\"entrada de comando da luz do alternador\"), e a injeção não manda nada do alternador pela rede. No Bravo e no Punto, o eLearn da Fiat (citado no fiatforum) manda conferir que a luz acende com o D+ abaixo de 5,5 V e apaga acima disso; lá quem lê o D+ é o body computer, no Uno é o painel.",
      "app": "can_warn_a",
      "onde": "b2 bit 3",
      "situacaoTexto": "Confirmado",
@@ -3384,7 +3395,7 @@
      "exemplo": "b0 40 acesa, 00 apagada",
      "situacao": "confirmado",
      "data": "2026-12-01",
-     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A). Contra: no painel do Ducato X250, testado na bancada, este bit acende a luz da bateria. As fontes divergem; o teste do conector do óleo decide. Em 04/12/2026: apaga no mesmo quadro que a A em 10 de 10 partidas, e antes do 0x281 b1 bit 7 (luz do óleo pela injeção) em 7 delas; portanto não é a do óleo. Com o painel do Ducato X250, o mais provável é a luz da bateria, ligada ao D+ do alternador pelo fio.",
+     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A). Contra: no painel do Ducato X250, testado na bancada, este bit acende a luz da bateria. As fontes divergem; o teste do conector do óleo decide. Em 04/12/2026: apaga no mesmo quadro que a A em 10 de 10 partidas, e antes do 0x281 b1 bit 7 (luz do óleo pela injeção) em 7 delas; portanto não é a do óleo. Com o painel do Ducato X250, o mais provável é a luz da bateria, ligada ao D+ do alternador pelo fio. Pela apostila da G1 do Palio, o D+ do alternador chega ao painel pelo fio; na do Linea, a luz de \"recarga insuficiente da bateria\" é separada da de \"pressão de óleo insuficiente\".",
      "app": "can_warn_b",
      "onde": "b0 bit 6",
      "situacaoTexto": "Confirmado",
@@ -6665,6 +6676,14 @@
   {
    "nome": "Manual do AlfaOBD: pinagem do conector OBD por modelo (B-CAN nos pinos 1/9 a partir do Grande Punto) e descrição dos parâmetros das centrais Fiat",
    "url": "https://manualzz.com/doc/32522061/alfaobd-diagnostic-software-user-manual"
+  },
+  {
+   "nome": "Fiat: \"Arquitectura Electrónica – Nuevo Palio\" (G1, 2007): o que o painel recebe pela rede e o que lê pelo fio (D+ do alternador no pino 15)",
+   "url": "https://www.todomecanica.com/component/k2/download/702_9a510b3937879675135a663ca1db3bcd.html"
+  },
+  {
+   "nome": "Fiat: apostila do Linea (redes B-CAN, C-CAN e A-BUS; luzes do painel)",
+   "url": "https://www.todomecanica.com/component/k2/download/1303_160094c80c04e2d3d335b240cf6f41b7.html"
   }
  ],
  "medidasContagem": [
