@@ -208,7 +208,7 @@ if command -v rtk &> /dev/null; then
   fi
 elif command -v cargo &> /dev/null; then
   echo "   📦 Compilando RTK nativamente para esta CPU..."
-  RUSTFLAGS="-C target-cpu=native" cargo install --git https://github.com/rtk-ai/rtk && rtk init -g || true
+  RUSTFLAGS="-C target-cpu=native" cargo install --git https://github.com/rtk-ai/rtk rtk && rtk init -g || true
 else
   echo "   ℹ️  RTK não instalado (opcional; a skill 'token-saver' já está ativa)."
 fi
