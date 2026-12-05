@@ -516,7 +516,6 @@ window.Dash = (function () {
   }
 
   const capsule = {
-    dimLights: true,
     markup() {
       return `
         <div class="cap-g cap-speed" data-ui="speedHost"></div>
@@ -645,14 +644,23 @@ window.Dash = (function () {
       };
       const sideW = tall ? W * 0.34 : W * 0.23;
       const sideL = tall ? W * 0.14 : W * 0.1;
-      box(ui.rpmBox, sideL, tall ? y0 + th + H * 0.02 : H * 0.2, sideW);
-      box(ui.speedBox, W - sideL - sideW, tall ? y0 + th + H * 0.02 : H * 0.2, sideW);
+      // Em pé, os cantos são estreitos: as luzes vão numa linha logo abaixo da aba de cima
+      const litH = tall ? clamp(Math.min(W, H) * 0.038, 12, 26) + 8 : 0;
+      box(ui.rpmBox, sideL, tall ? y0 + th + litH + H * 0.02 : H * 0.2, sideW);
+      box(ui.speedBox, W - sideL - sideW, tall ? y0 + th + litH + H * 0.02 : H * 0.2, sideW);
       box(ui.fieldsL, sideL, tall ? H * 0.27 : H * 0.54, sideW);
       box(ui.fieldsR, W - sideL - sideW, tall ? H * 0.27 : H * 0.54, sideW);
       box(ui.tabTop, cx - tw + th * 0.9, y0, 2 * (tw - th * 0.9), th);
       box(ui.tabBot, cx - bw + bh * 0.9, y1 - bh, 2 * (bw - bh * 0.9), bh);
-      box(ui.lightsL, x0 + c + 6, y0 + 6, Math.max(40, cx - tw - x0 - c - 12));
-      box(ui.lightsR, cx + tw + 6, y0 + 6, Math.max(40, x1 - c - cx - tw - 12));
+      // As luzes ficam sempre à vista (apagadas em cinza): afastadas do canto, onde ficam os números das escalas
+      const lm = fs * 2.6;
+      if (tall) {
+        box(ui.lightsL, sideL, y0 + th + 4, cx - sideL - 4);
+        box(ui.lightsR, cx + 4, y0 + th + 4, cx - sideL - 4);
+      } else {
+        box(ui.lightsL, x0 + c + 6 + lm, y0 + 6, Math.max(40, cx - tw - x0 - c - 12 - lm));
+        box(ui.lightsR, cx + tw + 6, y0 + 6, Math.max(40, x1 - c - cx - tw - 12 - lm));
+      }
       this.road(g);
       this.paint(shown);
       this.render(ctxNow());
@@ -723,7 +731,6 @@ window.Dash = (function () {
   /* ================================================================ Tema: Pista */
   // Conta-giros em setores (cada 250 rpm), marcha no miolo, luzes de troca e células com barra.
   const sport = {
-    dimLights: true,
     markup() {
       return `
         <div class="sp-tach" data-ui="tachHost"></div>
@@ -874,7 +881,6 @@ window.Dash = (function () {
     };
   }
   const classic = {
-    dimLights: true,
     markup() {
       return `
         <div class="cl2-g" data-ui="rpmHost"></div>
@@ -921,7 +927,6 @@ window.Dash = (function () {
   // Arco largo de RPM em ciano com brilho e números dentro da faixa; faixa vermelha em escada pela borda;
   // velocidade grande no centro; réguas curvas de tanque e temperatura abraçando o arco; painéis dos lados.
   const horizon = {
-    dimLights: true,
     markup() {
       return `
         <div class="hz-lights" data-ui="lights"></div>
@@ -1381,7 +1386,6 @@ window.Dash = (function () {
       const l = el('span', 'cl-light', icon(id));
       l.title = label;
       l.setAttribute('aria-label', label);
-      l.hidden = !theme.dimLights;
       ui['light_' + id] = l;
       slot.appendChild(l);
     });
@@ -1647,7 +1651,7 @@ window.Dash = (function () {
   function setLight(id, on, blink, absent) {
     const l = ui['light_' + id];
     if (!l) return;
-    l.hidden = !!absent || (!on && !theme.dimLights);
+    l.hidden = !!absent;
     if (on) l.dataset.on = on; else delete l.dataset.on;
     if (blink) l.dataset.blink = ''; else delete l.dataset.blink;
   }

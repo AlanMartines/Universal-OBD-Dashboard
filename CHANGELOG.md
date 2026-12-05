@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **App e painel: luzes de aviso apagadas em cinza.** As luzes do painel (injeção, óleo, bateria, temperatura, faróis, A/C e as outras) ficam sempre à vista quando apagadas, num cinza discreto, em todos os temas; antes sumiam ou ficavam quase da cor do fundo. No tema HUD, as luzes ficam um pouco menores e afastadas dos números da escala; com a tela em pé, vão para uma linha logo abaixo da aba de cima.
+
 ## [0.9.113] - 2026-12-05
 
 ### Alterado

@@ -114,6 +114,8 @@
 .cl-lights, .cap-lights, .hud-lights, .sp-lights, .cl2-lights, .hz-lights { display: flex; gap: 1.6cqmin; align-items: center; }
 .cl-light { width: clamp(16px, 5cqmin, 32px); height: clamp(16px, 5cqmin, 32px); display: inline-block; flex: none; color: var(--c-seg-off); }
 .cl-light svg { width: 100%; height: 100%; display: block; }
+/* Apagada: cinza discreto, visível em todos os temas (sabe-se que a luz existe, mas está desligada) */
+.cl-light:not([data-on]) { color: var(--c-muted); opacity: .4; }
 .cl-light[data-on="ok"] { color: var(--c-ok); }
 .cl-light[data-on="info"] { color: var(--c-accent); }
 .cl-light[data-on="warn"] { color: var(--c-warn); }
@@ -259,7 +261,6 @@
 .cap-cells .cl-fbar, .cap-cells .cl-fbar-ends { align-self: stretch; }
 .cap-trip { display: flex; justify-content: space-between; gap: 2cqmin; font-size: clamp(10px, 2.8cqmin, 18px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .06em; padding: 1.4cqmin 4.5cqmin 0; white-space: nowrap; border-top: 1px solid var(--c-line); }
 .cap-trip b { color: var(--c-text); font-family: var(--f-num); margin-left: .3em; }
-.cluster[data-look="capsule"] .cl-light:not([data-on]) { opacity: .45; }
 @container dash (orientation: portrait) { .cap-box { padding: 4cqmin 6cqmin; } }
 
 /* =====================================================================================
@@ -320,7 +321,8 @@
 .hud-gear b { font-family: var(--f-num); font-weight: 700; font-size: clamp(20px, 9cqmin, 64px); color: var(--c-accent); text-shadow: 0 0 8px var(--c-glow); }
 .hud-gear small { font-size: clamp(9px, 2.4cqmin, 14px); color: var(--c-ok); font-weight: 600; }
 .hud-gear small:empty { display: none; }
-.hud-lights { gap: 1.4cqmin; justify-content: flex-end; }
+.hud-lights { gap: 1cqmin 1.4cqmin; justify-content: flex-end; flex-wrap: wrap; }
+.hud-lights .cl-light { width: clamp(12px, 3.8cqmin, 26px); height: clamp(12px, 3.8cqmin, 26px); }
 .hud-lights-r { justify-content: flex-start; }
 @container dash (orientation: portrait) {
   .hud-num b { font-size: clamp(32px, 15cqw, 120px); }
@@ -390,7 +392,6 @@
 .sp-cells .cl-fbar { display: block !important; }
 .sp-trip { display: flex; justify-content: space-between; gap: 2cqmin; padding-top: 1.4cqmin; border-top: 1px solid var(--c-line); }
 .sp-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 3cqmin; align-items: center; }
-.cluster[data-look="sport"] .cl-light:not([data-on]) { opacity: .35; }
 
 /* =====================================================================================
    Tema Clássico: dois mostradores redondos com ponteiro curto, aro metálico e coluna central
@@ -457,7 +458,6 @@
 .cl2-list .cl-field-note, .cl2-list .cl-fbar, .cl2-list .cl-fbar-ends { display: none !important; }
 .cl2-trip { display: flex; justify-content: space-between; align-items: center; gap: 2cqmin; font-size: clamp(10px, 2.8cqmin, 18px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .06em; }
 .cl2-trip b { color: var(--c-text); font-family: var(--f-label); font-weight: 400; font-size: 1.25em; margin-left: .25em; text-transform: none; }
-.cluster[data-look="classic"] .cl-light:not([data-on]) { opacity: .3; }
 @container dash (orientation: portrait) {
   .cluster[data-look="classic"] .cl2-mid { align-self: stretch; justify-content: space-evenly; }
   .cluster[data-look="classic"] .cl2-list .cl-field-value { font-size: clamp(16px, 7cqw, 40px); }
@@ -521,7 +521,6 @@
 .hz-foot { padding-top: 1.6cqmin; border-top: 1px solid var(--c-line); font-size: clamp(11px, 3cqmin, 19px); color: var(--c-text); }
 .hz-foot small { text-transform: uppercase; color: var(--c-muted); letter-spacing: .08em; }
 .hz-foot b { font-family: var(--f-label); font-weight: 400; font-size: 1.3em; }
-.cluster[data-look="horizon"] .cl-light:not([data-on]) { opacity: .35; }
 .cluster[data-look="sport"] .cl-alert, .cluster[data-look="classic"] .cl-alert, .cluster[data-look="horizon"] .cl-alert { top: 4cqh; }
 /* Minimal em pé: viagem, folha e tempo numa linha própria abaixo da marcha e da velocidade */
 @container dash (orientation: portrait) {
