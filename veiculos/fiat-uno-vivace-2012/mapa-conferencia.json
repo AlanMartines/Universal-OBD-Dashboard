@@ -179,12 +179,12 @@
     "sinais": [
      {
       "byte": 1,
-      "nome": "Carga do motor (provável)",
+      "nome": "Consumo instantâneo por distância (provável)",
       "formula": "0 a 200, só pares; sobe com a pressão no coletor; 200 com o carro parado (ou abaixo de ~10 km/h) e o motor ligado",
       "exemplo": "0C (pé fora, 5ª) → B2 (subida em 2ª)",
       "situacao": "pendente",
-      "data": "2026-12-04",
-      "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %. Nas gravações, sobe também com a carga calculada do ELM327 (PID 04, r = 0,59) e, menos, com a borboleta (PID 11, r = 0,44); o MAP continua o mais parecido (0,61). Pela apostila da Fiat Argentina da IAW 4SF (Palio, 2006), além do 0x281 a injeção põe na rede o \"torque del motor\": é o candidato mais provável para o 0x2C1 b1 (torque ou carga, ainda sem escala). Em 05/12/2026, em cinco aceleradas fortes andando (até 6.480 rpm): com o pé no fundo fica em 178 a 200 (o topo); ao soltar o acelerador cai em degraus até 0 em cerca de 1 s (200 → 162 → 66 → 0), no corte de combustível, e volta a 178–200 ao pisar de novo. Acompanha o pedal; a descida suave é típica do torque calculado pela injeção."
+      "data": "2026-12-05",
+      "prova": "Em 05/12/2026, em três viagens (102 mil quadros), andando acima de 10 km/h, acompanha o consumo por distância calculado pela rede (0x281 b4 em L/h ÷ velocidade do 0x2A0, em L/100 km) com r = 0,94 (médias de 2 s), contra 0,61 do MAP: 0 no corte de combustível, 12 a 18 entre 2 e 6 L/100 km, ~70 a 10 L/100 km, ~130 a 15 L/100 km, ~162 a 20 L/100 km e 178 a 200 acima de 24 L/100 km. Parado com o motor ligado, o consumo por distância é infinito e o valor fica no teto (200), como o computador de bordo da Fiat, que mostra \"----\" com o carro parado; de 3 a 10 km/h fica em 178. Cresce sempre com o consumo, mas não em linha reta (o 0x281 b4 só tem degraus de 0,66 L/h): escala ainda a definir. Pela apostila da IAW 4SF, a injeção também põe o torque na rede, mas um torque pedido cairia em marcha lenta, e este fica no máximo. Antes: Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %. Nas gravações, sobe também com a carga calculada do ELM327 (PID 04, r = 0,59) e, menos, com a borboleta (PID 11, r = 0,44); o MAP continua o mais parecido (0,61). Pela apostila da Fiat Argentina da IAW 4SF (Palio, 2006), além do 0x281 a injeção põe na rede o \"torque del motor\": é o candidato mais provável para o 0x2C1 b1 (torque ou carga, ainda sem escala). Em 05/12/2026, em cinco aceleradas fortes andando (até 6.480 rpm): com o pé no fundo fica em 178 a 200 (o topo); ao soltar o acelerador cai em degraus até 0 em cerca de 1 s (200 → 162 → 66 → 0), no corte de combustível, e volta a 178–200 ao pisar de novo. Acompanha o pedal; a descida suave é típica do torque calculado pela injeção."
      }
     ]
    },
@@ -354,8 +354,28 @@
    {
     "id": "700",
     "nome": "Gerenciamento da rede",
-    "sinais": [],
-    "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes. No Stilo (canhack.de), os bytes b2 a b5 do 0x700 são o mapa dos módulos acordados na rede; aqui, o b5 bit 1 muda 20 vezes em 17 gravações, o que combina com um módulo entrando e saindo."
+    "sinais": [
+     {
+      "byte": 1,
+      "nome": "Estado da rede (provável)",
+      "formula": "0E com a rede acordada; 0B ou 4B uns 8 s depois de desligar a chave",
+      "exemplo": "b1 0E → 0B",
+      "situacao": "pendente",
+      "data": "2026-12-05",
+      "prova": "Em 05/12/2026, nas 6 gravações, fica em 0E o tempo todo e muda para 0B (ou 4B) de 7 a 12 s depois de a chave ser desligada, quando a rede se prepara para dormir; volta a 0E ao ligar a chave. No Punto 188, o b1 do 0x700 muda entre dormindo e acordado. Não segue o leiaute OSEK (destino no b0, controle no b1): o b0 fica sempre em 00."
+     },
+     {
+      "byte": 5,
+      "bit": 1,
+      "nome": "Chave ligada (gerenciamento da rede)",
+      "formula": "1 com a chave ligada",
+      "exemplo": "b5 03 ligada, 01 desligada",
+      "situacao": "confirmado",
+      "data": "2026-12-05",
+      "prova": "Em 05/12/2026, nas 6 gravações do dia, muda no mesmo instante que a ignição do 0x380 (b2 bit 6) nas 14 vezes em que a chave foi ligada ou desligada: 03 com a chave ligada, 01 desligada. No Stilo (canhack.de), os bytes b2 a b5 do 0x700 são o mapa dos módulos acordados: o bit 1 deve ser o painel avisando a chave ligada."
+     }
+    ],
+    "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes. No Stilo (canhack.de), os bytes b2 a b5 do 0x700 são o mapa dos módulos acordados na rede; aqui, o b5 bit 1 é a chave ligada (05/12/2026). Formato: 6 bytes, quase sempre 00 0E 00 00 00 03; o 0x701 tem 2 bytes, quase sempre 00 36."
    },
    {
     "id": "701",
@@ -425,7 +445,8 @@
    "Corte do A/C (0x281 b2 bit 7): com o A/C ligado, arrancar e ouvir o compressor desligar por uns segundos",
    "Aviso de reserva junto com a luz do carro",
    "Ré e limpadores",
-   "Setas, pisca-alerta e freio de mão pelo Roteiro"
+   "Setas, pisca-alerta e freio de mão pelo Roteiro",
+   "0x2C1 b1 (consumo instantâneo por distância, provável): com o carro parado e o motor ligado, ver se o computador de bordo mostra \"----\" no consumo instantâneo enquanto o valor fica em 200; andando em velocidade constante, anotar o consumo instantâneo da tela para achar a escala"
   ]
  },
  "medidas": [
