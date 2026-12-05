@@ -1,5 +1,25 @@
 [
  {
+  "version": "0.9.114",
+  "date": "2026-12-05",
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "App e painel: luzes de aviso apagadas em cinza",
+      "text": "As luzes do painel (injeção, óleo, bateria, temperatura, faróis, A/C e as outras) ficam sempre à vista quando apagadas, num cinza discreto, em todos os temas; antes sumiam ou ficavam quase da cor do fundo. No tema HUD, as luzes ficam um pouco menores e afastadas dos números da escala; com a tela em pé, vão para uma linha logo abaixo da aba de cima."
+     },
+     {
+      "title": "App e painel: luz do óleo no painel e luzes da carga na bateria",
+      "text": "O painel ganha a luz do óleo, vermelha quando acesa e piscando com o sensor do óleo desligado, como no painel do carro (escuta CAN). A luz da bateria acende também pelas luzes da carga A e B que o painel do carro manda, além da tensão baixa. Sem a escuta CAN, a luz do óleo some."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.113",
   "date": "2026-12-05",
   "sections": [
