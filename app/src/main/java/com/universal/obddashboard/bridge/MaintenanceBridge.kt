@@ -192,7 +192,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
                 intervalKm = ik ?: cur.intervalKm, intervalMonths = im ?: cur.intervalMonths))
         } else {
             val lastAt = o.optLongOrNull("lastAt") ?: System.currentTimeMillis()
-            if (lastAt > System.currentTimeMillis() + 60_000) return@answerAsync err("A última vez não pode ser no futuro.")
+            if (lastAt > System.currentTimeMillis() + 60_000) return@answerAsync err("A data da última vez não pode ser no futuro (só a da próxima troca pode).")
             val lastKm = o.optDoubleOrNull("lastKm")?.takeIf { it >= 0 }
             val (due, e) = nextDue(o, lastKm)
             if (due == null) return@answerAsync err(e!!)
@@ -229,7 +229,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
     /** Documento renovado: {itemId, timestamp, cost?, notes?, nextAt (novo vencimento)}. Vira um registro, sem km. */
     private suspend fun renewDocument(item: MaintenanceItemEntity, o: JSONObject): String {
         val at = o.optLongOrNull("timestamp") ?: System.currentTimeMillis()
-        if (at > System.currentTimeMillis() + 60_000) return err("A data da renovação não pode ser no futuro.")
+        if (at > System.currentTimeMillis() + 60_000) return err("A data da renovação não pode ser no futuro (só a do novo vencimento pode).")
         val next = o.optLongOrNull("nextAt")?.takeIf { it > MIN_DATE_MS } ?: return err("Informe o novo vencimento.")
         if (next <= at) return err("O novo vencimento precisa ser depois da renovação.")
         val dao = db().maintenanceDao()
@@ -261,7 +261,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
         val item = dao.item(itemId, vehicle()) ?: return@answerAsync err("Item não encontrado.")
         if (item.isDocument) return@answerAsync renewDocument(item, o)
         val at = o.optLongOrNull("timestamp") ?: System.currentTimeMillis()
-        if (at > System.currentTimeMillis() + 60_000) return@answerAsync err("A data não pode ser no futuro.")
+        if (at > System.currentTimeMillis() + 60_000) return@answerAsync err("A data do serviço não pode ser no futuro (só a da próxima troca pode).")
         val km = o.optDoubleOrNull("odometerKm")?.takeIf { it >= 0 }
         val (due, e) = nextDue(o, km)
         if (due == null) return@answerAsync err(e!!)

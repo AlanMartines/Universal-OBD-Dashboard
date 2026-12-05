@@ -13,6 +13,8 @@ const dateOnly = (ms) => new Date(ms).toLocaleDateString('pt-BR');
 const dateInput = (ms) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 10); };
 /** "2026-11-11" do campo de data → meio-dia local (evita cair no dia anterior pelo fuso). */
 const fromDateInput = (v) => (v ? new Date(v + 'T12:00:00').getTime() : null);
+/** Data em que foi feito (hoje ou antes): hoje vira o instante atual, porque o meio-dia de hoje ainda é futuro de manhã. */
+const doneDateInput = (v) => { const t = fromDateInput(v); return t == null ? null : (v === dateInput(Date.now()) ? Math.min(t, Date.now()) : t); };
 const numOrNull = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const addMonthsMs = (ms, n) => { const d = new Date(ms); d.setMonth(d.getMonth() + n); return d.getTime(); };
 
@@ -362,7 +364,7 @@ $('doc-rec-save').addEventListener('click', async () => {
   if (docRenewingId == null) return;
   const nextAt = fromDateInput($('doc-rec-next').value);
   if (!nextAt) { toast('Informe o novo vencimento.', true); return; }
-  const body = { itemId: docRenewingId, timestamp: fromDateInput($('doc-rec-when').value), nextAt, cost: numOrNull($('doc-rec-cost').value), notes: $('doc-rec-notes').value.trim() };
+  const body = { itemId: docRenewingId, timestamp: doneDateInput($('doc-rec-when').value), nextAt, cost: numOrNull($('doc-rec-cost').value), notes: $('doc-rec-notes').value.trim() };
   if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Renovação registrada')) {
     $('doc-rec-form').hidden = true;
     docRenewingId = null;
@@ -415,7 +417,7 @@ $('mt-save').addEventListener('click', async () => {
   if (mtEditingId == null && numOrNull($('mt-last-km').value) == null) { toast('Informe o km da última vez (o hodômetro de hoje, se não lembrar).', true); return; }
   const body = { id: mtEditingId, name, notes: $('mt-notes').value.trim(), ...mtNext.read() };
   if (mtEditingId == null) {
-    body.lastAt = fromDateInput($('mt-last-when').value);
+    body.lastAt = doneDateInput($('mt-last-when').value);
     body.lastKm = numOrNull($('mt-last-km').value);
   }
   // Próxima troca já passada (pela data ou pelo km de hoje): cadastra assim mesmo e avisa que já está vencido
@@ -443,7 +445,7 @@ $('mt-rec-save').addEventListener('click', async () => {
   if (mtRecordingId == null) return;
   if (numOrNull($('mt-rec-km').value) == null) { toast('Informe o km do hodômetro.', true); return; }
   const body = {
-    itemId: mtRecordingId, timestamp: fromDateInput($('mt-rec-when').value), odometerKm: numOrNull($('mt-rec-km').value),
+    itemId: mtRecordingId, timestamp: doneDateInput($('mt-rec-when').value), odometerKm: numOrNull($('mt-rec-km').value),
     cost: numOrNull($('mt-rec-cost').value), notes: $('mt-rec-notes').value.trim(), ...mtRecNext.read(),
   };
   if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Serviço registrado')) {
