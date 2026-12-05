@@ -45,7 +45,7 @@ class CaptureScriptTest {
         val ids = s.groups.map { it.id }
         val luzes = s.groups.first { it.id == "warning_lights" }
         assertEquals(listOf("lights_key_on", "lights_oil_unplugged", "lights_oil_plugged", "lights_start"), luzes.steps.map { it.id })
-        // Os dois passos do sensor do óleo (com o mecânico, 01/12/2026) são opcionais e com o motor parado, antes da partida
+        // Os dois passos do sensor do óleo (com o mecânico; feitos em 05/12/2026, a luz do óleo pisca) são opcionais e com o motor parado, antes da partida
         assertTrue(luzes.steps.take(3).all { it.engine == "off" })
         assertTrue(luzes.steps.filter { it.id.startsWith("lights_oil") }.none { it.priority })
         assertTrue("logo depois da ignição", ids.indexOf("warning_lights") == ids.indexOf("ignition") + 1)

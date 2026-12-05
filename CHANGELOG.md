@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **App e painel: luzes do óleo e da carga separadas no Uno (escuta CAN).** O teste do conector do sensor do óleo, na troca de óleo, mostrou que a luz do óleo vem da injeção (0x281 b1 bit 7) e que, com o sensor desligado, ela pisca (bit 6); as luzes A e B não mudam, e passam a se chamar Luz da carga A e Luz da carga B. O perfil ganha a Luz do óleo e a Luz do óleo piscando, sensor desligado, que aparecem também no painel ao vivo.
+- **App: alertas separados.** O alerta único "luz do óleo ou da carga acesa com o motor ligado" virou três: luz do óleo com o motor ligado (crítico: pare e desligue o motor), sensor do óleo desligado (luz piscando) e luz da carga com o motor ligado (alternador sem carregar).
+- **App: roteiro das luzes de aviso.** O passo do sensor do óleo solto diz agora que a luz do óleo pisca ou apaga, conforme o carro, e que a da carga fica acesa.
+
 ## [0.9.112] - 2026-12-04
 
 ### Adicionado

@@ -85,6 +85,11 @@ class CanListenTest {
         // quadros reais de 01/12/2026 com a chave ligada (acesas) e com o motor em marcha lenta (apagadas)
         assertEquals(1.0, decode("t380800004800004B0B00")["can_warn_a"]!!, 1e-9)
         assertEquals(0.0, decode("t380800004000004B0B00")["can_warn_a"]!!, 1e-9)
+        // Luz do óleo (0x281 b1 bit 7) e pisca de sensor desligado (bit 6): teste do conector em 05/12/2026
+        assertEquals(1.0, decode("t2818038180750A082504")["can_oil_light"]!!, 1e-9)
+        assertEquals(0.0, decode("t2818038180750A082504")["can_oil_sensor_off"]!!, 1e-9)
+        assertEquals(1.0, decode("t281803C180750A082504")["can_oil_sensor_off"]!!, 1e-9)
+        assertEquals(0.0, decode("t2818030180750A082504")["can_oil_light"]!!, 1e-9)
         assertEquals(1.0, decode("t3C0440000000")["can_warn_b"]!!, 1e-9)
         assertEquals(0.0, decode("t3C0400000000")["can_warn_b"]!!, 1e-9)
         assertEquals(1.0, decode("t28180381908600000004")["can_engine_light"]!!, 1e-9)

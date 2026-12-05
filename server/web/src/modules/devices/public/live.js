@@ -70,13 +70,14 @@
     ethanol_hint_pct: ['Etanol no tanque (pista da central)', '%', 0],
     can_ac: ['Ar-condicionado (painel)', '', 0], can_lights: ['Luzes acesas (painel)', '', 0], can_defog: ['Desembaçador (painel)', '', 0],
     can_fuel_reserve: ['Aviso de reserva (painel)', '', 0],
-    can_warn_a: ['Luz de aviso A, óleo ou carga (painel)', '', 0], can_warn_b: ['Luz de aviso B, óleo ou carga (painel)', '', 0],
+    can_warn_a: ['Luz da carga A (painel)', '', 0], can_warn_b: ['Luz da carga B (painel)', '', 0],
+    can_oil_light: ['Luz do óleo (painel)', '', 0], can_oil_sensor_off: ['Luz do óleo piscando, sensor desligado (painel)', '', 0],
     can_engine_light: ['Luz da injeção (painel)', '', 0],
   };
   var HEALTH_TEXT = ['Normal', 'Atenção', 'Verificar'];
   var ON_OFF = ['can_ac', 'can_lights', 'can_defog'];
   // Avisos do painel do carro: aceso ou apagado
-  var LIT = ['can_fuel_reserve', 'can_warn_a', 'can_warn_b', 'can_engine_light'];
+  var LIT = ['can_fuel_reserve', 'can_oil_light', 'can_oil_sensor_off', 'can_warn_a', 'can_warn_b', 'can_engine_light'];
   var HIGHLIGHTS = ['speed', 'rpm', 'coolant_temp', 'battery_volts'];
   // Valores que só valem com o motor rodando: sem transmissão, a última leitura (em geral, motor já
   // desligado) mostraria zeros enganosos. Tanque, hodômetro, temperaturas e tensão continuam valendo parado.
@@ -130,7 +131,7 @@
     });
   }
   var GROUPS = [
-    ['Motor', ['derived.estimatedLoadPct', 'derived.vacuumKpa', 'derived.mapOffsetKpa', 'engine_load', 'map', 'maf', 'throttle', 'timing_advance', 'derived.estimatedGear', 'derived.recommendedGear', 'can_rpm', 'can_coolant_temp', 'can_warn_a', 'can_warn_b', 'can_engine_light']],
+    ['Motor', ['derived.estimatedLoadPct', 'derived.vacuumKpa', 'derived.mapOffsetKpa', 'engine_load', 'map', 'maf', 'throttle', 'timing_advance', 'derived.estimatedGear', 'derived.recommendedGear', 'can_rpm', 'can_coolant_temp', 'can_oil_light', 'can_oil_sensor_off', 'can_warn_a', 'can_warn_b', 'can_engine_light']],
     ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
     ['Viagem', ['can_speed', 'trip_distance_km', 'derived.tripDistanceKm', 'trip_km', 'odometer_km']],
     ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battCrankV', 'derived.battDiffV']],

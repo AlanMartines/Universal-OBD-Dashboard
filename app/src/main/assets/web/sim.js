@@ -134,7 +134,7 @@ window.ObdSim = (function () {
       // aviso de reserva do painel (FUEL): aceso nos últimos 20 s de cada ciclo de 3 min
       can_fuel_reserve: tt % 180 >= 160 ? 1 : 0,
       // luzes do óleo, da carga e da injeção: acesas só com o motor parado
-      can_warn_a: v.rpm > 300 ? 0 : 1, can_warn_b: v.rpm > 300 ? 0 : 1, can_engine_light: v.rpm > 300 ? 0 : 1,
+      can_oil_light: v.rpm > 300 ? 0 : 1, can_oil_sensor_off: 0, can_warn_a: v.rpm > 300 ? 0 : 1, can_warn_b: v.rpm > 300 ? 0 : 1, can_engine_light: v.rpm > 300 ? 0 : 1,
     };
 
     const alerts = [];

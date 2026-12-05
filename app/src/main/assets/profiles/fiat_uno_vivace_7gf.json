@@ -289,8 +289,10 @@
       {"id": "can_lights", "name": "Luzes acesas (painel)", "frame": "380", "start": 0, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_defog", "name": "Desembaçador ligado (painel)", "frame": "180", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
-      {"id": "can_warn_a", "name": "Luz de aviso A, óleo ou carga (painel)", "frame": "380", "start": 2, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
-      {"id": "can_warn_b", "name": "Luz de aviso B, óleo ou carga (painel)", "frame": "3C0", "start": 0, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
+      {"id": "can_warn_a", "name": "Luz da carga A (painel)", "frame": "380", "start": 2, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
+      {"id": "can_warn_b", "name": "Luz da carga B (painel)", "frame": "3C0", "start": 0, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
+      {"id": "can_oil_light", "name": "Luz do óleo (painel)", "frame": "281", "start": 1, "length": 1, "formula": "(A >> 7) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
+      {"id": "can_oil_sensor_off", "name": "Luz do óleo piscando, sensor desligado (painel)", "frame": "281", "start": 1, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1},
       {"id": "can_engine_light", "name": "Luz da injeção (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1}
     ]
   },
@@ -434,11 +436,27 @@
       "sustain_ms": 5000
     },
     {
-      "id": "warning_light_running",
-      "_comment": "Luzes do óleo e da carga pela escuta CAN (0x380 b2 bit 3 e 0x3C0 b0 bit 6, gravação de 01/12/2026): acesas com a chave ligada, apagam de 0,2 a 2,3 s depois de o motor pegar e voltam uns 3 s depois de ele parar. Os dois mudam juntos; falta separar qual é qual.",
+      "id": "oil_light_running",
+      "_comment": "Luz do óleo pela escuta CAN (0x281 b1 bit 7, confirmada no teste do conector do sensor em 05/12/2026): acesa com a chave ligada, apaga logo depois de o motor pegar.",
+      "level": "critical",
+      "condition": "can_rpm > 500 && can_oil_light == 1 && can_oil_sensor_off == 0",
+      "message": "Luz do óleo acesa com o motor ligado: pressão do óleo baixa. Pare em local seguro, desligue o motor e confira o nível do óleo.",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "oil_sensor_off",
+      "_comment": "0x281 b1 bit 6: a injeção pisca a luz do óleo quando o circuito do sensor de pressão fica aberto (teste de 05/12/2026), sem gravar código de falha.",
+      "level": "warning",
+      "condition": "can_oil_sensor_off == 1",
+      "message": "Luz do óleo piscando: o sensor de pressão do óleo está desligado ou com mau contato. Confira o conector dele, perto do filtro de óleo.",
+      "sustain_ms": 3000
+    },
+    {
+      "id": "charge_light_running",
+      "_comment": "Luzes da carga pela escuta CAN (0x380 b2 bit 3 e 0x3C0 b0 bit 6): não mudam com o sensor do óleo solto (05/12/2026); acesas com a chave ligada, apagam depois de o motor pegar.",
       "level": "critical",
       "condition": "can_rpm > 500 && (can_warn_a == 1 || can_warn_b == 1)",
-      "message": "Luz do óleo ou da carga acesa com o motor ligado. Pare em local seguro e confira o nível do óleo e a correia do alternador.",
+      "message": "Luz da carga acesa com o motor ligado: o alternador não está carregando a bateria. Confira a correia do alternador e procure uma oficina.",
       "sustain_ms": 5000
     }
   ]
