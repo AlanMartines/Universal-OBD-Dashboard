@@ -30,7 +30,6 @@ __pycache__/
 # Custom
 .claude
 CLAUDE.md
-setup-agent-kit.sh
 .omc/
 graphify-out
 server/web/test/telas-capturas/
