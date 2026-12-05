@@ -27,7 +27,7 @@ Os exemplos são fictícios.
 
 ### `0x040`: Rajada (provável imobilizador)
 
-7 bytes, em 2 gravações. Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista tirada de um documento da Fiat sobre a rede C-CAN (fórum alemão canhack.de, Stilo), o 040 é a resposta e o 041 o pedido do código do imobilizador, com 7 bytes; o conteúdo não é público. Pela apostila da Fiat, a central do Fiat CODE fica dentro do painel (NQS); o diálogo é entre a injeção e o painel.
+7 bytes, em 2 gravações. Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista tirada de um documento da Fiat sobre a rede C-CAN (fórum alemão canhack.de, Stilo), o 040 é a resposta e o 041 o pedido do código do imobilizador, com 7 bytes; o conteúdo não é público. Pela apostila da Fiat, a central do Fiat CODE fica dentro do painel (NQS); o diálogo é entre a injeção e o painel. Em 05/12/2026, nas 4 trocas vistas (2 gravações), sempre ao ligar a chave e em ~30 ms: o 0x041 manda um pedido de 7 bytes (começa com 05) duas vezes, o 0x040 responde com 7 bytes (começa com AB) e o 0x041 fecha com 06 00. O resto do pedido e da resposta muda a cada vez, como no desafio e resposta entre o body computer e a injeção que a palestra "Vehicle immobilization revisited" (36C3, 2019) descreve num Fiat. Os bytes não vão para o mapa.
 
 ### `0x041`: Rajada (provável imobilizador)
 
@@ -71,9 +71,9 @@ Não verificado: b7 bit 2 (4× em 2).
 | b0–b1 | Velocidade | (b0 × 256 + b1) ÷ 16 km/h | `03 80 = 56,0 km/h` | **Confirmado** (02/11/2026) | Velocímetro e hodômetro parcial; mediana +0,6 km/h contra o OBD. | `can_speed` |
 | b3 | Contador de distância | +1 a cada ~10 m; volta a 0 depois de 255 | `7F → 80` | **Confirmado** (04/12/2026) | Em 20 viagens, cada passo valeu de 9,7 a 9,8 m da distância pela velocidade do 0x2A0 (≈ 10 m reais, porque o hodômetro conta ~2 % a mais). O Punto 188 tem um contador igual (6 a 10 m por passo). |  |
 
-### `0x2C1`: Motor (carga, provável)
+### `0x2C1`: Econômetro (injeção → painel, provável)
 
-8 bytes, ~18,4 por segundo, em 20 gravações. Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Comparado de qualquer jeito com o ELM327, a correlação ficava abaixo de 0,5, porque o ELM327 lê cada valor só de tempos em tempos; alinhado no tempo, acompanha o MAP (ver o b1). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero. Em 04/12/2026, nas 20 gravações: o b1 fica em 0 com o motor desligado (98 %) e em 200 com o motor ligado e o carro parado (97 %), qualquer que seja a rotação. Andando, cai com a velocidade (mediana ~162 abaixo de 20 km/h, ~98 acima) e sobe com a rotação na mesma velocidade; acompanha em parte a relação rpm ÷ km/h (correlação 0,49), mas varia de 12 a 178 dentro da mesma marcha. Não é o nível do tanque (correlação 0,16 com o 0x380 b5). Não é a assistência da direção: este carro tem direção hidráulica. Hipótese: algum controle da injeção ligado à carga. Nenhuma fonte cita este ID.
+8 bytes, ~18,4 por segundo, em 20 gravações. Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Comparado de qualquer jeito com o ELM327, a correlação ficava abaixo de 0,5, porque o ELM327 lê cada valor só de tempos em tempos; alinhado no tempo, acompanha o MAP (ver o b1). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero. Em 04/12/2026, nas 20 gravações: o b1 fica em 0 com o motor desligado (98 %) e em 200 com o motor ligado e o carro parado (97 %), qualquer que seja a rotação. Andando, cai com a velocidade (mediana ~162 abaixo de 20 km/h, ~98 acima) e sobe com a rotação na mesma velocidade; acompanha em parte a relação rpm ÷ km/h (correlação 0,49), mas varia de 12 a 178 dentro da mesma marcha. Não é o nível do tanque (correlação 0,16 com o 0x380 b5). Não é a assistência da direção: este carro tem direção hidráulica. Hipótese: algum controle da injeção ligado à carga. Nenhuma fonte cita este ID. Em 05/12/2026, nas 6 gravações do dia: o primeiro e o último 0x2C1 de cada gravação vêm a até 4 ms do 0x281 da injeção, e, nas paradas com a chave desligada (de 66 a 505 s), o 0x2C1 some no mesmo milissegundo que o 0x281, enquanto os IDs do painel (0x2A0, 0x380, 0x3E0, 0x3C0) seguem quase 2 s a mais: quem manda o 0x2C1 é a injeção, e o painel só move o ponteiro. Pela imprensa (WebMotors, Autopapo), o econômetro do Uno é um ponteiro analógico pequeno, com escala laranja e verde, junto do conta-giros; os 0 a 200 devem ser a posição desse ponteiro.
 
 | Onde | Sinal | Fórmula | Exemplo | Situação | Prova | No app |
 |---|---|---|---|---|---|---|
@@ -81,7 +81,7 @@ Não verificado: b7 bit 2 (4× em 2).
 
 ### `0x380`: Painel
 
-8 bytes, ~3,69 por segundo, em 20 gravações. No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram. O b6 passou de 0B para 0F por 0,2 s uma vez, quando o motor apagou com a chave ligada; no Citroën Jumper o 0F é a ignição desligada e, no Ducato X250, o 0A é o aviso do imobilizador.
+8 bytes, ~3,69 por segundo, em 20 gravações. No Ducato X250 o b3 é a tensão da bateria e o b4 bit 0 a falha do sensor de nível; neste carro os dois nunca mudaram. O b6 passou de 0B para 0F por 0,2 s uma vez, quando o motor apagou com a chave ligada; no Citroën Jumper o 0F é a ignição desligada e, no Ducato X250, o 0A é o aviso do imobilizador. Pelo manual do Punto 2012, a luz da reserva acende com ~7 L e pisca andando quando o sistema do tanque falha; no Panda, o painel recebe pela rede o nível do tanque com o sinal de falha do sensor; no Stilo (fórum, só trecho), o 0x380 leva a marca de sensor do tanque com defeito e a de alternador carregando. O b6 bit 2 segue candidato a essa falha, sem prova.
 
 | Onde | Sinal | Fórmula | Exemplo | Situação | Prova | No app |
 |---|---|---|---|---|---|---|
@@ -208,6 +208,9 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 - [O Mecânico: Palio Fire Economy, econômetro comandado pela centralina do motor (consumo instantâneo no painel)](https://omecanico.com.br/por-dentro-do-fire-economy/)
 - [Patente da Fiat US4544909A (1982): econômetro pela rotação, velocidade e marcha; descartado nas gravações para o 0x2C1](https://patents.google.com/patent/US4544909A/en)
 - [Você Pergunta: como funciona o marcador do Palio Economy (faixas branca, amarela até ~4 km/l e verde a partir de ~20 km/l)](https://vocepergunta.com/library/artigo/read/426521-como-funciona-o-marcador-do-palio-economy)
+- [Manual do proprietário do Punto 2012 (Fiat): reserva com ~7 L; a luz pisca andando com falha no sistema do tanque](https://aftersales.fiat.com/eLumData/EN/00/199_PUNTO2012/00_199_PUNTO2012_603.47.010_EN_03_07.17_L_EL/00_199_PUNTO2012_603.47.010_EN_03_07.17_L_EL.pdf)
+- [36C3, "Vehicle immobilization revisited" (2019): desafio e resposta entre body computer e injeção num Fiat](https://media.ccc.de/v/36c3-11020-vehicle_immobilization_revisited)
+- [WebMotors: econômetro do Uno Economy, ponteiro analógico com escala laranja e verde](https://www.webmotors.com.br/wm1/?p=660374)
 
 ## Conferência das medidas
 
