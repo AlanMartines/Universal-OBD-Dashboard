@@ -90,6 +90,7 @@ window.Dash = (function () {
     link: '<path d="M7 4v4M17 4v4M5 8h14v4a7 7 0 0 1-14 0zM12 19v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     fan: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 10.2C10.6 6.4 11.4 3.6 14 3.3c2.2.9 1.5 4.6-2 6.9zM13.6 13c4 .4 6.2 2.4 5.7 5-1.8 1.5-4.8-.8-5.7-5zM10.4 13.2c-2.4 3.2-5.2 4-6.8 2-.3-2.4 3.2-3.6 6.8-2z" fill="currentColor"/>',
     temp: '<path d="M12 3.5a2 2 0 0 1 2 2v8.6a3.6 3.6 0 1 1-4 0V5.5a2 2 0 0 1 2-2zM12 9v7.5M16.5 6.5h3M16.5 9.5h3M3.5 20.5c1.4-1 2.8-1 4.2 0M16.3 20.5c1.4-1 2.8-1 4.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    oil: '<path d="M3 11h3.2l1.3-1.5h5.3l1.4 1.5 5.8-2.4-5.6 7.4H4.8L3 14z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.2 9.5V7.6M8.2 7.6h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20.6 14.4c0 .9-.5 1.5-1.1 1.5s-1.1-.6-1.1-1.5c0-.8 1.1-2.2 1.1-2.2s1.1 1.4 1.1 2.2z" fill="currentColor"/>',
     battery: '<path d="M3 8h18v11H3zM6.5 5.5h3V8M14.5 5.5h3V8M6 13.5h3.5M14.5 13.5H18M16.25 11.75v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
     engine: '<path d="M2.5 11v5M2.5 13.5h2.5M5 9.5h3V7.5h5v2h2.5l2 2H20V10h1.5v7H20v-2h-1.5l-3 3H8l-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
     // Folha aberta do indicador de economia (desenho próprio do projeto); preenchida com a cor do estado
@@ -106,7 +107,7 @@ window.Dash = (function () {
   const ecoLeaf = () => `<span class="eco-leaf" data-ui="eco" title="Economia: sem leitura">${icon('leaf')}</span>`;
   const LIGHTS = [
     ['link', 'OBD desconectado'], ['engine', 'Injeção (MIL)'], ['temp', 'Temperatura do motor'],
-    ['battery', 'Carga da bateria'], ['fuel', 'Reserva'], ['fan', 'Eletroventilador ligado'],
+    ['battery', 'Carga da bateria'], ['oil', 'Pressão do óleo'], ['fuel', 'Reserva'], ['fan', 'Eletroventilador ligado'],
     // Da escuta CAN (somem sem ela) e o alerta ativo mais grave do app
     ['beam', 'Farol ou lanterna acesos'], ['ac', 'Ar-condicionado ligado'], ['defog', 'Desembaçador traseiro ligado'],
     ['alert', 'Alerta ativo'],
@@ -145,6 +146,7 @@ window.Dash = (function () {
     intake: 'intake_temp', engineLoad: 'engine_load', timing: 'timing_advance', stft: 'stft_b1', ltft: 'ltft_b1',
     lambda: 'lambda_b1s1_v', milOn: 'mil_on', dtcCount: 'dtc_count', cabinTemp: 'cabin_temp', cabinPressure: 'cabin_pressure', carTrip: 'trip_km',
     lights: 'can_lights', ac: 'can_ac', defog: 'can_defog', fuelReserve: 'can_fuel_reserve',
+    oilLight: 'can_oil_light', oilSensorOff: 'can_oil_sensor_off', chargeA: 'can_warn_a', chargeB: 'can_warn_b',
   }, meta.roles || {});
   const reading = (key) => {
     const id = roles()[key];
@@ -575,7 +577,7 @@ window.Dash = (function () {
   const pathOf = (pts, close) => 'M ' + pts.map((a) => a[0].toFixed(1) + ' ' + a[1].toFixed(1)).join(' L ') + (close ? ' Z' : '');
 
   const hud = {
-    lightSlot: (id) => (['engine', 'battery', 'temp', 'alert'].includes(id) ? 'lightsL' : 'lightsR'),
+    lightSlot: (id) => (['engine', 'battery', 'oil', 'temp', 'alert'].includes(id) ? 'lightsL' : 'lightsR'),
     markup() {
       return `
         <div class="hud-stage" data-ui="stage">
@@ -1597,14 +1599,19 @@ window.Dash = (function () {
     if (ui.tripTime) ui.tripTime.textContent = elapsed(s);
     if (ui.totalKm) ui.totalKm.textContent = num(s.totalKm, 0);
 
-    // Luzes-espia (Minimal e HUD: só acesas; Cápsula: apagadas esmaecidas)
+    // Luzes-espia: apagadas em cinza em todos os temas; somem só as que o perfil não tem
     const t = thermal();
     const mil = reading('milOn');
     const hot = cool != null && t && cool > t.criticalC;
     setLight('link', !streaming && s.running ? 'warn' : null);
     setLight('engine', mil != null && mil >= 1 ? 'warn' : null);
     setLight('temp', hot ? 'bad' : cool != null && t && cool >= t.fanStage2C ? 'warn' : null, hot);
-    setLight('battery', voltNote()[0] === 'bad' ? 'bad' : null);
+    // Bateria: pela tensão ou pelas luzes da carga que o painel do carro manda (escuta CAN)
+    const lit = (key) => { const v = reading(key); return v != null && v >= 1; };
+    setLight('battery', voltNote()[0] === 'bad' || lit('chargeA') || lit('chargeB') ? 'bad' : null);
+    // Óleo: só pela escuta CAN; pisca com o sensor desligado, como no painel do carro
+    const oilOff = lit('oilSensorOff');
+    setLight('oil', lit('oilLight') || oilOff ? 'bad' : null, oilOff, reading('oilLight') == null && reading('oilSensorOff') == null);
     setLight('fuel', reserve(d) ? 'warn' : null);
     setLight('fan', cool != null && t && cool >= t.fanStage1C ? 'info' : null);
     // Farol, ar e desembaçador vêm da escuta CAN: sem a leitura, o ícone some em todos os temas

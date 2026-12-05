@@ -8,6 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 - **App e painel: luzes de aviso apagadas em cinza.** As luzes do painel (injeção, óleo, bateria, temperatura, faróis, A/C e as outras) ficam sempre à vista quando apagadas, num cinza discreto, em todos os temas; antes sumiam ou ficavam quase da cor do fundo. No tema HUD, as luzes ficam um pouco menores e afastadas dos números da escala; com a tela em pé, vão para uma linha logo abaixo da aba de cima.
+- **App e painel: luz do óleo no painel e luzes da carga na bateria.** O painel ganha a luz do óleo, vermelha quando acesa e piscando com o sensor do óleo desligado, como no painel do carro (escuta CAN). A luz da bateria acende também pelas luzes da carga A e B que o painel do carro manda, além da tensão baixa. Sem a escuta CAN, a luz do óleo some.
 
 ## [0.9.113] - 2026-12-05
 
