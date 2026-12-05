@@ -1,6 +1,6 @@
 {
  "veiculo": "Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)",
- "atualizado": "04/12/2026",
+ "atualizado": "05/12/2026",
  "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only. Pelo manual do AlfaOBD, a B-CAN fica nos pinos 1/9 (e a C-CAN nos 6/14) no Punto Evo, Punto 2012, Grande Punto, Doblò 263, Fiorino 225, 500, MiTo, Giulietta e Ducato 255; o Uno 327 não está nessa lista e usa a pinagem antiga, com a rede nos pinos 6/14, como a escuta confirma.",
  "inventario": {
   "gravacoes": 20,
@@ -12,12 +12,12 @@
   {
    "situacao": "confirmado",
    "texto": "Confirmado",
-   "bits": 121
+   "bits": 123
   },
   {
    "situacao": "pendente",
    "texto": "Pendente de validação",
-   "bits": 20
+   "bits": 19
   },
   {
    "situacao": "nao_verificado",
@@ -27,12 +27,12 @@
   {
    "situacao": "constante",
    "texto": "Constante",
-   "bits": 556
+   "bits": 555
   }
  ],
  "sinais": {
-  "confirmado": 18,
-  "pendente": 6
+  "confirmado": 20,
+  "pendente": 5
  },
  "ids": [
   {
@@ -1353,15 +1353,28 @@
     {
      "byte": 1,
      "bit": 7,
-     "nome": "Luz do óleo pedida pela injeção (provável)",
+     "nome": "Luz do óleo",
      "formula": "1 com o motor parado; 0 quando a rotação chega ao pico da partida",
-     "exemplo": "b1 81 → 01",
-     "situacao": "pendente",
-     "data": "2026-12-04",
-     "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele. No manual do AlfaOBD, o \"interruptor da pressão do óleo\" aparece entre os parâmetros da própria injeção (ON quando a pressão é suficiente), como na apostila: quem lê o interruptor é a injeção. Pela apostila da Fiat Argentina da injeção IAW 4SF (Palio, 2006), a injeção manda ao painel pela rede de baixa velocidade a \"luz testigo de la presión de aceite\"; no 500 (eLearn da Fiat), o sensor do óleo vai à injeção, que passa o estado ao painel pela rede.",
+     "exemplo": "b1 81 acesa, 01 apagada, C1 acesa e piscando",
+     "situacao": "confirmado",
+     "data": "2026-12-05",
+     "prova": "Teste do conector do sensor do óleo na troca de óleo (05/12/2026, chave ligada, motor parado): com o conector solto, o b1 passa de 81 a 01 por 0,3 s e logo a C1 (bit 7 e bit 6 ligados), e a luz do óleo do painel fica piscando; com o conector de volta, o b1 volta a 81. As luzes A (0x380 b2 bit 3) e B (0x3C0 b0 bit 6) não mudam; nenhum código de falha gravado. Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui. Pela apostila da Fiat do motor do Novo Uno (327), \"Gerenciamento eletrônico do motor e mecânica\", a injeção recebe o interruptor do óleo no pino A43 e manda ao painel, pela rede CAN, a temperatura do motor, a rotação, a luz da injeção, a pressão mínima do óleo e o consumo; os outros quatro já estão neste ID, e este bit é o único que sobra para o óleo. As luzes A e B apagam antes dele em 7 de 10 partidas (até 0,5 s), então nenhuma das duas é cópia dele. No manual do AlfaOBD, o \"interruptor da pressão do óleo\" aparece entre os parâmetros da própria injeção (ON quando a pressão é suficiente), como na apostila: quem lê o interruptor é a injeção. Pela apostila da Fiat Argentina da injeção IAW 4SF (Palio, 2006), a injeção manda ao painel pela rede de baixa velocidade a \"luz testigo de la presión de aceite\"; no 500 (eLearn da Fiat), o sensor do óleo vai à injeção, que passa o estado ao painel pela rede.",
      "onde": "b1 bit 7",
-     "situacaoTexto": "Pendente de validação",
-     "quando": "04/12/2026"
+     "situacaoTexto": "Confirmado",
+     "quando": "05/12/2026"
+    },
+    {
+     "byte": 1,
+     "bit": 6,
+     "nome": "Luz do óleo piscando (sensor do óleo desligado)",
+     "formula": "1 com o circuito do sensor do óleo aberto",
+     "exemplo": "b1 C1 = luz do óleo piscando",
+     "situacao": "confirmado",
+     "data": "2026-12-05",
+     "prova": "Teste do conector do sensor do óleo na troca de óleo (05/12/2026, chave ligada, motor parado): com o conector solto, o b1 passa de 81 a 01 por 0,3 s e logo a C1 (bit 7 e bit 6 ligados), e a luz do óleo do painel fica piscando; com o conector de volta, o b1 volta a 81. As luzes A (0x380 b2 bit 3) e B (0x3C0 b0 bit 6) não mudam; nenhum código de falha gravado. Em todas as outras gravações o bit 6 fica em 0: a injeção avisa o sensor desligado piscando a luz, sem gravar código de falha.",
+     "onde": "b1 bit 6",
+     "situacaoTexto": "Confirmado",
+     "quando": "05/12/2026"
     },
     {
      "byte": 2,
@@ -1537,17 +1550,17 @@
      "bits": [
       {
        "bit": 7,
-       "situacao": "pendente",
+       "situacao": "confirmado",
        "trocas": 31,
        "gravacoes": 19,
-       "titulo": "b1 bit 7: Luz do óleo pedida pela injeção (provável) (31 trocas em 19 gravações)"
+       "titulo": "b1 bit 7: Luz do óleo (31 trocas em 19 gravações)"
       },
       {
        "bit": 6,
-       "situacao": "constante",
+       "situacao": "confirmado",
        "trocas": 0,
        "gravacoes": 0,
-       "titulo": "b1 bit 6: Constante"
+       "titulo": "b1 bit 6: Luz do óleo piscando (sensor do óleo desligado)"
       },
       {
        "bit": 5,
@@ -2277,7 +2290,7 @@
      "exemplo": "0C (pé fora, 5ª) → B2 (subida em 2ª)",
      "situacao": "pendente",
      "data": "2026-12-04",
-     "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %. Nas gravações, sobe também com a carga calculada do ELM327 (PID 04, r = 0,59) e, menos, com a borboleta (PID 11, r = 0,44); o MAP continua o mais parecido (0,61). Pela apostila da Fiat Argentina da IAW 4SF (Palio, 2006), além do 0x281 a injeção põe na rede o \"torque del motor\": é o candidato mais provável para o 0x2C1 b1 (torque ou carga, ainda sem escala).",
+     "prova": "Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP e mesmo acelerando até 2.500 rpm (70 mil quadros), e em 0 com o motor desligado. Ao frear até parar, desce a 10–12 (pé fora), sobe a 20–66 conforme o motor volta à marcha lenta e salta para 200 no instante em que a velocidade chega a zero; abaixo de 10 km/h, metade dos quadros já vem em 200. O 200 parece um valor forçado com o carro parado, não uma medida; o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. Comparado com a carga calculada que o ELM327 lê (PID 04, ~2 mil pares alinhados), a correlação é 0,59, parecida com a do MAP. Se a escala for 0,5 % por passo, o b1 vai de 0 a 100 %, como a \"carga do motor %\" que o manual do AlfaOBD descreve para as injeções Marelli (ar no cilindro em relação ao enchimento máximo); não bate em valor com o PID 04, que neste carro quase não passa de 30 %. Nas gravações, sobe também com a carga calculada do ELM327 (PID 04, r = 0,59) e, menos, com a borboleta (PID 11, r = 0,44); o MAP continua o mais parecido (0,61). Pela apostila da Fiat Argentina da IAW 4SF (Palio, 2006), além do 0x281 a injeção põe na rede o \"torque del motor\": é o candidato mais provável para o 0x2C1 b1 (torque ou carga, ainda sem escala). Em 05/12/2026, em cinco aceleradas fortes andando (até 6.480 rpm): com o pé no fundo fica em 178 a 200 (o topo); ao soltar o acelerador cai em degraus até 0 em cerca de 1 s (200 → 162 → 66 → 0), no corte de combustível, e volta a 178–200 ao pisar de novo. Acompanha o pedal; a descida suave é típica do torque calculado pela injeção.",
      "onde": "b1",
      "situacaoTexto": "Pendente de validação",
      "quando": "04/12/2026"
@@ -2836,16 +2849,16 @@
     {
      "byte": 2,
      "bit": 3,
-     "nome": "Luz de aviso A (óleo ou carga)",
+     "nome": "Luz da carga (A)",
      "formula": "1 com a luz acesa",
      "exemplo": "b2 48 acesa, 40 apagada",
      "situacao": "confirmado",
-     "data": "2026-12-01",
-     "prova": "Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. Em 10 partidas de 01 a 04/12, apagou antes do 0x281 b1 bit 7 em 7 (de 0,05 a 0,50 s), junto com a B; como o 0x281 passa 18 vezes por segundo e o 0x380 só 3,7, a diferença não vem da amostragem. Pela apostila da Fiat, o painel lê direto pelo fio o D+ do alternador: a A e a B devem ser as duas da carga, e a luz do óleo deve vir do 0x281 b1 bit 7. Pela apostila da Fiat da arquitetura G1 do Palio (de onde o 327 deriva), o painel lê o D+ do alternador pelo fio, no pino 15 (\"entrada de comando da luz do alternador\"), e a injeção não manda nada do alternador pela rede. No Bravo e no Punto, o eLearn da Fiat (citado no fiatforum) manda conferir que a luz acende com o D+ abaixo de 5,5 V e apaga acima disso; lá quem lê o D+ é o body computer, no Uno é o painel.",
+     "data": "2026-12-05",
+     "prova": "Teste do conector do sensor do óleo na troca de óleo (05/12/2026, chave ligada, motor parado): com o conector solto, o b1 passa de 81 a 01 por 0,3 s e logo a C1 (bit 7 e bit 6 ligados), e a luz do óleo do painel fica piscando; com o conector de volta, o b1 volta a 81. As luzes A (0x380 b2 bit 3) e B (0x3C0 b0 bit 6) não mudam; nenhum código de falha gravado. Fica acesa com a chave ligada e apaga na partida junto com a outra: as duas são da carga (o painel lê o D+ do alternador pelo fio). Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. Em 10 partidas de 01 a 04/12, apagou antes do 0x281 b1 bit 7 em 7 (de 0,05 a 0,50 s), junto com a B; como o 0x281 passa 18 vezes por segundo e o 0x380 só 3,7, a diferença não vem da amostragem. Pela apostila da Fiat, o painel lê direto pelo fio o D+ do alternador: a A e a B devem ser as duas da carga, e a luz do óleo deve vir do 0x281 b1 bit 7. Pela apostila da Fiat da arquitetura G1 do Palio (de onde o 327 deriva), o painel lê o D+ do alternador pelo fio, no pino 15 (\"entrada de comando da luz do alternador\"), e a injeção não manda nada do alternador pela rede. No Bravo e no Punto, o eLearn da Fiat (citado no fiatforum) manda conferir que a luz acende com o D+ abaixo de 5,5 V e apaga acima disso; lá quem lê o D+ é o body computer, no Uno é o painel.",
      "app": "can_warn_a",
      "onde": "b2 bit 3",
      "situacaoTexto": "Confirmado",
-     "quando": "01/12/2026"
+     "quando": "05/12/2026"
     },
     {
      "byte": 4,
@@ -3036,7 +3049,7 @@
        "situacao": "confirmado",
        "trocas": 63,
        "gravacoes": 19,
-       "titulo": "b2 bit 3: Luz de aviso A (óleo ou carga) (63 trocas em 19 gravações)"
+       "titulo": "b2 bit 3: Luz da carga (A) (63 trocas em 19 gravações)"
       },
       {
        "bit": 2,
@@ -3390,16 +3403,16 @@
     {
      "byte": 0,
      "bit": 6,
-     "nome": "Luz de aviso B (óleo ou carga)",
+     "nome": "Luz da carga (B)",
      "formula": "1 com a luz acesa",
      "exemplo": "b0 40 acesa, 00 apagada",
      "situacao": "confirmado",
-     "data": "2026-12-01",
-     "prova": "Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A). Contra: no painel do Ducato X250, testado na bancada, este bit acende a luz da bateria. As fontes divergem; o teste do conector do óleo decide. Em 04/12/2026: apaga no mesmo quadro que a A em 10 de 10 partidas, e antes do 0x281 b1 bit 7 (luz do óleo pela injeção) em 7 delas; portanto não é a do óleo. Com o painel do Ducato X250, o mais provável é a luz da bateria, ligada ao D+ do alternador pelo fio. Pela apostila da G1 do Palio, o D+ do alternador chega ao painel pelo fio; na do Linea, a luz de \"recarga insuficiente da bateria\" é separada da de \"pressão de óleo insuficiente\".",
+     "data": "2026-12-05",
+     "prova": "Teste do conector do sensor do óleo na troca de óleo (05/12/2026, chave ligada, motor parado): com o conector solto, o b1 passa de 81 a 01 por 0,3 s e logo a C1 (bit 7 e bit 6 ligados), e a luz do óleo do painel fica piscando; com o conector de volta, o b1 volta a 81. As luzes A (0x380 b2 bit 3) e B (0x3C0 b0 bit 6) não mudam; nenhum código de falha gravado. Fica acesa com a chave ligada e apaga na partida junto com a outra: as duas são da carga (o painel lê o D+ do alternador pelo fio). Muda no mesmo quadro que a luz A em partidas e paradas. Qual é qual: teste do conector do óleo. Provável luz do óleo, por eliminação (ver a luz A). Contra: no painel do Ducato X250, testado na bancada, este bit acende a luz da bateria. As fontes divergem; o teste do conector do óleo decide. Em 04/12/2026: apaga no mesmo quadro que a A em 10 de 10 partidas, e antes do 0x281 b1 bit 7 (luz do óleo pela injeção) em 7 delas; portanto não é a do óleo. Com o painel do Ducato X250, o mais provável é a luz da bateria, ligada ao D+ do alternador pelo fio. Pela apostila da G1 do Palio, o D+ do alternador chega ao painel pelo fio; na do Linea, a luz de \"recarga insuficiente da bateria\" é separada da de \"pressão de óleo insuficiente\".",
      "app": "can_warn_b",
      "onde": "b0 bit 6",
      "situacaoTexto": "Confirmado",
-     "quando": "01/12/2026"
+     "quando": "05/12/2026"
     }
    ],
    "grade": [
@@ -3418,7 +3431,7 @@
        "situacao": "confirmado",
        "trocas": 41,
        "gravacoes": 18,
-       "titulo": "b0 bit 6: Luz de aviso B (óleo ou carga) (41 trocas em 18 gravações)"
+       "titulo": "b0 bit 6: Luz da carga (B) (41 trocas em 18 gravações)"
       },
       {
        "bit": 5,
@@ -6427,10 +6440,8 @@
   }
  ],
  "aTestar": [
-  "Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). O esperado: o 0x281 b1 bit 7 (luz do óleo pela injeção) muda, e as luzes A (0x380) e B (0x3C0) não, porque as duas devem ser da carga",
   "Corte do A/C (0x281 b2 bit 7): com o A/C ligado, arrancar e ouvir o compressor desligar por uns segundos",
   "Aviso de reserva junto com a luz do carro",
-  "0x2C1 b1 (carga do motor, provável): andando em 2ª, pisar fundo e soltar o acelerador e ver se sobe e cai junto com o pedal (parado, já se sabe que fica em 200 mesmo acelerando)",
   "Ré e limpadores",
   "Setas, pisca-alerta e freio de mão pelo Roteiro"
  ],
