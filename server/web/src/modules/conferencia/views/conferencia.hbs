@@ -91,7 +91,7 @@
       <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Fontes cruzadas</h2></div>
       <div class="card-body">
         <p class="small mb-2">Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses, sempre conferidas nas gravações deste carro.</p>
-        <ul class="mb-0 small">{{#each mapa.fontes}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer">{{nome}}</a></li>{{/each}}</ul>
+        <ul class="mb-0 small">{{#each mapa.fontes}}<li>{{#if url}}<a href="{{url}}" target="_blank" rel="noopener noreferrer">{{nome}}</a>{{else}}{{nome}} (material de treinamento, sem link público){{/if}}</li>{{/each}}</ul>
       </div>
     </section>
     {{/if}}

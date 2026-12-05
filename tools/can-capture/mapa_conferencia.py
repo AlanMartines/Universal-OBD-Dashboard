@@ -176,7 +176,8 @@ def markdown(d):
     if d["fontes"]:
         L += ["", "## Fontes cruzadas", "",
               "Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses, sempre conferidas nas gravações deste carro:", ""]
-        L += [f"- [{f['nome']}]({f['url']})" for f in d["fontes"]]
+        L += [f"- [{f['nome']}]({f['url']})" if f.get("url") else f"- {f['nome']} (material de treinamento, sem link público)"
+              for f in d["fontes"]]
     L += ["", "## Conferência das medidas", "", "| Medida | Compara | Situação | Resultado | Próximo passo |", "|---|---|---|---|---|"]
     L += [f"| {esc(m['nome'])} | {esc(m['compara'])} | **{m['situacaoTexto']}** ({m['quando']}) | {esc(m['resultado'])} | {esc(m['proximo'])} |"
           for m in d["medidas"]]
