@@ -8,7 +8,7 @@
    {
     "id": "040",
     "nome": "Rajada (provável imobilizador)",
-    "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista do Grande Punto (fórum do Multiecuscan, hoje fora do ar, vista só no trecho do buscador), o 040 é a resposta e o 041 o pedido do código do imobilizador.",
+    "nota": "Com o 0x041: uma rajada curta (0x041, 0x040, 0x041) em só 2 de 20 viagens de 01 a 04/12, uma com o motor parado e outra em marcha lenta; em 31/10 parecia vir a cada ~180 s. Hipótese: a troca cifrada entre a injeção e o imobilizador (Fiat CODE usa duas mensagens CAN cifradas; o Punto 188 tem um par parecido). Numa lista tirada de um documento da Fiat sobre a rede C-CAN (fórum alemão canhack.de, Stilo), o 040 é a resposta e o 041 o pedido do código do imobilizador, com 7 bytes; o conteúdo não é público.",
     "sinais": []
    },
    {
@@ -47,7 +47,7 @@
       "exemplo": "b1 81 → 01",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\"."
+      "prova": "Apaga de 0,6 a 2,2 s depois do arranque, no pico da partida (1.300 a 1.850 rpm), e volta no instante em que o motor para. No painel do Punto 188 e no do Ducato X250, testados na bancada, este bit acende a luz da pressão do óleo. Teste: soltar o conector do sensor do óleo com a chave ligada e o motor parado. No código de um Stilo que lê a rede do carro, este bit é o \"Oil pressure stat\". No fórum alemão canhack.de, o b1 de um Stilo aparece como 80 (piloto automático desligado) e 82 (ligado): ali o piloto é o bit 1, e o bit 7, sem explicação, bate com uma leitura feita com o motor parado. Num registro de um Stilo publicado no fórum Fiat, com o motor quente rodando, o b1 vem 00: o bit 7 apagado, como aqui."
      },
      {
       "byte": 2,
@@ -57,7 +57,7 @@
       "exemplo": "b2 C0 → 40",
       "situacao": "pendente",
       "data": "2026-12-04",
-      "prova": "Em 20 viagens, cai só com o A/C ligado: 324 vezes, mediana de 3 s, quase todas abaixo de 10 s, na arrancada (começa a ~1.160 rpm e ~17 km/h, borboleta mediana de 32 % contra 18 %) ou com a marcha lenta baixa. Com o A/C desligado, fica sempre em 1. Falta ouvir o compressor desligar na arrancada."
+      "prova": "Em 20 viagens, cai só com o A/C ligado: 324 vezes, mediana de 3 s, quase todas abaixo de 10 s, na arrancada (começa a ~1.160 rpm e ~17 km/h, borboleta mediana de 32 % contra 18 %) ou com a marcha lenta baixa. Com o A/C desligado, fica sempre em 1. Falta ouvir o compressor desligar na arrancada. No mesmo registro do Stilo, sem A/C, o b2 vem 80: o bit 7 ligado, como aqui com o A/C desligado."
      },
      {
       "byte": 2,
@@ -324,7 +324,7 @@
     "id": "700",
     "nome": "Gerenciamento da rede",
     "sinais": [],
-    "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes."
+    "nota": "~1 por segundo. No Punto 188, o 0x700 e o 0x701 são o gerenciamento da rede (NM): o b1 muda entre dormindo e acordado (bit 2 = acordado), o que bate com os bits raros daqui. O Ducato X250 tem os mesmos 6 bytes. No Stilo (canhack.de), os bytes b2 a b5 do 0x700 são o mapa dos módulos acordados na rede; aqui, o b5 bit 1 muda 20 vezes em 17 gravações, o que combina com um módulo entrando e saindo."
    },
    {
     "id": "701",
@@ -589,6 +589,14 @@
   {
    "nome": "Doblò 2016 com IAW 7GF-2 Flex: PIDs que a injeção responde pelo ELM327",
    "url": "https://github.com/ferrarijonas/doblo-obd"
+  },
+  {
+   "nome": "canhack.de (Alemanha): rede interna do Fiat Stilo, byte a byte (0x281, 0x2A0, 0x380, 0x180, 0x6D3, 0x700)",
+   "url": "https://www.canhack.de/viewtopic.php?t=28"
+  },
+  {
+   "nome": "canhack.de: lista da rede C-CAN do Stilo tirada de um documento da Fiat (0x040/0x041 do imobilizador)",
+   "url": "https://www.canhack.de/viewtopic.php?t=79"
   }
  ]
 }
