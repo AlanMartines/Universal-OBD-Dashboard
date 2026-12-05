@@ -19,9 +19,9 @@ Os exemplos são fictícios.
 | Situação | Bits |
 |---|---|
 | Confirmado | 129 |
-| Pendente de validação | 4 |
-| Não verificado | 54 |
-| Constante | 557 |
+| Pendente de validação | 12 |
+| Não verificado | 47 |
+| Constante | 556 |
 
 ## Sinais por ID
 
@@ -69,11 +69,13 @@ Não verificado: b7 bit 2 (4× em 2).
 | b0–b1 | Velocidade | (b0 × 256 + b1) ÷ 16 km/h | `03 80 = 56,0 km/h` | **Confirmado** (02/11/2026) | Velocímetro e hodômetro parcial; mediana +0,6 km/h contra o OBD. | `can_speed` |
 | b3 | Contador de distância | +1 a cada ~10 m; volta a 0 depois de 255 | `7F → 80` | **Confirmado** (04/12/2026) | Em 20 viagens, cada passo valeu de 9,7 a 9,8 m da distância pela velocidade do 0x2A0 (≈ 10 m reais, porque o hodômetro conta ~2 % a mais). O Punto 188 tem um contador igual (6 a 10 m por passo). |  |
 
-### `0x2C1`: Desconhecido
+### `0x2C1`: Motor (carga, provável)
 
-8 bytes, ~18,4 por segundo, em 20 gravações. Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Não acompanha nada lido pelo ELM327 (borboleta, carga, MAP, sonda lambda, avanço, ajuste da mistura, temperatura do ar, rotação, velocidade: correlação abaixo de 0,5 em todas as viagens). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero. Em 04/12/2026, nas 20 gravações: o b1 fica em 0 com o motor desligado (98 %) e em 200 com o motor ligado e o carro parado (97 %), qualquer que seja a rotação. Andando, cai com a velocidade (mediana ~162 abaixo de 20 km/h, ~98 acima) e sobe com a rotação na mesma velocidade; acompanha em parte a relação rpm ÷ km/h (correlação 0,49), mas varia de 12 a 178 dentro da mesma marcha. Não é o nível do tanque (correlação 0,16 com o 0x380 b5). Não é a assistência da direção: este carro tem direção hidráulica. Hipótese: algum controle da injeção ligado à carga. Nenhuma fonte cita este ID.
+8 bytes, ~18,4 por segundo, em 20 gravações. Passa ~18 vezes por segundo, como o 0x281. O b1 vai de 0 a 200, só em números pares. Comparado de qualquer jeito com o ELM327, a correlação ficava abaixo de 0,5, porque o ELM327 lê cada valor só de tempos em tempos; alinhado no tempo, acompanha o MAP (ver o b1). Nenhuma fonte cita este ID; o Ducato X250 tem um 0x2A1 parecido, sempre zero. Em 04/12/2026, nas 20 gravações: o b1 fica em 0 com o motor desligado (98 %) e em 200 com o motor ligado e o carro parado (97 %), qualquer que seja a rotação. Andando, cai com a velocidade (mediana ~162 abaixo de 20 km/h, ~98 acima) e sobe com a rotação na mesma velocidade; acompanha em parte a relação rpm ÷ km/h (correlação 0,49), mas varia de 12 a 178 dentro da mesma marcha. Não é o nível do tanque (correlação 0,16 com o 0x380 b5). Não é a assistência da direção: este carro tem direção hidráulica. Hipótese: algum controle da injeção ligado à carga. Nenhuma fonte cita este ID.
 
-Não verificado: b1, 7 bits (2815 a 6556 trocas).
+| Onde | Sinal | Fórmula | Exemplo | Situação | Prova | No app |
+|---|---|---|---|---|---|---|
+| b1 | Carga do motor (provável) | 0 a 200, só pares; sobe com a pressão no coletor; 200 com o carro parado e o motor ligado | `0C (pé fora, 5ª) → B2 (subida em 2ª)` | **Pendente de validação** (04/12/2026) | Em 20 gravações, alinhado a menos de 150 ms de cada leitura do MAP pelo ELM327 (14 mil pares, andando): a mediana sobe sem parar com o MAP, de 16 a 20–29 kPa até 178 a 90–99 kPa (correlação 0,61). Com o corte de combustível (consumo zero no 0x281 b4), 84 % dos valores ficam abaixo de 60; com o A/C ligado, sobe ~32 na mesma velocidade, como uma carga a mais. Os valores andam em degraus (12, 82, 114, 130, 146, 162, 178, 188) e mudam a cada 1 ou 2 s. Parado com o motor ligado fica em 200 qualquer que seja o MAP, e em 0 com o motor desligado: o significado exato (carga, torque ou pedido de torque) ainda não fecha. Nenhuma fonte da Fiat cita este ID. |  |
 
 ### `0x380`: Painel
 
@@ -167,7 +169,7 @@ Não verificado: b1 bit 2 (4× em 2), bit 1 (4× em 2).
 - Luz do óleo × carga: tirar o conector do sensor do óleo com a chave ligada (na troca de óleo). O esperado: o 0x281 b1 bit 7 (luz do óleo pela injeção) muda, e as luzes A (0x380) e B (0x3C0) não, porque as duas devem ser da carga
 - Corte do A/C (0x281 b2 bit 7): com o A/C ligado, arrancar e ouvir o compressor desligar por uns segundos
 - Aviso de reserva junto com a luz do carro
-- 0x2C1: acelerar em ponto morto até 3.000 rpm, parado; e, andando em 2ª a velocidade constante, pisar e soltar o acelerador. Se mudar no ponto morto, acompanha a rotação; se mudar só com o pedal, a carga
+- 0x2C1 b1 (carga do motor, provável): parado, acelerar em ponto morto até 3.000 rpm (se ficar em 200, o parado é outro modo); andando em 2ª, pisar fundo e soltar o acelerador e ver se sobe e cai junto com o pedal
 - Ré e limpadores
 - Setas, pisca-alerta e freio de mão pelo Roteiro
 
