@@ -8,7 +8,7 @@ GLOBAL_MD="$CLAUDE_HOME/CLAUDE.md"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "🚀 Iniciando configuração definitiva de Skills, Multi-Agentes, Web Headless e CLAUDE.md..."
+echo "🚀 Iniciando configuração definitiva de Skills, Multi-Agentes, Web Headless, YouTube e CLAUDE.md..."
 
 if ! command -v git &> /dev/null; then
   echo "❌ Erro: 'git' não está instalado."
@@ -134,7 +134,67 @@ When researching solutions, documentation, CVEs, GitHub issues, or external APIs
    - Never paste raw HTML dumps into the final response. Cross-verify facts across languages, cite exact URLs/versions, and deliver the synthesized answer in the user's requested language.
 EOF
 
-# 5. Perfis nativos de Subagentes (~/.claude/agents/)
+# 5. Skill de Análise e Visão de Vídeos do YouTube (youtube-watcher)
+echo "📺 Configurando skill 'youtube-watcher' (yt-dlp + ffmpeg)..."
+if ! command -v yt-dlp &> /dev/null; then
+  echo "   📦 Instalando yt-dlp..."
+  curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp && chmod a+rx /usr/local/bin/yt-dlp || true
+fi
+
+if ! command -v ffmpeg &> /dev/null && command -v apt-get &> /dev/null; then
+  echo "   📦 Instalando ffmpeg..."
+  apt-get update -qq && apt-get install -y -qq ffmpeg || true
+fi
+
+mkdir -p "$SKILLS_DIR/youtube-watcher"
+cat << 'EOF' > "$SKILLS_DIR/youtube-watcher/SKILL.md"
+---
+name: youtube-watcher
+description: Watch, transcribe, summarize, and visually inspect YouTube videos using yt-dlp and ffmpeg. Use whenever the user shares a YouTube URL or asks to analyze, extract code/steps, or summarize a video.
+---
+
+# YouTube Video Analysis & Visual Inspection Protocol
+
+When given a YouTube URL:
+
+1. **Fast Path — Metadata & Clean Transcript (`yt-dlp`):**
+   - Extract title, description, and subtitles first (preferring manual subtitles, falling back to auto-generated in the video's language or English/Portuguese) without downloading the full video file:
+     ```bash
+     TMP_YT=$(mktemp -d)
+     yt-dlp --skip-download --write-subs --write-auto-subs --sub-lang "pt,en,es" --sub-format vtt -o "$TMP_YT/video" "<YOUTUBE_URL>"
+     python3 -c "
+     import glob, re
+     files = glob.glob('$TMP_YT/*.vtt')
+     if not files:
+         print('NO_SUBTITLES')
+     else:
+         text = open(files[0], encoding='utf-8').read()
+         text = re.sub(r'WEBVTT.*?\n\n', '', text, flags=re.S)
+         text = re.sub(r'\d{2}:\d{2}:\d{2}\.\d{3} --> .*?\n', '', text)
+         text = re.sub(r'<[^>]+>', '', text)
+         lines = []
+         for line in text.splitlines():
+             line = line.strip()
+             if line and (not lines or lines[-1] != line):
+                 lines.append(line)
+         print(' '.join(lines)[:25000])
+     "
+     ```
+2. **Visual Inspection Path ("Watching" On-Screen Code, UI, or Diagrams):**
+   - If the video lacks subtitles OR the user asks about visual elements (code on screen, terminal commands, wiring diagrams, UI layouts):
+     - Download a lightweight 720p stream and extract 1 frame every 20 seconds into `$TMP_YT/frames/`:
+       ```bash
+       mkdir -p "$TMP_YT/frames"
+       yt-dlp -f "bestvideo[height<=720][ext=mp4]/best[height<=720]" -o "$TMP_YT/video.mp4" "<YOUTUBE_URL>"
+       ffmpeg -i "$TMP_YT/video.mp4" -vf "fps=1/20,scale=1280:-1" "$TMP_YT/frames/frame_%03d.jpg" -loglevel error
+       ```
+     - Use the `Read` tool on key frames (`frame_001.jpg`, etc.) to visually inspect diagrams, code snippets, or settings shown on screen.
+3. **Cleanup & Token Economy:**
+   - Always remove `$TMP_YT` after analysis (`rm -rf "$TMP_YT"`).
+   - Never dump raw `.vtt` timestamps into the chat. Deliver a structured summary, extracted commands/code, and timestamped highlights.
+EOF
+
+# 6. Perfis nativos de Subagentes (~/.claude/agents/)
 echo "🤖 Criando perfis de subagentes especializados em $AGENTS_DIR..."
 
 cat << 'EOF' > "$AGENTS_DIR/codebase-scout.md"
@@ -179,7 +239,7 @@ You are a meticulous code and infrastructure refiner.
 - Apply surgical refinements directly when safe, or report blocking issues with exact fixes.
 EOF
 
-# 6. Configuração automática do ~/.claude/CLAUDE.md (Idempotente)
+# 7. Configuração automática do ~/.claude/CLAUDE.md (Idempotente)
 echo "📜 Configurando regras globais em $GLOBAL_MD..."
 touch "$GLOBAL_MD"
 if ! grep -q "# Regras Globais de Execução" "$GLOBAL_MD"; then
@@ -189,22 +249,32 @@ if ! grep -q "# Regras Globais de Execução" "$GLOBAL_MD"; then
 - **Economia de Tokens:** Sempre siga o protocolo da skill `token-saver` ao ler arquivos, logs e saídas de terminal.
 - **Dividir para Conquistar:** Em tarefas com múltiplos arquivos, debug de infraestrutura ou refatorações, acione automaticamente a skill `multi-agent-orchestrator` e delegue buscas/revisões aos subagentes (`codebase-scout`, `web-researcher`, `code-refiner`).
 - **Pesquisa Web:** Ao pesquisar erros, documentações ou APIs externas, aplique a skill `headless-web-research` usando Chrome headless e busque primariamente em inglês além do português.
+- **Vídeos do YouTube:** Sempre que uma URL do YouTube for fornecida, acione a skill `youtube-watcher` para transcrever e inspecionar visualmente o conteúdo.
 - **Planejamento Persistente:** Para tarefas longas ou migrações multi-etapas, utilize `planning-with-files` para manter o estado em disco sem perder contexto.
 EOF
   echo "   ✔ Regras globais adicionadas ao $GLOBAL_MD."
 else
-  echo "   ✔ Regras globais já presentes em $GLOBAL_MD (mantidas sem duplicar)."
+  # Garante que a regra do YouTube seja adicionada caso o CLAUDE.md já existisse antes
+  if ! grep -q "youtube-watcher" "$GLOBAL_MD"; then
+    sed -i '/# Regras Globais de Execução/a - **Vídeos do YouTube:** Sempre que uma URL do YouTube for fornecida, acione a skill `youtube-watcher` para transcrever e inspecionar visualmente o conteúdo.' "$GLOBAL_MD"
+    echo "   ✔ Regra 'youtube-watcher' adicionada ao $GLOBAL_MD existente."
+  else
+    echo "   ✔ Regras globais já presentes em $GLOBAL_MD (mantidas sem duplicar)."
+  fi
 fi
 
-# 7. Verificação segura do RTK (Rust Token Killer)
+# 8. Verificação segura e compilação nativa do RTK (Rust Token Killer)
 echo "🦀 Verificando RTK (Rust Token Killer)..."
 if command -v rtk &> /dev/null; then
   if rtk --version &> /dev/null; then
     echo "   ✔ RTK funcional. Atualizando hook global..."
     rtk init -g || true
   else
-    echo "   ⚠️  Binário 'rtk' incompatível com a arquitetura desta CPU (Illegal instruction)."
-    echo "      Para compilar nativamente (se tiver cargo): RUSTFLAGS='-C target-cpu=native' cargo install --force --git https://github.com/rtk-ai/rtk"
+    echo "   ⚠️  Binário 'rtk' incompatível com a CPU (Illegal instruction)."
+    if command -v cargo &> /dev/null; then
+      echo "   📦 Recompilando RTK nativamente para esta CPU..."
+      RUSTFLAGS="-C target-cpu=native" cargo install --force --git https://github.com/rtk-ai/rtk rtk && rtk init -g || true
+    fi
   fi
 elif command -v cargo &> /dev/null; then
   echo "   📦 Compilando RTK nativamente para esta CPU..."
