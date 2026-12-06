@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.116] - 2026-12-06
+
 ### Alterado
 - **App: velocidade da rede CAN nas contas.** Com a escuta CAN, o fator da velocidade, o percurso sem GPS, a inclinação, a distância sem GPS e o sensor de movimento usam a velocidade do painel (1/16 km/h, dez vezes por segundo) em vez da do OBD (inteira, truncada: 0,48 km/h abaixo). Cada fonte aprende o próprio fator, e a velocidade do carro é comparada com a do GPS no instante do fix. O sensor de movimento recebe a velocidade já com o fator.
 - **App: GPS a cada 1 s, no instante em que foi medido.** O fix e as leituras do celular levam o instante da medida, não o da chegada (o fix chegava 0,3 a 0,8 s atrasado). A precisão do rumo e da velocidade do Android entram na bússola e no fator da velocidade.
