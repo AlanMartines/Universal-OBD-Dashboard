@@ -1318,6 +1318,114 @@ describe('API', () => {
     });
   });
 
+  describe('correção do percurso estimado', () => {
+    let dono; let dev; let outro;
+    const T0 = Date.now() - 120000;
+    const post = (token, body) => app.inject({ method: 'POST', url: '/api/v1/track-corrections', headers: token ? { authorization: `Bearer ${token}` } : {}, payload: body });
+    const est = { 'derived.positionEstimated': 1, 'derived.estDistanceM': 50 };
+    const pos = async (d, seq) => (await pool.query('SELECT latitude, longitude FROM telemetry_samples WHERE device_id = $1 AND seq = $2', [d.id, seq])).rows[0];
+    const correction = { trip_local_id: 7, from_ms: T0, to_ms: T0 + 4000, max_seq: 9, knots: [[T0, 0, 0], [T0 + 2000, 0.002, 0], [T0 + 4000, 0.002, -0.004]] };
+
+    before(async () => {
+      dono = await userToken(app, admin, 'donocorrecao');
+      dev = await pairDevice(app, dono, 'cccccccc-1111-4111-8111-cccccccccccc');
+      outro = await pairDevice(app, dono, 'cccccccc-2222-4222-8222-cccccccccccc');
+      const at = (seq, ms, extra) => sample(seq, { ts: T0 + ms, tripId: 7, gps: { lat: -10, lon: -20, accuracyM: 40 }, ...extra });
+      await send(app, dev.deviceToken, [
+        at(1, 0, { metrics: { speed: 30, ...est } }), // no início do intervalo: fica de fora (from_ms < t)
+        at(2, 1000, { metrics: { speed: 30, ...est } }),
+        at(3, 2000, { metrics: { speed: 30, ...est } }),
+        at(4, 3000, { metrics: { speed: 30, ...est } }),
+        at(5, 3500, { metrics: { speed: 30 }, gps: { lat: -10, lon: -20, accuracyM: 5 } }), // GPS de verdade: não muda
+        at(6, 4000, { metrics: { speed: 30, ...est } }),
+        at(7, 6000, { metrics: { speed: 30, ...est } }), // depois do intervalo
+        at(8, 2000, { tripId: 8, metrics: { speed: 30, ...est } }), // outra viagem
+        sample(9, { ts: T0 + 2500, tripId: 7, metrics: { speed: 30, ...est } }), // sem posição
+        at(10, 3800, { metrics: { speed: 30, ...est } }), // seq > max_seq: subiu já corrigida pelo app
+      ]);
+      await send(app, outro.deviceToken, [at(1, 2000, { metrics: { speed: 30, ...est } })]);
+    });
+
+    test('desloca só os pontos estimados da viagem e do intervalo, pelos nós', async () => {
+      const res = await post(dev.deviceToken, { corrections: [correction] });
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(res.json(), {
+        received: 1, applied: 1, samples: 4,
+        results: [{ trip_local_id: 7, from_ms: T0, to_ms: T0 + 4000, status: 'applied', samples: 4 }],
+      });
+      const near = (a, b) => Math.abs(a - b) < 1e-9;
+      assert.deepEqual(await pos(dev, 1), { latitude: -10, longitude: -20 });
+      let p = await pos(dev, 2); // metade do primeiro trecho
+      assert.ok(near(p.latitude, -9.999) && near(p.longitude, -20), JSON.stringify(p));
+      p = await pos(dev, 3); // em cima do nó do meio
+      assert.ok(near(p.latitude, -9.998) && near(p.longitude, -20), JSON.stringify(p));
+      p = await pos(dev, 4); // metade do segundo trecho
+      assert.ok(near(p.latitude, -9.998) && near(p.longitude, -20.002), JSON.stringify(p));
+      assert.deepEqual(await pos(dev, 5), { latitude: -10, longitude: -20 });
+      p = await pos(dev, 6);
+      assert.ok(near(p.latitude, -9.998) && near(p.longitude, -20.004), JSON.stringify(p));
+      assert.deepEqual(await pos(dev, 7), { latitude: -10, longitude: -20 });
+      assert.deepEqual(await pos(dev, 8), { latitude: -10, longitude: -20 });
+      assert.deepEqual(await pos(dev, 9), { latitude: null, longitude: null });
+      assert.deepEqual(await pos(dev, 10), { latitude: -10, longitude: -20 }, 'seq acima de max_seq não muda');
+      assert.deepEqual(await pos(outro, 1), { latitude: -10, longitude: -20 }, 'outro aparelho não muda');
+    });
+
+    test('reenvio da mesma correção não desloca de novo', async () => {
+      const before2 = await pos(dev, 4);
+      const res = await post(dev.deviceToken, { corrections: [correction, { ...correction, trip_local_id: 8 }] });
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
+      assert.equal(body.applied, 1);
+      assert.deepEqual(body.results.map((r) => r.status), ['already_applied', 'applied']);
+      assert.deepEqual(await pos(dev, 4), before2);
+      // A viagem 8 recebeu a dela, uma vez só
+      const p = await pos(dev, 8);
+      assert.ok(Math.abs(p.latitude - -9.998) < 1e-9);
+      assert.equal((await post(dev.deviceToken, { corrections: [{ ...correction, trip_local_id: 8 }] })).json().applied, 0);
+      assert.ok(Math.abs((await pos(dev, 8)).latitude - -9.998) < 1e-9);
+    });
+
+    test('limites e contrato', async () => {
+      const c = (extra) => ({ ...correction, trip_local_id: 99, ...extra });
+      assert.equal((await post(null, { corrections: [c()] })).statusCode, 401);
+      assert.equal((await post('obd_dev_tokeninvalidotokeninvalido', { corrections: [c()] })).statusCode, 401);
+      assert.equal((await post(dev.deviceToken, { corrections: [] })).statusCode, 400);
+      const many = Array.from({ length: 51 }, (_, i) => c({ trip_local_id: 100 + i }));
+      assert.equal((await post(dev.deviceToken, { corrections: many })).statusCode, 400, 'no máximo 50 correções');
+      const knots = Array.from({ length: 201 }, (_, i) => [T0 + i, 0, 0]);
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ to_ms: T0 + 1000, knots })] })).statusCode, 400, 'no máximo 200 nós');
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ knots: [[T0, 0.1, 0]] })] })).statusCode, 400, '|dLat| < 0,1°');
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ knots: [[T0, 0, -0.1]] })] })).statusCode, 400, '|dLon| < 0,1°');
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ knots: [[T0, 0, 0, 0]] })] })).statusCode, 400);
+      const bad = async (extra) => {
+        const res = await post(dev.deviceToken, { corrections: [c(extra)] });
+        assert.equal(res.statusCode, 400);
+        assert.deepEqual(res.json(), { error: 'invalid_knots' });
+      };
+      await bad({ knots: [[T0 + 1, 0, 0]] }); // primeiro nó fora de from_ms
+      await bad({ knots: [[T0, 0, 0], [T0, 0.001, 0]] }); // t não cresce
+      await bad({ knots: [[T0, 0, 0], [T0 + 5000, 0.001, 0]] }); // passa de to_ms
+      await bad({ to_ms: T0 }); // intervalo vazio
+      await bad({ to_ms: T0 + 7 * 3600000 }); // mais de 6 h
+      const dup = await post(dev.deviceToken, { corrections: [c(), c()] });
+      assert.deepEqual([dup.statusCode, dup.json().error], [400, 'duplicate_correction']);
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ extra: 1 })] })).statusCode, 400);
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ max_seq: undefined })] })).statusCode, 400, 'max_seq é obrigatório');
+      assert.equal((await post(dev.deviceToken, { corrections: [c({ max_seq: 0 })] })).statusCode, 400);
+      // Nada do que foi recusado ficou marcado como aplicado
+      assert.equal((await pool.query('SELECT count(*)::int n FROM track_corrections WHERE device_id = $1 AND trip_id >= 99', [dev.id])).rows[0].n, 0);
+    });
+
+    test('a marca da correção some com a retenção da telemetria', async () => {
+      const old = Date.now() - 100 * 86400000;
+      await pool.query('INSERT INTO track_corrections (device_id, trip_id, from_ms, to_ms, knots, samples) VALUES ($1, 50, $2, $3, 1, 0)', [dev.id, old, old + 1000]);
+      await purgeExpired(pool, 90);
+      const { rows } = await pool.query('SELECT trip_id FROM track_corrections WHERE device_id = $1 ORDER BY trip_id', [dev.id]);
+      assert.deepEqual(rows.map((r) => Number(r.trip_id)), [7, 8]);
+    });
+  });
+
   describe('manutenção espelhada do app', () => {
     const post = (token, body) => app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${token}` }, payload: body });
     const DAY = 864e5;

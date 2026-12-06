@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.2.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.3.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -52,18 +52,33 @@
  *   em ms), bt_espera_total (soma das esperas), bt_envios, bt_bytes e bt_falhas (bytes que a fila recusou depois
  *   de 1 s cheia: perdidos no caminho para o celular). Engasgo curto não importa; espera longa ou falha, sim.
  *
+ * O que muda da 2.2 (medidas mais limpas dos sensores; as linhas antigas têm o mesmo formato, e o app atual lê tudo):
+ * - LSM6DS3 a 208 Hz pelo FIFO do próprio sensor: a média de 200 ms usa todas as amostras (cerca de 42), com o filtro
+ *   anti-falseamento de 50 Hz. Na 2.2 eram 10 leituras soltas de um sensor a 104 Hz, e a vibração do motor entrava na
+ *   média (falseamento). gx, gy e gz passam a ter 3 casas.
+ * - Linha nova "# imu2", logo depois de cada "# lsm6ds3": amostras, temperatura do chip e mínimo, máximo e desvio
+ *   padrão de cada eixo do acelerômetro no mesmo bloco. O app atual ignora a linha.
+ * - Bússola QMC5883L a 50 Hz de verdade (a 2.2 configurava 200 Hz), lida quando há dado novo; leitura com estouro
+ *   da faixa é descartada.
+ * - BMP180: pressão a 4 Hz (temperatura a cada 1 s), média e uma linha por segundo com 2 casas (era a cada 5 s, 1 casa).
+ * - Bateria: cada leitura é a mediana de 7 conversões (tira os picos do rádio do Bluetooth).
+ * - "# inicio" diz a calibração do ADC gravada no ESP32 (adc_cal=efuse_tp, efuse_vref ou padrao).
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
  * cerca de 2 s. Nada é enviado à rede para acordá-la.
  *
  * Sensores (todos recomendados; ausentes não travam nada), no I2C (SDA em D25, SCL em D26):
- *   BMP180:  # bmp180 temp=24.3C pressao=1013.2hPa                     (a cada 5 s)
- *   LSM6DS3: # lsm6ds3 ax=0.012 ay=-0.034 az=0.998 gx=0.1 gy=-0.2 gz=0.0 pico=0.15   (a cada 200 ms)
+ *   BMP180:  # bmp180 temp=24.31C pressao=1013.27hPa                   (a cada 1 s)
+ *   LSM6DS3: # lsm6ds3 ax=0.012 ay=-0.034 az=0.998 gx=0.104 gy=-0.213 gz=0.000 pico=0.15   (a cada 200 ms)
+ *            # imu2 n=42 temp=31.25 xmin=-0.123 xmax=0.456 ymin=-0.100 ymax=0.200 zmin=0.800 zmax=1.200
+ *              xsd=0.012 ysd=0.010 zsd=0.030                            (uma linha só, logo depois da "# lsm6ds3")
  *   GY-273 (QMC5883L, QMC5883P ou HMC5883L): # mag x=12.3 y=-4.5 z=30.1           (a cada 200 ms)
  *   Bateria (divisor R5 100 kΩ / R6 20 kΩ no D34): # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87  (a cada 1 s)
+ * Início: # inicio motivo=energia adc_cal=efuse_tp
  * Saúde (a cada 10 s, junto do "# stats"):
- *   # saude v=2.2 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
+ *   # saude v=2.3 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0
@@ -87,7 +102,11 @@
 #include "freertos/stream_buffer.h"
 #include "freertos/task.h"
 
-#define VERSAO "2.2"
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+#include "esp_adc/adc_cali_scheme.h"
+#endif
+
+#define VERSAO "2.3"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -134,13 +153,16 @@ const uint32_t SENSOR_PROCURA_MS = 30000;   // sensor ausente: procura de novo a
 const uint32_t SENSOR_PERDIDO_MS = 10000;   // sem resposta por 10 s: tratado como ausente e procurado de novo
 
 const uint8_t BMP_ADDR = 0x77;
-const unsigned long AMB_MS = 5000;   // o app descarta leituras com mais de 10 s
+const uint32_t BMP_CICLO_MS = 250;    // uma pressão a cada 250 ms (4 Hz)
+const uint32_t BMP_TEMP_MS = 1000;    // temperatura (para a compensação) a cada 1 s
+const uint32_t BMP_ENVIA_MS = 1000;   // linha com a média a cada 1 s (o app descarta leituras com mais de 10 s)
 
 // Tensão da bateria: divisor R5 100 kΩ / R6 20 kΩ no D34 (ADC1, que funciona com o Bluetooth ligado).
 const int BAT_PIN = 34;
 const float BAT_DIVISOR = (100.0f + 20.0f) / 20.0f;   // 12 V viram 2,00 V no pino (com 22 kΩ no R6: (100 + 22) / 22)
 const float BAT_AJUSTE = 1.0f;                       // correção fina; prefira calibrar no app
 const float BAT_MIN_V = 4.0f;                        // abaixo disso não há divisor (o ESP32 nem ligaria)
+const uint8_t BAT_MEDIANA = 7;                       // conversões por leitura; vale a do meio (tira os picos do rádio)
 
 const uint8_t LSM_ADDRS[] = {0x6A, 0x6B};  // SA0 no GND ou no 3V3
 
@@ -148,9 +170,10 @@ const uint8_t LSM_ADDRS[] = {0x6A, 0x6B};  // SA0 no GND ou no 3V3
 const uint32_t PASSO_MS = 10;
 const uint32_t BAT_A_CADA = 1;     // 100 Hz
 const uint32_t BAT_ENVIA = 100;    // 1 s
-const uint32_t IMU_A_CADA = 2;     // 50 Hz
+const uint32_t IMU_A_CADA = 2;     // esvazia o FIFO do LSM6DS3 a cada 20 ms (cerca de 4 amostras de 208 Hz por vez)
 const uint32_t IMU_ENVIA = 20;     // 200 ms
-const uint32_t MAG_A_CADA = 5;     // 20 Hz
+const uint32_t MAG_A_CADA = 1;     // QMC5883L: confere o dado novo (DRDY) a cada 10 ms; o chip mede a 50 Hz
+const uint32_t MAG_A_CADA_OUTROS = 5;   // QMC5883P e HMC5883L: 20 Hz, como antes
 const uint32_t MAG_ENVIA = 20;     // 200 ms
 
 // LEDs de estado. O LED da placa acende com nível alto.
@@ -454,6 +477,7 @@ bool i2cWrite(uint8_t addr, uint8_t reg, uint8_t value) {
 
 // ---------------------------------------------------------------- BMP180: leitura direta, sem biblioteca e sem esperar parado
 bool bmpOk = false;
+bool bmpTemUt = false;   // já há temperatura (UT) para compensar a pressão
 uint32_t bmpRespondeu = 0;
 int16_t ac1, ac2, ac3, b1, b2, mc, md;
 uint16_t ac4, ac5, ac6;
@@ -470,17 +494,18 @@ void bmpBegin(bool silencioso) {
   auto u16 = [&](int i) { return (uint16_t)((c[i] << 8) | c[i + 1]); };
   ac1 = s16(0); ac2 = s16(2); ac3 = s16(4); ac4 = u16(6); ac5 = u16(8); ac6 = u16(10);
   b1 = s16(12); b2 = s16(14); mc = s16(18); md = s16(20);
+  bmpTemUt = false;   // a primeira medida do ciclo começa pela temperatura
   bmpOk = true;
   bmpRespondeu = millis();
   sendLine("# bmp180 ok");
 }
 
-// Contas do datasheet: temperatura em décimos de °C e pressão em Pa.
-void bmpCalcula(int32_t ut, int32_t up, int32_t &temp10, int32_t &pa) {
+// Contas do datasheet: temperatura em °C (B5 / 160, sem arredondar para décimos) e pressão em Pa.
+void bmpCalcula(int32_t ut, int32_t up, float &tempC, int32_t &pa) {
   int32_t x1 = ((ut - (int32_t)ac6) * (int32_t)ac5) >> 15;
   int32_t x2 = ((int32_t)mc << 11) / (x1 + md);
   int32_t b5 = x1 + x2;
-  temp10 = (b5 + 8) >> 4;
+  tempC = (b5 + 8) / 160.0f;   // a folha de dados faz (B5 + 8) >> 4 em décimos de °C; aqui sem cortar as casas
   int32_t b6 = b5 - 4000;
   x1 = (b2 * ((b6 * b6) >> 12)) >> 11;
   x2 = (ac2 * b6) >> 11;
@@ -498,24 +523,48 @@ void bmpCalcula(int32_t ut, int32_t up, int32_t &temp10, int32_t &pa) {
   pa = p + ((x1 + x2 + 3791) >> 4);
 }
 
-// Máquina de estados: pede a temperatura, volta 10 ms depois, pede a pressão, volta 30 ms depois.
+// Máquina de estados, sem esperar parado: a cada BMP_CICLO_MS pede a pressão (OSS 3: até 25,5 ms de conversão; volta
+// 30 ms depois). A cada BMP_TEMP_MS pede antes a temperatura (até 4,5 ms; volta 10 ms depois), que a compensação usa.
+// A cada BMP_ENVIA_MS manda a média das pressões e das temperaturas do último segundo (4 e 1 medidas).
 enum BmpFase { BMP_PARADO, BMP_TEMP, BMP_PRESSAO };
 BmpFase bmpFase = BMP_PARADO;
-uint32_t bmpPronto = 0, bmpUltimo = 0;
+uint32_t bmpPronto = 0, bmpUltimo = 0, bmpTempUltima = 0, bmpEnviou = 0;
 int32_t bmpUt = 0;
+int32_t bmpSomaPa = 0;
+float bmpSomaTemp = 0;
+uint8_t bmpN = 0;
+
+void bmpEnvia(uint32_t agora) {
+  if (agora - bmpEnviou < BMP_ENVIA_MS) return;
+  bmpEnviou = agora;
+  if (!bmpN) return;   // sem medida no último segundo: o aviso de "sem resposta" fica com a tarefa dos sensores
+  char line[64];
+  snprintf(line, sizeof(line), "# bmp180 temp=%.2fC pressao=%.2fhPa", bmpSomaTemp / bmpN, bmpSomaPa / (100.0f * bmpN));
+  sendLine(line);
+  bmpSomaPa = 0;
+  bmpSomaTemp = 0;
+  bmpN = 0;
+}
 
 void bmpPasso(uint32_t agora) {
   uint8_t b[3];
   switch (bmpFase) {
     case BMP_PARADO:
-      if (agora - bmpUltimo < AMB_MS) return;
+      if (agora - bmpUltimo < BMP_CICLO_MS) break;
       bmpUltimo = agora;
-      if (i2cWrite(BMP_ADDR, 0xF4, 0x2E)) { bmpFase = BMP_TEMP; bmpPronto = agora + 10; }
+      if (!bmpTemUt || agora - bmpTempUltima >= BMP_TEMP_MS) {
+        if (i2cWrite(BMP_ADDR, 0xF4, 0x2E)) { bmpFase = BMP_TEMP; bmpPronto = agora + 10; }
+      } else if (i2cWrite(BMP_ADDR, 0xF4, 0x34 + (BMP_OSS << 6))) {
+        bmpFase = BMP_PRESSAO;
+        bmpPronto = agora + 30;
+      }
       break;
     case BMP_TEMP:
-      if ((int32_t)(agora - bmpPronto) < 0) return;
+      if ((int32_t)(agora - bmpPronto) < 0) break;
       if (i2cRead(BMP_ADDR, 0xF6, b, 2) && i2cWrite(BMP_ADDR, 0xF4, 0x34 + (BMP_OSS << 6))) {
         bmpUt = (b[0] << 8) | b[1];
+        bmpTemUt = true;
+        bmpTempUltima = agora;
         bmpFase = BMP_PRESSAO;
         bmpPronto = agora + 30;
       } else {
@@ -523,36 +572,105 @@ void bmpPasso(uint32_t agora) {
       }
       break;
     case BMP_PRESSAO: {
-      if ((int32_t)(agora - bmpPronto) < 0) return;
+      if ((int32_t)(agora - bmpPronto) < 0) break;
       bmpFase = BMP_PARADO;
       if (!i2cRead(BMP_ADDR, 0xF6, b, 3)) break;
       int32_t up = (((int32_t)b[0] << 16) | ((int32_t)b[1] << 8) | b[2]) >> (8 - BMP_OSS);
-      int32_t t10, pa;
-      bmpCalcula(bmpUt, up, t10, pa);
+      float tempC;
+      int32_t pa;
+      bmpCalcula(bmpUt, up, tempC, pa);
       bmpRespondeu = agora;
-      char line[64];
-      long t = labs((long)t10);
-      snprintf(line, sizeof(line), "# bmp180 temp=%s%ld.%ldC pressao=%ld.%ldhPa",
-               t10 < 0 ? "-" : "", t / 10, t % 10, (long)(pa / 100), (long)((pa % 100) / 10));
-      sendLine(line);
+      bmpSomaPa += pa;
+      bmpSomaTemp += tempC;
+      bmpN++;
       break;
     }
   }
+  bmpEnvia(agora);
 }
 
-// ---------------------------------------------------------------- LSM6DS3: ±4 g e ±250 °/s a 104 Hz
-uint8_t lsmAddr = 0;
-const float LSM_G_PER_LSB = 0.000122f;
-const float LSM_DPS_PER_LSB = 0.00875f;
-float imuSum[6];
+// ---------------------------------------------------------------- LSM6DS3: ±4 g e ±245 °/s a 208 Hz, pelo FIFO do sensor
+// Fontes: folha de dados do LSM6DS3 (DocID026899 Rev 4) e nota de aplicação AN4650 Rev 1; para o LSM6DS3TR-C, a folha
+// de dados dele e a AN5130.
+//
+// Por que o FIFO: até a 2.2, o sensor media a 104 Hz e o programa lia uma amostra solta a cada 20 ms. A vibração do motor
+// acima de 25 Hz "dobrava" para frequências baixas (falseamento) e entrava na média: na lenta, o ruído subia de 3 para
+// 13 mg. Agora o sensor mede a 208 Hz e guarda cada amostra no FIFO dele (8 KB no LSM6DS3, cerca de 3 s); a cada 20 ms o
+// programa esvazia o FIFO, e a média de 200 ms usa TODAS as amostras do bloco (cerca de 42). O que vibra acima de 104 Hz
+// (metade de 208) é cortado antes da conversão:
+//  - LSM6DS3 (WHO_AM_I 0x69): XL_BW_SCAL_ODR = 1 (CTRL4_C bit 7) libera a escolha do filtro anti-falseamento analógico,
+//    e BW_XL = 11 (CTRL1_XL bits 1:0) o põe em 50 Hz (folha de dados §9.12, tabelas 46 e 48, e §9.15). Sem o bit, a
+//    208 Hz o filtro seria de 100 Hz (tabela 48), perto demais de 104 Hz.
+//  - LSM6DS3TR-C (0x6A): esses bits são outros nele (LPF1_BW_SEL e BW0_XL no CTRL1_XL; DEN_XL_EN no CTRL4_C). Ficam em
+//    0: o filtro digital LPF1 fica em ODR/2 (folha de dados do TR-C, CTRL8_XL).
+// O LPF2 digital (CTRL8_XL e TAP_CFG) não é usado: a média de 200 ms das 42 amostras já é um passa-baixa, e o pico do
+// bloco precisa da vibração rápida (buracos e lombadas).
+//
+// Leitura do FIFO (AN4650 §8): com giroscópio e acelerômetro na mesma taxa e sem decimação, os dados se repetem em
+// conjuntos de 6 palavras de 16 bits: Gx Gy Gz XLx XLy XLz (§8.5.1, tabela 71). FIFO_STATUS1/2 (3Ah/3Bh) dão as palavras
+// não lidas (DIFF_FIFO, 12 bits; 11 no TR-C, com o bit 3 do 3Bh sempre 0) e FIFO_STATUS3/4 (3Ch/3Dh) a posição da
+// próxima palavra no conjunto (FIFO_PATTERN). Uma leitura de vários bytes a partir do 3Eh volta sozinha ao 3Eh depois do
+// 3Fh (AN4650 §3.6.1; AN5130 §4.7.1): um conjunto inteiro sai numa leitura só.
+// BDU (CTRL3_C bit 6): a folha do LSM6DS3 pede BDU = 0 para ler o FIFO (§9.52 a §9.57); a do TR-C pede BDU = 1 (§9.54).
+uint8_t lsmAddr = 0, lsmId = 0;
+const float LSM_G_PER_LSB = 0.000122f;    // ±4 g: 0,122 mg por unidade
+const float LSM_DPS_PER_LSB = 0.00875f;   // ±245 °/s: 8,75 m°/s por unidade
+// Ao configurar, as primeiras amostras ainda têm o filtro assentando: a 208 Hz com o filtro de 50 Hz são 4 do acelerômetro
+// (AN4650 §2.6.2, tabela 12) e 2 do giroscópio (§2.7.1, tabela 17). Descarta 4 conjuntos.
+const uint8_t LSM_DESCARTA = 4;
+const uint8_t LSM_LOTE = 8;               // conjuntos por leitura: 96 bytes (o buffer do Wire tem 128)
+const uint8_t LSM_MAX_POR_VEZ = 32;       // limite por passo (154 ms de dados); se atrasar, o resto sai no passo seguinte
+int32_t imuSomaG[3], imuSomaA[3];         // somas em unidades cruas: contas exatas, sem perder casas
+int64_t imuQuadA[3];                      // soma dos quadrados (desvio padrão)
+int16_t imuMinA[3], imuMaxA[3];
 float imuPeak = 0;
 int imuCount = 0;
+uint8_t lsmDescartar = 0;
+float lsmTemp = NAN;                      // temperatura do chip, a última lida
 uint32_t lsmRespondeu = 0;
+
+void imuZera() {
+  for (int i = 0; i < 3; i++) {
+    imuSomaG[i] = imuSomaA[i] = 0;
+    imuQuadA[i] = 0;
+    imuMinA[i] = INT16_MAX;
+    imuMaxA[i] = INT16_MIN;
+  }
+  imuPeak = 0;
+  imuCount = 0;
+}
+
+// Liga os dois sensores a 208 Hz e o FIFO em modo contínuo. Os valores de cada registrador estão comentados com a seção.
+bool lsmConfigura(uint8_t addr, uint8_t id) {
+  bool trc = id == 0x6A;
+  return i2cWrite(addr, 0x0A, 0x00)                  // FIFO_CTRL5: bypass, esvazia o FIFO (AN4650 §8.2.1)
+      && i2cWrite(addr, 0x12, trc ? 0x44 : 0x04)     // CTRL3_C: IF_INC (endereço automático); BDU só no TR-C (acima)
+      && i2cWrite(addr, 0x13, trc ? 0x00 : 0x80)     // CTRL4_C: XL_BW_SCAL_ODR no LSM6DS3 (§9.15); 0 no TR-C
+      && i2cWrite(addr, 0x10, trc ? 0x58 : 0x5B)     // CTRL1_XL: 0101 = 208 Hz, 10 = ±4 g, 11 = filtro de 50 Hz (§9.12)
+      && i2cWrite(addr, 0x11, 0x50)                  // CTRL2_G: 0101 = 208 Hz, 00 = ±245 °/s (§9.13)
+      && i2cWrite(addr, 0x06, 0x00)                  // FIFO_CTRL1 e 2: sem limite (FTH) nem passos/tempo no FIFO (§9.3, §9.4)
+      && i2cWrite(addr, 0x07, 0x00)
+      && i2cWrite(addr, 0x08, 0x09)                  // FIFO_CTRL3: giroscópio 001 e acelerômetro 001, sem decimação (§9.5)
+      && i2cWrite(addr, 0x09, 0x00)                  // FIFO_CTRL4: sem o 3º e o 4º conjunto (§9.6)
+      && i2cWrite(addr, 0x0A, 0x2E);                 // FIFO_CTRL5: ODR do FIFO 0101 = 208 Hz, modo 110 = contínuo (§9.7)
+}
+
+// Temperatura do chip (OUT_TEMP 20h/21h, §9.27): 0 = 25 °C; 16 unidades por °C no LSM6DS3 (tabela 5), 256 no TR-C.
+// Com BDU = 0 (LSM6DS3), o byte alto pode mudar entre as duas metades: lê duas vezes e só aceita se baterem (1 °C).
+void lsmLeTemp() {
+  uint8_t t[4];
+  if (!i2cRead(lsmAddr, 0x20, t, 2) || !i2cRead(lsmAddr, 0x20, t + 2, 2)) return;
+  int16_t r1 = (int16_t)((t[1] << 8) | t[0]);
+  int16_t r2 = (int16_t)((t[3] << 8) | t[2]);
+  float lsb = lsmId == 0x6A ? 256.0f : 16.0f;
+  if (abs(r1 - r2) > (int)lsb) return;
+  lsmTemp = 25.0f + r2 / lsb;
+}
 
 void lsmBegin(bool silencioso) {
   for (uint8_t addr : LSM_ADDRS) {
     uint8_t id = 0;
-    // WHO_AM_I: 0x69 no LSM6DS3, 0x6A no LSM6DS3TR-C (o mesmo mapa de registradores para o que usamos)
+    // WHO_AM_I: 0x69 no LSM6DS3, 0x6A no LSM6DS3TR-C (os registradores que mudam entre os dois estão em lsmConfigura)
     if (!i2cRead(addr, 0x0F, &id, 1)) continue;
     if (id != 0x69 && id != 0x6A) {
       if (!silencioso) {
@@ -562,9 +680,12 @@ void lsmBegin(bool silencioso) {
       }
       continue;
     }
-    // CTRL3_C: BDU e endereço automático; CTRL1_XL: 104 Hz, ±4 g; CTRL2_G: 104 Hz, ±250 °/s
-    if (i2cWrite(addr, 0x12, 0x44) && i2cWrite(addr, 0x10, 0x48) && i2cWrite(addr, 0x11, 0x40)) {
+    if (lsmConfigura(addr, id)) {
       lsmAddr = addr;
+      lsmId = id;
+      lsmDescartar = LSM_DESCARTA;
+      lsmTemp = NAN;
+      imuZera();
       lsmRespondeu = millis();
       char line[48];
       snprintf(line, sizeof(line), "# lsm6ds3 ok em 0x%02X (id 0x%02X)", addr, id);
@@ -578,24 +699,56 @@ void lsmBegin(bool silencioso) {
 
 void lsmSleep() {
   if (!lsmAddr) return;
+  i2cWrite(lsmAddr, 0x0A, 0x00);   // FIFO em bypass
   i2cWrite(lsmAddr, 0x10, 0x00);
   i2cWrite(lsmAddr, 0x11, 0x00);
 }
 
-void lsmSample(uint32_t agora) {
-  uint8_t b[12];
-  if (!i2cRead(lsmAddr, 0x22, b, 12)) return;   // giroscópio e acelerômetro, 12 bytes de uma vez
-  lsmRespondeu = agora;
-  float v[6];
-  for (int i = 0; i < 6; i++) {
-    int16_t raw = (int16_t)((b[2 * i + 1] << 8) | b[2 * i]);
-    v[i] = raw * (i < 3 ? LSM_DPS_PER_LSB : LSM_G_PER_LSB);
+// Um conjunto do FIFO (12 bytes: Gx Gy Gz XLx XLy XLz, byte baixo primeiro).
+void lsmAmostra(const uint8_t *b) {
+  if (lsmDescartar) {
+    lsmDescartar--;
+    return;
   }
-  for (int i = 0; i < 6; i++) imuSum[i] += v[i];
-  float mag = sqrtf(v[3] * v[3] + v[4] * v[4] + v[5] * v[5]);
-  float dev = fabsf(mag - 1.0f);
+  int16_t r[6];
+  for (int i = 0; i < 6; i++) r[i] = (int16_t)((b[2 * i + 1] << 8) | b[2 * i]);
+  for (int i = 0; i < 3; i++) {
+    imuSomaG[i] += r[i];
+    int16_t a = r[3 + i];
+    imuSomaA[i] += a;
+    imuQuadA[i] += (int32_t)a * a;
+    if (a < imuMinA[i]) imuMinA[i] = a;
+    if (a > imuMaxA[i]) imuMaxA[i] = a;
+  }
+  float ax = r[3] * LSM_G_PER_LSB, ay = r[4] * LSM_G_PER_LSB, az = r[5] * LSM_G_PER_LSB;
+  float dev = fabsf(sqrtf(ax * ax + ay * ay + az * az) - 1.0f);
   if (dev > imuPeak) imuPeak = dev;
   imuCount++;
+}
+
+// Esvazia o FIFO: só conjuntos inteiros, a partir do Gx.
+void lsmSample(uint32_t agora) {
+  uint8_t st[4];
+  if (!i2cRead(lsmAddr, 0x3A, st, 4)) return;                 // FIFO_STATUS1 a 4
+  uint16_t palavras = ((st[1] & 0x0F) << 8) | st[0];
+  uint16_t padrao = ((st[3] & 0x03) << 8) | st[2];
+  if (padrao >= 6) return;                                    // fora do padrão de 6 palavras: espera a próxima
+  uint8_t b[LSM_LOTE * 12];
+  if (padrao) {                                               // no meio de um conjunto: joga fora até o próximo Gx
+    uint8_t resto = 6 - padrao;
+    if (palavras < resto) return;
+    if (!i2cRead(lsmAddr, 0x3E, b, resto * 2)) return;
+    palavras -= resto;
+  }
+  uint16_t conjuntos = palavras / 6;
+  if (conjuntos > LSM_MAX_POR_VEZ) conjuntos = LSM_MAX_POR_VEZ;
+  while (conjuntos) {
+    uint8_t k = conjuntos < LSM_LOTE ? conjuntos : LSM_LOTE;
+    if (!i2cRead(lsmAddr, 0x3E, b, k * 12)) return;
+    lsmRespondeu = agora;
+    for (uint8_t i = 0; i < k; i++) lsmAmostra(b + 12 * i);
+    conjuntos -= k;
+  }
 }
 
 void sendImu(uint32_t agora) {
@@ -607,14 +760,29 @@ void sendImu(uint32_t agora) {
     }
     return;
   }
-  float n = imuCount;
-  char line[112];
-  snprintf(line, sizeof(line), "# lsm6ds3 ax=%.3f ay=%.3f az=%.3f gx=%.1f gy=%.1f gz=%.1f pico=%.2f",
-           imuSum[3] / n, imuSum[4] / n, imuSum[5] / n, imuSum[0] / n, imuSum[1] / n, imuSum[2] / n, imuPeak);
+  lsmLeTemp();
+  double n = imuCount;
+  float a[3], g[3], sd[3];
+  for (int i = 0; i < 3; i++) {
+    double media = imuSomaA[i] / n;
+    double var = imuQuadA[i] / n - media * media;   // desvio padrão do bloco (população: divide por n)
+    a[i] = media * LSM_G_PER_LSB;
+    g[i] = imuSomaG[i] / n * LSM_DPS_PER_LSB;
+    sd[i] = var > 0 ? sqrt(var) * LSM_G_PER_LSB : 0;
+  }
+  char line[160];
+  // Mesmo formato da 2.2 (o app lê exatamente assim), só gx, gy e gz com 3 casas
+  snprintf(line, sizeof(line), "# lsm6ds3 ax=%.3f ay=%.3f az=%.3f gx=%.3f gy=%.3f gz=%.3f pico=%.2f",
+           a[0], a[1], a[2], g[0], g[1], g[2], imuPeak);
   sendLine(line);
-  for (float &x : imuSum) x = 0;
-  imuPeak = 0;
-  imuCount = 0;
+  if (!isnan(lsmTemp)) {
+    snprintf(line, sizeof(line),
+             "# imu2 n=%d temp=%.2f xmin=%.3f xmax=%.3f ymin=%.3f ymax=%.3f zmin=%.3f zmax=%.3f xsd=%.3f ysd=%.3f zsd=%.3f",
+             imuCount, lsmTemp, imuMinA[0] * LSM_G_PER_LSB, imuMaxA[0] * LSM_G_PER_LSB, imuMinA[1] * LSM_G_PER_LSB,
+             imuMaxA[1] * LSM_G_PER_LSB, imuMinA[2] * LSM_G_PER_LSB, imuMaxA[2] * LSM_G_PER_LSB, sd[0], sd[1], sd[2]);
+    sendLine(line);
+  }
+  imuZera();
 }
 
 // ---------------------------------------------------------------- Magnetômetro: QMC5883L, QMC5883P ou HMC5883L
@@ -631,7 +799,9 @@ void magBegin(bool silencioso) {
   const char *name = nullptr;
   if (i2cRead(0x0D, 0x0D, id, 1) && id[0] == 0xFF &&
       i2cWrite(0x0D, 0x0B, 0x01) &&                // período de SET/RESET recomendado pela folha de dados
-      i2cWrite(0x0D, 0x09, 0x1D)) {                // contínuo, 50 Hz, ±8 G, 512 amostras por média
+      // Control 1 (09h): OSR 512 (bits 7:6 = 00), ±8 G (5:4 = 01), 50 Hz (3:2 = 01), contínuo (1:0 = 01). A 2.2 usava
+      // 0x1D, que é 200 Hz (ODR 11), e não os 50 Hz do comentário de então (folha de dados do QMC5883L, Control Register 1).
+      i2cWrite(0x0D, 0x09, 0x15)) {
     magChip = MAG_QMC5883L; magAddr = 0x0D; magUtPerLsb = 100.0f / 3000.0f; name = "qmc5883l";
   } else if (i2cRead(0x2C, 0x00, id, 1) && id[0] == 0x80 &&
       i2cWrite(0x2C, 0x29, 0x06) &&                // sinal dos eixos, como no exemplo da folha de dados
@@ -665,7 +835,12 @@ void magSample(uint32_t agora) {
   uint8_t b[6];
   int16_t x, y, z;
   if (magChip == MAG_QMC5883L) {
+    // Status (06h): bit 0 DRDY (dado novo; a leitura dos dados o apaga), bit 1 OVL (algum eixo passou da faixa).
+    uint8_t st;
+    if (!i2cRead(magAddr, 0x06, &st, 1) || !(st & 0x01)) return;   // sem dado novo desde a última leitura
     if (!i2cRead(magAddr, 0x00, b, 6)) return;      // X, Y, Z, byte baixo primeiro
+    magRespondeu = agora;
+    if (st & 0x02) return;                          // estouro da faixa: leitura descartada
     x = (int16_t)(b[1] << 8 | b[0]); y = (int16_t)(b[3] << 8 | b[2]); z = (int16_t)(b[5] << 8 | b[4]);
   } else if (magChip == MAG_QMC5883P) {
     if (!i2cRead(magAddr, 0x01, b, 6)) return;      // X, Y, Z, byte baixo primeiro
@@ -706,8 +881,32 @@ const uint8_t BAT_BLOCK = 10;   // média de 100 ms para o "menor": a tensão su
 float batBlockSum = 0;
 uint8_t batBlockN = 0;
 
+// Uma leitura = a mediana de BAT_MEDIANA conversões seguidas (cerca de 0,3 ms): um pico do rádio do Bluetooth numa
+// conversão não chega ao valor (na 2.2 ele ia direto para o "min"). A média de 1 s, o min, o repouso e o menor seguem iguais.
 float batRead() {
-  return analogReadMilliVolts(BAT_PIN) / 1000.0f * BAT_DIVISOR * BAT_AJUSTE;
+  uint32_t mv[BAT_MEDIANA];
+  for (uint8_t i = 0; i < BAT_MEDIANA; i++) {   // ordena ao inserir (7 valores)
+    uint32_t v = analogReadMilliVolts(BAT_PIN);
+    uint8_t j = i;
+    for (; j > 0 && mv[j - 1] > v; j--) mv[j] = mv[j - 1];
+    mv[j] = v;
+  }
+  return mv[BAT_MEDIANA / 2] / 1000.0f * BAT_DIVISOR * BAT_AJUSTE;
+}
+
+// Calibração do ADC que o analogReadMilliVolts usa (o core 3.x escolhe sozinho pelo eFuse gravado na fábrica):
+// efuse_tp (dois pontos, a melhor), efuse_vref (referência medida) ou padrao (supõe 1100 mV; sem eFuse, a referência
+// real varia de 1000 a 1200 mV entre chips).
+const char *adcCalibracao() {
+#if defined(ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED) && ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED && CONFIG_IDF_TARGET_ESP32
+  adc_cali_line_fitting_efuse_val_t v;
+  if (adc_cali_scheme_line_fitting_check_efuse(&v) != ESP_OK) return "desconhecida";
+  if (v == ADC_CALI_LINE_FITTING_EFUSE_VAL_EFUSE_TP) return "efuse_tp";
+  if (v == ADC_CALI_LINE_FITTING_EFUSE_VAL_EFUSE_VREF) return "efuse_vref";
+  return "padrao";
+#else
+  return "desconhecida";
+#endif
 }
 
 void batBegin() {
@@ -762,17 +961,18 @@ void tarefaSensores(void *) {
       if (agora - lsmRespondeu > SENSOR_PERDIDO_MS) lsmAddr = 0;   // sumiu: volta para a procura
     }
     if (magChip != MAG_NENHUM) {
-      if (passo % MAG_A_CADA == 0) magSample(agora);
+      if (passo % (magChip == MAG_QMC5883L ? MAG_A_CADA : MAG_A_CADA_OUTROS) == 0) magSample(agora);
       if (passo % MAG_ENVIA == 0) sendMag(agora);
       if (agora - magRespondeu > SENSOR_PERDIDO_MS) magChip = MAG_NENHUM;
     }
     if (bmpOk) {
       bmpPasso(agora);
-      if (bmpRespondeu && agora - bmpRespondeu > AMB_MS + SENSOR_PERDIDO_MS) {
+      if (bmpRespondeu && agora - bmpRespondeu > BMP_ENVIA_MS + SENSOR_PERDIDO_MS) {
         sendLine("# bmp180 sem resposta");
         bmpOk = false;
         bmpRespondeu = 0;
         bmpFase = BMP_PARADO;
+        bmpN = 0;
       }
     }
 
@@ -898,7 +1098,7 @@ void setup() {
   if (woke) sendLine("# acordou: atividade na rede CAN");
   {
     char line[64];
-    snprintf(line, sizeof(line), "# inicio motivo=%s", motivoInicio);
+    snprintf(line, sizeof(line), "# inicio motivo=%s adc_cal=%s", motivoInicio, adcCalibracao());
     sendLine(line);
   }
   if (!batOk) sendLine("# bateria ausente");

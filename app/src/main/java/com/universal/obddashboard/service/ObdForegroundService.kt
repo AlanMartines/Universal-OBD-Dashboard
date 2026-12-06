@@ -157,6 +157,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
 
     /** Veículo da captura em andamento. */
     @Volatile private var vehicleId: String = Vehicles.FIRST_ID
+    @Volatile private var expectedFieldSet = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -233,6 +234,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         idleTimeoutS = CapturePolicy.idleTimeoutS(AppSettings.idleTimeoutMin(this), loaded.profile.powerManagement.idleTimeoutS)
         lastGpsFixMono = SystemClock.elapsedRealtime()
         gpsLostSince = null
+        expectedFieldSet = false
 
         // Retomada: uma captura que começa logo depois da anterior continua a mesma viagem.
         val now = System.currentTimeMillis()
@@ -276,12 +278,13 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             lastFuelUpAt = AppDatabase.get(this).fuelUpDao().all(vehicleId).maxOfOrNull { it.timestamp },
             ethanolHint = ethanolHintFor(loaded),
             speedCorrectionPct = AppSettings.dashboard(this, loaded).speedCorrectionPct,
-            imuCalibration = AppSettings.imuCalibration(this),
-            compassCalibration = AppSettings.compassCalibration(this),
+            imuCalibration = AppSettings.imuCalibration(this, vehicleId),
+            compassCalibration = AppSettings.compassCalibration(this, vehicleId),
             trims = AppSettings.sensorTrims(this),
             phoneImuCalibration = AppSettings.phoneImuCalibration(this),
             speedCalibration = AppSettings.speedCalibration(this, vehicleId),
             profileSpeedFactor = loaded.profile.obdSpeedFactor,
+            veTable = AppSettings.veTable(this, vehicleId),
         )
         // Viagem retomada: o computador de bordo continua de onde parou, refeito pelas amostras gravadas.
         if (resumeId != null) runCatching { engine?.restoreStats(dao.telemetryForTrip(tripId)) }
@@ -524,8 +527,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 eng.imuRequest(r, now)
                 when (r) {
                     TelemetryHub.ImuRequest.TRIMS -> eng.setTrims(AppSettings.sensorTrims(this))
-                    TelemetryHub.ImuRequest.FORGET_IMU -> AppSettings.clearImuCalibration(this)
-                    TelemetryHub.ImuRequest.FORGET_COMPASS -> AppSettings.clearCompassCalibration(this)
+                    TelemetryHub.ImuRequest.FORGET_IMU -> AppSettings.clearImuCalibration(this, vehicleId)
+                    TelemetryHub.ImuRequest.FORGET_COMPASS -> AppSettings.clearCompassCalibration(this, vehicleId)
                     TelemetryHub.ImuRequest.FORGET_SPEED -> AppSettings.clearSpeedCalibration(this, vehicleId)
                     else -> Unit
                 }
@@ -542,10 +545,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             val result = eng.compute(state, trip, now, dtS)
             result.timedRuns.forEach { AppSettings.recordTimedRun(this, it, now) }
             result.atmosphericKpa?.let { AppSettings.setAtmosphericKpa(this, it) }
-            result.imuCalibration?.let { AppSettings.setImuCalibration(this, it) }
-            result.compassCalibration?.let { AppSettings.setCompassCalibration(this, it) }
+            result.imuCalibration?.let { AppSettings.setImuCalibration(this, it, vehicleId) }
+            result.compassCalibration?.let { AppSettings.setCompassCalibration(this, it, vehicleId) }
             result.phoneImuCalibration?.let { AppSettings.setPhoneImuCalibration(this, it) }
             result.speedCalibration?.let { AppSettings.setSpeedCalibration(this, vehicleId, it) }
+            result.veTable?.let { AppSettings.setVeTable(this, vehicleId, it) }
             result.positionCorrection?.let { c -> trip?.tripId?.let { id -> correctEstimatedTrack(id, c) } }
             if (mono - lastHealthSaveMono >= HEALTH_SAVE_MS) {
                 lastHealthSaveMono = mono
@@ -841,6 +845,13 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         "derived.battRestV" to d.battRestV,
         "derived.battCrankV" to d.battCrankV,
         "derived.battDiffV" to d.battDiffV,
+        "derived.battGainAuto" to d.battGainAuto,
+        "derived.estAccuracyM" to d.estAccuracyM,
+        // 1 = OBD (010D), 2 = rede CAN do painel
+        "derived.speedSource" to d.speedSource?.toDouble(),
+        // 1 = injeção (rede CAN), 2 = cálculo pelo MAP
+        "derived.fuelSource" to d.fuelSource?.toDouble(),
+        "derived.veCellsPct" to d.veCellsPct,
     )
 
     /** GPS voltou: espalha o erro da posição estimada pelos pontos gravados no trecho. */
@@ -851,10 +862,13 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             put("distance_m", c.distanceM)
             val lat = TelemetryHub.state.value.gps?.latitude ?: 0.0
             put("error_m", Math.hypot(c.dLat * 111_320.0, c.dLon * 111_320.0 * Math.cos(Math.toRadians(lat))))
+            c.gyroBiasDps?.let { put("gyro_bias_dps", it) }
+            c.scale?.let { put("scale", it) }
+            put("knots", c.knots.size)
         }
         scope.launch(Dispatchers.IO) {
-            runCatching { dao.correctEstimatedTrack(tripId, c.fromMs, c.toMs, (c.toMs - c.fromMs).toDouble(), c.dLat, c.dLon) }
-                .onFailure { Log.w(TAG, "Falha ao acertar o percurso estimado", it) }
+            // Trecho a trecho entre os nós, no aparelho e (depois) no painel
+            runCatching { RemoteSync.correctTrack(this@ObdForegroundService, vehicleId, tripId, c) }.onFailure { Log.w(TAG, "Falha ao acertar o percurso estimado", it) }
         }
     }
 
@@ -874,6 +888,10 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         "derived.gyroBiasX" to d.gyroBiasX,
         "derived.gyroBiasY" to d.gyroBiasY,
         "derived.gyroBiasZ" to d.gyroBiasZ,
+        "derived.imuTempC" to d.imuTempC,
+        "derived.roughnessG" to d.roughnessG,
+        // 0 aprendendo, 1 pronta, 2 recalibrando (módulo mexido)
+        "derived.imuCalState" to d.imuCalState?.toDouble(),
         "derived.phoneMountDeg" to d.phoneMountDeg,
         "derived.trimPitchDeg" to d.trimPitchDeg,
         "derived.trimRollDeg" to d.trimRollDeg,
@@ -1301,6 +1319,13 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         if (highAccuracy) startPhoneCompass() else stopPhoneCompass()
     }
 
+    /** Relógio de parede do instante da medida: a idade do fix pelo relógio monotônico, descontada de agora. */
+    private fun fixTimeMs(loc: Location): Long {
+        val now = System.currentTimeMillis()
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000
+        return if (loc.elapsedRealtimeNanos > 0 && ageMs in 0..MAX_FIX_AGE_MS) now - ageMs else now
+    }
+
     private fun onLocation(loc: Location) {
         val fix = GpsFix(
             latitude = loc.latitude,
@@ -1308,7 +1333,10 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             speedKmh = if (loc.hasSpeed()) loc.speed * 3.6 else null,
             accuracyM = loc.accuracy,
             bearing = if (loc.hasBearing()) loc.bearing else null,
-            timestamp = System.currentTimeMillis(),
+            // Instante em que o fix foi medido, não o da chegada: o fix chega 0,3 a 0,8 s depois (gravações de 12/2026)
+            timestamp = fixTimeMs(loc),
+            bearingAccuracyDeg = if (loc.hasBearingAccuracy()) loc.bearingAccuracyDegrees else null,
+            speedAccuracyMps = if (loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null,
             altitudeM = when {
                 Build.VERSION.SDK_INT >= 34 && loc.hasMslAltitude() -> loc.mslAltitudeMeters
                 // Antes do Android 14 só há a altura sobre o elipsoide: no Brasil, uns 5 a 20 m acima do mar
@@ -1323,6 +1351,14 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             recorder?.event("gps_ok") {}
         }
         trip?.onGpsFix(fix)
+        // Campo magnético esperado aqui (modelo do Android), uma vez por captura: a bússola confere o próprio ajuste
+        if (!expectedFieldSet && fix.accuracyM < 100 && engine != null) {
+            expectedFieldSet = true
+            runCatching {
+                val f = android.hardware.GeomagneticField(fix.latitude.toFloat(), fix.longitude.toFloat(), (fix.altitudeM ?: 0.0).toFloat(), fix.timestamp)
+                engine?.setExpectedField(f.horizontalStrength / 1000.0)
+            }
+        }
         TelemetryHub.update { it.copy(gps = fix) }
     }
 
@@ -1551,7 +1587,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         const val REASON_PROFILE_ERROR = "profile_error"
         const val REASON_IGNITION_NOT_DETECTED = "ignition_not_detected"
 
-        private const val DERIVED_TICK_MS = 200L   // o ritmo do sensor de movimento do ESP32 (uma linha a cada 200 ms)
+        private const val DERIVED_TICK_MS = 200L
+        /** Fix mais velho que isto (ou do futuro): fica com o instante da chegada. */
+        private const val MAX_FIX_AGE_MS = 5000L   // o ritmo do sensor de movimento do ESP32 (uma linha a cada 200 ms)
         /** Pré-diagnóstico regravado a cada minuto (a viagem em andamento substitui a anterior). */
         private const val HEALTH_SAVE_MS = 60_000L
         private const val STATUS_NOTIFICATION_MS = 5000L

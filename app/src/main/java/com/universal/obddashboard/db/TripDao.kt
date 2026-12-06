@@ -131,6 +131,20 @@ interface TripDao {
     )
     suspend fun correctEstimatedTrack(tripId: Long, from: Long, to: Long, span: Double, dLat: Double, dLon: Double): Int
 
+    /**
+     * Um trecho da correção por nós (DeadReckoning.Correction.knots): entre dois nós, o deslocamento vai em linha de
+     * ([lat0], [lon0]) a ([lat0] + [dLat], [lon0] + [dLon]). O começo do trecho fica de fora (é o fim do anterior).
+     */
+    @Query(
+        "UPDATE telemetry_log SET latitude = latitude + :lat0 + :dLat * (timestamp - :from) / :span, " +
+            "longitude = longitude + :lon0 + :dLon * (timestamp - :from) / :span " +
+            "WHERE trip_id = :tripId AND timestamp > :from AND timestamp <= :to AND latitude IS NOT NULL " +
+            "AND extra_json LIKE '%derived.positionEstimated%'",
+    )
+    suspend fun correctEstimatedSegment(
+        tripId: Long, from: Long, to: Long, span: Double, lat0: Double, dLat: Double, lon0: Double, dLon: Double,
+    ): Int
+
     @Query("SELECT MAX(timestamp) FROM telemetry_log WHERE trip_id = :tripId")
     suspend fun lastTelemetryAt(tripId: Long): Long?
 

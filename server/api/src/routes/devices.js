@@ -504,8 +504,12 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     const { rows: [{ total }] } = await pool.query(`SELECT count(*)::int AS total FROM telemetry_samples WHERE ${scope}`, [device.id, tripId, minutes]);
     const step = Math.max(1, Math.ceil(total / ROUTE_MAX_POINTS));
     const { rows } = await pool.query(
-      `SELECT ts, latitude, longitude, speed, accuracy, rpm, kmpl FROM (
-         SELECT ts, latitude, longitude, COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed, gps_accuracy AS accuracy,
+      `SELECT ts, latitude, longitude, speed, accuracy, estimated, rpm, kmpl FROM (
+         SELECT ts, latitude, longitude, COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed,
+                COALESCE(gps_accuracy, CASE WHEN jsonb_typeof(metrics->'derived.estAccuracyM') = 'number'
+                  THEN (metrics->>'derived.estAccuracyM')::double precision END) AS accuracy,
+                (jsonb_typeof(metrics->'derived.positionEstimated') = 'number'
+                  AND (metrics->>'derived.positionEstimated')::double precision = 1) IS TRUE AS estimated,
                 (metrics->>'rpm')::double precision AS rpm, (metrics->>'derived.instantKmPerL')::double precision AS kmpl,
                 row_number() OVER (ORDER BY ts) AS n, count(*) OVER () AS c
            FROM telemetry_samples WHERE ${scope}
@@ -522,7 +526,10 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     const snapOn = matcher.enabled && (await maps.encaixeInstalado()) !== false;
     if (request.query.snap === '1' && snapOn && rows.length > 1) {
       try {
-        snapped = await matcher.match(rows.map((r) => ({ t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, accuracy: r.accuracy })), gapSeconds * 1000);
+        // Posição estimada sem GPS entra no encaixe pelo raio da própria precisão (ver map-match.js).
+        snapped = await matcher.match(rows.map((r) => ({
+          t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, accuracy: r.accuracy, estimated: r.estimated,
+        })), gapSeconds * 1000);
         snapStatus = 'ok';
       } catch (error) {
         request.log.warn({ err: error }, 'osrm indisponível');

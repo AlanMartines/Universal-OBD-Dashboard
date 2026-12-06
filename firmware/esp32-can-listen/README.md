@@ -4,6 +4,28 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.3
+
+A 2.3 deixa as medidas dos sensores mais limpas. As linhas que já existiam saem no mesmo formato (o app atual lê tudo igual), e há uma linha nova, `# imu2`, que o app atual ignora.
+
+- **LSM6DS3 a 208 Hz, pelo FIFO do sensor:** a média de 200 ms usa todas as amostras do bloco (cerca de 42), com o filtro anti-falseamento do chip em 50 Hz. Na 2.2 eram 10 leituras soltas de um sensor a 104 Hz, e a vibração do motor "dobrava" para dentro da média (falseamento: na lenta, o ruído subia de 3 para 13 mg). As fontes de cada registrador (folha de dados do LSM6DS3 e nota AN4650) estão comentadas no código.
+- **gx, gy e gz com 3 casas** na linha `# lsm6ds3` (o resto da linha é igual).
+- **Linha `# imu2`**, logo depois de cada `# lsm6ds3`, do mesmo bloco de 200 ms:
+
+```
+# imu2 n=42 temp=31.25 xmin=-0.123 xmax=0.456 ymin=-0.100 ymax=0.200 zmin=0.800 zmax=1.200 xsd=0.012 ysd=0.010 zsd=0.030
+```
+
+  - **n:** amostras do bloco.
+  - **temp:** temperatura do próprio chip, em °C (serve para corrigir o desvio do giroscópio com o calor).
+  - **xmin a zmax e xsd a zsd:** menor, maior e desvio padrão da aceleração em cada eixo do bloco, em g, nos mesmos eixos de ax, ay e az.
+- **Bússola QMC5883L a 50 Hz de verdade:** a 2.2 configurava 200 Hz. Agora o firmware lê quando o chip avisa que há dado novo e descarta a leitura com estouro da faixa.
+- **BMP180:** a pressão é medida 4 vezes por segundo (a temperatura, uma vez por segundo), e sai a média a cada 1 s, com 2 casas: `# bmp180 temp=24.31C pressao=1013.27hPa`. Na 2.2 saía uma medida a cada 5 s, com 1 casa (0,1 hPa equivale a cerca de 0,85 m de altitude).
+- **Bateria:** cada leitura é a mediana de 7 conversões, o que tira os picos do rádio do Bluetooth. Média, mínimo, repouso e menor seguem iguais.
+- **Calibração do ADC na linha de início:** `# inicio motivo=energia adc_cal=efuse_tp`. `efuse_tp` (dois pontos gravados na fábrica) é a melhor; `efuse_vref` usa a referência medida; `padrao` quer dizer chip sem calibração gravada (a referência real varia de 1000 a 1200 mV entre chips; aí, calibre no app).
+
+O barramento I2C fica mais ocupado: cerca de 35 % do tempo a 100 kHz (era perto de 10 %), quase tudo do FIFO do LSM6DS3.
+
 ## Versão 2.2
 
 A 2.2 muda só o envio pelo Bluetooth e acrescenta medidas na linha `# saude`. As linhas são as mesmas, e o app lê tudo igual.
@@ -89,7 +111,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.2` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.3` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
 
 ### Partição: Huge APP
 
@@ -114,7 +136,7 @@ Temperatura e pressão do lugar onde o módulo fica, no I2C. Serve o módulo GY-
 | SCL | D26 |
 | 3.3V (só no GY-68) | sem ligação |
 
-Na placa ilhada, o conector do cabo leva o VCC no 5 V: aí use o GY-68, que tem regulador, ligando no pino VCC dele ([placa](../../veiculos/fiat-uno-vivace-2012/placa/README.md)). O D21 e o D22, que são as portas de I2C de costume, ficam com o CAN. A cada 5 s aparece `# bmp180 temp=24.3C pressao=1013.2hPa`. Sem o sensor, aparece uma vez `# bmp180 ausente` e o resto funciona igual. A leitura é direta, pelas fórmulas do datasheet, então não precisa de biblioteca.
+Na placa ilhada, o conector do cabo leva o VCC no 5 V: aí use o GY-68, que tem regulador, ligando no pino VCC dele ([placa](../../veiculos/fiat-uno-vivace-2012/placa/README.md)). O D21 e o D22, que são as portas de I2C de costume, ficam com o CAN. A cada 1 s aparece `# bmp180 temp=24.31C pressao=1013.27hPa`, a média de 4 medidas de pressão (firmware 2.3; antes, uma medida a cada 5 s). Sem o sensor, aparece uma vez `# bmp180 ausente` e o resto funciona igual. A leitura é direta, pelas fórmulas do datasheet, então não precisa de biblioteca.
 
 Embaixo do painel, perto do OBD, a temperatura medida é a daquele canto, e o calor do ESP32 e do conversor também chega até o sensor. Para medir a temperatura da cabine, leve o sensor com um cabo de quatro fios para um lugar ventilado e longe do sol direto. A pressão serve como está: o interior do carro não é vedado, então ela acompanha a pressão do lado de fora e a altitude.
 
@@ -132,17 +154,17 @@ Acelerômetro e giroscópio de 6 eixos, no mesmo I2C do BMP180 (SDA no D25, SCL 
 | SA0 | GND do próprio módulo (endereço 0x6A) |
 | 3V3, OCS, INT1, INT2, SCX, SDX | sem ligação |
 
-O firmware procura o sensor em 0x6A e em 0x6B, lê a 50 Hz e, a cada 200 ms, manda a média do intervalo e o maior desvio da gravidade:
+O firmware procura o sensor em 0x6A e em 0x6B, guarda as amostras no FIFO do sensor (208 Hz) e, a cada 200 ms, manda a média de todas as amostras do intervalo e o maior desvio da gravidade, seguidos da linha `# imu2` (veja a versão 2.3):
 
 ```
-# lsm6ds3 ax=0.012 ay=-0.034 az=0.998 gx=0.1 gy=-0.2 gz=0.0 pico=0.15
+# lsm6ds3 ax=0.012 ay=-0.034 az=0.998 gx=0.104 gy=-0.213 gz=0.000 pico=0.15
 ```
 
 - **ax, ay, az:** aceleração em g (1 g = gravidade), nos eixos impressos no módulo. Parado e deitado, um deles fica perto de 1.
 - **gx, gy, gz:** rotação em graus por segundo.
 - **pico:** o maior desvio de 1 g no intervalo, em g. Sobe em buracos, lombadas e impactos.
 
-Fica em ±4 g e ±250 °/s, a 104 Hz. Ao iniciar aparece `# lsm6ds3 ok em 0x6A (id 0x69)`; sem o sensor, uma vez `# lsm6ds3 ausente`. Um id diferente aparece em `# lsm6ds3 id desconhecido` (por exemplo, um BMI160 está em outro endereço e não é lido). No descanso, o sensor também desliga.
+Fica em ±4 g e ±245 °/s, a 208 Hz, com o filtro anti-falseamento em 50 Hz. Ao iniciar aparece `# lsm6ds3 ok em 0x6A (id 0x69)`; sem o sensor, uma vez `# lsm6ds3 ausente`. Um id diferente aparece em `# lsm6ds3 id desconhecido` (por exemplo, um BMI160 está em outro endereço e não é lido). No descanso, o sensor também desliga.
 
 Prenda o módulo firme no carro: solto, ele mede a vibração dele mesmo. Ele pode ficar em qualquer posição: o app aprende sozinho onde é "cima" (com o carro parado) e onde é a frente (nas arrancadas e frenagens, comparando com a velocidade do OBD). Se o módulo mudar de posição, o app percebe com o carro parado e aprende de novo. Com isso, mostra na tela Dinâmica, no histórico e no painel web: a aceleração e a frenagem, a força nas curvas, a inclinação frontal e lateral (horizonte artificial), o giro nas curvas, os buracos e o câmbio P/D/R (a ré sai do sentido da aceleração na arrancada).
 
@@ -163,7 +185,7 @@ Placa GY-273, no mesmo I2C (SDA no D25, SCL no D26). Ela sai de fábrica com um 
 | SCL | D26 |
 | DRDY | sem ligação |
 
-A cada 200 ms sai a média do campo magnético, em microtesla, nos eixos impressos no módulo:
+O QMC5883L mede a 50 Hz; o firmware lê cada medida nova e descarta as que estouram a faixa. A cada 200 ms sai a média do campo magnético, em microtesla, nos eixos impressos no módulo:
 
 ```
 # mag x=12.3 y=-4.5 z=30.1
@@ -185,7 +207,7 @@ Mede a bateria pelo próprio ESP32, sem depender da rede do carro (firmware 1.6;
 
 O D34 só lê (não tem saída) e é do ADC1, o único conversor que funciona com o Bluetooth ligado. 12 V viram 2,00 V no pino; o limite de leitura, cerca de 3,1 V, corresponde a 18,6 V na bateria. Com um R6 de 22 kΩ também funciona: troque o `BAT_DIVISOR` para `(100.0f + 22.0f) / 22.0f`. O divisor consome cerca de 0,1 mA, desprezível mesmo com o carro parado.
 
-O firmware lê a 100 Hz e, a cada segundo, manda:
+O firmware lê a 100 Hz (cada leitura é a mediana de 7 conversões, desde a 2.3) e, a cada segundo, manda:
 
 ```
 # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87

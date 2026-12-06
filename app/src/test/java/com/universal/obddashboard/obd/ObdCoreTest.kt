@@ -112,7 +112,11 @@ class ObdCoreTest {
         assertEquals(6250.0, p.profile.dashboard.rpmRedline, 0.0)
         assertEquals(48.0, p.profile.fuel!!.tankCapacityL, 0.0)
         // Calibrados com os abastecimentos e o hodômetro da viagem de teste
-        assertEquals(0.99, p.profile.fuel!!.volumetricEfficiency, 0.0)
+        // VE 0,99 calibrada com a gasolina antiga (AFR 13,0, 745 g/L); 0,984 com a E32 dá o mesmo consumo
+        val fuel = p.profile.fuel!!
+        assertEquals(0.984, fuel.volumetricEfficiency, 0.0)
+        assertEquals(12.73, fuel.gasoline.afr, 0.0)
+        assertEquals(0.99 / (13.0 * 745), fuel.volumetricEfficiency / (fuel.gasoline.afr * fuel.gasoline.densityGPerL), 0.001 * 0.99 / (13.0 * 745))
         assertEquals(1.026, p.profile.obdSpeedFactor, 0.0)
         assertEquals(listOf(14.8, 28.2, 43.8, 61.4), p.profile.shiftIndicator!!.upshiftSpeedsKmh)
         val volts = p.commands.first { it.pidId == "battery_volts" }

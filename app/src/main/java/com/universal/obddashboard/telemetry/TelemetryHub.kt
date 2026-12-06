@@ -34,6 +34,9 @@ data class GpsFix(
     /** Altitude acima do nível do mar (m) e a precisão vertical, quando o GPS informa. */
     val altitudeM: Double? = null,
     val verticalAccuracyM: Float? = null,
+    /** Precisão do rumo (°) e da velocidade (m/s) informadas pelo Android, quando houver. */
+    val bearingAccuracyDeg: Float? = null,
+    val speedAccuracyMps: Float? = null,
 )
 
 /**
@@ -144,6 +147,21 @@ data class DerivedMetrics(
     val battRestV: Double? = null,
     val battCrankV: Double? = null,
     val battDiffV: Double? = null,
+    /** Fonte da velocidade das contas (fator, percurso, sensor de movimento): 1 OBD, 2 rede CAN do painel. */
+    val speedSource: Int? = null,
+    /** Fonte do consumo instantâneo: 1 injeção (rede CAN), 2 cálculo pelo MAP. */
+    val fuelSource: Int? = null,
+    /** Temperatura do chip do sensor de movimento (°C, firmware 2.3) e se o desvio do giroscópio já segue a temperatura. */
+    val imuTempC: Double? = null,
+    val gyroTempComp: Boolean = false,
+    /** Aspereza da rua: desvio padrão da aceleração vertical andando (g, média lenta). */
+    val roughnessG: Double? = null,
+    /** Calibração do sensor de movimento: 0 aprendendo, 1 pronta, 2 recalibrando (módulo mexido). */
+    val imuCalState: Int? = null,
+    /** Quanto da tabela de eficiência volumétrica já foi aprendido contra a injeção (%). */
+    val veCellsPct: Double? = null,
+    /** Fator da bateria do ESP32 aprendido sozinho contra a tensão da rede/OBD (null até ficar pronto). */
+    val battGainAuto: Double? = null,
 )
 
 data class DashboardState(

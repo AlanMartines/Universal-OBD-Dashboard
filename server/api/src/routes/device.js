@@ -4,6 +4,7 @@ import { audit } from '../db.js';
 import { fail } from '../errors.js';
 import { FUTURE_TOLERANCE_MS, MAX_AGE_MS, sampleSchema } from '../schemas.js';
 import { normalizePairingCode, randomToken, sha256 } from '../security.js';
+import { MAX_CORRECTIONS, MAX_KNOTS, MAX_OFFSET_DEG, offsetAt, validKnots } from '../track-corrections.js';
 
 const LIVE_MAX_AGE_MS = 5 * 60 * 1000;
 
@@ -127,6 +128,115 @@ export default function deviceRoutes(app, { pool, live, limit }) {
     }
     await pool.query('UPDATE devices SET last_seen_at = now() WHERE id = $1', [request.device.id]);
     return { received: request.body.samples.length, stored: inserted, rejected };
+  });
+
+  // Correção do percurso estimado sem GPS. O app corrige no banco dele os pontos estimados (derived.positionEstimated = 1)
+  // quando o GPS volta; aqui o painel aplica a mesma correção às amostras que já tinham subido. A viagem é a do app
+  // (o tripId das amostras, coluna trip_id). Cada correção vale uma vez: aparelho + viagem + from_ms + to_ms ficam
+  // em track_corrections, e o reenvio (falha de rede) não desloca de novo. Só as amostras com seq (id local da
+  // amostra no app) <= max_seq mudam: as de seq maior saíram do celular depois da correção e já vieram corrigidas. O encaixe nas ruas é refeito a cada pedido do percurso: nada a invalidar.
+  const knot = {
+    type: 'array',
+    minItems: 3,
+    maxItems: 3,
+    items: [
+      { type: 'integer', minimum: 0, maximum: 8640000000000000 },
+      { type: 'number', exclusiveMinimum: -MAX_OFFSET_DEG, exclusiveMaximum: MAX_OFFSET_DEG },
+      { type: 'number', exclusiveMinimum: -MAX_OFFSET_DEG, exclusiveMaximum: MAX_OFFSET_DEG },
+    ],
+  };
+  app.post('/api/v1/track-corrections', {
+    ...limit(30, '1 minute', (request) => sha256(String(request.headers.authorization ?? request.clientIp)).toString('hex')),
+    bodyLimit: 512 * 1024,
+    preValidation: requireDevice,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['corrections'],
+        additionalProperties: false,
+        properties: {
+          corrections: {
+            type: 'array',
+            minItems: 1,
+            maxItems: MAX_CORRECTIONS,
+            items: {
+              type: 'object',
+              required: ['trip_local_id', 'from_ms', 'to_ms', 'max_seq', 'knots'],
+              additionalProperties: false,
+              properties: {
+                trip_local_id: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+                from_ms: { type: 'integer', minimum: 0, maximum: 8640000000000000 },
+                to_ms: { type: 'integer', minimum: 0, maximum: 8640000000000000 },
+                // Maior seq (id local da amostra) já enviado quando o app corrigiu o banco dele: as de seq maior sobem corrigidas.
+                max_seq: sampleSchema.properties.seq,
+                knots: { type: 'array', minItems: 1, maxItems: MAX_KNOTS, items: knot },
+              },
+            },
+          },
+        },
+      },
+    },
+  }, async (request) => {
+    const { corrections } = request.body;
+    if (corrections.some((c) => !validKnots(c))) throw fail(400, 'invalid_knots');
+    const keys = corrections.map((c) => `${c.trip_local_id}:${c.from_ms}:${c.to_ms}`);
+    if (new Set(keys).size !== keys.length) throw fail(400, 'duplicate_correction');
+    const results = [];
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const c of corrections) {
+        // Primeiro a marca: a chave única serializa dois envios iguais ao mesmo tempo.
+        const mark = await client.query(
+          `INSERT INTO track_corrections (device_id, trip_id, from_ms, to_ms, knots, samples) VALUES ($1, $2, $3, $4, $5, 0)
+           ON CONFLICT DO NOTHING`,
+          [request.device.id, c.trip_local_id, c.from_ms, c.to_ms, c.knots.length],
+        );
+        if (!mark.rowCount) {
+          results.push({ trip_local_id: c.trip_local_id, from_ms: c.from_ms, to_ms: c.to_ms, status: 'already_applied', samples: 0 });
+          continue;
+        }
+        const { rows } = await client.query(
+          `SELECT seq, (extract(epoch FROM ts) * 1000)::bigint AS ms FROM telemetry_samples
+            WHERE device_id = $1 AND trip_id = $2 AND ts > to_timestamp($3 / 1000.0) AND ts <= to_timestamp($4 / 1000.0) AND seq <= $5
+              AND latitude IS NOT NULL AND longitude IS NOT NULL
+              AND jsonb_typeof(metrics->'derived.positionEstimated') = 'number'
+              AND (metrics->>'derived.positionEstimated')::double precision = 1`,
+          [request.device.id, c.trip_local_id, c.from_ms, c.to_ms, c.max_seq],
+        );
+        if (rows.length) {
+          const shifts = rows.map((r) => {
+            const [dLat, dLon] = offsetAt(c.knots, Number(r.ms));
+            return { seq: r.seq, dlat: dLat, dlon: dLon };
+          });
+          await client.query(
+            `UPDATE telemetry_samples s
+                SET latitude = LEAST(90, GREATEST(-90, s.latitude + r.dlat)),
+                    longitude = LEAST(180, GREATEST(-180, s.longitude + r.dlon))
+               FROM jsonb_to_recordset($2::jsonb) AS r(seq bigint, dlat double precision, dlon double precision)
+              WHERE s.device_id = $1 AND s.seq = r.seq`,
+            [request.device.id, JSON.stringify(shifts)],
+          );
+          await client.query(
+            'UPDATE track_corrections SET samples = $5 WHERE device_id = $1 AND trip_id = $2 AND from_ms = $3 AND to_ms = $4',
+            [request.device.id, c.trip_local_id, c.from_ms, c.to_ms, rows.length],
+          );
+        }
+        results.push({ trip_local_id: c.trip_local_id, from_ms: c.from_ms, to_ms: c.to_ms, status: 'applied', samples: rows.length });
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+    return {
+      received: corrections.length,
+      applied: results.filter((r) => r.status === 'applied').length,
+      samples: results.reduce((s, r) => s + r.samples, 0),
+      results,
+    };
   });
 
   // Lista inteira de abastecimentos do veículo. O que não vier mais foi apagado no celular: fica

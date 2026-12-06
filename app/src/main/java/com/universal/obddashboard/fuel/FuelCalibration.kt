@@ -2,6 +2,7 @@ package com.universal.obddashboard.fuel
 
 import com.universal.obddashboard.db.FuelSample
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Calibração do consumo com os abastecimentos: compara, em cada intervalo entre tanques cheios,
@@ -81,4 +82,101 @@ object FuelCalibration {
         } else null
         return Result(used, ignored, currentFactor, suggested)
     }
+
+    // =========================================================================================
+    //  Estimativa combinada (filtro de Kalman escalar sobre todos os intervalos)
+    // =========================================================================================
+
+    /**
+     * Ruído de um intervalo de referência ([REF_INTERVAL_L]): o enchimento da bomba (o gatilho desarma em pontos
+     * diferentes) e o que o app não viu. ~1,2 % num tanque típico.
+     */
+    const val INTERVAL_NOISE = 0.012
+    /** Litros do intervalo de referência para [INTERVAL_NOISE]; a variância cai com os litros (peso pelos litros). */
+    const val REF_INTERVAL_L = 35.0
+    /** Ponto de partida: o perfil já calibrado (fator 1) com incerteza de ±10 % (1 σ). */
+    const val PRIOR_FACTOR = 1.0
+    const val PRIOR_SIGMA = 0.10
+    /** Deriva aceita por dia (1 σ): ~1,5 % por ano (desgaste, lote do combustível); o filtro esquece devagar. */
+    val DRIFT_PER_DAY = 0.015 / sqrt(365.0)
+    /** Intervalo cuja razão foge mais que isso do estimado até ali (em σ da inovação) fica de fora. */
+    const val OUTLIER_SIGMAS = 4.0
+    /** Intervalos usados para a combinada sugerir algo. */
+    const val MIN_COMBINED = 2
+    private const val DAY_MS = 86_400_000.0
+
+    /**
+     * Fator combinado e a incerteza. [factor] é a correção total sobre o cálculo bruto (o do perfil, sem correção): o
+     * mesmo número que vai em [Corrections]. [sigma] é o desvio padrão (1 σ) do fator.
+     */
+    data class Combined(
+        val used: List<Check>,
+        val ignored: List<Check>,
+        /** Intervalos sem o fator que valia na época: não dá para desfazer a correção, ficam de fora. */
+        val unknownFactor: List<Check>,
+        val currentFactor: Double,
+        val factor: Double,
+        val sigma: Double,
+        /** null: poucos intervalos, ou a diferença para o fator atual é pequena/dentro da incerteza. */
+        val suggestedFactor: Double?,
+    ) {
+        /** Incerteza do fator em % (1 σ), para a tela mostrar "± x %". */
+        val uncertaintyPct: Double get() = sigma / factor * 100
+        /** Meia largura do intervalo de 95 % (1,96 σ), em %. */
+        val uncertainty95Pct: Double get() = 1.96 * uncertaintyPct
+    }
+
+    /**
+     * Litros brutos (sem a correção) de um intervalo. O histórico guarda o consumo **já corrigido** (o motor multiplica
+     * pela correção em vigor ao gravar), então o bruto é o estimado ÷ o fator da época.
+     */
+    fun rawLiters(check: Check, factorInEffect: Double): Double = check.estimatedL / factorInEffect
+
+    /**
+     * Combina todos os intervalos num fator só, por filtro de Kalman escalar (mínimos quadrados recursivos com deriva):
+     * cada intervalo observa `z = litros reais ÷ litros brutos`, com variância `INTERVAL_NOISE² × REF_INTERVAL_L / litros`
+     * (intervalo maior pesa mais). Entre intervalos o fator pode derivar [DRIFT_PER_DAY] por dia.
+     *
+     * [factorAt] dá o fator que valia num instante (o início do intervalo), ou null se não se sabe. O app guarda só o
+     * fator atual e desde quando ([since]); use a sobrecarga com `currentFactor` e `since` quando não houver histórico.
+     */
+    fun combine(checks: List<Check>, currentFactor: Double, factorAt: (Long) -> Double?): Combined {
+        var k = PRIOR_FACTOR
+        var p = PRIOR_SIGMA * PRIOR_SIGMA
+        var lastTo: Long? = null
+        val used = mutableListOf<Check>()
+        val ignored = mutableListOf<Check>()
+        val unknown = mutableListOf<Check>()
+        for (c in checks.sortedBy { it.from }) {
+            if (c.realL <= 0 || c.estimatedL <= 0.5) continue
+            val f = factorAt(c.from)?.takeIf { it.isFinite() && it > 0 }
+            if (f == null) { unknown += c; continue }
+            val raw = rawLiters(c, f)
+            // Mesmo filtro grosso da sugestão por intervalo: tanque incompleto, etanol informado errado
+            if (abs(raw / c.realL - 1) > MAX_DEVIATION) { ignored += c; continue }
+            lastTo?.let { t -> p += DRIFT_PER_DAY * DRIFT_PER_DAY * ((c.from - t).coerceAtLeast(0L) / DAY_MS) }
+            val z = c.realL / raw
+            val r = INTERVAL_NOISE * INTERVAL_NOISE * REF_INTERVAL_L / c.realL
+            val s = p + r
+            if (used.size >= MIN_COMBINED && abs(z - k) > OUTLIER_SIGMAS * sqrt(s)) { ignored += c; continue }
+            val gain = p / s
+            k += gain * (z - k)
+            p *= 1 - gain
+            lastTo = c.to
+            used += c
+        }
+        val sigma = sqrt(p)
+        val suggested = if (used.size >= MIN_COMBINED) {
+            val diff = abs(k - currentFactor)
+            k.coerceIn(MIN_FACTOR, MAX_FACTOR).takeIf { diff / currentFactor >= MIN_CHANGE && diff > 1.96 * sigma }
+        } else null
+        return Combined(used, ignored, unknown, currentFactor, k, sigma, suggested)
+    }
+
+    /**
+     * Como o app guarda hoje: só o fator atual e desde quando vale. Intervalos que começaram antes de [since] usaram
+     * outro fator, que não ficou guardado: vão para [Combined.unknownFactor].
+     */
+    fun combine(checks: List<Check>, currentFactor: Double, since: Long): Combined =
+        combine(checks, currentFactor) { t -> if (t >= since) currentFactor else null }
 }

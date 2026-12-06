@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { cleanPoints, createMatcher, legsFromMatch, plausibleLeg, splitRuns } from '../src/map-match.js';
+import { cleanPoints, createMatcher, legsFromMatch, plausibleLeg, radiusFor, splitRuns } from '../src/map-match.js';
 
 // Coordenadas fictícias, em linha reta, ~11 m por passo e um ponto a cada 2 s.
 const T0 = Date.parse('2026-01-01T12:00:00Z');
@@ -109,5 +109,46 @@ describe('encaixe nas ruas', () => {
     assert.equal(legs[1].raw, true);
     assert.deepEqual(legs[1].coords.at(-1), [-50.0003, chunk[2].lat]); // termina na posição crua
     assert.deepEqual(legs[1].coords[0], legs[0].coords.at(-1)); // sem vão
+  });
+
+  test('posição estimada sem GPS não sai pela precisão; salto impossível continua saindo', () => {
+    const est = { estimated: true, accuracy: 80 };
+    const pts = [pt(0), pt(1, est), pt(2, { accuracy: 80 }), pt(3, est), pt(4, { ...est, lat: -9 }), pt(5)];
+    assert.deepEqual(cleanPoints(pts).map((p) => p.t), [pt(0).t, pt(1).t, pt(3).t, pt(5).t]);
+  });
+
+  test('raio do encaixe: o dobro do GPS (10 a 40 m); a estimada, a própria precisão até 50 m', () => {
+    assert.equal(radiusFor({ accuracy: 4 }), 10);
+    assert.equal(radiusFor({ accuracy: 12 }), 24);
+    assert.equal(radiusFor({ accuracy: 30 }), 40);
+    assert.equal(radiusFor({}), 20);
+    assert.equal(radiusFor({ estimated: true, accuracy: 25 }), 25);
+    assert.equal(radiusFor({ estimated: true, accuracy: 300 }), 50);
+    assert.equal(radiusFor({ estimated: true, accuracy: 3 }), 10);
+    assert.equal(radiusFor({ estimated: true }), 50);
+  });
+
+  test('estimada a 25 m da rua (túnel) fica encaixada; a do GPS, à mesma distância, fica crua', () => {
+    const geo = (a, b) => ({ geometry: { coordinates: [[-50, a], [-50, b]] } });
+    const body = {
+      code: 'Ok',
+      tracepoints: [
+        { matchings_index: 0, waypoint_index: 0, distance: 2 },
+        { matchings_index: 0, waypoint_index: 1, distance: 25 },
+        { matchings_index: 0, waypoint_index: 2, distance: 3 },
+      ],
+      matchings: [{ legs: [{ distance: 11, steps: [geo(-10, -9.9999)] }, { distance: 11, steps: [geo(-9.9999, -9.9998)] }] }],
+    };
+    const estimada = legsFromMatch([pt(0), pt(1, { estimated: true, accuracy: 40 }), pt(2)], body);
+    assert.ok(estimada.every((l) => !l.raw));
+    const gps = legsFromMatch([pt(0), pt(1, { accuracy: 20 }), pt(2)], body);
+    assert.ok(gps.every((l) => l.raw));
+  });
+
+  test('o pedido ao OSRM leva o raio de cada posição', async () => {
+    let url = '';
+    const m = createMatcher({ url: 'http://osrm.test', fetchImpl: async (u) => { url = String(u); return new Response(JSON.stringify({ code: 'NoMatch' }), { status: 400 }); } });
+    await m.match([pt(0, { accuracy: 5 }), pt(1, { estimated: true, accuracy: 45 }), pt(2, { estimated: true, accuracy: 120 })], 60000);
+    assert.equal(new URL(url).searchParams.get('radiuses'), '10;45;50');
   });
 });

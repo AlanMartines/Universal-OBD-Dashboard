@@ -152,6 +152,8 @@ export async function purgeExpired(pool, retentionDays) {
   await pool.query(`DELETE FROM login_throttle WHERE updated_at < now() - interval '1 day' AND (locked_until IS NULL OR locked_until < now())`);
   await pool.query(`DELETE FROM mail_outbox WHERE created_at < now() - interval '1 day'`);
   await pool.query(`DELETE FROM telemetry_samples WHERE ts < now() - make_interval(days => $1)`, [retentionDays]);
+  // Correções do percurso estimado: somem junto com as amostras do intervalo
+  await pool.query(`DELETE FROM track_corrections WHERE to_timestamp(to_ms / 1000.0) < now() - make_interval(days => $1)`, [retentionDays]);
   // auditoria: pela função (a aplicação não tem DELETE na tabela depois do scripts/proteger-auditoria.sh)
   await pool.query('SELECT audit_purge()');
   await pool.query(`DELETE FROM fuel_ups WHERE removed_at < now() - interval '${FUEL_REMOVED_DAYS} days'`);

@@ -5,7 +5,10 @@ import com.universal.obddashboard.Vehicles
 import android.util.Log
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.db.TelemetryLogEntity
+import com.universal.obddashboard.telemetry.DeadReckoning
 import com.universal.obddashboard.telemetry.TelemetryHub
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,6 +29,56 @@ object RemoteSync {
         }
         mine
     }
+
+    /**
+     * GPS voltou depois de um trecho estimado: acerta os pontos no banco do aparelho e guarda a correção para o painel.
+     * Dentro da mesma trava do envio: nenhum lote está subindo enquanto isso. [max_seq] é o último ponto já enviado; o
+     * painel só corrige até ele (os seguintes sobem já acertados, e não andam duas vezes).
+     */
+    suspend fun correctTrack(context: Context, vehicleId: String, tripId: Long, c: DeadReckoning.Correction) = lock.withLock {
+        val ctx = context.applicationContext
+        val dao = AppDatabase.get(ctx).tripDao()
+        c.knots.zipWithNext().forEach { (a, b) ->
+            if (b.t > a.t) dao.correctEstimatedSegment(tripId, a.t, b.t, (b.t - a.t).toDouble(), a.dLat, b.dLat - a.dLat, a.dLon, b.dLon - a.dLon)
+        }
+        if (!RemoteSettings.enabled(ctx, vehicleId) || !RemoteSettings.sendGps(ctx, vehicleId)) return@withLock
+        val list = runCatching { JSONArray(RemoteSettings.trackCorrections(ctx, vehicleId)) }.getOrDefault(JSONArray())
+        val item = JSONObject()
+            .put("trip_local_id", tripId)
+            .put("from_ms", c.fromMs)
+            .put("to_ms", c.toMs)
+            .put("max_seq", RemoteSettings.cursor(ctx, vehicleId))
+            .put("knots", JSONArray().apply { c.knots.forEach { k -> put(JSONArray().put(k.t).put(k.dLat).put(k.dLon)) } })
+        list.put(item)
+        // Sem rede por muito tempo, guarda só as mais novas
+        while (list.length() > MAX_PENDING_CORRECTIONS) list.remove(0)
+        RemoteSettings.setTrackCorrections(ctx, list.toString(), vehicleId)
+    }
+
+    /** Sobe as correções pendentes depois da telemetria (as amostras que elas acertam já estão lá). */
+    private fun syncTrackCorrections(c: Context, v: String, client: RemoteClient, token: String) {
+        val pending = RemoteSettings.trackCorrections(c, v)
+        if (pending == "[]" || pending.isBlank()) return
+        try {
+            val code = client.uploadTrackCorrections(token, JSONObject().put("corrections", JSONArray(pending)).toString())
+            when {
+                code in 200..299 -> RemoteSettings.setTrackCorrections(c, "[]", v)
+                // Recusada (corpo inválido, servidor sem a rota): não adianta insistir
+                code in 400..499 && code != 401 && code != 429 -> {
+                    Log.w(TAG, "Correções do percurso recusadas: $code")
+                    RemoteSettings.setTrackCorrections(c, "[]", v)
+                }
+                else -> Log.i(TAG, "Correções do percurso ficam para o próximo envio: $code")
+            }
+        } catch (e: java.io.IOException) {
+            Log.i(TAG, "Correções do percurso ficam para o próximo envio: ${e.message}")
+        } catch (e: org.json.JSONException) {
+            Log.w(TAG, "Correções do percurso ilegíveis, descartadas", e)
+            RemoteSettings.setTrackCorrections(c, "[]", v)
+        }
+    }
+
+    private const val MAX_PENDING_CORRECTIONS = 50
 
     enum class FuelSync { UNCHANGED, SENT, OFFLINE, REFUSED }
 
@@ -109,6 +162,7 @@ object RemoteSync {
         if (result.outcome != RemoteUploader.Outcome.REVOKED) {
             syncFuelUps(c, v, client, token)
             syncMaintenance(c, v, client, token)
+            if (result.outcome != RemoteUploader.Outcome.RETRY) syncTrackCorrections(c, v, client, token)
         }
         when (result.outcome) {
             RemoteUploader.Outcome.REVOKED -> {

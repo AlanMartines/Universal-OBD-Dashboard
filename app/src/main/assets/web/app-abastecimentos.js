@@ -160,6 +160,9 @@ function renderCalibration(c, sfx = '') {
     msg = `Em ${c.used} intervalos, o app está a ${pct(c.deviation)} dos litros reais: não precisa de correção.`;
   }
   if (c.ignored) msg += ` ${c.ignored} intervalo(s) ignorado(s) por diferença grande.`;
+  // Todos os intervalos juntos (Kalman pelos litros de cada um): o fator e a incerteza
+  const k = c.combined;
+  if (k && k.used >= 2) msg += ` Todos os intervalos juntos, pesando os litros: fator ${fmt(k.factor, 3)} ± ${fmt(k.uncertainty95Pct, 1)}%.`;
   $('fu-cal-text' + sfx).textContent = msg + ' ' + factor;
   $('fu-cal-apply' + sfx).hidden = c.suggested == null;
   if (c.suggested != null) $('fu-cal-apply' + sfx).textContent = `Aplicar fator ${fmt(c.suggested, 3)}`;

@@ -477,4 +477,114 @@ class ImuMotionTest {
         m.drive(2.0, 1.0, -0.1, 0.0, 1.0)
         assertEquals(ImuMotion.DIR_FORWARD, m.direction)
     }
+
+    // ---------------------------------------------------------------- 17ª busca: calibração automática
+
+    /** Gira [v] em torno de [axis] (unitário) por [deg] graus (Rodrigues). */
+    private fun rotate(v: DoubleArray, axis: DoubleArray, deg: Double): DoubleArray {
+        val r = Math.toRadians(deg)
+        val c = cross(axis, v)
+        val k = dot(axis, v)
+        return DoubleArray(3) { v[it] * Math.cos(r) + c[it] * Math.sin(r) + axis[it] * k * (1 - Math.cos(r)) }
+    }
+
+    private fun forwardOf(m: ImuMotion) = m.calibration!!.forward!!.toDoubleArray().let { f ->
+        val k = dot(f, up); unit(DoubleArray(3) { f[it] - k * up[it] })
+    }
+
+    @Test fun forwardIsLearnedFromCurvesAlone() {
+        val m = ImuMotion()
+        m.drive(5.0, 0.0, 0.0, 0.0, 1.0)        // parado: cima e desvio do giroscópio
+        speed = 40.0
+        val v = 40 / 3.6
+        // Só curvas a velocidade constante: nenhuma arrancada nem frenagem
+        repeat(6) { i ->
+            val w = if (i % 2 == 0) 15.0 else -15.0
+            m.drive(4.0, 0.0, 0.0, v * Math.toRadians(w) / ImuMotion.G, 1.0, yawDps = w)
+        }
+        assertEquals("pronta só pelas curvas", 2, m.stage)
+        assertTrue(dot(forwardOf(m), fwd) > Math.cos(Math.toRadians(3.0)))
+    }
+
+    @Test fun aModuleTurnedWhileParkedTakesTheOrientationAlong() {
+        val m = learned()
+        speed = 0.0
+        m.drive(4.0, 0.0, 0.0, 0.0, 1.0)        // parado há mais de 3 s
+        val before = forwardOf(m)
+        // Alguém gira o módulo 30° em torno da vertical: a gravidade não muda, só o giroscópio vê
+        m.drive(1.0, 0.0, 0.0, 0.0, 1.0, yawDps = 30.0)
+        m.drive(3.0, 0.0, 0.0, 0.0, 1.0)
+        assertEquals(1, m.turnedCount)
+        val after = forwardOf(m)
+        val ang = Math.toDegrees(Math.acos(dot(before, after).coerceIn(-1.0, 1.0)))
+        assertEquals(30.0, ang, 2.0)
+    }
+
+    @Test fun aSmallGyroErrorWhileParkedDoesNotTurnAnything() {
+        val m = learned()
+        speed = 0.0
+        bias = DoubleArray(3) { up[it] * 1.0 }   // 1 °/s de desvio novo, abaixo do limite de giro
+        m.drive(20.0, 0.0, 0.0, 0.0, 1.0)
+        assertEquals(0, m.turnedCount)
+        bias = DoubleArray(3)
+    }
+
+    @Test fun aModuleMovedWhileDrivingIsRecalibratedFromTheBlocks() {
+        val m = learned()
+        val fwd2 = rotate(fwd, up, 40.0)
+        val a = 7.0 / 3.6 / ImuMotion.G
+        fun go(s: Double, kmhPerS: Double, f: Double) {
+            val end = t + (s * 1000).toLong()
+            while (t < end) {
+                t += 50
+                speed = (speed + kmhPerS * 0.05).coerceAtLeast(0.0)
+                if (t % speedEveryMs == 0L) m.onSpeed(t, Math.round(speed).toDouble())
+                if (t % 200 == 0L) m.update(t, 0.2, DoubleArray(3) { f * fwd2[it] + up[it] }, DoubleArray(3), 0.02)
+            }
+        }
+        repeat(4) { go(9.0, 7.0, a); go(8.0, -7.0, -a) }
+        assertTrue("recomeçou a frente", m.recalibrations >= 1)
+        assertTrue(dot(forwardOf(m), fwd2) > Math.cos(Math.toRadians(5.0)))
+    }
+
+    @Test fun gyroBiasFollowsTheChipTemperature() {
+        val m = ImuMotion()
+        val bA = DoubleArray(3) { up[it] * 0.4 }
+        val bB = DoubleArray(3) { up[it] * 1.2 }
+        m.chipTempC = 22.0; bias = bA
+        m.drive(20.0, 0.0, 0.0, 0.0, 1.0)
+        m.chipTempC = 37.0; bias = bB
+        m.drive(20.0, 0.0, 0.0, 0.0, 1.0)
+        // Última parada fria; depois anda com o chip quente: o desvio novo vem da tabela, não aparece como curva
+        m.chipTempC = 22.0; bias = bA
+        m.drive(20.0, 0.0, 0.0, 0.0, 1.0)
+        speed = 40.0
+        m.drive(1.0, 0.0, 0.0, 0.0, 1.0)
+        m.chipTempC = 37.0; bias = bB
+        m.drive(3.0, 0.0, 0.0, 0.0, 1.0)
+        assertTrue(m.tempCompensated)
+        // Sem a tabela sobrariam 0,8 °/s de giro falso; com ela, o resto é da média lenta da parada curta (19 s)
+        assertEquals(0.0, m.yawDps!!, 0.25)
+        bias = DoubleArray(3)
+    }
+
+    @Test fun accelerometerScaleIsLearnedFromTheNormWhenParked() {
+        val m = ImuMotion()
+        m.drive(150.0, 0.0, 0.0, 0.0, 0.986)
+        assertEquals(1 / 0.986, m.calibration!!.accelScale!!, 0.002)
+        // Salva e lê de volta com os campos novos; o formato antigo continua sendo lido
+        val again = ImuMotion.Calibration.decode(m.calibration!!.encode())!!
+        assertEquals(1 / 0.986, again.accelScale!!, 0.002)
+        val old = ImuMotion.Calibration.decode("0.1,0.9,0.3;10.00;0.8,0.1,0.5;1.0000;;0.100,0.200,0.300")!!
+        assertNull(old.accelScale)
+        assertTrue(old.biasByTemp.isEmpty())
+    }
+
+    @Test fun roughnessComesFromTheVerticalSpread() {
+        val m = learned()
+        speed = 40.0
+        m.drive(1.0, 0.0, 0.0, 0.0, 1.0)
+        repeat(300) { m.onDetail(DoubleArray(3) { up[it] * 0.05 }) }
+        assertEquals(0.05, m.roughnessG!!, 0.005)
+    }
 }

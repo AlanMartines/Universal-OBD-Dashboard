@@ -31,19 +31,60 @@ class CrossSourcesTest {
             est = dr.tick(t, 0.25, 36.0, 0.0, null)
         }
         assertNotNull(est)
-        // Começa a estimar só depois de 5 s sem GPS: 20 s × 10 m/s = 200 m
-        assertEquals(200.0, metersNorth(est!!.latitude - -20.0), 3.0)
+        // A conta anda desde o último GPS (não só depois dos 5 s): 25 s × 10 m/s = 250 m
+        assertEquals(250.0, metersNorth(est!!.latitude - -20.0), 3.0)
         assertEquals(-54.0, est.longitude, 1e-9)
         assertTrue(est.accuracyM > DeadReckoning.BASE_ACCURACY_M)
-        // GPS volta 20 m mais ao norte do que o estimado: a correção vai a zero no começo e inteira no fim
+        // GPS volta 20 m mais ao norte do que o estimado: o primeiro fix só espera o segundo
         val real = est.latitude + 20 / 6_371_000.0 * 180 / PI
-        val c = dr.onGps(fix(t, real, -54.0))!!
+        assertNull(dr.onGps(fix(t, real, -54.0)))
+        // Um segundo depois, 10 m adiante (coerente): fecha o trecho
+        t += 1000
+        dr.tick(t, 1.0, 36.0, 0.0, null)
+        val real2 = real + 10 / 6_371_000.0 * 180 / PI
+        val c = dr.onGps(fix(t, real2, -54.0))!!
         assertEquals(0L, c.fromMs)
         assertEquals(t, c.toMs)
-        assertEquals(20.0, metersNorth(c.dLat), 0.01)
+        assertEquals(20.0, metersNorth(c.dLat), 0.5)
         assertEquals(0.0, c.at(0).first, 1e-12)
-        assertEquals(c.dLat / 2, c.at(t / 2).first, 1e-12)
+        // Reta, velocidade constante: o erro é só de distância (fator), e cresce em linha com o tempo
+        assertEquals(1.077, c.scale!!, 0.01)
+        assertEquals(0.0, c.gyroBiasDps!!, 0.05)
+        assertEquals(c.dLat / 2, c.at(t / 2).first, c.dLat * 0.05)
         assertNull(dr.estimate)
+    }
+
+    @Test
+    fun closingFindsTheGyroBiasThatBentTheTrack() {
+        // Rumo pelo giro com desvio de 0,5 °/s: estimado faz um arco; o GPS na volta está na reta para o norte
+        val dr = DeadReckoning()
+        dr.onGps(fix(0, -20.0, -54.0, bearing = 0f))
+        var t = 0L
+        while (t < 60_000) { t += 250; dr.tick(t, 0.25, 36.0, null, 0.5) }
+        val endN = 600.0 + 10.0
+        val la = -20.0 + 600.0 / 6_371_000.0 * 180 / PI
+        assertNull(dr.onGps(fix(t, la, -54.0)))
+        t += 1000
+        dr.tick(t, 1.0, 36.0, null, 0.5)
+        val c = dr.onGps(fix(t, -20.0 + endN / 6_371_000.0 * 180 / PI, -54.0))!!
+        // O giro virou o rumo à esquerda (−0,5 °/s no rumo); o fechamento devolve +0,5 °/s
+        assertEquals(0.5, c.gyroBiasDps!!, 0.05)
+        assertEquals(1.0, c.scale!!, 0.02)
+        assertTrue(c.knots.size > 2)
+    }
+
+    @Test
+    fun aCompassFarFromTheGyroIsIgnoredUntilTheDisagreementLasts() {
+        val dr = DeadReckoning()
+        dr.onGps(fix(0, -20.0, -54.0, bearing = 0f))
+        var t = 0L
+        // Bússola dizendo leste (90°) com o giro parado: fica de fora nos primeiros 10 s
+        while (t < 8000) { t += 250; dr.tick(t, 0.25, 36.0, 90.0, 0.0) }
+        val e1 = dr.estimate!!
+        assertEquals(-54.0, e1.longitude, 1e-6)
+        while (t < 30_000) { t += 250; dr.tick(t, 0.25, 36.0, 90.0, 0.0) }
+        // Discordância longa: quem errou foi o giro, a bússola passa a valer
+        assertTrue(dr.estimate!!.longitude > -54.0 + 1e-5)
     }
 
     @Test

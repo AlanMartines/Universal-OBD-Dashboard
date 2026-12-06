@@ -126,11 +126,12 @@ class CompassPhoneTest {
      */
     private fun fuse(phoneLearned: Compass, magDeg: Double, phoneDeg: Double): Pair<String?, Double> {
         val c = phoneLearned
-        // Volta inteira com o magnetômetro para calibrar a bússola do ESP32 (campo ideal, sem ferro)
+        // Volta inteira com o magnetômetro para calibrar a bússola do ESP32 (campo ideal, sem ferro). O rumo do GPS
+        // chega atrasado (vale para GPS_LAG_S antes), como no carro
         var h = 0.0
         while (h < 360) {
             t += 200
-            c.onGps(t, h.toFloat(), 30.0, 5f)
+            c.onGps(t, (h - 2.4 * Compass.GPS_LAG_S).toFloat(), 30.0, 5f)
             c.onMag(t, field(h), 2.4)
             c.onPhone(t, Compass.norm(h - mount), 2, true, 2.4)
             c.update(t, 30.0)

@@ -12,6 +12,15 @@
  *
  * Posição longe da rua (garagem, dentro do lote, estacionamento) não é puxada para a rua: o trecho até
  * ela fica com o GPS cru, emendado no trecho encaixado.
+ *
+ * Posição estimada sem GPS (túnel, garagem; derived.positionEstimated = 1): o app segue pela velocidade e
+ * pelo rumo, e a precisão dela (15 m + 5 % do que andou sem GPS) passa de MAX_ACCURACY_M depois de ~300 m.
+ * Ela não sai pela precisão: tirá-la abriria um buraco justo no trecho que o app reconstruiu. Entra no
+ * encaixe com o raio da própria precisão, até ESTIMATED_RADIUS_M, e a distância até a rua aceita para ela
+ * é esse mesmo raio (não OFFROAD_M). O túnel e a garagem coberta costumam estar no mapa: perto da rua, o
+ * ponto estimado é puxado para ela. Longe demais, o OSRM não acha rua e o trecho fica reto entre as
+ * posições (como qualquer posição sem encaixe), ou seja, no traçado desenhado, sem inventar caminho.
+ * O filtro de salto impossível continua valendo para ela.
  */
 
 /** O OSRM aceita até --max-matching-size posições por pedido; o compose sobe com 500. */
@@ -19,6 +28,8 @@ const CHUNK = 100;
 const PARALLEL = 4;
 /** Precisão pior que isso não ajuda a achar a rua: fica de fora. */
 const MAX_ACCURACY_M = 30;
+/** Raio máximo de busca da rua para a posição estimada sem GPS (o OSRM aceita mais, mas erra de rua). */
+const ESTIMATED_RADIUS_M = 50;
 /** Salto mais rápido que isso entre duas posições é erro do GPS, não o carro. */
 const MAX_JUMP_KMH = 250;
 /** Perna plausível: até 3× a linha reta, ou 1,5× o que a velocidade permite (mínimo 10 km/h), mais 50 m de folga. */
@@ -44,7 +55,7 @@ export function cleanPoints(points) {
   const out = [];
   for (const p of points) {
     if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
-    if (p.accuracy != null && p.accuracy > MAX_ACCURACY_M) continue;
+    if (!p.estimated && p.accuracy != null && p.accuracy > MAX_ACCURACY_M) continue;
     const prev = out[out.length - 1];
     if (prev) {
       const dt = (new Date(p.t) - new Date(prev.t)) / 1000;
@@ -90,6 +101,12 @@ const rawLegs = (chunk) => chunk.slice(1).map((p, i) => ({
   t: p.t, speed: p.speed ?? null, raw: true, coords: [[chunk[i].lon, chunk[i].lat], [p.lon, p.lat]],
 }));
 
+/** Raio (m) em que o OSRM procura a rua para a posição: o dobro da precisão do GPS; a estimada, a própria precisão. */
+export function radiusFor(p) {
+  if (p.estimated) return Math.min(ESTIMATED_RADIUS_M, Math.max(10, Math.round(p.accuracy ?? ESTIMATED_RADIUS_M)));
+  return Math.min(40, Math.max(10, Math.round((p.accuracy ?? 10) * 2)));
+}
+
 const validCoord = (c) => Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1])
   && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
 
@@ -103,7 +120,8 @@ export function legsFromMatch(chunk, body) {
     if (!byMatching.has(tp.matchings_index)) byMatching.set(tp.matchings_index, []);
     byMatching.get(tp.matchings_index)[tp.waypoint_index] = i;
   });
-  const offroad = (i) => Number(body.tracepoints[i]?.distance) > OFFROAD_M;
+  // A posição estimada pode estar mais longe da rua sem ser garagem: vale o raio dela.
+  const offroad = (i) => Number(body.tracepoints[i]?.distance) > (chunk[i]?.estimated ? Math.max(OFFROAD_M, radiusFor(chunk[i])) : OFFROAD_M);
   const legs = [];
   let lastMatched = null;
   const sorted = [...byMatching.keys()].sort((a, b) => a - b);
@@ -161,7 +179,7 @@ export function createMatcher({ url, fetchImpl = fetch, timeoutMs = 5000 }) {
     const coords = chunk.map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
     const query = new URLSearchParams({
       timestamps: chunk.map((p) => Math.floor(new Date(p.t).getTime() / 1000)).join(';'),
-      radiuses: chunk.map((p) => String(Math.min(40, Math.max(10, Math.round((p.accuracy ?? 10) * 2))))).join(';'),
+      radiuses: chunk.map((p) => String(radiusFor(p))).join(';'),
       steps: 'true',
       geometries: 'geojson',
       overview: 'false',
