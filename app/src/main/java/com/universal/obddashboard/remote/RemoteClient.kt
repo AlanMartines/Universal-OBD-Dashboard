@@ -57,6 +57,10 @@ class RemoteClient(baseUrl: String, private val transport: Transport = UrlTransp
     fun uploadFuelUps(token: String, json: String): Int =
         transport.post("$base/api/v1/fuel-ups", JSON_HEADERS + ("Authorization" to "Bearer $token"), json, TIMEOUT_MS).code
 
+    /** Correções do percurso estimado (pontos sem GPS acertados quando ele voltou). @return código HTTP. @throws IOException sem rede */
+    fun uploadTrackCorrections(token: String, json: String): Int =
+        transport.post("$base/api/v1/track-corrections", JSON_HEADERS + ("Authorization" to "Bearer $token"), json, TIMEOUT_MS).code
+
     /** @return código HTTP. @throws IOException sem rede */
     fun uploadMaintenance(token: String, json: String): Int =
         transport.post("$base/api/v1/maintenance", JSON_HEADERS + ("Authorization" to "Bearer $token"), json, TIMEOUT_MS).code

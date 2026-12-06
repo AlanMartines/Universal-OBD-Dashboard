@@ -49,7 +49,11 @@ class PhoneMotionSensor(
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     override fun onSensorChanged(event: SensorEvent) {
-        val now = System.currentTimeMillis()
+        // Instante da medida (event.timestamp, relógio monotônico), levado ao relógio de parede: com o celular ocupado,
+        // os eventos chegam em rajadas, e o instante da chegada separava blocos que eram do mesmo momento
+        val wall = System.currentTimeMillis()
+        val ageMs = (android.os.SystemClock.elapsedRealtimeNanos() - event.timestamp) / 1_000_000
+        val now = if (ageMs in 0..MAX_EVENT_AGE_MS) wall - ageMs else wall
         val v = event.values
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
@@ -95,6 +99,8 @@ class PhoneMotionSensor(
     }
 
     companion object {
+        /** Evento mais velho que isto (ou relógio diferente): fica com o instante da chegada. */
+        private const val MAX_EVENT_AGE_MS = 2000L
         const val BLOCK_MS = 200L
         const val PRESSURE_MS = 1000L
         private const val G = 9.80665

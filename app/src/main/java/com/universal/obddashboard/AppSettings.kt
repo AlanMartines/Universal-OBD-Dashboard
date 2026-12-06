@@ -52,6 +52,7 @@ object AppSettings {
     private const val KEY_IMU_CALIBRATION = "imu_calibration"
     private const val KEY_PHONE_IMU_CALIBRATION = "phone_imu_calibration"
     private const val KEY_SPEED_CALIBRATION = "speed_calibration_"
+    private const val KEY_VE_TABLE = "ve_table_"
     /** Quando o fator da velocidade foi reaprendido: a sugestão do histórico só usa leituras depois disso. */
     private const val KEY_SPEED_RESET_AT = "speed_reset_at_"
     private const val KEY_BATTERY_CALIBRATION = "battery_calibration_"
@@ -97,22 +98,28 @@ object AppSettings {
 
     /** Última pressão atmosférica medida: vale ao ligar o app com o motor já em funcionamento. */
     /** Orientação aprendida do sensor de movimento do ESP32 (LSM6DS3); vai no backup com os outros ajustes. */
-    fun imuCalibration(context: Context): ImuMotion.Calibration? =
-        ImuMotion.Calibration.decode(prefs(context).getString(KEY_IMU_CALIBRATION, null))
+    // O módulo fica preso num carro: desde 12/2026 a orientação e a bússola são guardadas por veículo. A chave antiga
+    // (sem veículo) ainda é lida enquanto o veículo não tiver a própria, e é apagada junto ao esquecer.
+    fun imuCalibration(context: Context, vehicleId: String = Vehicles.selectedId(context)): ImuMotion.Calibration? =
+        ImuMotion.Calibration.decode(prefs(context).getString(KEY_IMU_CALIBRATION + "_" + vehicleId, null) ?: prefs(context).getString(KEY_IMU_CALIBRATION, null))
 
-    fun setImuCalibration(context: Context, cal: ImuMotion.Calibration) {
-        prefs(context).edit { putString(KEY_IMU_CALIBRATION, cal.encode()) }
+    fun setImuCalibration(context: Context, cal: ImuMotion.Calibration, vehicleId: String = Vehicles.selectedId(context)) {
+        prefs(context).edit { putString(KEY_IMU_CALIBRATION + "_" + vehicleId, cal.encode()) }
     }
 
     /** Tabela da bússola (magnetômetro do ESP32 contra o rumo do GPS); também vai no backup. */
-    fun compassCalibration(context: Context): com.universal.obddashboard.telemetry.Compass.Calibration? =
-        com.universal.obddashboard.telemetry.Compass.Calibration.decode(prefs(context).getString(KEY_COMPASS_CALIBRATION, null))
+    fun compassCalibration(context: Context, vehicleId: String = Vehicles.selectedId(context)): com.universal.obddashboard.telemetry.Compass.Calibration? =
+        com.universal.obddashboard.telemetry.Compass.Calibration.decode(
+            prefs(context).getString(KEY_COMPASS_CALIBRATION + "_" + vehicleId, null) ?: prefs(context).getString(KEY_COMPASS_CALIBRATION, null),
+        )
 
-    fun setCompassCalibration(context: Context, cal: com.universal.obddashboard.telemetry.Compass.Calibration) {
-        prefs(context).edit { putString(KEY_COMPASS_CALIBRATION, cal.encode()) }
+    fun setCompassCalibration(context: Context, cal: com.universal.obddashboard.telemetry.Compass.Calibration, vehicleId: String = Vehicles.selectedId(context)) {
+        prefs(context).edit { putString(KEY_COMPASS_CALIBRATION + "_" + vehicleId, cal.encode()) }
     }
 
-    fun clearImuCalibration(context: Context) = prefs(context).edit { remove(KEY_IMU_CALIBRATION); remove(KEY_PHONE_IMU_CALIBRATION) }
+    fun clearImuCalibration(context: Context, vehicleId: String = Vehicles.selectedId(context)) = prefs(context).edit {
+        remove(KEY_IMU_CALIBRATION); remove(KEY_IMU_CALIBRATION + "_" + vehicleId); remove(KEY_PHONE_IMU_CALIBRATION)
+    }
 
     /** Orientação do celular no suporte (reserva do sensor de movimento do ESP32); vai no backup. */
     fun phoneImuCalibration(context: Context): ImuMotion.Calibration? =
@@ -132,6 +139,11 @@ object AppSettings {
 
     fun clearSpeedCalibration(context: Context, vehicleId: String) = prefs(context).edit { remove(KEY_SPEED_CALIBRATION + vehicleId) }
 
+    /** Tabela de eficiência volumétrica aprendida contra a injeção (VeLearner.encode), por veículo; vai no backup. */
+    fun veTable(context: Context, vehicleId: String): String? = prefs(context).getString(KEY_VE_TABLE + vehicleId, null)
+    fun setVeTable(context: Context, vehicleId: String, encoded: String) = prefs(context).edit { putString(KEY_VE_TABLE + vehicleId, encoded) }
+    fun clearVeTable(context: Context, vehicleId: String) = prefs(context).edit { remove(KEY_VE_TABLE + vehicleId) }
+
     fun speedResetAt(context: Context, vehicleId: String): Long = prefs(context).getLong(KEY_SPEED_RESET_AT + vehicleId, 0L)
 
     fun setSpeedResetAt(context: Context, vehicleId: String, at: Long) = prefs(context).edit { putLong(KEY_SPEED_RESET_AT + vehicleId, at) }
@@ -146,7 +158,9 @@ object AppSettings {
 
     fun clearHealth(context: Context, vehicleId: String) = prefs(context).edit { remove(KEY_HEALTH + vehicleId) }
 
-    fun clearCompassCalibration(context: Context) = prefs(context).edit { remove(KEY_COMPASS_CALIBRATION) }
+    fun clearCompassCalibration(context: Context, vehicleId: String = Vehicles.selectedId(context)) = prefs(context).edit {
+        remove(KEY_COMPASS_CALIBRATION); remove(KEY_COMPASS_CALIBRATION + "_" + vehicleId)
+    }
 
     /** Calibração da bateria lida pelo ESP32 (multímetro ÷ leitura), do veículo selecionado; entra no backup. */
     fun batteryCalibration(context: Context): com.universal.obddashboard.telemetry.BatteryCalibration? =

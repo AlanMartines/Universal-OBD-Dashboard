@@ -32,6 +32,7 @@ object RemoteSettings {
     private const val KEY_FUEL_HASH = "fuel_sent_hash"
     private const val KEY_FUEL_SENT_AT = "fuel_sent_at"
     private const val KEY_MAINT_HASH = "maint_sent_hash"
+    private const val KEY_TRACK_CORRECTIONS = "track_corrections"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "obd_remote_token"
     private const val GCM_IV_BYTES = 12
@@ -52,6 +53,10 @@ object RemoteSettings {
     fun setCursor(c: Context, id: Long, v: String = Vehicles.selectedId(c)) = prefs(c).edit { putLong(k(KEY_CURSOR, v), id) }
     fun lastSentAt(c: Context, v: String = Vehicles.selectedId(c)): Long = prefs(c).getLong(k(KEY_LAST_SENT, v), 0L)
     fun lastError(c: Context, v: String = Vehicles.selectedId(c)): String = prefs(c).getString(k(KEY_LAST_ERROR, v), null).orEmpty()
+
+    /** Correções do percurso estimado esperando subir ao painel (lista JSON, ver RemoteSync.correctTrack). */
+    fun trackCorrections(c: Context, v: String = Vehicles.selectedId(c)): String = prefs(c).getString(k(KEY_TRACK_CORRECTIONS, v), null) ?: "[]"
+    fun setTrackCorrections(c: Context, json: String, v: String = Vehicles.selectedId(c)) = prefs(c).edit { putString(k(KEY_TRACK_CORRECTIONS, v), json) }
 
     /** Resumo do último envio de abastecimentos: só reenvia quando a lista mudar. */
     fun fuelSentHash(c: Context, v: String = Vehicles.selectedId(c)): String = prefs(c).getString(k(KEY_FUEL_HASH, v), null).orEmpty()

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -234,6 +235,61 @@ describe('arquivos', () => {
       assert.ok(!/ on[a-z]+="/.test(raw), file);
       assert.ok(!/innerHTML|eval\(|document\.write/.test(raw), file);
     }
+  });
+});
+
+describe('chaves do app na tela do dispositivo (ao vivo e histórico)', () => {
+  // Rótulos, grupos e formato saem do próprio live.js, sem navegador: o trecho das tabelas e as funções
+  // info() e format() rodam isolados.
+  const src = readFileSync(join(HERE, '../src/modules/devices/public/live.js'), 'utf8');
+  const tables = src.slice(src.indexOf('  var LABELS = {'), src.indexOf('  var deviceId ='));
+  const fn = (name) => src.slice(src.indexOf(`  function ${name}(`), src.indexOf('\n  }\n', src.indexOf(`  function ${name}(`)) + 4);
+  const live = runInNewContext(`${tables}\n${fn('info')}\n${fn('format')}\n({ LABELS, GROUPS, info, format })`, {});
+  const groupOf = (id) => live.GROUPS.find((g) => g[1].includes(id))?.[0];
+  const near = (a, b) => {
+    for (const g of live.GROUPS) if (g[1].includes(a)) return g[1].includes(b);
+    return false;
+  };
+
+  test('rótulos em português, perto das parecidas', () => {
+    const want = {
+      'derived.speedSource': 'Fonte da velocidade', 'derived.fuelSource': 'Fonte do consumo',
+      'derived.imuTempC': 'Temperatura do sensor', 'derived.roughnessG': 'Aspereza da rua',
+      'derived.imuCalState': 'Calibração do sensor', 'derived.veCellsPct': 'Tabela de eficiência',
+      'derived.battGainAuto': 'Fator aprendido da bateria', 'derived.estAccuracyM': 'Precisão estimada',
+    };
+    for (const [id, label] of Object.entries(want)) {
+      assert.equal(live.info(id)[0], label, id);
+      assert.ok(groupOf(id) && groupOf(id) !== 'Outros', id);
+    }
+    assert.ok(near('derived.speedSource', 'derived.speedFactor'));
+    assert.ok(near('derived.estAccuracyM', 'derived.estDistanceM'));
+    assert.ok(near('derived.fuelSource', 'derived.fuelLph'));
+    assert.ok(near('derived.veCellsPct', 'derived.fuelLph'));
+    assert.ok(near('derived.imuCalState', 'derived.imuStage'));
+    assert.ok(near('derived.imuTempC', 'derived.imuStage'));
+    assert.ok(near('derived.roughnessG', 'derived.impactG'));
+    assert.ok(near('derived.battGainAuto', 'derived.battDiffV'));
+    // Nenhuma chave aparece em dois grupos
+    const all = live.GROUPS.flatMap((g) => g[1]);
+    assert.equal(new Set(all).size, all.length);
+  });
+
+  test('códigos viram texto; números com unidade e casas certas', () => {
+    assert.equal(live.format('derived.speedSource', 1), 'OBD (010D)');
+    assert.equal(live.format('derived.speedSource', 2), 'Rede CAN (painel)');
+    assert.equal(live.format('derived.fuelSource', 1), 'Injeção (rede CAN)');
+    assert.equal(live.format('derived.fuelSource', 2), 'Cálculo pelo MAP');
+    assert.equal(live.format('derived.imuCalState', 0), 'Aprendendo');
+    assert.equal(live.format('derived.imuCalState', 1), 'Pronto');
+    assert.equal(live.format('derived.imuCalState', 2), 'Recalibrando (módulo mexido)');
+    assert.equal(live.format('derived.speedSource', 7), '7', 'código desconhecido mostra o número');
+    assert.deepEqual([...live.info('derived.imuTempC')], ['Temperatura do sensor', '°C', 1]);
+    assert.deepEqual([...live.info('derived.roughnessG')], ['Aspereza da rua', 'g', 3]);
+    assert.deepEqual([...live.info('derived.veCellsPct')], ['Tabela de eficiência', '%', 0]);
+    assert.deepEqual([...live.info('derived.estAccuracyM')], ['Precisão estimada', 'm', 0]);
+    assert.equal(live.info('derived.battGainAuto')[2], 3);
+    assert.equal(live.format('derived.battGainAuto', 1.2094), (1.209).toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
   });
 });
 

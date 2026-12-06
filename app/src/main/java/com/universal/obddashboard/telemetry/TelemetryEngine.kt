@@ -47,15 +47,26 @@ class TelemetryEngine(
     speedCalibration: SpeedCalibrator.State? = null,
     /** Fator do perfil (velocidade da ECU → distância), até o aprendido ficar pronto. */
     private val profileSpeedFactor: Double = 1.0,
+    /** Tabela de eficiência volumétrica aprendida contra a injeção (VeLearner.encode), deste veículo. */
+    veTable: String? = null,
 ) {
     private val roles = profile.profile.roles
     private val fuelCalc = profile.profile.fuel?.let { FuelCalculator(it) }
+    /** Eficiência volumétrica por rotação × MAP, aprendida contra o consumo que a injeção manda pela rede CAN. */
+    val veLearner = profile.profile.fuel?.let { f ->
+        com.universal.obddashboard.fuel.VeLearner.decode(veTable, f.volumetricEfficiency) ?: com.universal.obddashboard.fuel.VeLearner(f.volumetricEfficiency)
+    }
+    private var veSavedAt = 0L
+    private var veChanged = false
     private val shiftAdvisor = profile.profile.shiftIndicator?.let { ShiftAdvisor(it) }
     private val alertEngine = AlertEngine(profile.alerts + userAlerts)
     private val estimatedLoad = EstimatedLoad(atmosphericKpa)
     private val timers = PerformanceTimers()
     private val speedFactor = 1 + speedCorrectionPct / 100
     private var lastSpeedAt = 0L
+    private var lastCarSpeedAt = 0L
+    private var lastCarFromCan = false
+    private var lastDetailAt = 0L
     private val imu = ImuMotion(imuCalibration)
     private var lastImuAt = 0L
     private var lastImuSaveAt = 0L
@@ -96,6 +107,11 @@ class TelemetryEngine(
 
     init { setTrims(trims) }
 
+    /** Campo magnético horizontal esperado aqui (µT, modelo do Android): a bússola recusa um ajuste fora de 0,5–2×. */
+    fun setExpectedField(horizontalUt: Double) {
+        compass.expectedHorizontalUt = horizontalUt
+    }
+
     /** Ajuste fino mudou em Ajustes: vale na hora, sem reiniciar a captura. */
     fun setTrims(t: SensorTrims) {
         imu.pitchTrimDeg = t.pitchDeg
@@ -124,6 +140,8 @@ class TelemetryEngine(
         val atmosphericKpa: Double? = null,
         /** Orientação do sensor de movimento para salvar (no máximo a cada 30 s), ou null. */
         val imuCalibration: ImuMotion.Calibration? = null,
+        /** Tabela de eficiência volumétrica para salvar (no máximo a cada 30 s), ou null. */
+        val veTable: String? = null,
         /** Tabela da bússola para salvar, ou null. */
         val compassCalibration: Compass.Calibration? = null,
         /** Orientação do celular no suporte para salvar, ou null. */
@@ -153,16 +171,42 @@ class TelemetryEngine(
 
         val baseVars = VariableResolver { name -> state.value(name, now) ?: Double.NaN }
 
-        val lph = fuelCalc?.litersPerHour(
+        // Consumo pelo MAP com a VE do perfil e sem a correção dos abastecimentos (é o que a tabela de VE compara)
+        val mapKpa = v(roles.map)
+        val mapLphProfile = fuelCalc?.litersPerHour(
             rpm = rpm,
-            mapKpa = v(roles.map),
+            mapKpa = mapKpa,
             iatC = v(roles.intakeTemp),
             mafGs = v(roles.maf),
             stftPct = v(roles.stft),
             ltftPct = v(roles.ltft),
             ethanolPct = ethanolPercent,
             vars = baseVars,
-        )?.times(currentFuelCorrection())
+        )
+        // A injeção manda o próprio consumo pela rede CAN (degraus de 0,66 L/h): é a fonte; o MAP dá a resolução dentro
+        // do degrau e fica de reserva. A tabela de VE aprende o MAP contra ela, para a reserva ficar certa.
+        val canLph = state.value(CAN_FUEL_LPH, now, CAN_FUEL_FRESH_MS)
+        val ve = veLearner
+        if (ve != null && mapLphProfile != null && rpm != null && mapKpa != null && ve.update(dtS, rpm, mapKpa, mapLphProfile, canLph)) veChanged = true
+        val mapLph = if (ve != null && mapLphProfile != null && rpm != null && mapKpa != null && profile.profile.fuel?.method != "maf") {
+            mapLphProfile * ve.ve(rpm, mapKpa) / ve.profileVe
+        } else {
+            mapLphProfile
+        }
+        val fuelPick = FuelSource.pick(canLph, mapLph, rpm)
+        // A correção dos abastecimentos vale para as duas fontes (as duas deram o mesmo +2,2 % contra a bomba)
+        val lph = fuelPick?.lph?.times(currentFuelCorrection())
+        val veSave = ve?.takeIf { veChanged && now - veSavedAt >= IMU_SAVE_MS }?.encode()?.also { veSavedAt = now; veChanged = false }
+
+        // Velocidade das contas (sensor de movimento, fator, percurso, inclinação e distância sem GPS): a da rede CAN do
+        // painel quando chega (1/16 km/h, dez vezes por segundo); senão a do OBD (inteira, truncada, uma por segundo).
+        // A tela continua com a do OBD ([speed]).
+        val canSpeedReading = roles.canSpeed?.let { state.readings[it] }?.takeIf { now - it.timestamp < CAN_SPEED_FRESH_MS }
+        val carReading = canSpeedReading ?: state.readings[roles.speed]?.takeIf { speed != null }
+        val fromCan = canSpeedReading != null
+        val carSpeed = carReading?.value
+        // Fator da última volta: muda devagar, e o sensor de movimento precisa dele antes de o calibrador andar
+        val prevFactor = speedCalibrator.factorFor(fromCan) ?: profileSpeedFactor
 
         val consumedL = (lph ?: 0.0) * dtS / 3600.0
         fuelLevelL = fuelLevelL?.let { (it - consumedL).coerceAtLeast(0.0) }
@@ -170,6 +214,7 @@ class TelemetryEngine(
             now = now,
             dtS = dtS,
             obdSpeed = speed,
+            distanceSpeed = carSpeed,
             gpsSpeed = state.gps?.takeIf { now - it.timestamp < 5000 }?.speedKmh,
             rpm = rpm,
             coolant = v(roles.coolantTemp),
@@ -199,11 +244,17 @@ class TelemetryEngine(
         val speedReading = state.readings[roles.speed]
         val timedRuns = if (speedReading != null && speedReading.timestamp != lastSpeedAt) {
             lastSpeedAt = speedReading.timestamp
-            imu.onSpeed(speedReading.timestamp, speedReading.value)
-            phoneImu.onSpeed(speedReading.timestamp, speedReading.value)
             timers.onSpeed(speedReading.timestamp, speedReading.value * speedFactor)
         } else {
             emptyList()
+        }
+        // Sensor de movimento: a velocidade de verdade (com o fator aprendido), da melhor fonte; a aceleração sai dela
+        if (carReading != null && carReading.timestamp != lastCarSpeedAt) {
+            if (fromCan != lastCarFromCan) { imu.onSpeedSourceChanged(); phoneImu.onSpeedSourceChanged() }
+            lastCarFromCan = fromCan
+            lastCarSpeedAt = carReading.timestamp
+            imu.onSpeed(carReading.timestamp, carReading.value * prevFactor)
+            phoneImu.onSpeed(carReading.timestamp, carReading.value * prevFactor)
         }
 
         // Sensor de movimento do ESP32: cada linha nova (5 por segundo) passa pelo ImuMotion
@@ -211,6 +262,15 @@ class TelemetryEngine(
         val imuFresh = ax != null && now - ax.timestamp < IMU_STALE_MS
         // Todos os blocos que chegaram desde a última volta, cada um com os seus 200 ms (o Bluetooth entrega em rajadas:
         // o intervalo de chegada não é o do sensor)
+        // Detalhe do bloco (firmware 2.3): temperatura do chip para o desvio do giroscópio e a aspereza da rua
+        val chipTemp = state.readings[Slcan.IMU_TEMP]?.takeIf { now - it.timestamp < IMU_STALE_MS }
+        imu.chipTempC = chipTemp?.value
+        val zsd = state.readings[Slcan.IMU_ZSD]
+        if (zsd != null && zsd.timestamp != lastDetailAt && now - zsd.timestamp < IMU_STALE_MS) {
+            lastDetailAt = zsd.timestamp
+            val r = { id: String -> state.readings[id]?.value ?: 0.0 }
+            imu.onDetail(doubleArrayOf(r(Slcan.IMU_XSD), r(Slcan.IMU_YSD), zsd.value))
+        }
         for (m in TelemetryHub.drainMotion(phone = false)) {
             if (m.t <= lastImuAt - IMU_STALE_MS) continue
             lastImuAt = m.t
@@ -239,7 +299,7 @@ class TelemetryEngine(
         val gps = state.gps
         if (gps != null && gps.timestamp != lastGpsAt) {
             lastGpsAt = gps.timestamp
-            compass.onGps(gps.timestamp, gps.bearing, gps.speedKmh, gps.accuracyM)
+            compass.onGps(gps.timestamp, gps.bearing, gps.speedKmh, gps.accuracyM, gps.bearingAccuracyDeg)
             altimeter.onGps(gps.altitudeM, gps.verticalAccuracyM)
             phoneAltimeter.onGps(gps.altitudeM, gps.verticalAccuracyM)
         }
@@ -284,10 +344,10 @@ class TelemetryEngine(
         // Fator da velocidade aprendido pelo GPS; vale na distância sem GPS e no percurso estimado
         val gpsNow = state.gps
         speedCalibrator.update(
-            now, dtS, speed, speedReading?.timestamp, gpsNow?.speedKmh, gpsNow?.accuracyM, gpsNow?.timestamp,
-            motion.yawDps.takeIf { motionFresh && motion.stage >= 1 },
+            now, dtS, carSpeed, carReading?.timestamp, gpsNow?.speedKmh, gpsNow?.accuracyM, gpsNow?.timestamp,
+            motion.yawDps.takeIf { motionFresh && motion.stage >= 1 }, fromCan, gpsNow?.speedAccuracyMps,
         )
-        val factor = speedCalibrator.factor ?: profileSpeedFactor
+        val factor = speedCalibrator.factorFor(fromCan) ?: profileSpeedFactor
         trip?.obdSpeedFactor = factor
         val speedCalSave = speedCalibrator.state.takeIf { speedCalibrator.changes != savedSpeedCal && now - lastSpeedCalSaveAt >= IMU_SAVE_MS }
             ?.also { savedSpeedCal = speedCalibrator.changes; lastSpeedCalSaveAt = now }
@@ -299,7 +359,7 @@ class TelemetryEngine(
             correction = dead.onGps(gpsNow)
         }
         val estimate = dead.tick(
-            now, dtS, speed?.times(factor),
+            now, dtS, carSpeed?.times(factor),
             compass.headingDeg.takeIf { compass.source != Compass.SOURCE_GPS },
             motion.yawDps.takeIf { motionFresh && motion.stage >= 1 },
         )
@@ -318,12 +378,12 @@ class TelemetryEngine(
         val engine = EngineVote.decide(rpmAny, listOfNotNull(carVolts, v(roles.batteryVolts), espVolts), vibrationG)
 
         // Inclinação conferida pela subida medida na pressão
-        slopeCheck.update(dtS, speed?.times(factor) ?: gpsNow?.takeIf { now - it.timestamp < 3000 }?.speedKmh,
-            alt?.altitudeM, motion.slopePct.takeIf { motionFresh && motion.stage == 2 })
+        slopeCheck.update(dtS, carSpeed?.times(factor) ?: gpsNow?.takeIf { now - it.timestamp < 3000 }?.speedKmh,
+            alt?.baroAltitudeM, motion.slopePct.takeIf { motionFresh && motion.stage == 2 })
         // Temperatura de fora pela admissão
         ambient.update(dtS, v(roles.intakeTemp), v(roles.coolantTemp) ?: state.value(PhoneSensors.CAN_COOLANT, now), speed)
         // Bateria pelo ESP32, conferida com a da rede
-        battery.update(espVolts, state.value(Slcan.ESP_BATT_REST, now), state.value(Slcan.ESP_BATT_LOWEST, now), carVolts, engine.on)
+        battery.update(espVolts, state.value(Slcan.ESP_BATT_REST, now), state.value(Slcan.ESP_BATT_LOWEST, now), carVolts, engine.on, dtS)
         // Pré-diagnóstico: rotação e água da rede CAN quando houver (mais rápidas), pressão do ar da melhor fonte
         val flag = { id: String -> state.value(id, now)?.let { it >= 0.5 } }
         val healthIn =
@@ -414,6 +474,14 @@ class TelemetryEngine(
             estAccuracyM = estimate?.accuracyM?.toDouble(),
             estDistanceM = estimate?.distanceM,
             speedFactor = speedCalibrator.factor,
+            imuTempC = chipTemp?.value,
+            gyroTempComp = imu.tempCompensated && imuFresh,
+            roughnessG = imu.roughnessG.takeIf { imuFresh },
+            imuCalState = if (motionFresh) motion.calState else null,
+            battGainAuto = battery.gainAuto,
+            fuelSource = when (fuelPick?.source) { FuelSource.SOURCE_CAN -> FUEL_SOURCE_CAN; FuelSource.SOURCE_MAP -> FUEL_SOURCE_MAP; else -> null },
+            veCellsPct = veLearner?.readyPct()?.takeIf { it > 0 },
+            speedSource = if (carReading == null) null else if (fromCan) SPEED_SOURCE_CAN else SPEED_SOURCE_OBD,
             speedFactorKm = speedCalibrator.learnedKm,
             engineOn = engine.on,
             engineSource = engine.source,
@@ -443,7 +511,10 @@ class TelemetryEngine(
             val value = vars.resolve(id)
             if (value.isNaN()) "--" else formatValue(value, profile.outputs[id]?.decimals ?: 1)
         }
-        return Result(derived, alerts, raised, timedRuns, estimatedLoad.atmosphericKpa, imuSave, compassSave, phoneImuSave, speedCalSave, correction)
+        return Result(
+            derived, alerts, raised, timedRuns, estimatedLoad.atmosphericKpa, imuSave, veTable = veSave, compassCalibration = compassSave,
+            phoneImuCalibration = phoneImuSave, speedCalibration = speedCalSave, positionCorrection = correction,
+        )
     }
 
     companion object {
@@ -460,6 +531,15 @@ class TelemetryEngine(
         /** Cada bloco do sensor de movimento (ESP32 e celular) é a média de 200 ms. */
         const val MOTION_BLOCK_S = 0.2
         const val IMU_SAVE_MS = 30_000L
+        /** Velocidade da rede CAN mais velha que isto: volta para a do OBD. */
+        const val CAN_SPEED_FRESH_MS = 1500L
+        /** Consumo da injeção pela rede CAN (perfis com escuta) e quão velho ainda vale. */
+        const val CAN_FUEL_LPH = "can_fuel_lph"
+        const val CAN_FUEL_FRESH_MS = 1500L
+        const val FUEL_SOURCE_CAN = 1
+        const val FUEL_SOURCE_MAP = 2
+        const val SPEED_SOURCE_OBD = 1
+        const val SPEED_SOURCE_CAN = 2
         const val VIBRATION_WINDOW_MS = 3000L
         /** Sinais da rede CAN usados no pré-diagnóstico (nomes dos perfis com escuta). */
         const val CAN_AC = "can_ac"
@@ -652,9 +732,11 @@ class TripAccumulator(
         coolant: Double?,
         volts: Double?,
         fuelLph: Double?,
+        /** Velocidade para a distância sem GPS (rede CAN do painel ou OBD), sem fator; [obdSpeedFactor] é o dela. */
+        distanceSpeed: Double? = obdSpeed,
     ) {
-        // Sem GPS confiável recente, integra a velocidade da ECU.
-        if (now - lastGoodFixAt > 5000 && obdSpeed != null) distanceKm += obdSpeed * obdSpeedFactor * dtS / 3600.0
+        // Sem GPS confiável recente, integra a velocidade do carro.
+        if (now - lastGoodFixAt > 5000 && distanceSpeed != null) distanceKm += distanceSpeed * obdSpeedFactor * dtS / 3600.0
         (obdSpeed ?: gpsSpeed)?.let { if (it > maxSpeedKmh) maxSpeedKmh = it }
         rpm?.let { if (it > maxRpm) maxRpm = it }
         coolant?.let { c -> if (maxCoolantC == null || c > maxCoolantC!!) maxCoolantC = c }

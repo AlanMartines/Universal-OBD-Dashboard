@@ -83,6 +83,38 @@ object Slcan {
         return listOf(IMU_AX, IMU_AY, IMU_AZ, IMU_GX, IMU_GY, IMU_GZ, IMU_PEAK).zip(v).toMap()
     }
 
+    /**
+     * Detalhe do mesmo bloco de 200 ms do LSM6DS3 (firmware 2.3, linha `# imu2`, logo depois da `# lsm6ds3`): quantas
+     * amostras entraram na média, a temperatura do chip (°C) e, por eixo do módulo, o menor, o maior e o desvio padrão da
+     * aceleração (g). A temperatura acompanha o desvio do giroscópio; os eixos separam um buraco (vertical) de uma porta
+     * batendo ou de uma frenagem.
+     */
+    const val IMU_N = "imu_n"
+    const val IMU_TEMP = "imu_temp"
+    const val IMU_XMIN = "imu_xmin"
+    const val IMU_XMAX = "imu_xmax"
+    const val IMU_YMIN = "imu_ymin"
+    const val IMU_YMAX = "imu_ymax"
+    const val IMU_ZMIN = "imu_zmin"
+    const val IMU_ZMAX = "imu_zmax"
+    const val IMU_XSD = "imu_xsd"
+    const val IMU_YSD = "imu_ysd"
+    const val IMU_ZSD = "imu_zsd"
+    private val IMU2 = Regex(
+        "^# imu2 n=$NUM temp=$NUM xmin=$NUM xmax=$NUM ymin=$NUM ymax=$NUM zmin=$NUM zmax=$NUM xsd=$NUM ysd=$NUM zsd=$NUM$",
+    )
+
+    /** `# imu2 n=40 temp=31.25 xmin=-0.123 xmax=0.456 ymin=… zsd=0.030`; fora da faixa do sensor, null. */
+    fun parseImu2(line: String): Map<String, Double>? {
+        val m = IMU2.matchEntire(line.trim()) ?: return null
+        val v = m.groupValues.drop(1).map { it.toDouble() }
+        if (v[0] !in 1.0..1000.0 || v[1] !in -40.0..85.0) return null
+        if (v.subList(2, 8).any { abs(it) > 16.5 } || v.subList(8, 11).any { it !in 0.0..16.0 }) return null
+        if (v[2] > v[3] || v[4] > v[5] || v[6] > v[7]) return null
+        return listOf(IMU_N, IMU_TEMP, IMU_XMIN, IMU_XMAX, IMU_YMIN, IMU_YMAX, IMU_ZMIN, IMU_ZMAX, IMU_XSD, IMU_YSD, IMU_ZSD)
+            .zip(v).toMap()
+    }
+
     /** Tensão da bateria pelo divisor do ESP32 (firmware 1.6), em volts. */
     const val ESP_BATT_V = "esp_batt_v"
     const val ESP_BATT_MIN = "esp_batt_min"

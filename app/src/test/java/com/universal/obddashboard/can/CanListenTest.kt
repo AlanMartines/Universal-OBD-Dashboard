@@ -160,4 +160,16 @@ class CanListenTest {
         assertNull(Slcan.parseBattery("# bateria v=0.10 min=0.10 repouso=0.10 menor=0.10"))
         assertNull(Slcan.parseBattery("# bateria ausente"))
     }
+
+    @Test fun parsesTheImu2DetailLine() {
+        val v = Slcan.parseImu2("# imu2 n=42 temp=31.25 xmin=-0.123 xmax=0.456 ymin=-0.100 ymax=0.200 zmin=0.800 zmax=1.200 xsd=0.012 ysd=0.010 zsd=0.030")!!
+        assertEquals(42.0, v[Slcan.IMU_N]!!, 0.0)
+        assertEquals(31.25, v[Slcan.IMU_TEMP]!!, 1e-9)
+        assertEquals(0.030, v[Slcan.IMU_ZSD]!!, 1e-9)
+        assertNull("mínimo acima do máximo", Slcan.parseImu2("# imu2 n=42 temp=31.25 xmin=0.5 xmax=0.4 ymin=-0.1 ymax=0.2 zmin=0.8 zmax=1.2 xsd=0.01 ysd=0.01 zsd=0.03"))
+        assertNull("temperatura impossível", Slcan.parseImu2("# imu2 n=42 temp=131.25 xmin=-0.1 xmax=0.4 ymin=-0.1 ymax=0.2 zmin=0.8 zmax=1.2 xsd=0.01 ysd=0.01 zsd=0.03"))
+        assertNull(Slcan.parseImu("# imu2 n=42 temp=31.25 xmin=-0.123 xmax=0.456 ymin=-0.100 ymax=0.200 zmin=0.800 zmax=1.200 xsd=0.012 ysd=0.010 zsd=0.030"))
+        // Giro com três casas (firmware 2.3) continua lido pela linha de sempre
+        assertEquals(-0.012, Slcan.parseImu("# lsm6ds3 ax=0.012 ay=-0.034 az=0.998 gx=0.104 gy=-0.012 gz=0.000 pico=0.15")!![Slcan.IMU_GY]!!, 1e-9)
+    }
 }

@@ -129,8 +129,9 @@ class LocationSource(
             }
         }.also { fusedCallback = it }
         val request = if (highAccuracy) {
-            // 2 s basta para o trajeto (a velocidade instantânea vem da ECU) e poupa bateria.
-            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L).setMinUpdateIntervalMillis(1000L).build()
+            // 1 s: o rumo e a velocidade do GPS calibram a bússola, o fator da velocidade e o percurso sem GPS; com 2 s,
+            // metade das comparações se perdia (o GPS nativo já pedia 1 s).
+            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L).setMinUpdateIntervalMillis(1000L).build()
         } else {
             LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 10_000L).build()
         }

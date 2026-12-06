@@ -3,7 +3,9 @@ package com.universal.obddashboard.fuel
 import com.universal.obddashboard.db.FuelSample
 import com.universal.obddashboard.fuel.FuelCalibration.Check
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FuelCalibrationTest {
@@ -67,5 +69,65 @@ class FuelCalibrationTest {
         val com = FuelCalibration.Corrections(gasoline = 1.02, ethanol = 0.95)
         assertEquals(1.02, com.forTank(30.0), 1e-9)
         assertEquals(0.95, com.forTank(80.0), 1e-9)
+    }
+
+    // ---------------- Estimativa combinada (Kalman)
+
+    private val day = 86_400_000L
+    private fun t(d: Int, real: Double, est: Double) = Check(d * day, (d + 7) * day, real, est)
+
+    @Test fun rawLitersUndoTheFactorInEffect() {
+        assertEquals(30.0, FuelCalibration.rawLiters(Check(0, 1, 31.0, 30.6), 1.02), 1e-9)
+    }
+
+    @Test fun combinedConvergesWithShrinkingUncertainty() {
+        // App 2 % abaixo da bomba (bruto), fator atual 1: reais = 1,02 × bruto, com ±1 % de ruído
+        val checks = listOf(t(0, 35.7 * 1.01, 35.0), t(8, 30.6 * 0.99, 30.0), t(16, 40.8, 40.0), t(24, 35.7 * 1.005, 35.0))
+        val one = FuelCalibration.combine(checks.take(1), 1.0, since = 0)
+        val all = FuelCalibration.combine(checks, 1.0, since = 0)
+        assertEquals(4, all.used.size)
+        assertEquals(1.02, all.factor, 0.006)
+        assertTrue("mais tanques, menos incerteza", all.sigma < one.sigma)
+        assertTrue(all.uncertaintyPct in 0.4..0.9)
+        assertEquals(1.96 * all.uncertaintyPct, all.uncertainty95Pct, 1e-12)
+        assertNull("um intervalo só não sugere", one.suggestedFactor)
+        assertEquals(all.factor, all.suggestedFactor!!, 0.0)
+    }
+
+    @Test fun combinedWorksOnRawLitersWhenACorrectionIsApplied() {
+        // Mesmo carro, mas os litros gravados já vieram × 1,02: o bruto é o mesmo e o fator total também
+        val raw = listOf(t(0, 35.7, 35.0), t(8, 30.6, 30.0), t(16, 40.8, 40.0))
+        val corrected = raw.map { it.copy(estimatedL = it.estimatedL * 1.02) }
+        val a = FuelCalibration.combine(raw, 1.0, since = 0)
+        val b = FuelCalibration.combine(corrected, 1.02, since = 0)
+        assertEquals(a.factor, b.factor, 1e-12)
+        assertNotNull(a.suggestedFactor)
+        assertNull("já está no fator certo", b.suggestedFactor)
+    }
+
+    @Test fun biggerIntervalsWeighMore() {
+        // Dois intervalos discordantes: o de 40 L puxa mais que o de 20 L
+        val r = FuelCalibration.combine(listOf(t(0, 20.0 * 1.04, 20.0), t(8, 40.0, 40.0)), 1.0, since = 0)
+        assertTrue(r.factor < 1.02)
+        assertTrue(r.factor > 1.0)
+    }
+
+    @Test fun combinedSetsAsideOutliersAndUnknownFactors() {
+        val checks = listOf(
+            t(0, 35.0, 35.0), t(8, 35.0, 35.2), t(16, 35.0, 34.9),
+            t(24, 35.0, 31.0),                       // 11 % fora: tanque mal cheio, passa no filtro grosso mas não no de σ
+            t(32, 35.0, 50.0),                       // 30 % fora: filtro grosso
+        )
+        val r = FuelCalibration.combine(checks, 1.0, since = 0)
+        assertEquals(3, r.used.size)
+        assertEquals(2, r.ignored.size)
+        assertEquals(1.0, r.factor, 0.003)
+        assertNull(r.suggestedFactor)
+        // Intervalos antes da última mudança do fator: o da época não ficou guardado
+        val after = FuelCalibration.combine(checks, 1.0, since = 16 * day)
+        assertEquals(2, after.unknownFactor.size)
+        // Com o histórico do fator, entram pelo bruto
+        val hist = FuelCalibration.combine(checks.take(3).map { it.copy(estimatedL = it.estimatedL * 0.95) }, 1.0) { 0.95 }
+        assertEquals(1.0, hist.factor, 0.003)
     }
 }

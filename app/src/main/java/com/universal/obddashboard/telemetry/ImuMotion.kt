@@ -48,6 +48,10 @@ class ImuMotion(private val restored: Calibration? = null) {
         val upLocked: Boolean = false,
         val forwardLocked: Boolean = false,
         val gyroBias: List<Double>? = null,
+        /** Escala do acelerômetro aprendida pela norma parado (1/|a|): o chip do carro marca 0,986 g parado. */
+        val accelScale: Double? = null,
+        /** Desvio do giroscópio por faixa de temperatura do chip: faixa (°C, múltiplo de [TEMP_BIN_C]) → desvio e peso (s). */
+        val biasByTemp: Map<Int, Pair<List<Double>, Double>> = emptyMap(),
     ) {
         fun encode(): String = buildList {
             add(up.joinToString(",") { "%.5f".format(java.util.Locale.ROOT, it) })
@@ -55,7 +59,16 @@ class ImuMotion(private val restored: Calibration? = null) {
             add(forward?.joinToString(",") { "%.5f".format(java.util.Locale.ROOT, it) } ?: "")
             add("%.4f".format(java.util.Locale.ROOT, forwardWeight))
             add((if (upLocked) "U" else "") + (if (forwardLocked) "F" else ""))
-            gyroBias?.let { b -> add(b.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }) }
+            // Campos novos sempre depois dos antigos: uma versão antiga do app lê o começo e ignora o resto
+            if (gyroBias != null || accelScale != null || biasByTemp.isNotEmpty()) {
+                add(gyroBias?.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) } ?: "")
+            }
+            if (accelScale != null || biasByTemp.isNotEmpty()) add(accelScale?.let { "%.5f".format(java.util.Locale.ROOT, it) } ?: "")
+            if (biasByTemp.isNotEmpty()) {
+                add(biasByTemp.entries.sortedBy { it.key }.joinToString("|") { (k, v) ->
+                    "$k:" + v.first.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) } + ":" + "%.1f".format(java.util.Locale.ROOT, v.second)
+                })
+            }
         }.joinToString(";")
 
         /** Como o módulo está preso, para mostrar em Ajustes. */
@@ -75,7 +88,15 @@ class ImuMotion(private val restored: Calibration? = null) {
                 require(up.size == 3 && (fwd == null || fwd.size == 3))
                 val flags = p.getOrNull(4).orEmpty()
                 val bias = p.getOrNull(5)?.takeIf { it.isNotBlank() }?.split(",")?.map { it.toDouble() }?.takeIf { it.size == 3 }
-                Calibration(up, p[1].toDouble(), fwd, p[3].toDouble(), 'U' in flags, 'F' in flags, bias)
+                val scale = p.getOrNull(6)?.takeIf { it.isNotBlank() }?.toDoubleOrNull()?.takeIf { it in SCALE_MIN..SCALE_MAX }
+                val byTemp = p.getOrNull(7)?.takeIf { it.isNotBlank() }?.split("|")?.mapNotNull { e ->
+                    val q = e.split(":")
+                    val b = q.getOrNull(1)?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
+                    val w = q.getOrNull(2)?.toDoubleOrNull()
+                    val k = q.getOrNull(0)?.toIntOrNull()
+                    if (k != null && b != null && w != null && w > 0) k to (b to w) else null
+                }?.toMap().orEmpty()
+                Calibration(up, p[1].toDouble(), fwd, p[3].toDouble(), 'U' in flags, 'F' in flags, bias, scale, byTemp)
             }.getOrNull()
         }
     }
@@ -102,6 +123,9 @@ class ImuMotion(private val restored: Calibration? = null) {
     private var fwdW = 0.0
     private var upLocked = false
     private var fwdLocked = false
+    /** Escala do acelerômetro (1/|a| parado, média lenta) e quanto já foi visto (s). */
+    private var accelScale = 1.0
+    private var scaleW = 0.0
 
     init {
         restored?.let {
@@ -113,6 +137,7 @@ class ImuMotion(private val restored: Calibration? = null) {
                 fwdAcc = it.forward.toDoubleArray().times(fwdW)
                 fwdLocked = it.forwardLocked
             }
+            it.accelScale?.let { k -> accelScale = k; scaleW = SCALE_TAU_S }
         }
     }
 
@@ -120,7 +145,27 @@ class ImuMotion(private val restored: Calibration? = null) {
         get() = if (upW <= 0) null else Calibration(
             unit(upAcc).toList(), upW, if (fwdW > 0) unit(fwdAcc).toList() else null, fwdW, upLocked, fwdLocked && fwdW > 0,
             gyroBiasDps?.toList(),
+            accelScale.takeIf { scaleW > 0 },
+            biasBins.mapValues { (_, b) -> b.first.toList() to b.second },
         )
+
+    /**
+     * Estado da calibração para mostrar: 0 aprendendo, 1 pronta, 2 recalibrando (os últimos blocos da frente discordam
+     * do que estava aprendido: o módulo foi mexido, e a frente está sendo refeita).
+     */
+    val calState: Int get() = when {
+        recalibrating -> 2
+        stage < 2 -> 0
+        else -> 1
+    }
+
+    /** Temperatura do chip agora (°C, linha `# imu2` do firmware 2.3); null sem ela. O desvio do giroscópio a segue. */
+    var chipTempC: Double? = null
+    /** O desvio do giroscópio em uso já vem da tabela por temperatura. */
+    val tempCompensated: Boolean get() = biasFromTemp
+
+    /** Aspereza da rua (g): desvio padrão da aceleração na vertical, andando, média lenta. */
+    var roughnessG: Double? = null; private set
 
     /** 0 aprendendo o "cima" (pare o carro), 1 aprendendo a frente (ande), 2 pronto. */
     val stage: Int get() = when {
@@ -187,6 +232,7 @@ class ImuMotion(private val restored: Calibration? = null) {
     // Amostras de "parado" esperam STILL_HOLD_MS antes de contar: o OBD demora a acusar a arrancada,
     // e o começo dela não pode entrar como gravidade.
     private val pending = ArrayDeque<Triple<Long, DoubleArray, DoubleArray>>()
+    private val pendingNorm = ArrayDeque<Double>()
 
     // Desvio do giroscópio: cada chip marca alguns °/s parado (a folha de dados do LSM6DS3 aceita até ±10) e o valor
     // muda com a temperatura. Medido em toda parada quieta e descontado de todas as leituras.
@@ -194,6 +240,13 @@ class ImuMotion(private val restored: Calibration? = null) {
     private var biasW = 0.0
     /** Segundos parados medidos nesta viagem: o desvio salvo da anterior não conta para afinar o "parado". */
     private var liveBiasS = 0.0
+    /**
+     * Desvio do giroscópio por faixa de temperatura do chip ([TEMP_BIN_C] °C): nas viagens de 12/2026 ele andou 0,5 a
+     * 0,8 °/s em 10 a 20 minutos, com o chip esquentando. Medido parado em cada faixa; andando, vale o da faixa de agora
+     * (ou a reta entre as faixas conhecidas), sem esperar a próxima parada.
+     */
+    private val biasBins = HashMap<Int, Pair<DoubleArray, Double>>()
+    private var biasFromTemp = false
 
     init {
         // Desvio da viagem anterior: vale já, e a primeira parada quieta corrige (pesa pouco, como um começo)
@@ -201,6 +254,7 @@ class ImuMotion(private val restored: Calibration? = null) {
             saved.forEachIndexed { i, x -> gyroBias[i] = x }
             biasW = BIAS_READY_S
         }
+        restored?.biasByTemp?.forEach { (k, v) -> biasBins[k] = v.first.toDoubleArray() to v.second.coerceAtMost(BIN_MAX_W) }
     }
     private var prevA: DoubleArray? = null
     /** Desvio do giroscópio medido (°/s, eixos do módulo); null antes da primeira parada. */
@@ -240,7 +294,13 @@ class ImuMotion(private val restored: Calibration? = null) {
         actionAt = now
     }
 
-    /** Nova leitura de velocidade do OBD (km/h), com a hora dela. */
+    /** A fonte da velocidade mudou (rede CAN ↔ OBD): a reta da aceleração não mistura as duas. */
+    fun onSpeedSourceChanged() {
+        speeds.clear()
+        dvdtG = null
+    }
+
+    /** Nova leitura de velocidade do carro (km/h, já com o fator aprendido), com a hora dela. */
     fun onSpeed(t: Long, kmh: Double) {
         speedKmh = kmh
         speeds.addLast(t to kmh)
@@ -250,15 +310,22 @@ class ImuMotion(private val restored: Calibration? = null) {
         // Acima de 1,2 g não é carro de rua: salto de leitura (reconexão, valor perdido); ignora
         dvdtG = if (speeds.size >= 3 && span in 800..SPEED_MAX_SPAN_MS) (slope(speeds) / 3.6 / G).takeIf { abs(it) <= 1.2 } else null
         if (kmh < STOP_KMH) {
+            if (stoppedAt == null) stoppedAt = t
             dirLatched = null
             launchAt = null
             dirVotes = 0
             direction = DIR_STOPPED
         } else if (direction == null || direction == DIR_STOPPED) {
+            stoppedAt = null
+            stopUpS = 0.0
+            dropTurn()
             direction = DIR_FORWARD   // até a arrancada dizer o contrário
             launchAt = t
-        } else if (kmh > REVERSE_MAX_KMH) {
-            notReverse()   // de ré ninguém passa disso: a parada entre a ré e a primeira não chegou pelo OBD
+        } else {
+            stoppedAt = null
+            stopUpS = 0.0
+            dropTurn()
+            if (kmh > REVERSE_MAX_KMH) notReverse()   // de ré ninguém passa disso: a parada entre a ré e a primeira não chegou pelo OBD
         }
     }
 
@@ -276,13 +343,17 @@ class ImuMotion(private val restored: Calibration? = null) {
     }
 
     /** Uma linha do sensor: aceleração (g), rotação (°/s) e o maior desvio da gravidade no intervalo (g). */
-    fun update(now: Long, dtS: Double, a: DoubleArray, gyroDps: DoubleArray, peakG: Double) {
+    fun update(now: Long, dtS: Double, aRaw: DoubleArray, gyroDps: DoubleArray, peakG: Double) {
         val dt = dtS.coerceIn(0.02, 1.0)
+        val rawNorm = len(aRaw)
+        if (rawNorm < 0.2) return
+        // Escala pela norma parado: o chip do carro marca 0,986 g parado; sem isso, 1,4 % da gravidade vira rampa
+        val a = aRaw.times(accelScale)
         val norm = len(a)
-        if (norm < 0.2) return
         val v = speedKmh
-        val gyro = gyroDps.minus(gyroBias)
+        val gyro = gyroDps.minus(gyroBias).minus(tempBiasDelta())
         val rot = len(gyro)
+        trackStoppedTurn(now, v, gyro, dt)
         impactG = peakG
         // Aceleração estável entre duas leituras: ninguém mexendo no módulo
         val calm = prevA?.let { len(a.minus(it)) < CALM_G } ?: false
@@ -301,12 +372,17 @@ class ImuMotion(private val restored: Calibration? = null) {
                 offS = 0.0
             }
             pending.addLast(Triple(now, au.times(dt), gyroDps.copyOf()))
+            pendingNorm.addLast(rawNorm)
             while (pending.isNotEmpty() && now - pending.first().first >= STILL_HOLD_MS) {
                 val (_, w, gRaw) = pending.removeFirst()
+                val n0 = pendingNorm.removeFirstOrNull() ?: rawNorm
                 learnBias(gRaw, len(w))
-                if (!upLocked) {
+                learnScale(n0, len(w))
+                // Cada parada pesa no máximo UP_STOP_MAX_S: uma parada longa numa rampa não manda sozinha no "cima"
+                if (!upLocked && stopUpS < UP_STOP_MAX_S) {
                     upAcc = upAcc.plus(w)
                     upW += len(w)
+                    stopUpS += len(w)
                 }
                 if (action == Action.LEVEL_PENDING) {
                     levelAcc = levelAcc.plus(w)
@@ -316,6 +392,7 @@ class ImuMotion(private val restored: Calibration? = null) {
             if (upW > UP_MAX_S) { upAcc = upAcc.times(UP_MAX_S / upW); upW = UP_MAX_S }
         } else {
             pending.clear()
+            pendingNorm.clear()
         }
         stepLevel(now, v)
         if (upW < UP_READY_S) return clearOutputs()
@@ -329,12 +406,25 @@ class ImuMotion(private val restored: Calibration? = null) {
         yawDps = smYaw.takeIf { gyroOk }
         yawNowDps = yaw.takeIf { gyroOk }
 
-        // Andando em linha reta com a velocidade mudando: aprende a frente (de ré não, que inverteria)
+        // Aprende a frente (de ré não, que inverteria) pela variação da velocidade e também pelas curvas: numa curva, o
+        // sensor sente para o lado a força v·ω, e a frente é perpendicular a ela (restrição não holonômica: o carro não
+        // anda de lado). Juntas, dv·horiz + c·(horiz × cima) = (dv² + c²)·frente, sem vazar a curva para a frente.
         val dv = dvdtG
-        if (!fwdLocked && direction != DIR_REVERSE && v != null && v > 10 && dv != null && abs(dv) > 0.04 && abs(yaw) < 6) {
-            fwdAcc = fwdAcc.plus(horiz.times(dv * dt))
-            fwdW += dv * dv * dt
-            if (fwdW > FWD_MAX) { fwdAcc = fwdAcc.times(FWD_MAX / fwdW); fwdW = FWD_MAX }
+        if (!fwdLocked && direction != DIR_REVERSE && v != null && v > 10) {
+            val c = if (gyroOk && v > CURVE_MIN_KMH && abs(yaw) > CURVE_MIN_DPS) (v / 3.6) * (yaw * PI / 180) / G else 0.0
+            val dvT = if (dv != null && abs(dv) > 0.04 && (abs(yaw) < 6 || c != 0.0)) dv else 0.0
+            // Conferência física: a força medida no plano tem de ter o tamanho da esperada (√(dv² + c²)); um salto de
+            // leitura da velocidade (reconexão) daria um dv enorme sem nada no sensor, e viraria uma frente errada
+            val expected = sqrt(dvT * dvT + c * c)
+            val consistent = expected < CONSISTENT_MIN_G || len(horiz) / expected in CONSISTENT_RATIO_MIN..CONSISTENT_RATIO_MAX
+            if ((dvT != 0.0 || c != 0.0) && consistent) {
+                val add = horiz.times(dvT).plus(cross(horiz, up).times(c)).times(dt)
+                val w = (dvT * dvT + c * c) * dt
+                fwdAcc = fwdAcc.plus(add)
+                fwdW += w
+                if (fwdW > FWD_MAX) { fwdAcc = fwdAcc.times(FWD_MAX / fwdW); fwdW = FWD_MAX }
+                addToBlock(add, w, up)
+            }
         }
         stepForward(now, v, dv, horiz, yaw, dt)
         if (fwdW < FWD_READY) return clearOutputs()
@@ -554,7 +644,159 @@ class ImuMotion(private val restored: Calibration? = null) {
         liveBiasS += dt
         val k = dt / minOf(biasW, BIAS_TAU_S)
         for (i in 0..2) gyroBias[i] += (raw[i] - gyroBias[i]) * k
+        // A mesma medida entra na faixa da temperatura de agora
+        val tc = chipTempC ?: return
+        biasTempAtStop = tc
+        val key = Math.floorDiv(tc.toInt(), TEMP_BIN_C) * TEMP_BIN_C
+        val (b, w) = biasBins[key] ?: (raw.copyOf() to 0.0)
+        val nw = (w + dt).coerceAtMost(BIN_MAX_W)
+        val kb = dt / nw
+        biasBins[key] = DoubleArray(3) { b[it] + (raw[it] - b[it]) * kb } to nw
     }
+
+    /** Temperatura da última medida parado do desvio. */
+    private var biasTempAtStop: Double? = null
+
+    /** Desvio do giroscópio pela tabela de temperatura: modelo(T agora) − modelo(T da última parada). */
+    private fun tempBiasDelta(): DoubleArray {
+        val t = chipTempC
+        val t0 = biasTempAtStop
+        val m = if (t == null || t0 == null || abs(t - t0) < 0.5) null else biasModel(t)?.let { b1 -> biasModel(t0)?.let { b0 -> b1.minus(b0) } }
+        biasFromTemp = m != null
+        return m ?: DoubleArray(3)
+    }
+
+    /** Desvio pela temperatura: reta entre as faixas conhecidas mais próximas (no máximo [TEMP_EXTRAP_C] além delas). */
+    private fun biasModel(t: Double): DoubleArray? {
+        val pts = biasBins.filter { it.value.second >= BIN_READY_S }.map { (k, v) -> (k + TEMP_BIN_C / 2.0) to v.first }.sortedBy { it.first }
+        if (pts.size < 2) return null
+        val tc = t.coerceIn(pts.first().first - TEMP_EXTRAP_C, pts.last().first + TEMP_EXTRAP_C)
+        val i = pts.indexOfFirst { it.first >= tc }.let { if (it <= 0) 1 else it }.coerceAtMost(pts.size - 1)
+        val (x0, b0) = pts[i - 1]
+        val (x1, b1) = pts[i]
+        val f = (tc - x0) / (x1 - x0)
+        return DoubleArray(3) { b0[it] + (b1[it] - b0[it]) * f }
+    }
+
+    /** Escala do acelerômetro: 1/|a| parado, média lenta, presa numa faixa plausível. */
+    private fun learnScale(norm: Double, dt: Double) {
+        if (norm < 0.5) return
+        scaleW += dt
+        val k = dt / minOf(scaleW, SCALE_TAU_S)
+        accelScale = (accelScale + (1 / norm - accelScale) * k).coerceIn(SCALE_MIN, SCALE_MAX)
+    }
+
+    /** Aspereza: desvio padrão do bloco por eixo (linha `# imu2`), levado à vertical aprendida; só andando. */
+    fun onDetail(sdG: DoubleArray) {
+        if (upW < UP_READY_S || (speedKmh ?: 0.0) < ROUGH_MIN_KMH) return
+        val up = unit(upAcc)
+        val vert = sqrt((0..2).sumOf { (sdG[it] * up[it]).let { x -> x * x } }) * accelScale
+        roughnessG = roughnessG?.let { it + (vert - it) * ROUGH_K } ?: vert
+    }
+
+    // --- Módulo girado com o carro parado (ninguém vira o carro no lugar): a orientação acompanha o giro
+    private var stoppedAt: Long? = null
+    private var stopUpS = 0.0
+    private var turnUp: DoubleArray? = null
+    private var turnFwd: DoubleArray? = null
+    private var turnDeg = 0.0
+    private var turnQuietS = 0.0
+
+    private fun dropTurn() {
+        turnUp = null; turnFwd = null; turnDeg = 0.0; turnQuietS = 0.0
+    }
+
+    /**
+     * Parado há [TURN_STOPPED_MS], um giro acima de [TURN_MIN_DPS] só pode ser o módulo mexido: o "cima" e a frente
+     * giram junto (du/dt = −ω × u). Depois de [TURN_QUIET_S] quieto, se o total passou de [TURN_MIN_DEG], vale.
+     * O carro saindo da parada no meio descarta.
+     */
+    private fun trackStoppedTurn(now: Long, v: Double?, gyro: DoubleArray, dt: Double) {
+        val since = stoppedAt
+        if (v == null || v >= STOP_KMH || since == null || now - since < TURN_STOPPED_MS || upW < UP_READY_S || biasW < BIAS_READY_S) {
+            if (v == null || v >= STOP_KMH) dropTurn()
+            return
+        }
+        val r = len(gyro)
+        if (r > TURN_MIN_DPS) {
+            if (turnUp == null) {
+                turnUp = unit(upAcc)
+                turnFwd = if (fwdW > 0) unit(fwdAcc) else null
+            }
+            val w = gyro.times(PI / 180 * dt)
+            turnUp = turnUp?.let { unit(it.minus(cross(w, it))) }
+            turnFwd = turnFwd?.let { unit(it.minus(cross(w, it))) }
+            turnDeg += r * dt
+            turnQuietS = 0.0
+            return
+        }
+        if (turnUp == null) return
+        turnQuietS += dt
+        if (turnQuietS < TURN_QUIET_S) return
+        if (turnDeg >= TURN_MIN_DEG) {
+            upAcc = turnUp!!.times(upW)
+            turnFwd?.let { f -> fwdAcc = f.times(fwdW) }
+            slopeSin = null; rollSin = null; smAccel = null; smLat = null; alongSlow = null; latSlow = null; offS = 0.0
+            blocks.clear()
+            pending.clear()
+            pendingNorm.clear()
+            turnedCount++
+        }
+        dropTurn()
+    }
+
+    /** Vezes que a orientação acompanhou um giro do módulo parado (para os testes e o registro). */
+    var turnedCount = 0; private set
+
+    // --- Blocos da frente: a dispersão entre eles mostra um módulo mexido andando (como o calibrationd do openpilot)
+    private val blocks = ArrayDeque<DoubleArray>()
+    private var blockAcc = DoubleArray(3)
+    private var blockW = 0.0
+    private var recalibrating = false
+
+    private fun addToBlock(add: DoubleArray, w: Double, up: DoubleArray) {
+        blockAcc = blockAcc.plus(add)
+        blockW += w
+        if (blockW < BLOCK_W) return
+        val h = blockAcc.minus(up.times(dot(blockAcc, up)))
+        blockAcc = DoubleArray(3)
+        blockW = 0.0
+        if (len(h) < 1e-9) return
+        blocks.addLast(unit(h))
+        while (blocks.size > BLOCKS_KEPT) blocks.removeFirst()
+        checkBlocks(up)
+    }
+
+    /**
+     * Os últimos [RECAL_BLOCKS] blocos concordam entre si e discordam da frente aprendida por mais de [RECAL_DEG]: a frente
+     * recomeça deles (o resto da memória era de outra posição). Dois blocos fora já mostram "recalibrando".
+     */
+    private fun checkBlocks(up: DoubleArray) {
+        if (fwdLocked || fwdW < FWD_READY || blocks.size < 2) { recalibrating = false; return }
+        val f0 = fwdAcc.minus(up.times(dot(fwdAcc, up)))
+        if (len(f0) < 1e-9) return
+        val cur = unit(f0)
+        val cosR = kotlin.math.cos(Math.toRadians(RECAL_DEG))
+        val lastTwoOff = blocks.takeLast(2).all { dot(it, cur) < cosR }
+        if (blocks.size >= RECAL_BLOCKS) {
+            val recent = blocks.takeLast(RECAL_BLOCKS)
+            val mean = unit(recent.fold(DoubleArray(3)) { acc, b -> acc.plus(b) })
+            val cosA = kotlin.math.cos(Math.toRadians(BLOCK_AGREE_DEG))
+            if (dot(mean, cur) < cosR && recent.all { dot(it, mean) > cosA }) {
+                fwdW = BLOCK_W * RECAL_BLOCKS
+                fwdAcc = mean.times(fwdW)
+                blocks.clear()
+                slopeSin = null; rollSin = null
+                recalibrating = false
+                recalibrations++
+                return
+            }
+        }
+        recalibrating = lastTwoOff
+    }
+
+    /** Vezes que a frente recomeçou pelos blocos (módulo mexido andando). */
+    var recalibrations = 0; private set
 
     private fun reset() {
         upAcc = DoubleArray(3); upW = 0.0
@@ -567,6 +809,11 @@ class ImuMotion(private val restored: Calibration? = null) {
         dirVotes = 0
         alongHist.clear()
         pending.clear()
+        pendingNorm.clear()
+        blocks.clear()
+        blockAcc = DoubleArray(3); blockW = 0.0
+        recalibrating = false
+        dropTurn()
         clearOutputs()
     }
 
@@ -601,6 +848,38 @@ class ImuMotion(private val restored: Calibration? = null) {
         const val YAW_TAU_S = 0.4
         const val BUMP_G = 0.4          // desvio da gravidade que conta como buraco ou impacto
         const val BUMP_GAP_MS = 1000L
+        /** Peso máximo de uma parada no "cima" (s). */
+        const val UP_STOP_MAX_S = 20.0
+        /** Escala do acelerômetro: faixa aceita e quão devagar acompanha (s parado). */
+        const val SCALE_MIN = 0.95
+        const val SCALE_MAX = 1.05
+        const val SCALE_TAU_S = 120.0
+        /** Desvio por temperatura: largura da faixa (°C), peso mínimo para valer e máximo guardado (s), extrapolação. */
+        const val TEMP_BIN_C = 5
+        const val BIN_READY_S = 10.0
+        const val BIN_MAX_W = 600.0
+        const val TEMP_EXTRAP_C = 10.0
+        /** Frente pelas curvas: só com giro acima do ruído do desvio e velocidade de verdade. */
+        const val CURVE_MIN_DPS = 4.0
+        /** Força no plano ÷ esperada aceita para aprender a frente (só acima de [CONSISTENT_MIN_G]: abaixo, a rampa pesa). */
+        const val CONSISTENT_MIN_G = 0.08
+        const val CONSISTENT_RATIO_MIN = 0.4
+        const val CONSISTENT_RATIO_MAX = 2.5
+        const val CURVE_MIN_KMH = 15.0
+        /** Blocos da frente: peso de cada um (uma arrancada forte), quantos guardar e o critério de recomeçar. */
+        const val BLOCK_W = 0.05
+        const val BLOCKS_KEPT = 10
+        const val RECAL_BLOCKS = 3
+        const val RECAL_DEG = 12.0
+        const val BLOCK_AGREE_DEG = 8.0
+        /** Giro do módulo parado: tempo parado antes, giro mínimo, total mínimo e tempo quieto para valer. */
+        const val TURN_STOPPED_MS = 3000L
+        const val TURN_MIN_DPS = 2.0
+        const val TURN_MIN_DEG = 3.0
+        const val TURN_QUIET_S = 2.0
+        /** Aspereza: velocidade mínima e o ganho da média (blocos de 200 ms; uns 10 s). */
+        const val ROUGH_MIN_KMH = 10.0
+        const val ROUGH_K = 0.02
         /** Velocidade do OBD: a aceleração sai da reta das leituras que cobrem esta janela (no mínimo 3)... */
         const val SPEED_WINDOW_MS = 1500L
         /** ...desde que não passem disto (leitura atrasada ou perdida). */

@@ -6,6 +6,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **App: velocidade da rede CAN nas contas.** Com a escuta CAN, o fator da velocidade, o percurso sem GPS, a inclinação, a distância sem GPS e o sensor de movimento usam a velocidade do painel (1/16 km/h, dez vezes por segundo) em vez da do OBD (inteira, truncada: 0,48 km/h abaixo). Cada fonte aprende o próprio fator, e a velocidade do carro é comparada com a do GPS no instante do fix. O sensor de movimento recebe a velocidade já com o fator.
+- **App: GPS a cada 1 s, no instante em que foi medido.** O fix e as leituras do celular levam o instante da medida, não o da chegada (o fix chegava 0,3 a 0,8 s atrasado). A precisão do rumo e da velocidade do Android entram na bússola e no fator da velocidade.
+- **App: percurso sem GPS.** A conta anda desde o último GPS bom (antes só depois de 5 s), a bússola que discorda do giro fica de fora, e a volta do GPS espera dois fixes coerentes. O fechamento acha o desvio do giroscópio e o fator da distância que levam o ponto estimado ao do GPS e refaz o trecho com eles; a correção sobe ao painel.
+- **App: sensor de movimento.** A frente é aprendida também nas curvas (o carro não anda de lado), a escala do acelerômetro sai da norma parado, cada parada pesa no máximo 20 s no "cima", o desvio do giroscópio segue a temperatura do chip (firmware 2.3), um módulo girado com o carro parado leva a orientação junto, e blocos da frente que discordam do aprendido refazem a frente (módulo mexido andando). A calibração mostra aprendendo, pronta ou recalibrando.
+- **App: bússola.** Modelo linear que fica pronto com uma ida e volta, rumo do GPS pesado pela precisão e alinhado no tempo, leituras perturbadas ignoradas sem GPS, ajuste conferido com o campo esperado do modelo do Android, e a calibração anterior continua valendo até a nova ficar pronta.
+- **App: consumo.** O consumo que a injeção manda pela rede CAN passa a ser a fonte; o cálculo pelo MAP dá a resolução dentro do degrau de 0,66 L/h e fica de reserva, com a eficiência volumétrica aprendida por rotação e pressão contra a injeção. O corte é o da injeção. A calibração pelos tanques cheios junta todos os intervalos, pesando os litros, com a incerteza. A gasolina do perfil passa a E32 (AFR 12,73, 756 g/L), com a eficiência volumétrica 0,984 compensando: o consumo calculado não muda.
+- **App: altitude e inclinação.** O GPS acerta a altitude pela média dos primeiros fixes e depois devagar, pesado pela precisão vertical. A conferência da inclinação usa a reta de 400 m da altitude só pela pressão.
+- **App: calibrações por veículo.** A orientação do sensor de movimento e a bússola são guardadas por veículo (a antiga, sem veículo, ainda é lida).
+- **Firmware 2.3 do ESP32.** LSM6DS3 a 208 Hz lido pelo FIFO, com a média de todas as amostras do bloco (a vibração do motor não dobra mais para dentro da média), giro com 3 casas, linha nova `# imu2` com a temperatura do chip e o menor, o maior e o desvio padrão por eixo; pressão a cada 250 ms, enviada a cada 1 s com 0,01 hPa; bússola a 50 Hz de verdade, sem leituras estouradas; bateria pela mediana de 7 conversões. O app atual ignora a linha nova, mas grave o firmware depois de instalar o app novo.
+
+### Adicionado
+- **App e painel: fontes e calibrações à vista.** Fonte da velocidade, fonte do consumo, tabela de eficiência, calibração do sensor, temperatura do sensor, aspereza da rua e fator aprendido da bateria, com os mesmos nomes no app e no painel.
+- **Painel: correção do percurso estimado.** Rota `POST /api/v1/track-corrections`: os pontos estimados sem GPS são acertados também no painel quando o GPS volta, sem andar duas vezes. O encaixe nas ruas não descarta mais os pontos estimados pela precisão.
+
 ## [0.9.115] - 2026-12-05
 
 ### Corrigido

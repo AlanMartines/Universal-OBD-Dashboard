@@ -27,6 +27,7 @@
     'derived.recommendedGear': ['Marcha sugerida', '', 0],
     'derived.estimatedLoadPct': ['Carga estimada', '%', 0], 'derived.tripCost': ['Custo da viagem', 'R$', 2],
     'derived.vacuumKpa': ['Vácuo do coletor', 'kPa', 0], 'derived.mapOffsetKpa': ['Desvio do sensor MAP', 'kPa', 1],
+    'derived.fuelSource': ['Fonte do consumo', '', 0], 'derived.veCellsPct': ['Tabela de eficiência', '%', 0],
     fuel_level_pct: ['Nível do tanque', '%', 0],
     // Sinais da escuta CAN (ESP32), lidos da rede do painel do carro
     can_speed: ['Velocidade (painel)', 'km/h', 0], can_rpm: ['Rotação (painel)', 'RPM', 0],
@@ -43,10 +44,14 @@
     'derived.bumps': ['Buracos e impactos', '', 0], 'derived.maxBrakeG': ['Frenagem máxima', 'g', 2],
     'derived.maxAccelG': ['Arrancada máxima', 'g', 2], 'derived.maxLateralG': ['Curva máxima', 'g', 2],
     'derived.imuStage': ['Calibração do movimento (0 a 2)', '', 0],
+    'derived.imuCalState': ['Calibração do sensor', '', 0], 'derived.imuTempC': ['Temperatura do sensor', '°C', 1],
+    'derived.roughnessG': ['Aspereza da rua', 'g', 3],
     // Fontes cruzadas: de onde vem cada valor e as conferências entre o carro, o ESP32 e o celular
     'derived.imuSource': ['Fonte do movimento (1 ESP32, 2 celular)', '', 0],
     'derived.pressureSource': ['Fonte da pressão (1 ESP32, 2 celular)', '', 0],
     'derived.positionEstimated': ['Posição estimada sem GPS', '', 0], 'derived.estDistanceM': ['Andado sem GPS', 'm', 0],
+    'derived.estAccuracyM': ['Precisão estimada', 'm', 0],
+    'derived.speedSource': ['Fonte da velocidade', '', 0],
     'derived.speedFactor': ['Fator da velocidade (GPS)', '', 3], 'derived.speedFactorKm': ['Fator conferido em', 'km', 0],
     'derived.engineOn': ['Motor ligado (votação)', '', 0], 'derived.engineSource': ['Motor: fonte (1 rotação, 2 tensão, 3 vibração)', '', 0],
     'derived.slopeBaroPct': ['Inclinação pela altitude', '%', 1], 'derived.slopeDiffDeg': ['Inclinação: sensor − altitude', '°', 1],
@@ -54,7 +59,7 @@
     esp_batt_v: ['Bateria (ESP32)', 'V', 2], esp_batt_min: ['Bateria, menor do segundo (ESP32)', 'V', 2],
     esp_batt_rest: ['Bateria em repouso (ESP32)', 'V', 2], esp_batt_lowest: ['Bateria, menor desde que ligou (ESP32)', 'V', 2],
     'derived.battRestV': ['Bateria em repouso', 'V', 2], 'derived.battCrankV': ['Bateria na partida', 'V', 2],
-    'derived.battDiffV': ['Bateria: ESP32 − carro', 'V', 2],
+    'derived.battDiffV': ['Bateria: ESP32 − carro', 'V', 2], 'derived.battGainAuto': ['Fator aprendido da bateria', '', 3],
     // Bluetooth da escuta CAN: medido pelo celular (linhas, pausa, descartes) e pelo ESP32 (engasgos, espera, falhas)
     esp_link_lines_s: ['Bluetooth: linhas recebidas', 'linhas/s', 0], esp_link_gap_ms: ['Bluetooth: maior pausa (celular)', 'ms', 0],
     esp_link_dropped: ['Bluetooth: linhas descartadas no app', '', 0], esp_bt_cong_s: ['Bluetooth: engasgos (ESP32)', '/s', 1],
@@ -75,6 +80,12 @@
     can_engine_light: ['Luz da injeção (painel)', '', 0],
   };
   var HEALTH_TEXT = ['Normal', 'Atenção', 'Verificar'];
+  // Sinais em código (fonte, estado): o número vira o texto; código desconhecido mostra o próprio número.
+  var VALUE_TEXT = {
+    'derived.speedSource': { 1: 'OBD (010D)', 2: 'Rede CAN (painel)' },
+    'derived.fuelSource': { 1: 'Injeção (rede CAN)', 2: 'Cálculo pelo MAP' },
+    'derived.imuCalState': { 0: 'Aprendendo', 1: 'Pronto', 2: 'Recalibrando (módulo mexido)' },
+  };
   var ON_OFF = ['can_ac', 'can_lights', 'can_defog'];
   // Avisos do painel do carro: aceso ou apagado
   var LIT = ['can_fuel_reserve', 'can_oil_light', 'can_oil_sensor_off', 'can_warn_a', 'can_warn_b', 'can_engine_light'];
@@ -132,14 +143,14 @@
   }
   var GROUPS = [
     ['Motor', ['derived.estimatedLoadPct', 'derived.vacuumKpa', 'derived.mapOffsetKpa', 'engine_load', 'map', 'maf', 'throttle', 'timing_advance', 'derived.estimatedGear', 'derived.recommendedGear', 'can_rpm', 'can_coolant_temp', 'can_oil_light', 'can_oil_sensor_off', 'can_warn_a', 'can_warn_b', 'can_engine_light']],
-    ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
+    ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.fuelSource', 'derived.veCellsPct', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
     ['Viagem', ['can_speed', 'trip_distance_km', 'derived.tripDistanceKm', 'trip_km', 'odometer_km']],
-    ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battCrankV', 'derived.battDiffV']],
+    ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battCrankV', 'derived.battDiffV', 'derived.battGainAuto']],
     ['Movimento', ['derived.accelG', 'derived.lateralG', 'derived.slopePct', 'derived.impactG', 'derived.bumps', 'derived.maxBrakeG',
-      'derived.maxAccelG', 'derived.maxLateralG', 'derived.imuStage', 'imu_ax', 'imu_ay', 'imu_az', 'imu_gx', 'imu_gy', 'imu_gz', 'imu_peak']],
+      'derived.maxAccelG', 'derived.maxLateralG', 'derived.roughnessG', 'derived.imuStage', 'derived.imuCalState', 'derived.imuTempC', 'imu_ax', 'imu_ay', 'imu_az', 'imu_gx', 'imu_gy', 'imu_gz', 'imu_peak']],
     ['Ambiente', ['cabin_temp', 'cabin_pressure', 'intake_temp', 'derived.ambientC', 'phone_pressure']],
     ['Saúde do carro (app)', ['health.central', 'health.cooling', 'health.electric', 'health.intake', 'health.idle', 'health.mixture', 'health.exhaust', 'health.sensors', 'health.clutch']],
-    ['Fontes cruzadas', ['derived.positionEstimated', 'derived.estDistanceM', 'derived.speedFactor', 'derived.speedFactorKm', 'derived.engineOn',
+    ['Fontes cruzadas', ['derived.positionEstimated', 'derived.estDistanceM', 'derived.estAccuracyM', 'derived.speedSource', 'derived.speedFactor', 'derived.speedFactorKm', 'derived.engineOn',
       'derived.engineSource', 'derived.imuSource', 'derived.pressureSource', 'derived.slopeBaroPct', 'derived.slopeDiffDeg',
       'phone_ax', 'phone_ay', 'phone_az', 'phone_gx', 'phone_gy', 'phone_gz', 'phone_peak']],
     ['Escuta CAN (ESP32)', ['esp_link_lines_s', 'esp_link_gap_ms', 'esp_link_dropped', 'esp_bt_cong_s', 'esp_bt_wait_ms', 'esp_bt_fail_b']],
@@ -230,6 +241,7 @@
     if (id.indexOf('health.') === 0) return HEALTH_TEXT[value] || '—';
     if (ON_OFF.indexOf(id) >= 0) return value >= 0.5 ? 'ligado' : 'desligado';
     if (LIT.indexOf(id) >= 0) return value >= 0.5 ? 'aceso' : 'apagado';
+    if (VALUE_TEXT[id] && VALUE_TEXT[id][Math.round(value)]) return VALUE_TEXT[id][Math.round(value)];
     return value.toLocaleString('pt-BR', { maximumFractionDigits: info(id)[2] });
   }
 

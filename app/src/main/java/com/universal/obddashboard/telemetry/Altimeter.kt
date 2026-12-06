@@ -19,6 +19,9 @@ class Altimeter {
 
     private var offsetM: Double? = null
     private var baro: Double? = null
+    private var gpsFixes = 0
+    /** Altitude só pela pressão (atmosfera padrão, sem o ajuste do GPS): a forma da subida, para o SlopeCheck. */
+    val baroAltitudeM: Double? get() = baro
     private val history = ArrayDeque<Pair<Long, Double>>()
 
     /** Nova pressão (hPa). */
@@ -38,8 +41,13 @@ class Altimeter {
         if (altM == null || !altM.isFinite()) return
         if (verticalAccuracyM != null && verticalAccuracyM > GPS_MAX_VACC_M) return
         val diff = altM - b
-        // Primeira leitura boa acerta de uma vez; depois, só devagar (o GPS oscila uns metros)
-        offsetM = offsetM?.let { it + (diff - it) * GPS_GAIN } ?: diff
+        // Começo: média dos primeiros [GPS_INIT_FIXES] fixes (um só oscila uns metros). Depois, bem devagar (uns
+        // [GPS_TAU_FIXES] fixes, 5 minutos a um por segundo) e com peso pela precisão vertical: o absoluto acompanha a
+        // frente fria sem trazer a oscilação do GPS para a altitude.
+        gpsFixes++
+        val w = verticalAccuracyM?.let { ((GPS_REF_VACC_M / it).toDouble().let { r -> r * r }).coerceAtMost(1.0) } ?: GPS_NO_VACC_WEIGHT
+        val k = if (gpsFixes <= GPS_INIT_FIXES) 1.0 / gpsFixes else w / GPS_TAU_FIXES
+        offsetM = offsetM?.let { it + (diff - it) * k } ?: diff
         altitudeM = b + offsetM!!
     }
 
@@ -71,6 +79,10 @@ class Altimeter {
         /** 0,2 m/s = 12 m por minuto: uma ladeira, não a oscilação do sensor. */
         const val TREND_M_PER_S = 0.2
         const val GPS_MAX_VACC_M = 15f
-        const val GPS_GAIN = 0.02
+        /** Fixes do começo que entram na média, quantos fixes leva a puxada lenta e a precisão vertical de peso 1. */
+        const val GPS_INIT_FIXES = 30
+        const val GPS_TAU_FIXES = 300.0
+        const val GPS_REF_VACC_M = 4f
+        const val GPS_NO_VACC_WEIGHT = 0.25
     }
 }

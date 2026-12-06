@@ -119,6 +119,13 @@ class FuelBridge(private val activity: MainActivity) {
         val effE = corrE ?: corr
         val ethChecks = checksOf(FuelCalibration.Fuel.ETHANOL)
         val calE = if (ethChecks.isNotEmpty() || corrE != null) FuelCalibration.evaluate(ethChecks, effE.factor, effE.since) else null
+        // Estimativa combinada (todos os intervalos, peso pelos litros, com a incerteza) sobre os litros brutos
+        val comb = FuelCalibration.combine(checksOf(FuelCalibration.Fuel.GASOLINE), corr.factor, corr.since)
+        val combE = if (calE != null) FuelCalibration.combine(ethChecks, effE.factor, effE.since) else null
+        fun combinedJson(c: FuelCalibration.Combined) = JSONObject().put("factor", c.factor)
+            .put("uncertaintyPct", c.uncertaintyPct).put("uncertainty95Pct", c.uncertainty95Pct)
+            .put("used", c.used.size).put("ignored", c.ignored.size).put("unknownFactor", c.unknownFactor.size)
+            .put("suggested", c.suggestedFactor.orNull())
         JSONObject()
             .put("items", JSONArray().apply { list.asReversed().forEach { put(fuelUpJson(it)) } })
             .put(
@@ -150,7 +157,8 @@ class FuelBridge(private val activity: MainActivity) {
                 "calibration",
                 JSONObject().put("factor", cal.currentFactor).put("since", corr.since)
                     .put("used", cal.used.size).put("ignored", cal.ignored.size).put("missing", cal.missing)
-                    .put("deviation", cal.deviation.orNull()).put("suggested", cal.suggestedFactor.orNull()),
+                    .put("deviation", cal.deviation.orNull()).put("suggested", cal.suggestedFactor.orNull())
+                    .put("combined", combinedJson(comb)),
             )
             .put(
                 "calibrationEthanol",
@@ -158,6 +166,7 @@ class FuelBridge(private val activity: MainActivity) {
                     JSONObject().put("factor", c.currentFactor).put("since", effE.since).put("own", corrE != null)
                         .put("used", c.used.size).put("ignored", c.ignored.size).put("missing", c.missing)
                         .put("deviation", c.deviation.orNull()).put("suggested", c.suggestedFactor.orNull())
+                        .put("combined", combE?.let { combinedJson(it) } ?: JSONObject.NULL)
                 } ?: JSONObject.NULL,
             )
             .put(

@@ -198,6 +198,15 @@ function renderCrossCard(s) {
   crossSet('factor', 'Fator da velocidade (GPS)', d.speedFactor != null
     ? `${fmt(d.speedFactor, 3)} · ${fmt(d.speedFactorKm, 0)} km conferidos`
     : `aprendendo · ${fmt(d.speedFactorKm || 0, 1)} de 5 km (retas acima de 30 km/h)`);
+  crossSet('speedsrc', 'Fonte da velocidade', d.speedSource === 2 ? 'Rede CAN (painel)' : d.speedSource === 1 ? 'OBD (010D)' : null);
+  crossSet('fuelsrc', 'Fonte do consumo', d.fuelSource === 1 ? 'Injeção (rede CAN)' : d.fuelSource === 2 ? 'Cálculo pelo MAP' : null);
+  crossSet('ve', 'Tabela de eficiência', d.veCellsPct != null ? `${fmt(d.veCellsPct, 0)}% aprendida contra a injeção` : null);
+  crossSet('imucal', 'Calibração do sensor', d.imuCalState == null ? null
+    : ['Aprendendo', 'Pronto', 'Recalibrando (módulo mexido)'][d.imuCalState] || String(d.imuCalState));
+  crossSet('imutemp', 'Temperatura do sensor', d.imuTempC != null
+    ? `${fmt(d.imuTempC, 1)} °C` + (d.gyroTempComp ? ' · desvio do giroscópio pela temperatura' : '')
+    : null);
+  crossSet('rough', 'Aspereza da rua', d.roughnessG != null ? `${fmt(d.roughnessG, 3)} g` : null);
   crossSet('engine', 'Motor', d.engineOn == null ? 'sem fonte' : (d.engineOn ? 'ligado ' : 'desligado ') + (ENGINE_SRC[d.engineSource] || ''));
   crossSet('imu', 'Movimento', d.imuSource ? SRC[d.imuSource] || d.imuSource : 'sem sensor');
   crossSet('press', 'Pressão e altitude', d.pressureSource ? SRC[d.pressureSource] || d.pressureSource : 'sem sensor');
@@ -214,6 +223,9 @@ function renderCrossCard(s) {
   if (d.battCrankV != null) parts.push(`partida ${fmt(d.battCrankV, 2)} V` + (d.battCrankV < 9.6 ? ' (fraca)' : ''));
   if (d.battDiffV != null) parts.push(`${d.battDiffV >= 0 ? '+' : '−'}${fmt(Math.abs(d.battDiffV), 2)} V do carro`);
   crossSet('batt', 'Bateria pelo ESP32', parts.length ? parts.join(' · ') : null);
+  crossSet('battgain', 'Fator aprendido da bateria', d.battGainAuto != null
+    ? `×${fmt(d.battGainAuto, 3)} sobre o fator em uso (sugestão; a calibração fica em Ajustes)`
+    : null);
   // Recomendadas que faltam, com o que se perde
   crossSet('miss-esp', 'Falta o ESP32 (recomendado)', missing.esp);
   crossSet('miss-lsm', 'Falta o LSM6DS3 (recomendado)', missing.lsm);

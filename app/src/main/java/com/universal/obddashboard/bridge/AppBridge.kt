@@ -104,7 +104,10 @@ class AppBridge(private val activity: MainActivity) {
             "speed",
             AppSettings.speedCalibration(activity, Vehicles.selectedId(activity))?.let { st ->
                 val cal = com.universal.obddashboard.telemetry.SpeedCalibrator(st)
-                JSONObject().put("km", st.carKm).put("factor", cal.factor ?: JSONObject.NULL)
+                // Mostra a fonte que mais aprendeu (rede CAN do painel ou OBD); cada uma tem o seu fator
+                val useCan = st.canKm >= st.carKm
+                JSONObject().put("km", if (useCan) st.canKm else st.carKm).put("factor", cal.factorFor(useCan) ?: JSONObject.NULL)
+                    .put("source", if (useCan) "can" else "obd")
                     .put("readyKm", com.universal.obddashboard.telemetry.SpeedCalibrator.READY_KM)
             } ?: JSONObject.NULL,
         )
