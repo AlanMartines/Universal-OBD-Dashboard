@@ -79,6 +79,12 @@ export function fuelReference(metrics) {
   gas.combined = combined(gas.city, gas.highway);
   eth.combined = combined(eth.city, eth.highway);
   if (!gas.combined && !eth.combined) return null;
+  // Gasolina já corrigida pelo app da E22 do ensaio para o teor de hoje (energia por litro)
+  if (gas.combined && typeof m['dash.refGasAdjustPct'] === 'number') {
+    gas.adjustPct = m['dash.refGasAdjustPct'];
+    gas.ethanolPct = typeof m['dash.refGasEthanolPct'] === 'number' ? m['dash.refGasEthanolPct'] : null;
+    gas.testEthanolPct = typeof m['dash.refGasTestEthanolPct'] === 'number' ? m['dash.refGasTestEthanolPct'] : null;
+  }
   return { gasoline: gas.combined ? gas : null, ethanol: eth.combined ? eth : null };
 }
 

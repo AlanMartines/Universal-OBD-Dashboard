@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="970" height="960" viewBox="0 0 970 960" font-family="DejaVu Sans, Arial, sans-serif">
 <rect width="100%" height="100%" fill="#f4f6f8"/>
 <text x="60" y="46" font-size="24" font-weight="bold" fill="#1d2733">PCB de duas faces: face de baixo (vista por baixo, espelhada)</text>
-<text x="60" y="76" font-size="14" fill="#4b5a6b">Plano de GND em toda a face · só 4 trilhas de sinal cruzam por baixo · ilhas de GND com alívio térmico</text>
+<text x="60" y="76" font-size="14" fill="#4b5a6b">Plano de GND em toda a face · só 5 trilhas de sinal cruzam por baixo · ilhas de GND com alívio térmico</text>
 <rect x="60.0" y="120.0" width="550.0" height="770.0" rx="22.0" fill="#1f6b3a" stroke="#0f3a20" stroke-width="2"/>
 <circle cx="87.5" cy="147.5" r="24.200000000000003" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
 <circle cx="582.5" cy="147.5" r="24.200000000000003" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
@@ -13,7 +13,8 @@
 <circle cx="87.5" cy="862.5" r="24.200000000000003" fill="#1f6b3a"/>
 <circle cx="582.5" cy="862.5" r="24.200000000000003" fill="#1f6b3a"/>
 <path d="M195.3,449.1 L195.3,756.5 L153.4,756.5 L153.4,798.4" fill="none" stroke="#1f6b3a" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M460.7,491.0 L460.7,658.7" fill="none" stroke="#1f6b3a" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488.7,463.1 L460.7,463.1 L460.7,491.0 L460.7,546.9 L516.6,546.9" fill="none" stroke="#1f6b3a" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488.7,351.3 L488.7,323.4 L153.4,323.4 L153.4,211.6" fill="none" stroke="#1f6b3a" stroke-width="13.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M349.0,491.0 L349.0,546.9 L265.1,546.9 L265.1,630.7" fill="none" stroke="#1f6b3a" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M321.0,491.0 L321.0,532.9 L237.2,532.9 L237.2,630.7" fill="none" stroke="#1f6b3a" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="531.3" y="198.4" width="26.4" height="26.4" fill="#1f6b3a"/>
@@ -106,6 +107,8 @@
 <line x1="349.0" y1="658.7" x2="349.0" y2="672.3" stroke="#3f9a5c" stroke-width="5.0"/>
 <line x1="349.0" y1="658.7" x2="335.3" y2="658.7" stroke="#3f9a5c" stroke-width="5.0"/>
 <line x1="349.0" y1="658.7" x2="349.0" y2="645.0" stroke="#3f9a5c" stroke-width="5.0"/>
+<circle cx="516.6" cy="658.7" r="12.6" fill="#1f6b3a"/>
+<circle cx="516.6" cy="546.9" r="12.6" fill="#1f6b3a"/>
 <circle cx="460.7" cy="686.6" r="12.1" fill="#1f6b3a"/>
 <circle cx="404.9" cy="686.6" r="12.1" fill="#1f6b3a"/>
 <line x1="404.9" y1="686.6" x2="418.0" y2="686.6" stroke="#3f9a5c" stroke-width="5.0"/>
@@ -118,6 +121,8 @@
 <line x1="321.0" y1="714.5" x2="321.0" y2="729.8" stroke="#3f9a5c" stroke-width="5.0"/>
 <line x1="321.0" y1="714.5" x2="305.7" y2="714.5" stroke="#3f9a5c" stroke-width="5.0"/>
 <line x1="321.0" y1="714.5" x2="321.0" y2="699.2" stroke="#3f9a5c" stroke-width="5.0"/>
+<rect x="474.9" y="337.6" width="27.5" height="27.5" fill="#1f6b3a"/>
+<circle cx="488.7" cy="463.1" r="13.8" fill="#1f6b3a"/>
 <circle cx="293.1" cy="798.4" r="14.3" fill="#1f6b3a"/>
 <circle cx="153.4" cy="546.9" r="14.3" fill="#1f6b3a"/>
 <circle cx="293.1" cy="686.6" r="14.3" fill="#1f6b3a"/>
@@ -156,7 +161,8 @@
 <circle cx="181.3" cy="630.7" r="12.6" fill="#1f6b3a"/>
 <circle cx="195.3" cy="449.1" r="8.2" fill="#1f6b3a"/>
 <path d="M195.3,449.1 L195.3,756.5 L153.4,756.5 L153.4,798.4" fill="none" stroke="#ffee58" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M460.7,491.0 L460.7,658.7" fill="none" stroke="#a1887f" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488.7,463.1 L460.7,463.1 L460.7,491.0 L460.7,546.9 L516.6,546.9" fill="none" stroke="#6d4c41" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488.7,351.3 L488.7,323.4 L153.4,323.4 L153.4,211.6" fill="none" stroke="#ffa726" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M349.0,491.0 L349.0,546.9 L265.1,546.9 L265.1,630.7" fill="none" stroke="#26c6da" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M321.0,491.0 L321.0,532.9 L237.2,532.9 L237.2,630.7" fill="none" stroke="#66bb6a" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="535.2" y="202.3" width="18.7" height="18.7" fill="#d9d9d9"/>
@@ -275,6 +281,10 @@
 <circle cx="460.7" cy="658.7" r="5.0" fill="#0d1117"/>
 <circle cx="349.0" cy="658.7" r="8.8" fill="#d9d9d9"/>
 <circle cx="349.0" cy="658.7" r="5.0" fill="#0d1117"/>
+<circle cx="516.6" cy="658.7" r="8.8" fill="#d9d9d9"/>
+<circle cx="516.6" cy="658.7" r="5.0" fill="#0d1117"/>
+<circle cx="516.6" cy="546.9" r="8.8" fill="#d9d9d9"/>
+<circle cx="516.6" cy="546.9" r="5.0" fill="#0d1117"/>
 <circle cx="460.7" cy="686.6" r="8.2" fill="#d9d9d9"/>
 <circle cx="460.7" cy="686.6" r="5.0" fill="#0d1117"/>
 <circle cx="404.9" cy="686.6" r="8.2" fill="#d9d9d9"/>
@@ -283,6 +293,10 @@
 <circle cx="321.0" cy="686.6" r="5.0" fill="#0d1117"/>
 <circle cx="321.0" cy="714.5" r="10.4" fill="#d9d9d9"/>
 <circle cx="321.0" cy="714.5" r="5.0" fill="#0d1117"/>
+<rect x="478.8" y="341.4" width="19.8" height="19.8" fill="#d9d9d9"/>
+<circle cx="488.7" cy="351.3" r="5.0" fill="#0d1117"/>
+<circle cx="488.7" cy="463.1" r="9.9" fill="#d9d9d9"/>
+<circle cx="488.7" cy="463.1" r="5.0" fill="#0d1117"/>
 <circle cx="293.1" cy="798.4" r="10.4" fill="#d9d9d9"/>
 <circle cx="293.1" cy="798.4" r="5.0" fill="#0d1117"/>
 <circle cx="153.4" cy="546.9" r="10.4" fill="#d9d9d9"/>
@@ -331,9 +345,11 @@
 <text x="670.0" y="181" font-size="13" fill="#1d2733">SDA: D25 → sensores</text>
 <rect x="640.0" y="196" width="22" height="12" rx="3" fill="#66bb6a"/>
 <text x="670.0" y="207" font-size="13" fill="#1d2733">SCL: D26 → sensores</text>
-<rect x="640.0" y="222" width="22" height="12" rx="3" fill="#a1887f"/>
-<text x="670.0" y="233" font-size="13" fill="#1d2733">D34 → divisor da bateria</text>
-<rect x="640.0" y="248" width="22" height="12" rx="3" fill="#ffee58"/>
-<text x="670.0" y="259" font-size="13" fill="#1d2733">CRX: D21 → SN65HVD230</text>
-<text x="640.0" y="300" font-size="12" fill="#4b5a6b"><tspan x="640.0" dy="0">Espelhada: é como se vê</tspan><tspan x="640.0" dy="18">virando a placa (o OBD fica</tspan><tspan x="640.0" dy="18">embaixo à esquerda).</tspan><tspan x="640.0" dy="18">Verde-escuro: sem cobre.</tspan></text>
+<rect x="640.0" y="222" width="22" height="12" rx="3" fill="#6d4c41"/>
+<text x="670.0" y="233" font-size="13" fill="#1d2733">D34 ← R7 (divisor) e D2 (grampo no 3V3)</text>
+<rect x="640.0" y="248" width="22" height="12" rx="3" fill="#ffa726"/>
+<text x="670.0" y="259" font-size="13" fill="#1d2733">3V3 → catodo do D2</text>
+<rect x="640.0" y="274" width="22" height="12" rx="3" fill="#ffee58"/>
+<text x="670.0" y="285" font-size="13" fill="#1d2733">CRX: D21 → SN65HVD230</text>
+<text x="640.0" y="326" font-size="12" fill="#4b5a6b"><tspan x="640.0" dy="0">Espelhada: é como se vê</tspan><tspan x="640.0" dy="18">virando a placa (o OBD fica</tspan><tspan x="640.0" dy="18">embaixo à esquerda).</tspan><tspan x="640.0" dy="18">Verde-escuro: sem cobre.</tspan></text>
 </svg>

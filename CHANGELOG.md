@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **App e painel: consumo oficial com a gasolina de hoje.** O Inmetro mede o consumo com a gasolina de referência E22; a de hoje (E32) tem menos energia por litro. A referência da gasolina passa a ser corrigida pela energia por litro (poder calorífico inferior da ANP, fatores de conversão 2025) para o teor de etanol configurado: com E32, 3,3 % a menos. A comparação de cada tanque com o Inmetro fica justa, e o texto diz a correção usada. O etanol hidratado não muda (é o mesmo do ensaio).
+
+### Adicionado
+- **Placa: proteção do D34.** R7 (10 kΩ) em série entre o divisor da bateria e o D34 e D2 (1N4007) do D34 para o 3V3, na placa ilhada, nas duas versões (TJA1050 e SN65HVD230), nas PCBs de fábrica e no modelo 3D. Num pico com o TVS grampeando, o pino não passa mais da tensão do ESP32 por muito tempo. O README da placa traz o passo a passo para a placa já soldada. ERC e DRC zerados nas três PCBs.
+
 ### Adicionado
 - **Placa da escuta CAN em 3D no GitHub Pages.** O visualizador do painel (`/projeto/placa`) também como site estático, com as cinco variantes (ilhada TJA1050 e SN65HVD230, PCB de fábrica das duas e a ilhada no KiCad). O script `server/web/scripts/pages-placa.mjs` monta o site com os mesmos arquivos do painel e as bibliotecas do `node_modules` (sem CDN), e o workflow `pages.yml` publica a cada mudança. Link no topo do README.
 

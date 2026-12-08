@@ -259,6 +259,9 @@ $('gasoline-ethanol').addEventListener('change', (e) => {
   const v = raw === '' ? NaN : Number(raw.replace(',', '.'));
   if (raw !== '' && !(v >= 0 && v <= 40)) { toast('Informe de 0 a 40%.', true); return; }
   bridge.setGasolineEthanolPercent(v);
+  // A referência do Inmetro da gasolina depende do teor: relê os metadados e redesenha
+  meta = parse(bridge.getProfileMeta(), meta);
+  if (typeof renderReference === 'function') renderReference();
   toast(raw === '' ? 'Gasolina comum volta ao teor do perfil (vale na próxima captura).' : `Gasolina comum com ${fmt(v, 0)}% de etanol (vale na próxima captura).`);
 });
 $('save-fuel').addEventListener('click', () => {

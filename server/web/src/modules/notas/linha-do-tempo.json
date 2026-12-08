@@ -4,6 +4,26 @@
   "date": null,
   "sections": [
    {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "App e painel: consumo oficial com a gasolina de hoje",
+      "text": "O Inmetro mede o consumo com a gasolina de referência E22; a de hoje (E32) tem menos energia por litro. A referência da gasolina passa a ser corrigida pela energia por litro (poder calorífico inferior da ANP, fatores de conversão 2025) para o teor de etanol configurado: com E32, 3,3 % a menos. A comparação de cada tanque com o Inmetro fica justa, e o texto diz a correção usada. O etanol hidratado não muda (é o mesmo do ensaio)."
+     }
+    ]
+   },
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "Placa: proteção do D34",
+      "text": "R7 (10 kΩ) em série entre o divisor da bateria e o D34 e D2 (1N4007) do D34 para o 3V3, na placa ilhada, nas duas versões (TJA1050 e SN65HVD230), nas PCBs de fábrica e no modelo 3D. Num pico com o TVS grampeando, o pino não passa mais da tensão do ESP32 por muito tempo. O README da placa traz o passo a passo para a placa já soldada. ERC e DRC zerados nas três PCBs."
+     }
+    ]
+   },
+   {
     "kind": "added",
     "title": "Adicionado",
     "items": [

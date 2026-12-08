@@ -45,7 +45,11 @@ function renderReference() {
     pair(r.gasolineCity, r.gasolineHighway) ? `gasolina ${pair(r.gasolineCity, r.gasolineHighway)}` : null,
     pair(r.ethanolCity, r.ethanolHighway) ? `etanol ${pair(r.ethanolCity, r.ethanolHighway)}` : null,
   ].filter(Boolean);
-  el.textContent = `Consumo oficial (${r.source}): ${parts.join('; ')} km/l. Cada intervalo de um combustível só compara com a média combinada (55% cidade, 45% estrada).`;
+  // A gasolina vem do app já corrigida da E22 do ensaio para o teor de hoje (energia por litro)
+  const adj = r.gasolineAdjustPct != null && pair(r.gasolineCity, r.gasolineHighway)
+    ? ` A gasolina já está corrigida para a de hoje${r.gasolineEthanolPct != null ? ` (E${fmt(r.gasolineEthanolPct, 0)})` : ''}: o Inmetro mediu com a E${fmt(r.gasolineTestEthanolPct != null ? r.gasolineTestEthanolPct : 22, 0)}, e a energia por litro muda ${r.gasolineAdjustPct >= 0 ? '+' : '−'}${fmt(Math.abs(r.gasolineAdjustPct), 1)}%.`
+    : '';
+  el.textContent = `Consumo oficial (${r.source}): ${parts.join('; ')} km/l.${adj} Cada intervalo de um combustível só compara com a média combinada (55% cidade, 45% estrada).`;
 }
 
 async function loadFuel() {

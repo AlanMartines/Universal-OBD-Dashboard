@@ -20,7 +20,7 @@
 <path d="M572.5,351.3 L572.5,770.4 L544.5,770.4 L544.5,798.4" fill="none" stroke="#42a5f5" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M572.5,798.4 L572.5,826.3" fill="none" stroke="#29b6f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M237.2,211.6 L237.2,253.5 L474.7,253.5 L474.7,449.1" fill="none" stroke="#ffee58" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M181.3,658.7 L209.3,658.7 L209.3,686.6" fill="none" stroke="#a1887f" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M153.4,658.7 L181.3,658.7 L209.3,658.7 L209.3,686.6" fill="none" stroke="#a1887f" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M293.1,183.7 L293.1,211.6" fill="none" stroke="#e0e0e0" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M349.0,183.7 L349.0,211.6" fill="none" stroke="#e0e0e0" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M376.9,183.7 L376.9,211.6" fill="none" stroke="#e0e0e0" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -141,6 +141,10 @@
 <circle cx="209.3" cy="658.7" r="5.0" fill="#0d1117"/>
 <circle cx="321.0" cy="658.7" r="8.8" fill="#d9d9d9"/>
 <circle cx="321.0" cy="658.7" r="5.0" fill="#0d1117"/>
+<circle cx="153.4" cy="658.7" r="8.8" fill="#d9d9d9"/>
+<circle cx="153.4" cy="658.7" r="5.0" fill="#0d1117"/>
+<circle cx="153.4" cy="546.9" r="8.8" fill="#d9d9d9"/>
+<circle cx="153.4" cy="546.9" r="5.0" fill="#0d1117"/>
 <circle cx="209.3" cy="686.6" r="8.2" fill="#d9d9d9"/>
 <circle cx="209.3" cy="686.6" r="5.0" fill="#0d1117"/>
 <circle cx="265.1" cy="686.6" r="8.2" fill="#d9d9d9"/>
@@ -149,6 +153,10 @@
 <circle cx="349.0" cy="686.6" r="5.0" fill="#0d1117"/>
 <circle cx="349.0" cy="714.5" r="10.4" fill="#d9d9d9"/>
 <circle cx="349.0" cy="714.5" r="5.0" fill="#0d1117"/>
+<rect x="171.4" y="341.4" width="19.8" height="19.8" fill="#d9d9d9"/>
+<circle cx="181.3" cy="351.3" r="5.0" fill="#0d1117"/>
+<circle cx="181.3" cy="463.1" r="9.9" fill="#d9d9d9"/>
+<circle cx="181.3" cy="463.1" r="5.0" fill="#0d1117"/>
 <circle cx="376.9" cy="798.4" r="10.4" fill="#d9d9d9"/>
 <circle cx="376.9" cy="798.4" r="5.0" fill="#0d1117"/>
 <circle cx="516.6" cy="546.9" r="10.4" fill="#d9d9d9"/>
@@ -197,10 +205,13 @@
 <text x="354.6" y="606.8" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">LSM6DS3</text>
 <text x="354.6" y="634.7" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">BMP180</text>
 <text x="242.8" y="187.7" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">LED RGB</text>
+<text x="445.8" y="215.6" font-size="10.5" fill="#fff59d" font-weight="bold">D2</text>
 <text x="585.5" y="243.6" font-size="10.5" fill="#fff59d" font-weight="bold">R4</text>
 <text x="194.3" y="774.4" font-size="10.5" fill="#fff59d" font-weight="bold">R5</text>
 <text x="222.3" y="662.7" font-size="10.5" fill="#fff59d" font-weight="bold">R6</text>
+<text x="166.4" y="662.7" font-size="10.5" fill="#fff59d" font-weight="bold">R7</text>
 <text x="222.3" y="690.6" font-size="10.5" fill="#fff59d" font-weight="bold">C1</text>
+<text x="194.3" y="355.3" font-size="10.5" fill="#fff59d" font-weight="bold">D2</text>
 <text x="389.9" y="802.4" font-size="10.5" fill="#fff59d" font-weight="bold">TP1</text>
 <text x="529.6" y="550.9" font-size="10.5" fill="#fff59d" font-weight="bold">TP2</text>
 <text x="389.9" y="690.6" font-size="10.5" fill="#fff59d" font-weight="bold">TP3</text>
@@ -225,6 +236,6 @@
 <rect x="640.0" y="300" width="22" height="12" rx="3" fill="#ffee58"/>
 <text x="670.0" y="311" font-size="13" fill="#1d2733">CRX → D21 (passa por baixo)</text>
 <rect x="640.0" y="326" width="22" height="12" rx="3" fill="#a1887f"/>
-<text x="670.0" y="337" font-size="13" fill="#1d2733">divisor da bateria → D34</text>
+<text x="670.0" y="337" font-size="13" fill="#1d2733">junção do divisor da bateria (R5, R6, C1, R7)</text>
 <text x="640.0" y="378" font-size="12" fill="#4b5a6b"><tspan x="640.0" dy="0">Cinza claro: ilhas (furo metalizado).</tspan><tspan x="640.0" dy="18">Quadrada: pino 1.</tspan><tspan x="640.0" dy="18">Ponto pequeno: via (passa de face).</tspan><tspan x="640.0" dy="18">Tracejado nos cantos: apoios</tspan><tspan x="640.0" dy="18">da caixa, sem cobre.</tspan><tspan x="640.0" dy="18">Trilhas: 1,0 mm (12 V), 0,8 mm (5 V),</tspan><tspan x="640.0" dy="18">0,3 a 0,5 mm (sinais).</tspan></text>
 </svg>

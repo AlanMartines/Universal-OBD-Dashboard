@@ -55,6 +55,11 @@ describe('funções puras', () => {
     assert.ok(Math.abs(vsReference({ fuelType: 'gasoline_premium', kmPerL: g * 0.9 }, ref) + 10) < 1e-9);
     assert.equal(vsReference({ fuelType: 'mix', kmPerL: 10 }, ref), null);
     assert.equal(vsReference({ fuelType: 'gasoline', kmPerL: 10 }, null), null);
+    const adj = fuelReference({ 'dash.refGasCityKmL': 11.9, 'dash.refGasHwyKmL': 14.0, 'dash.refGasAdjustPct': -3.3, 'dash.refGasEthanolPct': 32, 'dash.refGasTestEthanolPct': 22 });
+    assert.equal(adj.gasoline.adjustPct, -3.3);
+    assert.equal(adj.gasoline.ethanolPct, 32);
+    assert.equal(adj.gasoline.testEthanolPct, 22);
+    assert.equal(ref.gasoline.adjustPct, undefined);
   });
 
   test('token de formulário: assinatura, finalidade, idade', () => {

@@ -20,6 +20,7 @@ Medidas de 07/11/2026 (README.md). Confira o RT8272 e o TJA1050 encaixando pelos
 O suporte do fusível (AS-06, 5 x 20 mm, com tampa) está com as medidas do desenho do fabricante: os 2 pinos chatos
 caem na grade, mas os furos precisam ser alargados para 1,5 mm.
 """
+import math
 import os
 
 OUT = os.path.dirname(os.path.abspath(__file__))
@@ -217,20 +218,42 @@ RES += [
 RES_VALOR = {   # valor e faixas de cada resistor; os outros são de 1 kΩ (marrom, preto, vermelho, ouro)
     'R5': ('100 kΩ', ['#6d4c41', '#212121', '#f9a825', '#c9a227']),   # marrom, preto, amarelo, ouro
     'R6': ('20 kΩ', ['#d32f2f', '#212121', '#ef6c00', '#c9a227']),    # vermelho, preto, laranja, ouro
+    'R7': ('10 kΩ', ['#6d4c41', '#212121', '#ef6c00', '#c9a227']),    # marrom, preto, laranja, ouro
 }
-LABEL_RIGHT = {'R5'}   # nome à direita (à esquerda fica o OUT− do RT8272)
+LABEL_RIGHT = {'R5', 'R7'}   # nome à direita (à esquerda ficam o OUT− do RT8272 e a trilha de 5 V da coluna 2)
 R_1K = ('1 kΩ', ['#6d4c41', '#212121', '#d32f2f', '#c9a227'])
 # Capacitor cerâmico de 100 nF ("104"), pernas a 5,08 mm (2 furos)
 CAPS = [('C1', (5, 19), (7, 19), '100 nF: junção do D34 → GND (filtro do divisor)')]
 TRACKS += [
     ('Bateria: 12 V → R5', PUR, [(4, 23), (4, 22)]),
-    ('Bateria: junção → D34', BAT, [(4, 18), (5, 18)]),
-    ('Bateria: junção → D34', BAT, [(5, 12), (5, 19)]),
+    ('Bateria: junção (R5, R6, C1, R7)', BAT, [(3, 18), (4, 18), (5, 18)]),
+    ('Bateria: junção (R5, R6, C1, R7)', BAT, [(5, 18), (5, 19)]),
+    ('Bateria: R7 → D34', BAT, [(5, 12), (5, 14), (3, 14)]),
+    ('Bateria: D2 → D34', BAT, [(4, 11), (5, 11), (5, 12)]),
     # Sobe pela coluna 7 até o IN− do RT8272 (GND): pela linha 19 ele cruzava o 12 V com fusível da coluna 8 no furo
     # (8,19), um curto do 12 V no GND (achado pelo modelo do KiCad em 29/11/2026)
     ('GND do C1', BLK, [(7, 19), (7, 15), (8, 15)]),
 ]
 ESP_USED['D34'] = BAT
+# Proteção do D34 (08/12/2026): num pico, com o D1 (TVS) grampeando em até 25,2 V, a junção do divisor chega a 4,2 V,
+# acima dos 3,3 V do pino. O R7 (10 kΩ, em série entre a junção e o D34) limita a corrente e o D2 (1N4007, anodo no
+# D34, catodo no 3V3) grampeia o pino no 3V3. O C1 continua na junção, antes do R7. Peças do estoque.
+# R7 deitado na coluna 3, embaixo do RT8272: (3,18) na junção, pela linha 18 até o R5 (4,18); (3,14) pela linha 14 até
+# o resto da trilha da coluna 5, que sobe até o D34 (5,12). Na placa já soldada, a trilha da coluna 5 é cortada entre
+# (5,14) e (5,18) (README, "Retrofit da proteção do D34").
+# D2 deitado na coluna 4, embaixo do ESP32: anodo em (4,11), ligado ao D34 por (5,11); catodo (a faixa) em (4,7), que
+# recebe o 3V3 pelo fio isolado F6, por baixo, até a perna do R4 (16,3), passando sobre a trilha do RX da linha 4 (na
+# versão SN65HVD230, sobre o F4, até a trilha de 3V3 da coluna 17).
+RES += [('R7', (3, 18), (3, 14), 'junção do divisor → D34 (limita a corrente num pico)')]
+# (nome, catodo, anodo, descrição)
+DIODOS = [('D2', (4, 7), (4, 11), '1N4007: grampo do D34 no 3V3 (catodo, a faixa, no 3V3; anodo no D34)')]
+DIODO_MODELO = '1N4007'
+if VARIANTE == 'sn65':
+    BOTTOM_WIRES.append(('F6', ORG, [(4, 7), (4.5, 7.5), (17.5, 7.5), (17, 8)],
+                         '3V3 → catodo do D2: da coluna 17 (3V3), por cima do F4, entre as linhas 7 e 8'))
+else:
+    BOTTOM_WIRES.append(('F6', ORG, [(4, 7), (4.5, 6.5), (15.5, 6.5), (15.5, 3.5), (16, 3)],
+                         '3V3 → catodo do D2: da perna do R4 (16,3), por cima da trilha do RX da linha 4'))
 TRANS_COL = {'VCC': RED, 'TX': RED, 'RX': YEL, 'GND': BLK, '3V3': ORG, 'CTX': ORG, 'CRX': YEL, 'CANH': BLU, 'CANL': BLU}
 # RT8272 (HW-108): 21 x 21 mm, fileiras a cerca de 17,8 mm (7 furos), medido em 07/11/2026.
 # Soldado na placa por barra de pinos, com a bobina embaixo à direita: EN, IN-, IN+ na coluna 8 (linhas 14 a 16);
@@ -379,6 +402,24 @@ def tvs(s, k, a, name, show_label=True):
     s.add(f'<path d="M{xk:.2f},{yk:.2f} L{xa:.2f},{ya:.2f}" stroke="#bdbdbd" stroke-width="0.45" stroke-linecap="round"/>')
     if show_label:
         s.text(xa - 2.4, ya + 0.5, name, 1.3, '#212121', anchor='end', weight='bold', bg=True)
+
+
+def diode(s, k, a, name, show_label=True):
+    """Diodo deitado (DO-41, 1N4007) visto de cima: corpo preto com a faixa prateada do lado do catodo."""
+    (xk, yk), (xa, ya) = hp(*k), hp(*a)
+    s.add(f'<line x1="{xk:.2f}" y1="{yk:.2f}" x2="{xa:.2f}" y2="{ya:.2f}" stroke="#9e9e9e" stroke-width="0.5" stroke-linecap="round"/>')
+    mx, my = (xk + xa) / 2, (yk + ya) / 2
+    L = math.hypot(xa - xk, ya - yk)
+    ux, uy = (xa - xk) / L, (ya - yk) / L
+    bl, bd = 5.2, 2.7
+    horiz = abs(uy) < 0.01
+    w, h = (bl, bd) if horiz else (bd, bl)
+    s.add(f'<rect x="{mx - w / 2:.2f}" y="{my - h / 2:.2f}" width="{w}" height="{h}" rx="0.6" fill="#212121" stroke="#000" stroke-width="0.2"/>')
+    fx, fy = mx - ux * (bl / 2 - 1.0), my - uy * (bl / 2 - 1.0)   # faixa do catodo
+    fw, fh = (0.7, bd) if horiz else (bd, 0.7)
+    s.add(f'<rect x="{fx - fw / 2:.2f}" y="{fy - fh / 2:.2f}" width="{fw}" height="{fh}" fill="#cfd8dc"/>')
+    if show_label:
+        s.text(mx - 2.0, my + 0.5, name, 1.4, '#212121', anchor='end', weight='bold', bg=True)
 
 
 def pad_mark(s, c, r, color, label=None, where='below', X=lambda x: x, size=1.15):
@@ -622,6 +663,8 @@ def view_top(stage, scale):
             capacitor(s, a, b, n)
         for n, k, a, _ in TVS:
             tvs(s, k, a, n)
+        for n, k, a, _ in DIODOS:
+            diode(s, k, a, n)
         for name, col, pts, _ in JUMPERS:
             jumper(s, pts, col, name)
         for name, (c, r) in TRANS_PINS.items():
@@ -643,7 +686,7 @@ def view_top(stage, scale):
             x, y = hp(c, r)
             s.add(f'<rect x="{x - 1.2:.2f}" y="{y - 1.2:.2f}" width="2.4" height="2.4" rx="0.3" fill="#212121"/><rect x="{x - 0.4:.2f}" y="{y - 0.4:.2f}" width="0.8" height="0.8" fill="#d4af37"/>')
             s.text(x + (1.8 if c == 1 else -1.8), y + 0.45, name, 1.0, BUCK_COL[name], anchor='start' if c == 1 else 'end', weight='bold', bg=True)
-        s.text(MX + 2.8 * P, hp(1, 14.5)[1], 'barras fêmea do RT8272', 1.15, '#0d47a1', bg=True)
+        s.text(MX + 4.6 * P, hp(1, 14.5)[1], 'barras do RT8272', 1.15, '#0d47a1', bg=True)   # à direita do R7 (coluna 3)
         bmp_header(s, labels=True)
         led_header(s, labels=True)
         fuse_footprint(s)
@@ -662,6 +705,8 @@ def view_top(stage, scale):
             capacitor(s, a, b, n, show_label=False)
         for n, k, a, _ in TVS:
             tvs(s, k, a, n, show_label=False)
+        for n, k, a, _ in DIODOS:
+            diode(s, k, a, n, show_label=False)
         for name, col, pts, _ in JUMPERS:
             jumper(s, pts, col, name)
         buck_art(s)
@@ -732,7 +777,7 @@ def view_bottom(scale):
         s.add(f'<circle cx="{X(x):.2f}" cy="{y:.2f}" r="{FUSE_DRILL / 2 + 0.15:.2f}" fill="#fff" stroke="{PUR}" stroke-width="0.3"/><circle cx="{X(x):.2f}" cy="{y:.2f}" r="0.6" fill="#9e9e9e" stroke="#616161" stroke-width="0.15"/>')
     # furos com perna de componente ou pino
     legs = set()
-    for _, a, b, _ in RES + CAPS + TVS:
+    for _, a, b, _ in RES + CAPS + TVS + DIODOS:
         legs |= {a, b}
     for row in (2, 12):
         legs |= {(c, row) for c in range(2, 17)}
@@ -753,20 +798,20 @@ def view_bottom(scale):
     # nomes das trilhas
     labels = {'GND': (9, 19.5, BLK), '5 V': (13, 18, RED), 'RX': (14, 21, YEL), 'CAN-L': (17.5, 25.2, BLU), 'CANH': (18, 18.5, BLU), '12 V com fusível': (6.5, 20.5, PUR),
               'OUT+': (2, 18, RED), 'fusível': (FUSE_C[0], FUSE_C[1] + 1.3, PUR), '12 V': (10, 25.2, RED),
-              'D21': (6.5, 1.0, YEL), '3V3': (16.5, 1.0, ORG), 'BMP180': (13.5, 17.9, CYA), 'D34': (5.9, 14.5, BAT)}
+              'D21': (6.5, 1.0, YEL), '3V3': (16.5, 1.0, ORG), 'BMP180': (13.5, 17.9, CYA), 'D34': (6.3, 13.0, BAT)}
     if SN_PINS:
         labels.pop('RX')
         labels.update({'CANH': (18, 19.5, BLU), 'CAN-L': (18.6, 25.2, BLU), '3V3 ': (17, 15.5, ORG), 'CRX': (15.6, 21.6, YEL)})
     for t, (c, r, col) in labels.items():
         x, y = MX + (c - 1) * P, MY + (r - 1) * P
         s.text(X(x), y + 0.5, t, 1.25, col, weight='bold', bg=True)
-    for n, a, b, _ in RES + CAPS:
+    for n, a, b, _ in RES + CAPS + DIODOS:
         (x1, y1), (x2, y2) = hp(*a), hp(*b)
         s.text(X((x1 + x2) / 2), (y1 + y2) / 2 + 0.5, n, 1.2, '#616161', bg=True)
     for n, k, a, _ in TVS:   # o nome entre as linhas 20 e 21, fora dos furos (o F5 chega por cima e o GND pela linha 20)
         x, y = hp(*a)
         s.text(X(x), y + 1.7, n, 1.0, '#616161', bg=True)
-    s.text(W / 2, hp(1, 7)[1], 'barras do ESP32 nas linhas 2 e 12', 1.2, '#757575', bg=True)
+    s.text(W / 2, hp(1, 10)[1], 'barras do ESP32 nas linhas 2 e 12', 1.2, '#757575', bg=True)   # na linha 6,5 passa o F6
     s.text(W / 2, H + 3.5, 'VISTA DE BAIXO · lado da solda (espelhada)', 1.7, '#5d4037', weight='bold')
     return s.svg()
 
@@ -894,8 +939,20 @@ def battery_divider_schematic(s, line, dot):
     s.text(xr - 2, y0 + 11.2, 'R5 100 kΩ', 1.6, '#5d4037', anchor='end')
     line([(xr, y0 + 13), (xr, y0 + 17)], BAT)
     dot(xr, y0 + 15, BAT)
-    line([(xr, y0 + 15), (x0 + 40, y0 + 15)], BAT)
+    # junção → R7 (10 kΩ) → D34; D2 (1N4007) do D34 ao 3V3, com o catodo (a barra) para o 3V3
+    xn = x0 + 32
+    line([(xr, y0 + 15), (x0 + 23, y0 + 15)], BAT)
+    s.add(f'<rect x="{x0 + 23}" y="{y0 + 13.8}" width="5" height="2.4" fill="#fff" stroke="#8d6e63" stroke-width="0.4"/>')
+    s.text(x0 + 25.5, y0 + 12.9, 'R7 10 kΩ', 1.5, '#5d4037')
+    line([(x0 + 28, y0 + 15), (x0 + 40, y0 + 15)], BAT)
+    dot(xn, y0 + 15, BAT)
     s.text(x0 + 41, y0 + 15.6, 'D34 do ESP32', 1.6, BAT, anchor='start', weight='bold')
+    line([(xn, y0 + 15), (xn, y0 + 13.2)], BAT)
+    s.add(f'<path d="M{xn - 1.5},{y0 + 13.2} L{xn + 1.5},{y0 + 13.2} L{xn},{y0 + 10.8} Z" fill="#fff" stroke="{BLK}" stroke-width="0.4"/>')
+    s.add(f'<path d="M{xn - 1.6},{y0 + 10.8} L{xn + 1.6},{y0 + 10.8}" stroke="{BLK}" stroke-width="0.5"/>')
+    line([(xn, y0 + 10.8), (xn, y0 + 8.6)], ORG)
+    s.text(xn + 1.0, y0 + 8.9, '3V3', 1.5, ORG, anchor='start', weight='bold')
+    s.text(xn + 2.2, y0 + 12.6, 'D2 1N4007', 1.5, '#37474f', anchor='start')
     s.add(f'<rect x="{xr - 1.2}" y="{y0 + 17}" width="2.4" height="5" fill="#fff" stroke="#8d6e63" stroke-width="0.4"/>')
     s.text(xr - 2, y0 + 20.2, 'R6 20 kΩ', 1.6, '#5d4037', anchor='end')
     # Fio de baixo: R6 e C1 juntos no GND (o mesmo GND do ESP32, do RT8272 e dos pinos 4 e 5 do OBD)

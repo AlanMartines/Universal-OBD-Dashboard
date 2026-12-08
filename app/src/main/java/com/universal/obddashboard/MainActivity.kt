@@ -638,8 +638,14 @@ class MainActivity : ComponentActivity() {
                         .put("reserveMaxL", it.reserveMaxL).put("flex", it.ethanol != null)
                         .put("defaultEthanolPct", it.defaultEthanolPct)
                         .put("gasolineEthanolPct", it.gasolineEthanolPct.takeIf { _ -> it.gasolineA != null && it.anhydrousEthanol != null }.orNull())
-                        .put("reference", it.referenceConsumption?.let { r ->
+                        .put("reference", it.referenceFor(AppSettings.gasolineEthanolPercent(this))?.let { r ->
+                            // Gasolina já corrigida da E22 do ensaio para o teor de hoje (energia por litro)
+                            val pct = AppSettings.gasolineEthanolPercent(this) ?: it.gasolineEthanolPct
+                            val factor = it.gasolineEnergyFactor(pct)
                             JSONObject().put("source", r.source)
+                                .put("gasolineTestEthanolPct", r.gasolineTestEthanolPct.orNull())
+                                .put("gasolineEthanolPct", pct.takeIf { factor != null }.orNull())
+                                .put("gasolineAdjustPct", factor?.let { f -> (f - 1) * 100 }.orNull())
                                 .put("gasolineCity", r.gasolineCity.orNull()).put("gasolineHighway", r.gasolineHighway.orNull())
                                 .put("ethanolCity", r.ethanolCity.orNull()).put("ethanolHighway", r.ethanolHighway.orNull())
                                 .put("gasolineCombined", r.combined(r.gasolineCity, r.gasolineHighway).orNull())
