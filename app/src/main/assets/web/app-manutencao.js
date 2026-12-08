@@ -103,11 +103,13 @@ const HL_CHECK = {
   road_cool: (v, f) => (f ? 'Esfriou abaixo de 75 °C na estrada com o motor já quente: a válvula termostática pode estar presa aberta.' : 'Manteve a temperatura na estrada.'),
   overheat: (v, f) => (f ? `Chegou a ${fmt(v, 0)} °C e passou um tempo acima da 2ª velocidade da ventoinha: confira o nível do líquido, a ventoinha e a termostática.` : `Máxima de ${fmt(v, 0)} °C.`),
   charging: (v, f) => (f ? `${fmt(v, 2)} V acima de 1.500 rpm: ${v < 13.5 ? 'o alternador pode não estar carregando bem' : 'acima do normal, verifique o regulador do alternador'} (o normal é 13,5 a 14,7 V).` : `${fmt(v, 2)} V acima de 1.500 rpm.`),
-  rest_v: (v, f) => (f ? `${fmt(v, 2)} V em repouso, antes da partida: bateria descarregada ou fraca.` : `${fmt(v, 2)} V em repouso.`),
-  crank_v: (v, f) => (f ? `Caiu a ${fmt(v, 2)} V na partida: bateria fraca ou motor de partida puxando demais.` : `${fmt(v, 2)} V na partida.`),
+  rest_v: (v, f) => (f ? `${fmt(v, 2)} V em repouso, antes da partida: bateria descarregada ou fraca.` : `${fmt(v, 2)} V em repouso${hlSoc(v)}.`),
+  crank_v: (v, f) => (f ? `Caiu a ${fmt(v, 2)} V na partida, abaixo do normal deste carro ou de 9,6 V: bateria perdendo força ou motor de partida puxando demais.` : `${fmt(v, 2)} V na partida.`),
+  crank_s: (v, f) => (f ? `A partida levou ${fmt(v, 1)} s girando (somando as tentativas), mais que o normal: bateria, motor de partida, bomba de combustível ou ignição.` : `Pegou em ${fmt(v, 1)} s.`),
   idle_vacuum: (v, f) => (f ? `MAP em marcha lenta a ${fmt(v * 100, 0)}% da pressão do ar, acima do normal deste carro: vácuo fraco. Vale olhar entrada de ar falso, mangueiras, cânister e compressão.` : `MAP em marcha lenta a ${fmt(v * 100, 0)}% da pressão do ar.`),
   map_offset: (v, f) => (f ? `O sensor MAP marca ${fmt(Math.abs(v), 1)} kPa ${v > 0 ? 'acima' : 'abaixo'} da pressão do ar com o motor parado: sensor desregulado ou mangueira obstruída.` : `Sensor MAP a ${fmt(v, 1)} kPa da pressão do ar com o motor parado.`),
   idle_rpm: (v, f) => (f ? `A rotação oscila ±${fmt(v, 0)} rpm em marcha lenta quente: corpo de borboleta sujo, ar falso ou vela/cabo.` : `Rotação estável em marcha lenta (±${fmt(v, 0)} rpm).`),
+  idle_level: (v, f) => (f ? `Marcha lenta quente em ${fmt(v, 0)} rpm, longe do que o manual do motor pede ou do normal deste carro: corpo de borboleta sujo, pedal do acelerador ou ar falso.` : `Marcha lenta quente em ${fmt(v, 0)} rpm.`),
   stft_idle: (v, f) => (f
     ? `Em marcha lenta a injeção ${v > 0 ? 'acrescenta' : 'tira'} ${fmt(Math.abs(v), 1)}% de combustível, fora do normal. Se for só na marcha lenta, o mais comum é ar falso (mangueira, junta do coletor, válvula do cânister).`
     : `Mistura em marcha lenta com correção de ${fmt(v, 1)}%.`),
@@ -127,6 +129,8 @@ const HL_CHECK = {
 const HL_EMPTY = {
   warmup: 'Ainda sem partida a frio.', road_cool: 'Ainda sem trecho de estrada com o motor quente.', overheat: 'Ainda sem motor aquecido.',
   charging: 'Ainda sem trecho acima de 1.500 rpm.', rest_v: 'Tensão em repouso: precisa do divisor da bateria no ESP32.', crank_v: 'Queda na partida: precisa do divisor da bateria e do firmware 1.7 no ESP32.',
+  crank_s: 'Tempo de partida: precisa do divisor da bateria e do firmware 2.4 no ESP32.',
+  idle_level: 'Ainda sem marcha lenta quente.',
   idle_vacuum: 'Ainda sem marcha lenta quente (parado, sem A/C).', map_offset: 'Ainda sem leitura com a chave ligada e o motor parado.', idle_rpm: 'Ainda sem marcha lenta quente.',
   stft_idle: 'Ainda sem marcha lenta quente.', stft_cruise: 'Ainda sem trecho rodando leve com o motor quente.',
   o2_post: 'Ainda sem 5 min de motor quente (ou o perfil não lê a sonda depois do catalisador).',
@@ -136,6 +140,18 @@ const HL_EMPTY = {
 // Na mistura, a atenção vem da mediana das últimas viagens (não de uma viagem só): o texto segue o estado da checagem.
 const HL_ROLLING = new Set(['stft_idle', 'stft_cruise']);
 const hlFlagged = (c) => c.lastFlagged || (HL_ROLLING.has(c.id) && c.level === 'WATCH');
+/** Carga estimada pela tensão em repouso (tabela BCI; vale com a bateria parada há horas). */
+function hlSoc(v) {
+  const t = [[11.89, 0], [12.06, 25], [12.24, 50], [12.45, 75], [12.65, 100]];
+  if (v == null || v < 10 || v > 13.5) return '';
+  let p = 100;
+  if (v <= t[0][0]) p = 0;
+  else if (v < t[4][0]) {
+    const i = t.findIndex((x) => x[0] >= v);
+    p = t[i - 1][1] + (v - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]);
+  }
+  return ` (carga ≈ ${fmt(p, 0)}%, se a bateria estava parada há horas)`;
+}
 let hlData = null;
 
 /** Bateria do ESP32 fora da rede do carro na última viagem: o repouso e a partida dela foram descartados. */

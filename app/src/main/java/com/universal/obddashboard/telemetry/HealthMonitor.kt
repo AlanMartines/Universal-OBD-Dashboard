@@ -26,12 +26,21 @@ import kotlin.math.sqrt
  * - **Escape:** sonda depois do catalisador baixa por muito tempo fora do corte de combustível (vazamento antes dela).
  * - **Sensores de temperatura:** ar admitido × água logo depois de uma partida a frio (parada longa): devem estar perto.
  * - **Embreagem:** rotação subindo sem a velocidade acompanhar, numa marcha engatada e com carga (patinando).
+ *
+ * Da 18ª busca:
+ * - **Partida:** tempo com o motor de partida girando (somando as tentativas que não pegaram), pela linha do ESP32
+ *   (firmware 2.4); a queda na partida também é comparada com o normal do próprio carro.
+ * - **Marcha lenta:** além de quanto oscila, em que rotação fica (o manual do motor dá o alvo; borboleta suja ou ar falso
+ *   tiram a rotação do lugar).
+ * - **Mistura:** depois de abastecer, espera a central reaprender (3,8 km ou 1,2 L, ver [RefuelRelearn]).
  * A Central (luz de injeção, códigos, monitores) não passa por aqui: vem direto do estado (ver [HealthHistory.central]).
  */
 class HealthMonitor(
     private val thermal: Thermal = Thermal(),
     /** km/h a cada 1.000 rpm em cada marcha (perfil); sem elas a checagem da embreagem fica de fora. */
     private val gears: List<Double> = emptyList(),
+    /** Marcha lenta quente esperada (perfil); sem ela, o nível da marcha lenta só é comparado com o próprio carro. */
+    private val idleTarget: com.universal.obddashboard.obd.IdleRpmSettings? = null,
 ) {
 
     /** Limites térmicos do perfil (°C). */
@@ -66,6 +75,10 @@ class HealthMonitor(
         val intakeC: Double? = null,
         /** Último abastecimento registrado (ms), para não julgar a mistura logo depois dele. */
         val refuelAt: Long? = null,
+        /** A central ainda reaprende a mistura depois do abastecimento; null = sem essa conta (vale a regra dos minutos). */
+        val fuelRelearning: Boolean? = null,
+        /** Tempo da partida desta viagem (s, somando as tentativas), pela linha do ESP32; null sem ela. */
+        val crankS: Double? = null,
     )
 
     data class Observation(val value: Double, val flagged: Boolean, val severe: Boolean = false)
@@ -89,6 +102,9 @@ class HealthMonitor(
     private val idleMapRatio = ArrayList<Double>()
     private val idleRpm = ArrayList<Double>()
     private val idleWindowSd = ArrayList<Double>()
+    /** Rotação de marcha lenta assentada de todas as paradas (a cada 200 ms), para o nível. */
+    private val idleLevel = ArrayList<Double>()
+    private var crankS: Double? = null
     private var lastIdleRpmAt = 0L
     private var mapOffset: Double? = null
     private var restV: Double? = null
@@ -144,6 +160,7 @@ class HealthMonitor(
         }
         i.battRestV?.let { restV = it }
         i.battCrankV?.let { crankV = it }
+        i.crankS?.let { crankS = it }
         val esp = i.espBattV
         if (esp != null && v != null && v in ESP_CHECK_MIN_V..ESP_CHECK_MAX_V && i.now - lastEspDiffAt >= 1000) {
             espDiff += esp - v
@@ -158,7 +175,7 @@ class HealthMonitor(
             val map = i.mapKpa
             val baro = i.baroKpa
             if (idleS >= IDLE_SETTLE_S && map != null && baro != null && baro in 60.0..110.0) idleMapRatio += map / baro
-            if (idleS >= IDLE_SETTLE_S && i.now - lastIdleRpmAt >= 200) { idleRpm += i.rpm!!; lastIdleRpmAt = i.now }
+            if (idleS >= IDLE_SETTLE_S && i.now - lastIdleRpmAt >= 200) { idleRpm += i.rpm!!; idleLevel += i.rpm; lastIdleRpmAt = i.now }
         } else {
             closeIdleWindow()
             idleS = 0.0
@@ -178,7 +195,8 @@ class HealthMonitor(
             (tps ?: 0.0) < OPEN_LOOP_TPS
         // Mistura: marcha lenta (mesmo regime da admissão) e rodagem leve, fora dos minutos depois de abastecer
         val stft = i.stftPct
-        if (stft != null && warmLoop && !(refuelRecent && tripMin < REFUEL_SETTLE_MIN) && i.now - lastStftAt >= 500) {
+        val refuelSettling = i.fuelRelearning ?: (refuelRecent && tripMin < REFUEL_SETTLE_MIN)
+        if (stft != null && warmLoop && !refuelSettling && i.now - lastStftAt >= 500) {
             val cruise = (i.speedKmh ?: 0.0) >= CRUISE_KMH && rpmNow in CRUISE_RPM_MIN..CRUISE_RPM_MAX &&
                 (tps ?: 0.0) in CRUISE_TPS_MIN..CRUISE_TPS_MAX
             when {
@@ -253,6 +271,8 @@ class HealthMonitor(
             restV?.let { put(REST_V, Observation(it, it < REST_LOW_V)) }
             crankV?.let { put(CRANK_V, Observation(it, it < CRANK_LOW_V, severe = it < CRANK_SEVERE_V)) }
         }
+        // Tempo de partida não depende da calibração da tensão (só de quando ela cai e volta)
+        crankS?.let { put(CRANK_S, Observation(it, it > CRANK_LONG_S, severe = it > CRANK_SEVERE_S)) }
         if (idleMapRatio.size >= MIN_SAMPLES) {
             val r = median(idleMapRatio)
             // O limite fixo só pega o caso grosseiro; o resto é comparado com o normal do carro (HealthHistory)
@@ -269,6 +289,11 @@ class HealthMonitor(
         if (sds.isNotEmpty()) {
             val sd = median(sds)
             put(IDLE_RPM, Observation(sd, sd > IDLE_RPM_SD_MAX))
+        }
+        if (idleLevel.size >= IDLE_LEVEL_MIN) {
+            val m = median(idleLevel)
+            val off = idleTarget?.let { abs(m - it.target) > it.tolerance + IDLE_LEVEL_EXTRA_RPM } ?: false
+            put(IDLE_LEVEL, Observation(m, off))
         }
     }
 
@@ -291,6 +316,9 @@ class HealthMonitor(
         const val O2_POST = "o2_post"
         const val TEMP_PLAUS = "temp_plaus"
         const val CLUTCH_SLIP = "clutch_slip"
+        // 18ª busca
+        const val CRANK_S = "crank_s"
+        const val IDLE_LEVEL = "idle_level"
 
         const val RUNNING_RPM = 400.0
         const val COLD_START_C = 40.0
@@ -311,6 +339,12 @@ class HealthMonitor(
         const val REST_LOW_V = 12.0
         const val CRANK_LOW_V = 9.6
         const val CRANK_SEVERE_V = 9.0
+        /**
+         * Partida demorada: um motor 1.0 em ordem pega em menos de 1,5 s girando. Acima de 3 s (somando as tentativas),
+         * algo atrapalha: bateria, motor de partida, alimentação de combustível ou ignição. Acima de 8 s, já é falha.
+         */
+        const val CRANK_LONG_S = 3.0
+        const val CRANK_SEVERE_S = 8.0
         /**
          * Acima disso de diferença (mediana da viagem) o divisor do ESP32 não bate com a rede do carro e o repouso e a
          * partida da viagem são descartados. Em 16/11, com mau contato na alimentação da placa, ficou 1,6 a 1,9 V abaixo
@@ -335,6 +369,9 @@ class HealthMonitor(
         const val IDLE_RPM_SD_MAX = 30.0
         /** Leituras (a cada 200 ms) para uma parada contar: 2 s depois de assentar. */
         const val IDLE_WINDOW_MIN = 10
+        /** Nível da marcha lenta: 10 s assentado na viagem; fora do alvo do manual mais a tolerância e esta folga (rpm). */
+        const val IDLE_LEVEL_MIN = 50
+        const val IDLE_LEVEL_EXTRA_RPM = 100.0
         const val MIN_SAMPLES = 10
 
         // ---- Fase 2
@@ -494,8 +531,12 @@ class HealthHistory(
         const val REPEAT_WINDOW = 5
         const val REPEAT_MIN = 3
         /** Quanto uma medida pode se afastar do normal do carro; [bothWays] vale para cima e para baixo. */
-        data class BaselineRule(val margin: Double, val bothWays: Boolean = false) {
-            fun away(value: Double, base: Double) = if (bothWays) abs(value - base) > margin else value > base + margin
+        data class BaselineRule(val margin: Double, val bothWays: Boolean = false, val below: Boolean = false) {
+            fun away(value: Double, base: Double) = when {
+                bothWays -> abs(value - base) > margin
+                below -> value < base - margin
+                else -> value > base + margin
+            }
         }
         /** Checagens comparadas com o normal do próprio carro, aprendido nas [BASELINE_TRIPS] primeiras viagens. */
         val BASELINE_RULES = mapOf(
@@ -503,6 +544,12 @@ class HealthHistory(
             HealthMonitor.IDLE_VACUUM to BaselineRule(0.07),
             // Patinação (%): 4 pontos acima do normal (a leitura da velocidade atrasa um pouco na aceleração)
             HealthMonitor.CLUTCH_SLIP to BaselineRule(4.0),
+            // Partida (V): 0,5 V abaixo do normal do carro já é a bateria perdendo força (no mesmo clima)
+            HealthMonitor.CRANK_V to BaselineRule(0.5, below = true),
+            // Tempo de partida (s): 1 s a mais que o normal do carro
+            HealthMonitor.CRANK_S to BaselineRule(1.0),
+            // Marcha lenta (rpm): 80 rpm para cima ou para baixo do normal do carro
+            HealthMonitor.IDLE_LEVEL to BaselineRule(80.0, bothWays = true),
         )
         /**
          * Correção de mistura (%): mediana das últimas [REPEAT_WINDOW] viagens além disso, para mais ou para menos. No Uno,
@@ -524,9 +571,9 @@ class HealthHistory(
         const val CLUTCH = "clutch"
         val GROUPS = listOf(
             COOLING to listOf(HealthMonitor.WARMUP, HealthMonitor.ROAD_COOL, HealthMonitor.OVERHEAT),
-            ELECTRIC to listOf(HealthMonitor.CHARGING, HealthMonitor.REST_V, HealthMonitor.CRANK_V),
+            ELECTRIC to listOf(HealthMonitor.CHARGING, HealthMonitor.REST_V, HealthMonitor.CRANK_V, HealthMonitor.CRANK_S),
             INTAKE to listOf(HealthMonitor.IDLE_VACUUM, HealthMonitor.MAP_OFFSET),
-            IDLE to listOf(HealthMonitor.IDLE_RPM),
+            IDLE to listOf(HealthMonitor.IDLE_RPM, HealthMonitor.IDLE_LEVEL),
             MIXTURE to listOf(HealthMonitor.STFT_IDLE, HealthMonitor.STFT_CRUISE),
             EXHAUST to listOf(HealthMonitor.O2_POST),
             SENSORS to listOf(HealthMonitor.TEMP_PLAUS),

@@ -4,6 +4,27 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.4
+
+A 2.4 acrescenta duas medidas. As linhas que já existiam não mudam; a linha nova, `# partida`, é lida pelo app desde a 0.9.117 (as versões antigas a ignoram).
+
+- **Linha `# partida`**, uma por tentativa de partida. As linhas da última partida se repetem a cada 10 s (o app pode ter conectado depois dela); o app ignora as repetidas:
+
+```
+# partida menor=9.87 pico=8.95 duracao=0.85s recupera=1.60s antes=12.48
+```
+
+  - **menor:** a menor média de 100 ms durante a partida (a tensão sustentada, a que diz da bateria).
+  - **pico:** a menor leitura de 10 ms (o tranco do motor de partida engatando; numa bateria boa, 7 a 9 V).
+  - **duracao:** quanto tempo a tensão ficou baixa, com o motor de partida girando.
+  - **recupera:** quanto tempo depois da partida o alternador começou a carregar; `-1` se não carregou em 10 s (o motor não pegou ou o alternador não carrega). Uma nova tentativa antes de carregar sai como outra linha.
+  - **antes:** a tensão logo antes da partida.
+
+  Os limites são relativos à tensão de antes (começa com a média de 100 ms 1,5 V abaixo dela, acaba quando volta a 0,7 V dela, carga a 0,6 V acima), então valem com qualquer fator de calibração (o app aplica o fator da bateria em cima). Só procura partida com o alternador parado.
+- **Contadores do driver da rede na linha `# saude`:** `rx_fila` (quadros perdidos com a fila cheia ou descartados pela correção da errata do ESP32), `rx_estouro` (estouro da FIFO do controlador) e `rx_rec` (contador de erros de recepção agora, de 0 a 255). Os dois primeiros contam desde que a escuta começou (ou reiniciou). O `perdidos` do `# stats` continua a soma de tudo.
+
+Sobre a errata do controlador CAN (TWAI) do ESP32: depois de um erro de bit ou de enchimento, o quadro seguinte pode chegar corrompido (errata 3.13 da Espressif). O driver que vem no pacote esp32 3.0.x já é compilado com as correções ligadas (`CONFIG_TWAI_ERRATA_FIX_RX_FRAME_INVALID`, `..._RX_FIFO_CORRUPT`, `..._BUS_OFF_REC` e `..._LISTEN_ONLY_DOM`): ao detectar o caso, ele reinicia o controlador e descarta o quadro. O firmware não precisa descartar de novo; o `rx_fila` mostra quantas vezes isso aconteceu.
+
 ## Versão 2.3
 
 A 2.3 deixa as medidas dos sensores mais limpas. As linhas que já existiam saem no mesmo formato (o app atual lê tudo igual), e há uma linha nova, `# imu2`, que o app atual ignora.
@@ -111,7 +132,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.3` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.4` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
 
 ### Partição: Huge APP
 
@@ -217,6 +238,8 @@ O firmware lê a 100 Hz (cada leitura é a mediana de 7 conversões, desde a 2.3
 - **min:** menor valor do último segundo.
 - **repouso:** a tensão lida assim que o ESP32 liga (a rede acordou: porta, chave), antes da partida.
 - **menor:** a menor média de 100 ms desde que o ESP32 ligou; depois de dar a partida, é a tensão da partida (firmware 1.7; no 1.6 era uma leitura de 10 ms, que pega o pico do motor de partida engatando, de 7 a 9 V mesmo numa bateria boa).
+
+Desde a 2.4, cada partida também sai numa linha `# partida` (menor, pico, duração e recuperação do alternador; ver [Versão 2.4](#versão-24)).
 
 Sem o divisor, aparece uma vez `# bateria ausente`. Se o multímetro discordar, calibre no app (Ajustes → Calibração dos sensores → Tensão da bateria): digita-se o valor do multímetro e o app guarda o fator, sem gravar firmware. O `BAT_AJUSTE` do código fica em 1,0. O app também compara com a tensão da rede do carro e avisa se a diferença passar de 0,5 V.
 

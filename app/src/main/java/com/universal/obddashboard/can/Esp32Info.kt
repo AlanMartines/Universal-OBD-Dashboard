@@ -42,6 +42,13 @@ data class Esp32Info(
     val linkGapMaxMs: Long? = null,
     /** Linhas que o app recebeu mas não deu conta de processar nesta conexão. */
     val linkDropped: Long = 0,
+    /**
+     * Contadores do driver da rede (linha "# saude", firmware 2.4), desde que a escuta começou: quadros perdidos com a fila
+     * cheia ou descartados pela correção da errata do ESP32, estouros da FIFO e o contador de erros de recepção agora.
+     */
+    val rxMissed: Long? = null,
+    val rxOverrun: Long? = null,
+    val rxErrorCounter: Long? = null,
 ) {
     /** Junta a janela medida pelo celular. */
     fun withLink(w: LinkMeter.Window): Esp32Info =
@@ -111,6 +118,9 @@ data class Esp32Info(
                     btCong = cong, btCongAt = if (cong != null) now else null,
                     btWaitMaxMs = f["bt_espera_max"]?.toLongOrNull(),
                     btFailBytes = cur.btFailBytes + (f["bt_falhas"]?.toLongOrNull() ?: 0),
+                    rxMissed = f["rx_fila"]?.toLongOrNull(),
+                    rxOverrun = f["rx_estouro"]?.toLongOrNull(),
+                    rxErrorCounter = f["rx_rec"]?.toLongOrNull(),
                 )
             }
             if (l == "# bateria ausente") return cur.copy(batt = "ausente")

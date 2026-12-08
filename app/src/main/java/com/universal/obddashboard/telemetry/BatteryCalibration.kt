@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 /**
  * Calibração da tensão da bateria lida pelo ESP32 (divisor no D34), feita no app em vez de gravar firmware:
  * a pessoa mede a bateria com o multímetro e o app guarda o fator multímetro ÷ leitura do ESP32. Vale para as
- * quatro leituras de bateria do ESP32 (agora, mínima, em repouso e a menor da partida), por veículo.
+ * leituras de bateria do ESP32 (agora, mínima, em repouso, a menor da partida e as tensões da linha da partida), por veículo.
  */
 @Serializable
 data class BatteryCalibration(val factor: Double, val multimeterV: Double, val espV: Double, val at: Long) {
@@ -22,7 +22,10 @@ data class BatteryCalibration(val factor: Double, val multimeterV: Double, val e
         /** Fora disso o problema é de fiação ou de terra, não de calibração. */
         const val MIN_FACTOR = 0.8
         const val MAX_FACTOR = 1.5
-        val KEYS = setOf(Slcan.ESP_BATT_V, Slcan.ESP_BATT_MIN, Slcan.ESP_BATT_REST, Slcan.ESP_BATT_LOWEST)
+        val KEYS = setOf(
+            Slcan.ESP_BATT_V, Slcan.ESP_BATT_MIN, Slcan.ESP_BATT_REST, Slcan.ESP_BATT_LOWEST,
+            Slcan.ESP_CRANK_MIN, Slcan.ESP_CRANK_PEAK, Slcan.ESP_CRANK_BEFORE,
+        )
         private val JSON = Json { ignoreUnknownKeys = true }
 
         /** Por que não dá para calibrar com esses valores; null quando dá. */

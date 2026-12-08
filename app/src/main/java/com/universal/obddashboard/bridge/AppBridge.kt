@@ -294,6 +294,7 @@ class AppBridge(private val activity: MainActivity) {
         val p = runCatching { activity.currentProfile() }.getOrNull()
         return JSONObject()
             .put("ethanolPct", AppSettings.ethanolPercent(ctx, p?.profile?.fuel?.defaultEthanolPct ?: 0.0))
+            .put("gasolineEthanolPct", AppSettings.gasolineEthanolPercent(ctx).orNull())
             .put("fuelLevelL", AppSettings.fuelLevel(ctx).orNull())
             .put("adapterNames", AppSettings.adapterNames(ctx, p?.profile?.adapter?.deviceNames.orEmpty()).joinToString(", "))
             .put("adapterAuto", AppSettings.adapterNames(ctx, emptyList()).isEmpty())

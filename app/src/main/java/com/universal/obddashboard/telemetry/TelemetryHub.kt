@@ -147,6 +147,15 @@ data class DerivedMetrics(
     val battRestV: Double? = null,
     val battCrankV: Double? = null,
     val battDiffV: Double? = null,
+    /** Carga estimada pela tensão em repouso (%; vale com a bateria parada há horas). */
+    val battRestSocPct: Double? = null,
+    /** Partida pela linha do ESP32 (firmware 2.4): tempo girando (s), tentativas, tempo até o alternador carregar (s) e o pico (V). */
+    val battCrankS: Double? = null,
+    val battCrankAttempts: Int? = null,
+    val battCrankRecoverS: Double? = null,
+    val battCrankPeakV: Double? = null,
+    /** Central reaprendendo a mistura depois do abastecimento (3,8 km ou 1,2 L): quanto já andou (%); null fora dele. */
+    val fuelRelearnPct: Double? = null,
     /** Fonte da velocidade das contas (fator, percurso, sensor de movimento): 1 OBD, 2 rede CAN do painel. */
     val speedSource: Int? = null,
     /** Fonte do consumo instantâneo: 1 injeção (rede CAN), 2 cálculo pelo MAP. */

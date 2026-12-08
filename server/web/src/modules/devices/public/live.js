@@ -60,6 +60,15 @@
     esp_batt_rest: ['Bateria em repouso (ESP32)', 'V', 2], esp_batt_lowest: ['Bateria, menor desde que ligou (ESP32)', 'V', 2],
     'derived.battRestV': ['Bateria em repouso', 'V', 2], 'derived.battCrankV': ['Bateria na partida', 'V', 2],
     'derived.battDiffV': ['Bateria: ESP32 − carro', 'V', 2], 'derived.battGainAuto': ['Fator aprendido da bateria', '', 3],
+    'derived.battRestSocPct': ['Bateria: carga estimada pelo repouso', '%', 0],
+    'derived.battCrankS': ['Partida: tempo girando', 's', 1], 'derived.battCrankAttempts': ['Partida: tentativas', '', 0],
+    'derived.battCrankRecoverS': ['Partida: alternador carregando depois de', 's', 1], 'derived.battCrankPeakV': ['Partida: pico (10 ms)', 'V', 2],
+    esp_crank_min: ['Partida: menor tensão (ESP32)', 'V', 2], esp_crank_peak: ['Partida: pico de 10 ms (ESP32)', 'V', 2],
+    esp_crank_s: ['Partida: tempo girando (ESP32)', 's', 2], esp_crank_recover_s: ['Partida: até carregar (ESP32; −1 sem carga)', 's', 2],
+    esp_crank_before: ['Partida: tensão antes (ESP32)', 'V', 2],
+    'derived.fuelRelearnPct': ['Mistura: central reaprendendo depois do abastecimento', '%', 0],
+    esp_rx_missed: ['Rede: descartados pelo driver (ESP32)', '', 0], esp_rx_overrun: ['Rede: estouros da FIFO (ESP32)', '', 0],
+    esp_rx_rec: ['Rede: erros de recepção agora (ESP32)', '', 0],
     // Bluetooth da escuta CAN: medido pelo celular (linhas, pausa, descartes) e pelo ESP32 (engasgos, espera, falhas)
     esp_link_lines_s: ['Bluetooth: linhas recebidas', 'linhas/s', 0], esp_link_gap_ms: ['Bluetooth: maior pausa (celular)', 'ms', 0],
     esp_link_dropped: ['Bluetooth: linhas descartadas no app', '', 0], esp_bt_cong_s: ['Bluetooth: engasgos (ESP32)', '/s', 1],
@@ -143,9 +152,9 @@
   }
   var GROUPS = [
     ['Motor', ['derived.estimatedLoadPct', 'derived.vacuumKpa', 'derived.mapOffsetKpa', 'engine_load', 'map', 'maf', 'throttle', 'timing_advance', 'derived.estimatedGear', 'derived.recommendedGear', 'can_rpm', 'can_coolant_temp', 'can_oil_light', 'can_oil_sensor_off', 'can_warn_a', 'can_warn_b', 'can_engine_light']],
-    ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.fuelSource', 'derived.veCellsPct', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
+    ['Combustível', ['fuel_level_pct', 'can_fuel_reserve', 'can_fuel_lph', 'derived.fuelSource', 'derived.veCellsPct', 'derived.fuelRelearnPct', 'derived.tripCost', 'derived.fuelLph', 'derived.instantKmPerL', 'derived.tripKmPerL', 'derived.tripFuelUsedL', 'derived.fuelRemainingL', 'fuel_raw', 'stft_b1', 'ltft_b1', 'lambda_v', 'ethanol_hint_pct']],
     ['Viagem', ['can_speed', 'trip_distance_km', 'derived.tripDistanceKm', 'trip_km', 'odometer_km']],
-    ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battCrankV', 'derived.battDiffV', 'derived.battGainAuto']],
+    ['Elétrica', ['can_voltage', 'can_lights', 'can_defog', 'can_ac', 'esp_batt_v', 'esp_batt_min', 'esp_batt_rest', 'esp_batt_lowest', 'derived.battRestV', 'derived.battRestSocPct', 'derived.battCrankV', 'derived.battCrankS', 'derived.battCrankAttempts', 'derived.battCrankRecoverS', 'derived.battCrankPeakV', 'esp_crank_min', 'esp_crank_peak', 'esp_crank_s', 'esp_crank_recover_s', 'esp_crank_before', 'derived.battDiffV', 'derived.battGainAuto']],
     ['Movimento', ['derived.accelG', 'derived.lateralG', 'derived.slopePct', 'derived.impactG', 'derived.bumps', 'derived.maxBrakeG',
       'derived.maxAccelG', 'derived.maxLateralG', 'derived.roughnessG', 'derived.imuStage', 'derived.imuCalState', 'derived.imuTempC', 'imu_ax', 'imu_ay', 'imu_az', 'imu_gx', 'imu_gy', 'imu_gz', 'imu_peak']],
     ['Ambiente', ['cabin_temp', 'cabin_pressure', 'intake_temp', 'derived.ambientC', 'phone_pressure']],
@@ -153,7 +162,7 @@
     ['Fontes cruzadas', ['derived.positionEstimated', 'derived.estDistanceM', 'derived.estAccuracyM', 'derived.speedSource', 'derived.speedFactor', 'derived.speedFactorKm', 'derived.engineOn',
       'derived.engineSource', 'derived.imuSource', 'derived.pressureSource', 'derived.slopeBaroPct', 'derived.slopeDiffDeg',
       'phone_ax', 'phone_ay', 'phone_az', 'phone_gx', 'phone_gy', 'phone_gz', 'phone_peak']],
-    ['Escuta CAN (ESP32)', ['esp_link_lines_s', 'esp_link_gap_ms', 'esp_link_dropped', 'esp_bt_cong_s', 'esp_bt_wait_ms', 'esp_bt_fail_b']],
+    ['Escuta CAN (ESP32)', ['esp_link_lines_s', 'esp_link_gap_ms', 'esp_link_dropped', 'esp_bt_cong_s', 'esp_bt_wait_ms', 'esp_bt_fail_b', 'esp_rx_missed', 'esp_rx_overrun', 'esp_rx_rec']],
     ['Outros', []],
   ];
 

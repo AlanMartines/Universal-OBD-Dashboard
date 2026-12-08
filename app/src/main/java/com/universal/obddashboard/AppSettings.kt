@@ -24,6 +24,7 @@ object AppSettings {
     private const val FILE = "obd_dashboard_settings"
     private const val KEY_PROFILE = "selected_profile"
     private const val KEY_ETHANOL_PCT = "ethanol_pct"
+    private const val KEY_GASOLINE_ETHANOL_PCT = "gasoline_ethanol_pct"
     private const val KEY_EXTRA_TRIGGERS = "extra_trigger_devices"
     private const val KEY_ADAPTER_NAMES = "adapter_device_names"
     private const val KEY_FUEL_LEVEL = "fuel_level_l"
@@ -217,6 +218,20 @@ object AppSettings {
 
     fun setEthanolPercent(context: Context, pct: Double) =
         prefs(context).edit { putFloat(sk(context, KEY_ETHANOL_PCT), pct.coerceIn(0.0, 100.0).toFloat()) }
+
+    /** % de etanol anidro na gasolina C vendida hoje (o governo muda: E30, E32…); null = o do perfil. */
+    fun gasolineEthanolPercent(context: Context): Double? =
+        prefs(context).getFloat(sk(context, KEY_GASOLINE_ETHANOL_PCT), Float.NaN).toDouble().takeUnless { it.isNaN() }
+
+    /** null volta ao do perfil. */
+    fun setGasolineEthanolPercent(context: Context, pct: Double?) = prefs(context).edit {
+        if (pct == null) remove(sk(context, KEY_GASOLINE_ETHANOL_PCT))
+        else putFloat(sk(context, KEY_GASOLINE_ETHANOL_PCT), pct.coerceIn(GASOLINE_ETHANOL_MIN, GASOLINE_ETHANOL_MAX).toFloat())
+    }
+
+    /** Faixa da Lei 14.993/2024 com folga (22 a 35 % hoje). */
+    const val GASOLINE_ETHANOL_MIN = 0.0
+    const val GASOLINE_ETHANOL_MAX = 40.0
 
     /**
      * Nomes/MACs do adaptador OBD. Vazio = usa adapter.device_names do perfil.

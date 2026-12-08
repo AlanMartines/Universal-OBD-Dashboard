@@ -10,7 +10,7 @@ import { gunzipSync } from 'node:zlib';
 import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
-import { buildMaintenance, buildReport } from '../src/modules/devices/routes.js';
+import { buildMaintenance, buildReport, fuelReference, vsReference } from '../src/modules/devices/routes.js';
 import { number, tripCsv, tripFileName, tripGpx } from '../src/modules/devices/trip-export.js';
 import { buildHealth, healthFindings } from '../src/modules/devices/health.js';
 // A API real, com banco real: o teste atravessa a mesma fronteira da produção.
@@ -27,6 +27,19 @@ function collectFiles(dir) {
 }
 
 describe('funções puras', () => {
+  test('consumo oficial (Inmetro) e a diferença de cada intervalo', () => {
+    assert.equal(fuelReference({}), null);
+    const ref = fuelReference({ 'dash.refGasCityKmL': 12.3, 'dash.refGasHwyKmL': 14.5, 'dash.refEthCityKmL': 8.3, 'dash.refEthHwyKmL': 9.4 });
+    assert.ok(Math.abs(ref.gasoline.combined - 1 / (0.55 / 12.3 + 0.45 / 14.5)) < 1e-9);
+    assert.ok(Math.abs(ref.ethanol.combined - 8.77) < 0.01);
+    assert.equal(fuelReference({ 'dash.refGasCityKmL': 12.3 }), null);
+    const g = ref.gasoline.combined;
+    assert.ok(Math.abs(vsReference({ fuelType: 'gasoline', kmPerL: g * 1.1 }, ref) - 10) < 1e-9);
+    assert.ok(Math.abs(vsReference({ fuelType: 'gasoline_premium', kmPerL: g * 0.9 }, ref) + 10) < 1e-9);
+    assert.equal(vsReference({ fuelType: 'mix', kmPerL: 10 }, ref), null);
+    assert.equal(vsReference({ fuelType: 'gasoline', kmPerL: 10 }, null), null);
+  });
+
   test('token de formulário: assinatura, finalidade, idade', () => {
     const t = issueFormToken(SECRET, 'login');
     assert.equal(checkFormToken(SECRET, 'login', t), true);

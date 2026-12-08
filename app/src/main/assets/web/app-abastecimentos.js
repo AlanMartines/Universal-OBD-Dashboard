@@ -25,6 +25,29 @@ function prefillFuelOdometer() {
   if (km != null) $('fu-odo').value = String(Math.round(km));
 }
 
+/** Consumo oficial combinado (55 % cidade, 45 % estrada) do combustível do intervalo; null sem referência ou mistura. */
+function fuReferenceFor(type) {
+  const r = meta.fuel && meta.fuel.reference;
+  if (!r) return null;
+  if (type === 'gasoline' || type === 'gasoline_premium') return r.gasolineCombined;
+  if (type === 'ethanol') return r.ethanolCombined;
+  return null;
+}
+
+/** Referência oficial do modelo (perfil), para comparar com o medido. */
+function renderReference() {
+  const r = meta.fuel && meta.fuel.reference;
+  const el = $('fu-reference');
+  el.hidden = !r;
+  if (!r) return;
+  const pair = (c, h) => (c != null && h != null ? `${fmt(c, 1)} cidade e ${fmt(h, 1)} estrada` : null);
+  const parts = [
+    pair(r.gasolineCity, r.gasolineHighway) ? `gasolina ${pair(r.gasolineCity, r.gasolineHighway)}` : null,
+    pair(r.ethanolCity, r.ethanolHighway) ? `etanol ${pair(r.ethanolCity, r.ethanolHighway)}` : null,
+  ].filter(Boolean);
+  el.textContent = `Consumo oficial (${r.source}): ${parts.join('; ')} km/l. Cada intervalo de um combustível só compara com a média combinada (55% cidade, 45% estrada).`;
+}
+
 async function loadFuel() {
   prefillFuelOdometer();
   const seq = ++fuelSeq;
@@ -47,6 +70,8 @@ async function loadFuel() {
     ? `Etanol compensa neste carro quando custar menos de ${fmt(s.ethanolBreakEven * 100, 0)}% do preço da gasolina (consumo medido).`
     : 'Registre tanques cheios com etanol e com gasolina para calcular quando o etanol compensa neste carro.';
 
+  renderReference();
+
   renderCalibration(data.calibration);
   renderCalibration(data.calibrationEthanol, '-e');
   renderEthanolHint(data.ethanolHint);
@@ -61,8 +86,12 @@ async function loadFuel() {
       const diff = (iv.estimatedLiters / iv.liters - 1) * 100;
       est = html`<span class="${Math.abs(diff) <= 5 ? 'delta-ok' : 'delta-warn'}">app estimou ${fmt(iv.estimatedLiters, 1)} L (${diff > 0 ? '+' : ''}${fmt(diff, 0)}%)</span>`;
     }
+    // Comparação com o consumo oficial (Inmetro), só nos intervalos de um combustível só
+    const ref = fuReferenceFor(iv.fuelType);
+    const dRef = ref ? (iv.kmPerL / ref - 1) * 100 : null;
+    const vsRef = ref ? html`<span>${dRef >= 0 ? '+' : '−'}${fmt(Math.abs(dRef), 0)}% contra o Inmetro (${fmt(ref, 1)} km/l)</span>` : '';
     el.innerHTML = html`<b>${fmt(iv.kmPerL, 1)} km/l</b> · ${fmt(iv.km, 0)} km · ${fmt(iv.liters, 2)} L · ${FUEL_NAMES[iv.fuelType] || iv.fuelType}
-      <div class="kv"><span>${dt(iv.from)} → ${dt(iv.to)}</span><span>${brl(iv.costPerKm)}/km</span>${est}</div>`;
+      <div class="kv"><span>${dt(iv.from)} → ${dt(iv.to)}</span><span>${brl(iv.costPerKm)}/km</span>${est}${vsRef}</div>`;
     ib.appendChild(el);
   });
 

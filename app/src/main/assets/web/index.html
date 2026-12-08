@@ -189,6 +189,7 @@
         <div class="card tile"><span class="label">No mês</span><b id="fu-month">--</b><small id="fu-month-note">&nbsp;</small></div>
       </div>
       <p class="muted small span"><span id="fu-breakeven"></span> <a href="#" data-goto="summary">Ver o Resumo</a></p>
+      <p class="muted small span" id="fu-reference" hidden></p>
 
       <div class="col col-sticky">
       <div class="card form">
@@ -547,6 +548,10 @@
                 <select id="ethanol"></select>
               </label>
               <p class="muted small">0% = só gasolina. A gasolina já sai da bomba com etanol por lei (comum e aditivada: 32%; premium: 25%), e isso já está no cálculo: não some aqui. Informe só a parte do tanque que veio da bomba de etanol. Ajustado sozinho ao registrar um abastecimento na hora, em Abastecimentos.</p>
+              <label id="gasoline-ethanol-box">Etanol anidro na gasolina comum (%)
+                <input id="gasoline-ethanol" type="number" min="0" max="40" step="1" inputmode="numeric">
+              </label>
+              <p class="muted small" id="gasoline-ethanol-note">O que a lei manda pôr na gasolina comum: 32% (E32) desde 01/08/2026, pela Resolução CNPE nº 9/2026, por 180 dias que podem ser prorrogados; antes, 30%. Quando mudar, troque aqui (vazio volta ao do perfil). Muda a relação ar-combustível do cálculo pelo MAP; vale a partir da próxima captura.</p>
               <div class="row">
                 <label class="grow">Nível atual (L)
                   <input id="fuel-level" type="number" min="0" step="0.5" inputmode="decimal">

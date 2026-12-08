@@ -254,6 +254,13 @@ function setEthanolSelect(pct) {
   sel.value = String(v);
 }
 $('ethanol').addEventListener('change', (e) => { bridge.setEthanolPercent(Number(e.target.value)); toast('Etanol no tanque salvo.'); });
+$('gasoline-ethanol').addEventListener('change', (e) => {
+  const raw = String(e.target.value).trim();
+  const v = raw === '' ? NaN : Number(raw.replace(',', '.'));
+  if (raw !== '' && !(v >= 0 && v <= 40)) { toast('Informe de 0 a 40%.', true); return; }
+  bridge.setGasolineEthanolPercent(v);
+  toast(raw === '' ? 'Gasolina comum volta ao teor do perfil (vale na próxima captura).' : `Gasolina comum com ${fmt(v, 0)}% de etanol (vale na próxima captura).`);
+});
 $('save-fuel').addEventListener('click', () => {
   const v = parseFloat(String($('fuel-level').value).replace(',', '.'));
   if (Number.isNaN(v)) { toast('Informe o nível em litros.', true); return; }

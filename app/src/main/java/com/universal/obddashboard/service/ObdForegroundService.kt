@@ -285,6 +285,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             speedCalibration = AppSettings.speedCalibration(this, vehicleId),
             profileSpeedFactor = loaded.profile.obdSpeedFactor,
             veTable = AppSettings.veTable(this, vehicleId),
+            gasolineEthanolPct = AppSettings.gasolineEthanolPercent(this),
+            relearn = refuelRelearnFor(loaded),
         )
         // Viagem retomada: o computador de bordo continua de onde parou, refeito pelas amostras gravadas.
         if (resumeId != null) runCatching { engine?.restoreStats(dao.telemetryForTrip(tripId)) }
@@ -741,6 +743,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                             "dash.criticalC" to v.thermal?.criticalC?.toDouble(),
                             "dash.tankL" to v.fuel?.tankCapacityL,
                             "dash.reserveL" to v.fuel?.reserveMaxL,
+                            // Consumo oficial do modelo (perfil, km/l), para o painel comparar com o medido
+                            "dash.refGasCityKmL" to v.fuel?.referenceConsumption?.gasolineCity,
+                            "dash.refGasHwyKmL" to v.fuel?.referenceConsumption?.gasolineHighway,
+                            "dash.refEthCityKmL" to v.fuel?.referenceConsumption?.ethanolCity,
+                            "dash.refEthHwyKmL" to v.fuel?.referenceConsumption?.ethanolHighway,
                             // Total do app (hodômetro informado + viagens desde então), para o painel web
                             "app.odometer_km" to odometerNow,
                         ) + dynamicsForRemote(d) + pc.metrics(),
@@ -845,6 +852,12 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         "derived.battRestV" to d.battRestV,
         "derived.battCrankV" to d.battCrankV,
         "derived.battDiffV" to d.battDiffV,
+        "derived.battRestSocPct" to d.battRestSocPct,
+        "derived.battCrankS" to d.battCrankS,
+        "derived.battCrankAttempts" to d.battCrankAttempts?.toDouble(),
+        "derived.battCrankRecoverS" to d.battCrankRecoverS,
+        "derived.battCrankPeakV" to d.battCrankPeakV,
+        "derived.fuelRelearnPct" to d.fuelRelearnPct,
         "derived.battGainAuto" to d.battGainAuto,
         "derived.estAccuracyM" to d.estAccuracyM,
         // 1 = OBD (010D), 2 = rede CAN do painel
@@ -1017,6 +1030,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 put("gps_allowed", locationAllowed)
                 // Ajustes que mudam o consumo calculado: sem eles, a gravação não explica o km/l da viagem
                 put("ethanol_pct", AppSettings.ethanolPercent(this@ObdForegroundService, loaded.profile.fuel?.defaultEthanolPct ?: 0.0))
+                AppSettings.gasolineEthanolPercent(this@ObdForegroundService)?.let { put("gasoline_ethanol_pct", it) }
                 put("fuel_correction", AppSettings.fuelCorrection(this@ObdForegroundService).factor)
                 AppSettings.fuelCorrectionEthanol(this@ObdForegroundService)?.let { put("fuel_correction_ethanol", it.factor) }
                 put("fuel_level_l", AppSettings.fuelLevel(this@ObdForegroundService))
@@ -1189,6 +1203,17 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         stopSelf()
     }
 
+    /** Reaprendizado da mistura depois do último abastecimento, se ainda não acabou (ver RefuelRelearn). */
+    private suspend fun refuelRelearnFor(loaded: LoadedProfile): com.universal.obddashboard.telemetry.RefuelRelearn? = runCatching {
+        val fuel = loaded.profile.fuel ?: return null
+        val last = AppDatabase.get(this).fuelUpDao().all(vehicleId).maxByOrNull { it.timestamp } ?: return null
+        com.universal.obddashboard.telemetry.RefuelRelearn.of(
+            last, fuel.tankCapacityL,
+            dao.distanceSinceKm(last.timestamp, vehicleId),
+            dao.fuelUsedBetween(last.timestamp, Long.MAX_VALUE, vehicleId),
+        )
+    }.getOrElse { Log.w(TAG, "Reaprendizado da mistura indisponível", it); null }
+
     /**
      * Pista do % de etanol (ver [com.universal.obddashboard.telemetry.EthanolHint]): só na primeira viagem até 3 h depois
      * de um abastecimento ainda não medido, e com o normal da correção rodando conhecido de pelo menos 3 viagens antes dele.
@@ -1205,7 +1230,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         val base = AppSettings.health(this, vehicleId).entries(com.universal.obddashboard.telemetry.HealthMonitor.STFT_CRUISE)
             .filter { it.at < last.timestamp }.takeLast(5).map { it.value }
         if (base.size < 3) return null
-        val calc = com.universal.obddashboard.telemetry.FuelCalculator(fuel)
+        val calc = com.universal.obddashboard.telemetry.FuelCalculator(fuel, AppSettings.gasolineEthanolPercent(this))
         com.universal.obddashboard.telemetry.EthanolHint(last.timestamp, before, after, com.universal.obddashboard.telemetry.HealthMonitor.median(base)) { calc.blend(it).first }
     }.getOrElse { Log.w(TAG, "Pista do etanol indisponível", it); null }
 

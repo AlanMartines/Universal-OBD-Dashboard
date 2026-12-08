@@ -465,7 +465,13 @@ class MainActivity : ComponentActivity() {
                     .put("ambientSource", d.ambientSource ?: JSONObject.NULL)
                     .put("battRestV", d.battRestV.orNull())
                     .put("battCrankV", d.battCrankV.orNull())
-                    .put("battDiffV", d.battDiffV.orNull()),
+                    .put("battDiffV", d.battDiffV.orNull())
+                    .put("battRestSocPct", d.battRestSocPct.orNull())
+                    .put("battCrankS", d.battCrankS.orNull())
+                    .put("battCrankAttempts", d.battCrankAttempts ?: JSONObject.NULL)
+                    .put("battCrankRecoverS", d.battCrankRecoverS.orNull())
+                    .put("battCrankPeakV", d.battCrankPeakV.orNull())
+                    .put("fuelRelearnPct", d.fuelRelearnPct.orNull()),
             )
             .put(
                 "gps",
@@ -503,6 +509,8 @@ class MainActivity : ComponentActivity() {
                     .put("btCongPerSec", i.btCongPerSec.orNull()).put("btWaitMaxMs", i.btWaitMaxMs ?: JSONObject.NULL)
                     .put("btFailBytes", i.btFailBytes).put("linkLinesPerSec", i.linkLinesPerSec.orNull())
                     .put("linkGapMaxMs", i.linkGapMaxMs ?: JSONObject.NULL).put("linkDropped", i.linkDropped)
+                    .put("rxMissed", i.rxMissed ?: JSONObject.NULL).put("rxOverrun", i.rxOverrun ?: JSONObject.NULL)
+                    .put("rxErrorCounter", i.rxErrorCounter ?: JSONObject.NULL)
             } ?: JSONObject.NULL)
             .put("canConfigured", canConfigured())
             .put("confirmedDtcs", JSONArray(s.confirmedDtcs))
@@ -629,6 +637,14 @@ class MainActivity : ComponentActivity() {
                     JSONObject().put("tankCapacityL", it.tankCapacityL).put("reserveMinL", it.reserveMinL)
                         .put("reserveMaxL", it.reserveMaxL).put("flex", it.ethanol != null)
                         .put("defaultEthanolPct", it.defaultEthanolPct)
+                        .put("gasolineEthanolPct", it.gasolineEthanolPct.takeIf { _ -> it.gasolineA != null && it.anhydrousEthanol != null }.orNull())
+                        .put("reference", it.referenceConsumption?.let { r ->
+                            JSONObject().put("source", r.source)
+                                .put("gasolineCity", r.gasolineCity.orNull()).put("gasolineHighway", r.gasolineHighway.orNull())
+                                .put("ethanolCity", r.ethanolCity.orNull()).put("ethanolHighway", r.ethanolHighway.orNull())
+                                .put("gasolineCombined", r.combined(r.gasolineCity, r.gasolineHighway).orNull())
+                                .put("ethanolCombined", r.combined(r.ethanolCity, r.ethanolHighway).orNull())
+                        } ?: JSONObject.NULL)
                 } ?: JSONObject.NULL,
             )
             .put("upshiftSpeedsKmh", JSONArray(v.shiftIndicator?.upshiftSpeedsKmh.orEmpty()))

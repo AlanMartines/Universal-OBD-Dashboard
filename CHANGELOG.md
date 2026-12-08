@@ -6,6 +6,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Firmware 2.4 do ESP32: partida.** Linha nova `# partida menor= pico= duracao= recupera= antes=`, medida pela bateria a 100 Hz: a menor tensão, o pico da queda, quanto tempo o motor girou e quanto o alternador levou para carregar (−1 quando não pegou). Os limites são relativos à tensão de antes (queda de 1,5 V). A linha se repete a cada 10 s, para o app que conectar depois da partida.
+- **Firmware 2.4: contadores do controlador CAN.** A linha `# saude` ganha `rx_fila` (quadros descartados pelo driver), `rx_estouro` (estouros da FIFO) e `rx_rec` (erros de recepção). As correções das erratas do ESP32 já vêm ligadas no driver; o firmware só mostra os contadores.
+- **App: partida e bateria.** Duração da partida, tentativas até pegar, recuperação do alternador e a carga da bateria em repouso (%, pela tabela de tensão de repouso), no painel do app e no painel web.
+- **App: pré-diagnóstico.** Duração da partida (atenção acima de 3 s, grave acima de 8 s, ou 1 s acima do normal do carro), tensão na partida comparada também com o normal do carro, e o nível da marcha lenta contra o do manual (perfil `idle_rpm`; 800 ± 50 rpm no Uno).
+- **App: reaprendizado depois de abastecer.** Depois de um abastecimento de pelo menos 3 % do tanque, a injeção reaprende a mistura em 3,8 km ou 1,2 L (manual da injeção). O app mostra o progresso, espera esse fim para checar a mistura (antes, 10 minutos) e não aprende a eficiência volumétrica nesse trecho.
+- **App: teor de etanol da gasolina.** Ajuste em Abastecimentos (0 a 40 %; E32 desde 01/08/2026). A gasolina do perfil é recalculada pela diferença do modelo de mistura; no teor do perfil, nada muda. Vai no backup.
+- **App e painel: consumo oficial.** O consumo do Inmetro (PBE, cidade e estrada; combinado de 55 % e 45 %) aparece em Abastecimentos, e cada tanque mostra a diferença contra ele, no app e no painel.
+
 ## [0.9.116] - 2026-12-06
 
 ### Alterado

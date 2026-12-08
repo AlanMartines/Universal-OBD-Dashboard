@@ -452,15 +452,18 @@
     <div class="table-responsive">
       <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
         <thead class="table-dark">
-          <tr><th scope="col">Período</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">R$/km</th><th scope="col">Combustível</th></tr>
+          <tr><th scope="col">Período</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">R$/km</th><th scope="col">Combustível</th>{{#if fuel.reference}}<th scope="col" class="text-end">Contra o Inmetro</th>{{/if}}</tr>
         </thead>
         <tbody>
           {{#each fuel.intervals}}
-          <tr><td data-label="Período">{{date from}} → {{date to}}</td><td data-label="km/l" class="text-end">{{num kmPerL 1}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 2}}</td><td data-label="R$/km" class="text-end">{{brl costPerKm}}</td><td data-label="Combustível">{{fuelName fuelType}}</td></tr>
+          <tr><td data-label="Período">{{date from}} → {{date to}}</td><td data-label="km/l" class="text-end">{{num kmPerL 1}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 2}}</td><td data-label="R$/km" class="text-end">{{brl costPerKm}}</td><td data-label="Combustível">{{fuelName fuelType}}</td>{{#if ../fuel.reference}}<td data-label="Contra o Inmetro" class="text-end">{{signedPct vsRef}}</td>{{/if}}</tr>
           {{/each}}
         </tbody>
       </table>
     </div>
+    {{#if fuel.reference}}
+    <p class="small text-body-secondary mt-2 mb-0">Consumo oficial (PBE/Inmetro, perfil do carro):{{#if fuel.reference.gasoline}} gasolina {{num fuel.reference.gasoline.city 1}} cidade e {{num fuel.reference.gasoline.highway 1}} estrada{{/if}}{{#if fuel.reference.ethanol}}; etanol {{num fuel.reference.ethanol.city 1}} cidade e {{num fuel.reference.ethanol.highway 1}} estrada{{/if}} km/l. Cada intervalo de um combustível só é comparado com a média combinada (55% cidade, 45% estrada).</p>
+    {{/if}}
     {{else}}
     <p class="small text-body-secondary mb-0">O consumo real aparece depois de dois tanques cheios com hodômetro.</p>
     {{/if}}

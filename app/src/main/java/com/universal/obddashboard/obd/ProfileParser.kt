@@ -59,6 +59,8 @@ data class VehicleProfile(
     @SerialName("dtc_descriptions") val dtcDescriptions: Map<String, String> = emptyMap(),
     /** Plano de manutenção do manual do proprietário: vira a lista sugerida da aba Manutenção. */
     @SerialName("maintenance_plan") val maintenancePlan: List<MaintenancePlanItem> = emptyList(),
+    /** Marcha lenta quente esperada (pré-diagnóstico). */
+    @SerialName("idle_rpm") val idleRpm: IdleRpmSettings? = null,
 ) {
     /** Descrição do código (sem diferenciar maiúsculas), ou null se o perfil não a define. */
     fun describeDtc(code: String): String? = dtcDescriptions[code.uppercase()] ?: dtcDescriptions[code]
@@ -214,7 +216,61 @@ data class FuelSettings(
     @SerialName("default_ethanol_pct") val defaultEthanolPct: Double = 0.0,
     /** Meio do indicador de economia (L/100 km): abaixo é verde, acima é vermelho. */
     @SerialName("eco_mid_l_per_100km") val ecoMidLPer100km: Double = 10.0,
-)
+    /**
+     * % de etanol anidro na gasolina C para o qual [gasoline] vale (ex.: 32 para a E32). Com [gasolineA] e
+     * [anhydrousEthanol], o teor vira um ajuste do app (o governo muda a mistura): ver [gasolineFor].
+     */
+    @SerialName("gasoline_ethanol_pct") val gasolineEthanolPct: Double? = null,
+    /** Gasolina pura (tipo A) e etanol anidro, para recalcular a gasolina C com outro teor. */
+    @SerialName("gasoline_a") val gasolineA: FuelType? = null,
+    @SerialName("anhydrous_ethanol") val anhydrousEthanol: FuelType? = null,
+    /** Consumo oficial do modelo (ex.: PBE/Inmetro), para comparar com o medido nos abastecimentos. */
+    @SerialName("reference_consumption") val referenceConsumption: ReferenceConsumption? = null,
+) {
+    /**
+     * Gasolina C com [pct] % de etanol anidro: a do perfil mais a diferença que o modelo de mistura (AFR ponderado em
+     * massa, densidade em volume) dá entre [pct] e o teor do perfil. No teor do perfil, a gasolina do perfil exata (já
+     * calibrada contra a bomba). Sem os dados da mistura, a do perfil.
+     */
+    fun gasolineFor(pct: Double?): FuelType {
+        val p0 = gasolineEthanolPct ?: return gasoline
+        val a = gasolineA ?: return gasoline
+        val e = anhydrousEthanol ?: return gasoline
+        if (pct == null || abs(pct - p0) < 0.05) return gasoline
+        val (afr, dens) = blendOf(a, e, pct.coerceIn(0.0, 100.0))
+        val (afr0, dens0) = blendOf(a, e, p0)
+        return FuelType("Gasolina C (E${"%.0f".format(java.util.Locale.ROOT, pct)})", gasoline.afr + afr - afr0, gasoline.densityGPerL + dens - dens0)
+    }
+
+    companion object {
+        /** Mistura por volume [pct] % de [e] em [g]: AFR ponderado em massa e densidade ponderada em volume. */
+        fun blendOf(g: FuelType, e: FuelType, pct: Double): Pair<Double, Double> {
+            val v = (pct / 100.0).coerceIn(0.0, 1.0)
+            val massE = v * e.densityGPerL
+            val massG = (1 - v) * g.densityGPerL
+            val w = massE / (massE + massG)
+            return (w * e.afr + (1 - w) * g.afr) to (massE + massG)
+        }
+    }
+}
+
+/** Consumo oficial em km/l (cidade e estrada) por combustível; null quando a fonte não traz. */
+@Serializable
+data class ReferenceConsumption(
+    val source: String,
+    @SerialName("gasoline_city") val gasolineCity: Double? = null,
+    @SerialName("gasoline_highway") val gasolineHighway: Double? = null,
+    @SerialName("ethanol_city") val ethanolCity: Double? = null,
+    @SerialName("ethanol_highway") val ethanolHighway: Double? = null,
+) {
+    /** Combinado do PBE/Inmetro: 55 % cidade e 45 % estrada, pela média harmônica (consumo por distância). */
+    fun combined(city: Double?, highway: Double?): Double? =
+        if (city == null || highway == null || city <= 0 || highway <= 0) null else 1 / (0.55 / city + 0.45 / highway)
+}
+
+/** Marcha lenta quente esperada (rpm), do manual do motor; sem ela, o pré-diagnóstico só compara com o próprio carro. */
+@Serializable
+data class IdleRpmSettings(val target: Double, val tolerance: Double = 50.0)
 
 @Serializable
 data class FuelType(
