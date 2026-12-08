@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.117] - 2026-12-07
+
 ### Adicionado
 - **Firmware 2.4 do ESP32: partida.** Linha nova `# partida menor= pico= duracao= recupera= antes=`, medida pela bateria a 100 Hz: a menor tensão, o pico da queda, quanto tempo o motor girou e quanto o alternador levou para carregar (−1 quando não pegou). Os limites são relativos à tensão de antes (queda de 1,5 V). A linha se repete a cada 10 s, para o app que conectar depois da partida.
 - **Firmware 2.4: contadores do controlador CAN.** A linha `# saude` ganha `rx_fila` (quadros descartados pelo driver), `rx_estouro` (estouros da FIFO) e `rx_rec` (erros de recepção). As correções das erratas do ESP32 já vêm ligadas no driver; o firmware só mostra os contadores.
