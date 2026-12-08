@@ -1,7 +1,7 @@
 [
  {
-  "version": "próxima",
-  "date": null,
+  "version": "0.9.118",
+  "date": "2026-12-08",
   "sections": [
    {
     "kind": "changed",
@@ -20,13 +20,7 @@
      {
       "title": "Placa: proteção do D34",
       "text": "R7 (10 kΩ) em série entre o divisor da bateria e o D34 e D2 (1N4007) do D34 para o 3V3, na placa ilhada, nas duas versões (TJA1050 e SN65HVD230), nas PCBs de fábrica e no modelo 3D. Num pico com o TVS grampeando, o pino não passa mais da tensão do ESP32 por muito tempo. O README da placa traz o passo a passo para a placa já soldada. ERC e DRC zerados nas três PCBs."
-     }
-    ]
-   },
-   {
-    "kind": "added",
-    "title": "Adicionado",
-    "items": [
+     },
      {
       "title": "Placa da escuta CAN em 3D no GitHub Pages",
       "text": "O visualizador do painel (/projeto/placa) também como site estático, com as cinco variantes (ilhada TJA1050 e SN65HVD230, PCB de fábrica das duas e a ilhada no KiCad). O script server/web/scripts/pages-placa.mjs monta o site com os mesmos arquivos do painel e as bibliotecas do node_modules (sem CDN), e o workflow pages.yml publica a cada mudança. Link no topo do README."
