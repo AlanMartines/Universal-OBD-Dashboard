@@ -5,6 +5,8 @@
 Desenvolvido por **Alan Martines** · mantido pela **[Eletro Info Tecnologia](https://www.eletroinfotecnologia.com.br/)**.
 <br clear="left">
 
+**[Ver a placa da escuta CAN em 3D](https://alanmartines.github.io/Universal-OBD-Dashboard/)**: visualizador interativo da placa (ilhada, no KiCad e PCB de fábrica), no navegador.
+
 Universal-OBD-Dashboard é uma plataforma de telemetria automotiva de código aberto projetada para Android e Android Auto. O projeto utiliza adaptadores OBD2 (Bluetooth SPP / chip duplo PIC18F25K80) para coletar, calcular e exibir dados do veículo com alta fidelidade, funcionando de forma 100% agnóstica via arquivos de perfil JSON.
 
 *English summary: [README.en.md](README.en.md).*

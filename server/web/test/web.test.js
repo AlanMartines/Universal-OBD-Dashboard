@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -27,6 +28,22 @@ function collectFiles(dir) {
 }
 
 describe('funções puras', () => {
+  test('site estático da placa em 3D (GitHub Pages): cinco páginas, só caminhos relativos', () => {
+    const out = join(mkdtempSync(join(tmpdir(), 'pages-')), 'site');
+    execFileSync(process.execPath, [join(HERE, '../scripts/pages-placa.mjs'), out]);
+    for (const p of ['index.html', 'sn65.html', 'pcb.html', 'pcb-sn65.html', 'kicad.html']) {
+      const html = readFileSync(join(out, p), 'utf8');
+      assert.doesNotMatch(html, /(href|src)="\/(?!\/)/, p);
+      for (const [, url] of html.matchAll(/(?:href|src|data-glb)="([^"#:]+)"/g)) assert.ok(existsSync(join(out, url)), `${p}: ${url}`);
+    }
+    assert.match(readFileSync(join(out, 'kicad.html'), 'utf8'), /placa-kicad\.mjs/);
+    for (const m of ['placa3d.mjs', 'placa-kicad.mjs']) {
+      assert.match(readFileSync(join(out, 'modules/projeto', m), 'utf8'), /from '\.\.\/\.\.\/vendor\/three\/three\.module\.js'/);
+    }
+    assert.ok(existsSync(join(out, 'vendor/three/three.core.js')));
+    assert.doesNotMatch(readFileSync(join(out, 'static/css/tokens.css'), 'utf8'), /url\(['"]?\//);
+  });
+
   test('consumo oficial (Inmetro) e a diferença de cada intervalo', () => {
     assert.equal(fuelReference({}), null);
     const ref = fuelReference({ 'dash.refGasCityKmL': 12.3, 'dash.refGasHwyKmL': 14.5, 'dash.refEthCityKmL': 8.3, 'dash.refEthHwyKmL': 9.4 });

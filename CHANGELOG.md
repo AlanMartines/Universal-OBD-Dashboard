@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Placa da escuta CAN em 3D no GitHub Pages.** O visualizador do painel (`/projeto/placa`) também como site estático, com as cinco variantes (ilhada TJA1050 e SN65HVD230, PCB de fábrica das duas e a ilhada no KiCad). O script `server/web/scripts/pages-placa.mjs` monta o site com os mesmos arquivos do painel e as bibliotecas do `node_modules` (sem CDN), e o workflow `pages.yml` publica a cada mudança. Link no topo do README.
+
 ## [0.9.117] - 2026-12-07
 
 ### Adicionado

@@ -1,0 +1,59 @@
+name: Placa 3D (GitHub Pages)
+
+# Publica o visualizador 3D da placa da escuta CAN (o mesmo de /projeto/placa no painel) como site estático.
+# Precisa do GitHub Pages ligado com a fonte "GitHub Actions" (Settings → Pages).
+on:
+  push:
+    branches: [master]
+    paths:
+      - server/web/src/modules/projeto/**
+      - server/web/src/shared/public/**
+      - server/web/src/modules/vehicle/public/fonts/**
+      - server/web/scripts/pages-placa.mjs
+      - server/web/package-lock.json
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Actions presas pelo hash do commit (a tag pode ser movida); o Dependabot atualiza hash e comentário.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Montar o site (bibliotecas do node_modules, sem CDN)
+        run: |
+          npm ci --ignore-scripts --prefix server/web
+          node server/web/scripts/pages-placa.mjs _site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
