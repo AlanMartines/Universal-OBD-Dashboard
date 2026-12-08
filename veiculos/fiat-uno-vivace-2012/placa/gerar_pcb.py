@@ -4,7 +4,7 @@ Exemplo de versão 2 da placa ilhada (21/11/2026): mesmas peças, mesmas posiç�
 mesmo tamanho (50 x 70 mm), para caber na mesma caixa e manter os módulos encaixados em barras fêmea. As posições vêm do
 gerar_placa.py (versão SN65HVD230): mudou a placa ilhada, esta acompanha. Só R4 e TP3 têm lugar próprio aqui, para as
 trilhas não se cruzarem. Face de cima: alimentação, CAN, 3V3 e LED. Face de baixo: plano de GND e os sinais que cruzam a
-alimentação (I2C, D34 e CRX). Uma conferência simples das ligações para com erro se uma trilha ficar solta ou encostar
+alimentação (I2C, D34, CRX e o 3V3 do D2). Uma conferência simples das ligações para com erro se uma trilha ficar solta ou encostar
 em outra rede. Não substitui o desenho no KiCad com a conferência de fábrica (DRC) nem gera os arquivos Gerber.
 
 Uso: python3 veiculos/fiat-uno-vivace-2012/placa/gerar_pcb.py (o gerar_placa.py também chama este).
@@ -27,7 +27,7 @@ FONT = 'DejaVu Sans, Arial, sans-serif'
 
 # ---------------------------------------------------------------- peças (rótulo, coluna, linha, rede, diâmetro, quadrada)
 # ESP32: barras nas linhas 2 e 12, colunas 2 a 16 (como na placa ilhada)
-NET_OF_ESP = {'D21': 'CRX', 'GND': 'GND', '3V3': '3V3', 'VIN': '5V', 'D34': 'VBAT', 'D25': 'SDA', 'D26': 'SCL'}
+NET_OF_ESP = {'D21': 'CRX', 'GND': 'GND', '3V3': '3V3', 'VIN': '5V', 'D34': 'ADC', 'D25': 'SDA', 'D26': 'SCL'}
 NET_OF_ESP.update({gp.LED_ESP[k]: f'LED_{k}' for k in gp.LED_PINS})
 pads = []
 for i, n in enumerate(gp.ESP_TOP):
@@ -51,7 +51,7 @@ for k, (c, r) in gp.OBD_PADS.items():
 SN_NET = {'3V3': '3V3', 'GND': 'GND', 'CTX': '3V3', 'CRX': 'CRX', 'CANH': 'CANH', 'CANL': 'CANL'}
 for k, (c, r) in gp.SN_PINS.items():
     pads.append((k, c, r, SN_NET[k], 1.6, k == '3V3'))
-RES_NET = {'R5': ('12VF', 'VBAT'), 'R6': ('VBAT', 'GND')}
+RES_NET = {'R5': ('12VF', 'VBAT'), 'R6': ('VBAT', 'GND'), 'R7': ('VBAT', 'ADC')}   # R7: junção → D34
 for nome, a, b, _ in gp.RES:
     if nome in RES_NET:
         pads += [(nome, *a, RES_NET[nome][0], 1.6, False), ('', *b, RES_NET[nome][1], 1.6, False)]
@@ -59,6 +59,8 @@ for nome, a, b, _ in gp.CAPS:
     pads += [(nome, *a, 'VBAT', 1.5, False), ('', *b, 'GND', 1.5, False)]
 for nome, k, a, _ in gp.TVS:   # TVS em pé: catodo (quadrado) no 12 V com fusível, anodo no GND
     pads += [(nome, *k, '12VF', 1.9, True), ('', *a, 'GND', 1.9, False)]
+for nome, k, a, _ in gp.DIODOS:   # D2 (1N4007): catodo (quadrado) no 3V3, anodo no D34
+    pads += [(nome, *k, '3V3', 1.8, True), ('', *a, 'ADC', 1.8, False)]
 # Pontos de teste: os da placa ilhada; o TP3 desce para (11, 19), porque a trilha do 5 V passa onde ele fica lá
 TP_NET = {'12 V': '12VF', '5 V': '5V', 'GND': 'GND'}
 TP_AT = {'TP3': (11, 19)}
@@ -86,11 +88,12 @@ TOP = [
     ('CANH', 0.4, [(18, 7), (18, 22), (17, 22), (17, 23)]),
     ('CANL', 0.5, [(18, 23), (18, 24)]),
     ('CRX', 0.3, [(6, 2), (6, 3.5), (14.5, 3.5), (14.5, 10.5)]),
-    ('VBAT', 0.3, [(4, 18), (5, 18), (5, 19)]),
+    ('VBAT', 0.3, [(3, 18), (4, 18), (5, 18), (5, 19)]),
 ] + [(f'LED_{k}', 0.3, [(c, r), (c, r + 1)]) for k, (c, r) in gp.LED_PINS.items()]   # conector do LED → pinos do ESP32
 BOTTOM = [
     ('CRX', 0.3, [(14.5, 10.5), (14.5, 21.5), (16, 21.5), (16, 23)]),
-    ('VBAT', 0.3, [(5, 12), (5, 18)]),
+    ('ADC', 0.3, [(4, 11), (5, 11), (5, 12), (5, 14), (3, 14)]),
+    ('3V3', 0.5, [(4, 7), (4, 6), (16, 6), (16, 2)]),   # 3V3 do ESP32 → catodo do D2
     ('SDA', 0.3, [(9, 12), (9, 14), (12, 14), (12, 17)]),
     ('SCL', 0.3, [(10, 12), (10, 13.5), (13, 13.5), (13, 17)]),
 ]
@@ -106,7 +109,8 @@ SILK = [
     ('SN65HVD230', hp(13, 23)[0] - 1.2, hp(13, 23)[1] - 13.9 + 1.2, 15.7, 13.9),
 ]
 NET_COL = {'12V': '#ff7043', '12VF': '#ab47bc', '5V': '#ef5350', '3V3': '#ffa726', 'GND': '#90a4ae', 'CANH': '#42a5f5',
-           'CANL': '#29b6f6', 'CRX': '#ffee58', 'SDA': '#26c6da', 'SCL': '#66bb6a', 'VBAT': '#a1887f'}
+           'CANL': '#29b6f6', 'CRX': '#ffee58', 'SDA': '#26c6da', 'SCL': '#66bb6a', 'VBAT': '#a1887f',
+           'ADC': '#6d4c41'}
 
 
 class Svg:
@@ -199,7 +203,7 @@ def top():
         x, y = hp(c, r)
         s.add(f'<text x="{s.X(x):.1f}" y="{s.Y(y) + 4:.1f}" font-size="11" fill="{SILKC}" text-anchor="middle" font-weight="bold">{t}</text>')
     for lab_, c, r, net, d, sq in pads:
-        if lab_.startswith('TP') or lab_ in ('R4', 'R5', 'R6', 'C1'):
+        if lab_.startswith('TP') or lab_ in ('R4', 'R5', 'R6', 'R7', 'C1', 'D2'):
             x, y = hp(c, r)
             s.add(f'<text x="{s.X(x) + 13:.1f}" y="{s.Y(y) + 4:.1f}" font-size="10.5" fill="#fff59d" font-weight="bold">{lab_}</text>')
     for lab_, c, r, net, d, sq in pads:
@@ -209,7 +213,7 @@ def top():
     y = legend(s, [('12V', '12 V do OBD (pino 16), antes do fusível'), ('12VF', '12 V depois do fusível'),
                    ('5V', '5 V do RT8272'), ('3V3', '3,3 V do ESP32 (e CTX preso)'), ('CANH', 'CANH (3,3 V por R4)'),
                    ('CANL', 'CANL → OBD pino 14'), ('CRX', 'CRX → D21 (passa por baixo)'),
-                   ('VBAT', 'divisor da bateria → D34')], PAD_L + W * S + 30)
+                   ('VBAT', 'junção do divisor da bateria (R5, R6, C1, R7)')], PAD_L + W * S + 30)
     s.add(f'<text x="{PAD_L + W * S + 30}" y="{y + 40}" font-size="12" fill="#4b5a6b">'
           f'<tspan x="{PAD_L + W * S + 30}" dy="0">Cinza claro: ilhas (furo metalizado).</tspan>'
           f'<tspan x="{PAD_L + W * S + 30}" dy="18">Quadrada: pino 1.</tspan>'
@@ -223,7 +227,7 @@ def top():
 
 def bottom():
     s = Svg('PCB de duas faces: face de baixo (vista por baixo, espelhada)',
-            'Plano de GND em toda a face · só 4 trilhas de sinal cruzam por baixo · ilhas de GND com alívio térmico')
+            'Plano de GND em toda a face · só 5 trilhas de sinal cruzam por baixo · ilhas de GND com alívio térmico')
     mirror = True
     board(s, mirror)
     # plano de GND (cobre) com recuo da borda
@@ -263,7 +267,8 @@ def bottom():
             x, y = hp(c, r)
             s.add(f'<text x="{s.X(s.mx(x, mirror)):.1f}" y="{s.Y(y) + 26:.1f}" font-size="10" fill="{SILKC}" text-anchor="middle">{lab_}</text>')
     y = legend(s, [('GND', 'plano de GND (cobre)'), ('SDA', 'SDA: D25 → sensores'), ('SCL', 'SCL: D26 → sensores'),
-                   ('VBAT', 'D34 → divisor da bateria'), ('CRX', 'CRX: D21 → SN65HVD230')], PAD_L + W * S + 30)
+                   ('ADC', 'D34 ← R7 (divisor) e D2 (grampo no 3V3)'), ('3V3', '3V3 → catodo do D2'),
+                   ('CRX', 'CRX: D21 → SN65HVD230')], PAD_L + W * S + 30)
     s.add(f'<text x="{PAD_L + W * S + 30}" y="{y + 40}" font-size="12" fill="#4b5a6b">'
           f'<tspan x="{PAD_L + W * S + 30}" dy="0">Espelhada: é como se vê</tspan>'
           f'<tspan x="{PAD_L + W * S + 30}" dy="18">virando a placa (o OBD fica</tspan>'

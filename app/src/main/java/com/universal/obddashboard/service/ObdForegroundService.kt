@@ -704,6 +704,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                     val v = loaded.profile
                     val dash = AppSettings.dashboard(c, loaded)
                     val d = s.derived
+                    val refPct = AppSettings.gasolineEthanolPercent(c) ?: v.fuel?.gasolineEthanolPct
+                    val refFactor = v.fuel?.gasolineEnergyFactor(refPct)
+                    val refNow = v.fuel?.referenceFor(refPct)
                     RemotePayload.live(
                         buildSample(loaded, t.tripId, s),
                         RemoteSettings.sendGps(c),
@@ -743,11 +746,15 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                             "dash.criticalC" to v.thermal?.criticalC?.toDouble(),
                             "dash.tankL" to v.fuel?.tankCapacityL,
                             "dash.reserveL" to v.fuel?.reserveMaxL,
-                            // Consumo oficial do modelo (perfil, km/l), para o painel comparar com o medido
-                            "dash.refGasCityKmL" to v.fuel?.referenceConsumption?.gasolineCity,
-                            "dash.refGasHwyKmL" to v.fuel?.referenceConsumption?.gasolineHighway,
-                            "dash.refEthCityKmL" to v.fuel?.referenceConsumption?.ethanolCity,
-                            "dash.refEthHwyKmL" to v.fuel?.referenceConsumption?.ethanolHighway,
+                            // Consumo oficial do modelo (perfil, km/l), para o painel comparar com o medido; a gasolina já
+                            // vem corrigida da E22 do ensaio para o teor de etanol de hoje (energia por litro)
+                            "dash.refGasCityKmL" to refNow?.gasolineCity,
+                            "dash.refGasHwyKmL" to refNow?.gasolineHighway,
+                            "dash.refEthCityKmL" to refNow?.ethanolCity,
+                            "dash.refEthHwyKmL" to refNow?.ethanolHighway,
+                            "dash.refGasAdjustPct" to refFactor?.let { (it - 1) * 100 },
+                            "dash.refGasEthanolPct" to refPct.takeIf { refFactor != null },
+                            "dash.refGasTestEthanolPct" to refNow?.gasolineTestEthanolPct.takeIf { refFactor != null },
                             // Total do app (hodômetro informado + viagens desde então), para o painel web
                             "app.odometer_km" to odometerNow,
                         ) + dynamicsForRemote(d) + pc.metrics(),

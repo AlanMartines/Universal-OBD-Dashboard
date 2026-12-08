@@ -219,4 +219,22 @@ class RefuelAndCrankTest {
         assertEquals(12.3, r.gasolineCity!!, 1e-9)
         assertEquals(9.4, r.ethanolHighway!!, 1e-9)
     }
+
+    @Test
+    fun officialGasolineIsCorrectedFromTheE22TestFuel() {
+        val f = ProfileParser.parse(File("src/main/assets/profiles/fiat_uno_vivace_7gf.json").readText()).profile.fuel!!
+        // ANP: gasolina A 740 g/L × 43,54 MJ/kg; anidro 789 g/L × 28,26 MJ/kg. E32 ÷ E22 = 29,05 ÷ 30,04
+        val e32 = f.gasolineEnergyFactor(null)!!
+        assertEquals(0.967, e32, 0.001)
+        assertEquals(1.0, f.gasolineEnergyFactor(22.0)!!, 1e-12)
+        assertTrue(f.gasolineEnergyFactor(27.0)!! > e32)
+        val r = f.referenceFor(null)!!
+        assertEquals(12.3 * e32, r.gasolineCity!!, 1e-9)
+        assertEquals(14.5 * e32, r.gasolineHighway!!, 1e-9)
+        assertEquals(8.3, r.ethanolCity!!, 1e-9)   // etanol hidratado: o mesmo combustível do ensaio
+        // Sem o teor do ensaio ou sem o poder calorífico, nada muda
+        val semEnsaio = f.copy(referenceConsumption = f.referenceConsumption!!.copy(gasolineTestEthanolPct = null))
+        assertNull(semEnsaio.gasolineEnergyFactor(32.0))
+        assertEquals(12.3, semEnsaio.referenceFor(32.0)!!.gasolineCity!!, 1e-9)
+    }
 }

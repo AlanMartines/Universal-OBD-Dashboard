@@ -14,7 +14,7 @@ e o tamanho da placa e dos apoios do `../placa/caixa.py`. Mudou a placa ilhada, 
 
 | Arquivo | Conteúdo |
 |---|---|
-| `escuta_can.kicad_sym`, `escuta_can.pretty/`, `escuta_can.3dshapes/` | Biblioteca do projeto: ESP32 DevKit V1 (50 × 28 mm, barras a 25,4 mm), TJA1050 (22 × 11 mm), RT8272 HW-108 (21 × 21 mm), porta-fusível AS-06 (pinos a 20,32 mm, furo de 1,5 mm), ilhas do cabo OBD, barras, resistores, C1, o TVS D1 em pé (DO-15, pernas a 2,54 mm, catodo em cima) e pontos de teste Keystone 5000. Modelos 3D: a placa de cada módulo com as medidas reais (VRML e STEP próprios) e, por cima, os componentes com os modelos oficiais da KiCad (ESP32-WROOM-32, micro-USB Molex, SO-8, bobina, trimpot, SMD 0805 e 1206), nos lugares das peças reais |
+| `escuta_can.kicad_sym`, `escuta_can.pretty/`, `escuta_can.3dshapes/` | Biblioteca do projeto: ESP32 DevKit V1 (50 × 28 mm, barras a 25,4 mm), TJA1050 (22 × 11 mm), RT8272 HW-108 (21 × 21 mm), porta-fusível AS-06 (pinos a 20,32 mm, furo de 1,5 mm), ilhas do cabo OBD, barras, resistores, C1, o TVS D1 em pé (DO-15, pernas a 2,54 mm, catodo em cima), o diodo D2 (1N4007, DO-41 deitado, pernas a 10,16 mm, modelo 3D oficial) e pontos de teste Keystone 5000. Modelos 3D: a placa de cada módulo com as medidas reais (VRML e STEP próprios) e, por cima, os componentes com os modelos oficiais da KiCad (ESP32-WROOM-32, micro-USB Molex, SO-8, bobina, trimpot, SMD 0805 e 1206), nos lugares das peças reais |
 | `escuta-can-uno.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, `.kicad_dru` | Projeto KiCad. Regras: sinal ≥ 0,25 mm, alimentação (12 V, 12 V com fusível, 5 V, 3V3, GND) ≥ 0,6 mm, folga ≥ 0,2 mm |
 | `fabricacao/gerbers-escuta-can-uno.zip` | 9 Gerber, furação Excellon (PTH e NPTH) com mapa e o job: é o que vai para a fábrica |
 | `fabricacao/BOM.csv`, `fabricacao/CPL.csv` | Lista de peças e posições no formato da JLCPCB (centro de cada peça, origem no canto de baixo à esquerda) |
@@ -40,7 +40,7 @@ python3 veiculos/fiat-uno-vivace-2012/placa-pcb/gerar_kicad_ilhada.py
 - **Trilhas:** as de fio estanhado do desenho, na face de baixo. A rede de cada uma sai dos pinos que ela toca: se uma
   trilha juntar duas redes, o script para (foi assim que apareceu, em 29/11/2026, o curto do GND do C1 no 12 V com
   fusível, no furo H06).
-- **Fios encapados:** J3 por cima e F1, F2, F3 e F5 (o 12 V do TVS D1) por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
+- **Fios encapados:** J3 por cima e F1, F2, F3, F5 (o 12 V do TVS D1) e F6 (o 3V3 do D2) por baixo, cada um com um modelo 3D de fio na cor do desenho. Para a
   conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu por cima, In1.Cu por baixo), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
 - **Serigrafia:** a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01), nas duas faces.
 - **Conferência:** ERC, DRC e paridade com o esquemático zerados. Ficam duas exceções, com o motivo no projeto: o OUT−
@@ -73,15 +73,17 @@ etc.), a partir da placa ilhada dessa versão:
 - **CTX preso no 3V3:** o 3V3 chega ao módulo por baixo.
 - **R4 na coluna 18:** o CANH desce por cima pela coluna 18.
 
-O resto (alimentação, sensores, bateria, LED, pontos de teste, regras e encomenda) é igual. ERC, DRC e paridade zerados.
+O resto (alimentação, sensores, bateria com a proteção do D34, LED, pontos de teste, regras e encomenda) é igual. ERC,
+DRC e paridade zerados.
 
 ## Como a placa está feita
 
 - **Placa:** 50 × 70 mm, 2 camadas, 1,6 mm. Os 4 cantos (3,5 × 3,5 mm, onde a caixa apoia a placa) ficam sem cobre.
 - **Face de cima:** a alimentação (12 V do OBD com 1,0 mm; 12 V com fusível e 5 V com 0,8 mm; ramais e 3V3 com 0,6 mm),
   o RX do TJA1050, o divisor do RX e o LED.
-- **Face de baixo:** plano de GND na placa toda e os sinais que cruzam a alimentação (SDA, SCL, D34 e CANH), com 0,3 mm.
-- **Plano de GND:** também na face de cima, nos espaços livres, costurado com 120 vias de 0,6/0,3 mm.
+- **Face de baixo:** plano de GND na placa toda e os sinais que cruzam a alimentação (SDA, SCL, D34, junção do divisor e
+  CANH), com 0,3 mm, mais o 3V3 do D2 (0,6 mm, pela linha 6).
+- **Plano de GND:** também na face de cima, nos espaços livres, costurado com 119 vias de 0,6/0,3 mm.
 - **Só escuta:** o TXD do TJA1050 fica preso em 5 V, então o transceptor nunca transmite. O CANH fica em 3,3 V pelo R4
   e o CANL vai ao pino 14 do OBD (o pino 6 fica sem ligação).
 
@@ -98,6 +100,14 @@ na mesma caixa.
 placa ilhada. O 12 V com fusível chega pela face de cima, de (8, 19) a (10, 19), com 0,8 mm; o anodo vai ao plano de
 GND. O pátio dele encosta no da barra do transceptor e no do TP4, aceitos por duas regras no `.kicad_dru` (com o
 motivo): o TVS passa por baixo da placa do módulo e fica a uns 0,4 mm do laço do TP4.
+
+**Proteção do D34 (R7 e D2, 08/12/2026):** nos mesmos furos da placa ilhada, nas duas versões. O R7 (10 kΩ) fica
+deitado na coluna 3, de (3, 18) (a junção do divisor, ligada por baixo ao R5 em (4, 17) e ao R6 e ao C1 pela coluna 5)
+a (3, 14), que vai por baixo, pela linha 14 e pela coluna 5, ao D34 (5, 12). O D2 (1N4007) fica deitado na coluna 4,
+embaixo do ESP32: anodo em (4, 11), ligado ao D34 por (5, 11); catodo em (4, 7), que recebe o 3V3 por baixo, pela
+linha 6 (até a perna do R4 em (16, 3) na versão TJA1050; até a trilha de 3V3 da coluna 17 na SN65HVD230). Redes:
+`VBAT_DIV` (junção de R5, R6, C1 e R7) e `VBAT_ADC` (R7, D2 e D34). Motivo e conta no `../placa/README.md`,
+"[Proteção do D34](../placa/README.md#proteção-do-d34-r7-e-d2)".
 
 ## Encomenda (referência: [PCB Brasil](https://pcbbrasil.com.br/quote))
 

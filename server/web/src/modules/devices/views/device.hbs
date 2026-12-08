@@ -462,7 +462,7 @@
       </table>
     </div>
     {{#if fuel.reference}}
-    <p class="small text-body-secondary mt-2 mb-0">Consumo oficial (PBE/Inmetro, perfil do carro):{{#if fuel.reference.gasoline}} gasolina {{num fuel.reference.gasoline.city 1}} cidade e {{num fuel.reference.gasoline.highway 1}} estrada{{/if}}{{#if fuel.reference.ethanol}}; etanol {{num fuel.reference.ethanol.city 1}} cidade e {{num fuel.reference.ethanol.highway 1}} estrada{{/if}} km/l. Cada intervalo de um combustível só é comparado com a média combinada (55% cidade, 45% estrada).</p>
+    <p class="small text-body-secondary mt-2 mb-0">Consumo oficial (PBE/Inmetro, perfil do carro):{{#if fuel.reference.gasoline}} gasolina {{num fuel.reference.gasoline.city 1}} cidade e {{num fuel.reference.gasoline.highway 1}} estrada{{/if}}{{#if fuel.reference.ethanol}}; etanol {{num fuel.reference.ethanol.city 1}} cidade e {{num fuel.reference.ethanol.highway 1}} estrada{{/if}} km/l.{{#if fuel.reference.gasoline.adjustPct}} A gasolina já está corrigida para a de hoje{{#if fuel.reference.gasoline.ethanolPct}} (E{{num fuel.reference.gasoline.ethanolPct 0}}){{/if}}: o Inmetro mediu com a E{{#if fuel.reference.gasoline.testEthanolPct}}{{num fuel.reference.gasoline.testEthanolPct 0}}{{else}}22{{/if}}, e a energia por litro muda {{signedPct fuel.reference.gasoline.adjustPct}}.{{/if}} Cada intervalo de um combustível só é comparado com a média combinada (55% cidade, 45% estrada).</p>
     {{/if}}
     {{else}}
     <p class="small text-body-secondary mb-0">O consumo real aparece depois de dois tanques cheios com hodômetro.</p>

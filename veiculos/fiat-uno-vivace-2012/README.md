@@ -167,7 +167,7 @@ Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam ne
 
   O Meio fica perto de 10 L/100 km (≈ 10 km/l). Alguns toques fogem da tabela porque o ponteiro se move o tempo todo e o toque vem um instante depois.
 - **Hodômetro sincronizado (app v0.9.21, 05/11/2026):** o Total do app acompanhou o `0x603` a cada km (12 acertos, evento `odometer_sync`) e terminou igual ao painel. O visor central do painel mostra o relógio; a temperatura é o marcador de barras à direita (C a H), que fica no meio com o motor quente.
-- **Ainda não feitos com o roteiro:** freio de mão, ré, setas, pisca-alerta e limpadores.
+- **Ainda não feitos com o roteiro:** freio de mão, ré, setas, pisca-alerta e limpadores. Na ré, olhar o `0x380` b2 bit 2: no Ducato X250 (mesma B-CAN de 50 kbps) ele é a marcha à ré, confirmado lá em 3 testes; nas 6 gravações de 05/12 do Uno, o b2 só assume `0x10`, `0x18`, `0x40` e `0x48`, sem o bit 2. No X250, o cinto do motorista fica no `0x3C3` b4 bit 1; no Uno, o passo do cinto não mudou nenhum byte (acima), então lá ele não vale.
 
 **No app:** velocidade, nível do tanque, hodômetro e parcial estão na seção `can_listen` do perfil. Basta escolher o ESP32 em Ajustes → Conexões → Escuta CAN. Rotação, temperatura e tensão entram como `can_rpm`, `can_coolant_temp` e `can_voltage`: aparecem no "Testar (15 s)", em Sensores e nas exportações, sem substituir as leituras do ELM327.
 

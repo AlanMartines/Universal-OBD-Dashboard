@@ -1169,6 +1169,35 @@ function iniciar() {
     }
   }
 
+  // ------------------------------------------------------------ diodo 1N4007 (DO-41) deitado: grampo do D34 no 3V3
+  // corpo preto encostado na placa, com a faixa clara do lado do catodo; as pernas descem nos dois furos
+  {
+    const matD = std(0x212121, 0.45);
+    const matFaixa = std(0xcfd8dc, 0.35);
+    for (const d of X.diodos || []) {
+      const g = new THREE.Group();
+      const [xk, yk] = d.k, [xa, ya] = d.a;
+      const L = Math.hypot(xa - xk, ya - yk);
+      const ux = (xa - xk) / L, uy = (ya - yk) / L;
+      const mx = (xk + xa) / 2, my = (yk + ya) / 2;
+      const zc = A.T + d.d / 2, h = d.l / 2;
+      const cilindro = (r, de, ate, mat) => {
+        const a = W(mx + ux * de, my + uy * de, zc), b = W(mx + ux * ate, my + uy * ate, zc);
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 28), mat);
+        m.position.copy(a.clone().add(b).multiplyScalar(0.5));
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        return m;
+      };
+      g.add(cilindro(d.d / 2, -h, h, matD));
+      g.add(cilindro(d.d / 2 + 0.03, -h + 0.6, -h + 1.3, matFaixa));
+      for (const [hx, hy, s] of [[xk, yk, -1], [xa, ya, 1]]) {
+        const pts = [W(hx, hy, -0.9), W(hx, hy, zc - 0.4), W(mx + ux * h * s, my + uy * h * s, zc)];
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 16, 0.4, 8), M.estanho));
+      }
+      poe(g, 'placa', d.n);
+    }
+  }
+
   // ------------------------------------------------------------ pontos de teste: laço de metal em pé com a capa na cor do sinal
   {
     for (const tp of X.pontos_teste || []) {

@@ -7,6 +7,8 @@ Placa perfurada de ilhas soltas no tamanho padrão de 5 × 7 cm (18 × 24 furos,
 > **Correção de 29/11/2026:** o fio estanhado do GND do C1 ia pela linha 06 (G06 → I06) e cruzava o 12 V com fusível da coluna H no furo **H06**, um curto do 12 V no GND. Agora ele sobe pela coluna G e vira para o IN− do RT8272, que já é GND: **G06 → G10 → H10**. Achado pelo modelo da placa ilhada no KiCad ([`../placa-pcb/ilhada/`](../placa-pcb/README.md#placa-ilhada-no-kicad-ilhada-o-modelo-fiel-para-soldar)), que confere todas as ligações e mostra cada peça no furo exato. No painel web: `/projeto/placa?placa=kicad`.
 >
 > **Acréscimo de 01/12/2026: D1, um TVS P6KE18A** entre o 12 V com fusível e o GND, em pé entre o RT8272 e o TJA1050 (catodo em **J06**, corpo sobre o anodo em **J05**). Ele protege a placa dos picos de tensão do carro; num pico grande, conduz e queima o fusível. Veja [Proteção contra picos](#proteção-contra-picos-d1-tvs). Os desenhos, o modelo 3D, a placa ilhada no KiCad e as PCBs de fábrica já estão com ele.
+>
+> **Acréscimo de 08/12/2026: proteção do D34**, o R7 (10 kΩ, em série entre a junção do divisor da bateria e o D34) e o D2 (1N4007, do D34 ao 3V3). Num pico, com o D1 grampeando em 25,2 V, a junção chega a 4,2 V, acima dos 3,3 V do pino. Peças do estoque. Veja [Proteção do D34](#proteção-do-d34-r7-e-d2) e, para a placa já soldada, o [retrofit](#retrofit-na-placa-já-soldada). Os desenhos, o modelo 3D, a placa ilhada no KiCad e as PCBs de fábrica já estão com eles.
 
 ## Peças da placa: essencial, recomendado e opcional
 
@@ -20,6 +22,7 @@ O app funciona só com o ELM327. Cada peça recomendada acrescenta informação 
 | Recomendado | BMP180 (pressão e temperatura) | A altitude vem do barômetro do celular, se ele tiver; sem ele, somem a altitude, a conferência do MAP e a conferência da inclinação. |
 | Recomendado | GY-273 (bússola) | Parado ou sem GPS, o rumo vem só da bússola do celular; o percurso sem GPS fica menos certo. |
 | Recomendado | Divisor da bateria (R5, R6 e C1) | Sem a tensão em repouso e sem a queda na partida. |
+| Recomendado | R7 10 kΩ e D2 1N4007 (proteção do D34) | O D34 fica protegido só pelos diodos internos do ESP32 e pelos 16,7 kΩ do divisor: num pico, o pino passa dos 3,3 V com algumas dezenas de µA. |
 | Recomendado | TVS P6KE18A (D1) | A placa fica protegida só pelo fusível: um pico de tensão do carro pode passar dos 26 V máximos do RT8272. |
 | Recomendado | Pontos de teste (TP1 a TP4) | As medições com o multímetro precisam achar a perna certa de cada peça, com a placa montada. |
 | Opcional | LED tricolor | Sem o aviso visual na tampa; o LED azul do ESP32 continua. |
@@ -73,6 +76,11 @@ Pontos principais da versão com o TJA1050 (– = coluna sem letra):
 | R6 | (5,18) = **E07** → (9,18) = **I07** |
 | C1 (104) | (5,19) = **E06** → (7,19) = **G06** |
 | GND do C1 (fio estanhado) | (7,19) = **G06** → (7,15) = **G10** → (8,15) = **H10** (IN− do RT8272) |
+| R7 (10 kΩ, deitado) | junção (3,18) = **C07** → D34 (3,14) = **C11** |
+| D2 (1N4007, deitado, embaixo do ESP32) | catodo, a faixa: (4,7) = **D18**; anodo: (4,11) = **D14** |
+| Junção do divisor (fio estanhado) | (3,18) = **C07** → (4,18) = **D07** → (5,18) = **E07** → (5,19) = **E06** |
+| D34 (fio estanhado) | (5,12) = **E13** → (5,14) = **E11** → (3,14) = **C11**; e (4,11) = **D14** → (5,11) = **E14** → (5,12) = **E13** |
+| Fio isolado F6 (por baixo) | (4,7) = **D18** → entre as linhas 19 e 18 → entre as colunas O e P, por cima da trilha do RX da linha 21 → (16,3) = **P22** (perna do R4, 3V3) |
 | D1 (TVS P6KE18A, em pé) | catodo, a faixa, em cima: (10,19) = **J06**; corpo sobre o anodo: (10,20) = **J05** |
 | GND do D1 (fio estanhado) | (9,20) = **I05** → (10,20) = **J05** |
 | Fio isolado F5 (por baixo) | (8,19) = **H06** → (10,19) = **J06**, por cima da trilha de GND da coluna I |
@@ -173,18 +181,59 @@ Recomendado, a partir do firmware 1.6: o ESP32 passa a medir a bateria sozinho, 
 | R5 100 kΩ, 1/4 W (marrom, preto, amarelo, ouro) | (4,22) – (4,18), em pé na coluna 4 | 12 V com fusível → junção |
 | R6 20 kΩ, 1/4 W (vermelho, preto, laranja, ouro) | (5,18) – (9,18), deitado na linha 18 | junção → GND (coluna 9) |
 | C1 100 nF, cerâmico de disco ("104") | (5,19) – (7,19), pernas a 5,08 mm | junção → GND |
+| R7 10 kΩ, 1/4 W (marrom, preto, laranja, ouro) | (3,18) – (3,14), deitado na coluna 3 | junção → D34 ([proteção do D34](#proteção-do-d34-r7-e-d2)) |
+| D2 1N4007 | (4,7) – (4,11), deitado na coluna 4, embaixo do ESP32 | D34 (anodo) → 3V3 (catodo, a faixa) |
 
 Por baixo, em fio estanhado:
 
 | Ligação | Furos |
 |---|---|
 | 12 V com fusível → R5 | (4,23) – (4,22): sai da trilha de 12 V da linha 23 |
-| Junção → D34 | (4,18) – (5,18) e (5,12) → (5,19): do pino D34 do ESP32 até o R6 e o C1 |
-| C1 → GND | (7,19) → (9,19): chega à trilha de GND da coluna 9 |
+| Junção (R5, R6, C1 e R7) | (3,18) → (4,18) → (5,18) → (5,19) |
+| R7 → D34 | (3,14) → (5,14) → (5,12): pela linha 14 e pela coluna 5 até o pino D34 do ESP32 |
+| Anodo do D2 → D34 | (4,11) → (5,11) → (5,12) |
+| C1 → GND | (7,19) → (7,15) → (8,15): sobe pela coluna 7 até o IN− do RT8272 (GND) |
 
-Tudo fica **embaixo do RT8272**, que encaixa por cima nas barras fêmea: monte o divisor antes de encaixar o módulo. O C1 fica em pé (uns 6 mm) e o RT8272, nas barras, começa a uns 9,8 mm da placa: sobra espaço. O R6 passa entre a barra do RT8272 (coluna 8, linhas 14 a 16) e o fim do J3 (10,17), sem encostar.
+E o fio isolado **F6**, por baixo: do catodo do D2 (4,7), entre as linhas 6 e 7, até entre as colunas 15 e 16; sobe por cima da trilha do RX da linha 4 e chega à perna do R4 (16,3), que está no 3V3 (uns 35 mm).
 
-**Como funciona:** 12 V na bateria viram 2,00 V no D34 (12 × 20 ÷ 120). O pino lê até cerca de 3,1 V, o que corresponde a 18,6 V: folga para o alternador (14,5 V) e para picos. Mesmo um pico de 40 V passa só 0,4 mA pelo R5, que os diodos de proteção do ESP32 aguentam. O divisor consome cerca de 0,1 mA, sem efeito na bateria com o carro parado. O D34 só lê (não tem saída) e é do ADC1, o conversor que funciona com o Bluetooth ligado.
+O divisor e o R7 ficam **embaixo do RT8272**, que encaixa por cima nas barras fêmea: monte-os antes de encaixar o módulo. O C1 fica em pé (uns 6 mm), o R7 deitado (2,5 mm) e o RT8272, nas barras, começa a uns 9,8 mm da placa: sobra espaço. O R6 passa entre a barra do RT8272 (coluna 8, linhas 14 a 16) e o fim do J3 (10,17), sem encostar. O D2 fica deitado **embaixo do ESP32** (a placa dele fica a 10,8 mm; o diodo tem 2,7 mm), com a faixa para cima, do lado da linha 2.
+
+**Como funciona:** 12 V na bateria viram 2,00 V na junção e no D34 (12 × 20 ÷ 120; o R7 não muda a conta, porque a entrada do ADC quase não puxa corrente). O pino lê até cerca de 3,1 V, o que corresponde a 18,6 V: folga para o alternador (14,5 V) e para picos. O divisor consome cerca de 0,1 mA, sem efeito na bateria com o carro parado. O D34 só lê (não tem saída) e é do ADC1, o conversor que funciona com o Bluetooth ligado.
+
+### Proteção do D34 (R7 e D2)
+
+Recomendado (08/12/2026). Num pico da rede do carro, o D1 (TVS) segura o 12 V em até 25,2 V; a junção do divisor vai então a 25,2 × 20 ÷ 120 = **4,2 V**, acima dos 3,3 V do D34. Antes, quem segurava o pino eram só os diodos de proteção internos do ESP32. O reforço usa peças do estoque:
+
+- **R7, 10 kΩ, 1/4 W**, em série entre a junção (R5, R6 e C1) e o D34. O C1 continua na junção, antes do R7.
+- **D2, 1N4007**, como grampo: anodo no D34 (depois do R7), catodo (a faixa) no 3V3 do ESP32. Quando o pino passa do 3V3 mais uns 0,4 V, ele conduz para o 3V3.
+
+**A conta.** A junção do divisor já é uma fonte fraca: vista do pino, são 4,2 V atrás de 16,7 kΩ (100 kΩ em paralelo com 20 kΩ). Sem o R7, com o pino preso em cerca de 3,8 V pelos diodos internos, chegavam ao pino uns 25 µA no pior pico. Com o R7, são 26,7 kΩ em série e, com o pino em cerca de 3,7 V, sobram uns 20 µA, divididos entre o D2 e os diodos internos (o 1N4007, com tão pouca corrente, conduz com uns 0,4 a 0,5 V, perto dos diodos internos; quem limita mesmo é o R7). É reforço barato: a corrente já era pequena e o C1 (100 nF, 1,7 ms com os 16,7 kΩ) ainda achata os picos curtos. Sem o D1 (TVS queimado ou ausente), um pico de 40 V daria uns 110 µA no pino em vez de 170 µA. Um Schottky (BAT85, BAT43) seguraria o pino mais baixo, em uns 3,5 V, mas o 1N4007 basta para essas correntes.
+
+**Efeito na leitura: desprezível.**
+- **Fuga do D2:** com o carro ligado, o D2 fica com só 0,9 a 1,3 V reversos (3,3 V menos os 2,0 a 2,4 V do pino). Nessa tensão, a fuga do 1N4007 fica na casa dos nA (os 5 µA da folha de dados são a 1000 V): uns 10 nA × 26,7 kΩ = 0,3 mV no pino, 2 mV na bateria. No calor do carro ao sol a fuga cresce (dobra a cada 10 °C, mais ou menos) e pode chegar a centenas de nA: alguns mV no pino, poucos centésimos de volt na bateria, abaixo do ruído da leitura.
+- **Amostragem do ADC:** o capacitor de amostragem do ESP32 é de poucos pF: 10 kΩ × ~10 pF ≈ 0,1 µs, muito menos que o tempo de amostragem. A capacitância do próprio D2 (uns 15 pF) fica no pino e ajuda a segurar a carga; o C1, antes do R7, repõe tudo entre uma leitura e outra (o firmware lê a cada segundo).
+- **Corrente de entrada do pino:** dezenas de nA no máximo, × 10 kΩ = menos de 0,5 mV.
+
+O fator de calibração da bateria no app continua valendo. Depois de montar, confira a linha `# bateria v=` com o multímetro no TP1 (deve bater como antes).
+
+### Retrofit na placa já soldada
+
+Para a placa que já está no carro (versão TJA1050). O desenho novo ([`etapa1.svg`](etapa1.svg) e [`baixo.svg`](baixo.svg)) mostra o R7, o D2 e o F6 nos lugares abaixo. Coordenadas: (coluna, linha) do desenho = **impressa** na placa.
+
+Material: R7 de 10 kΩ 1/4 W, D2 1N4007, uns 5 cm de fio estanhado (sobra de perna de resistor serve), uns 4 cm de fio encapado fino (24 a 30 AWG, laranja se tiver), sugador ou malha de dessoldar.
+
+1. **Desligue e abra:** tire a placa do carro (ou o cabo OBD do conector) e **desencaixe o ESP32 e o RT8272** das barras fêmea. O D2 fica embaixo do ESP32 e o R7, embaixo do RT8272.
+2. **Corte a trilha do D34 (por baixo):** a trilha de fio estanhado da coluna 5 (E) vai do D34 (5,12) = **E13** até o C1 (5,19) = **E06**. Desfaça o trecho entre (5,14) = **E11** e (5,18) = **E07**: aqueça as ilhas **E10**, **E09** e **E08**, solte o fio delas e corte-o rente, logo abaixo de E11 e logo acima de E07 (alicate de corte rente). Ficam o pedaço E13–E11 (do D34) e o E07–E06 (junção, com o R6 e o C1). Limpe a solda das três ilhas e confira que não ficou ponte entre elas.
+3. **Confira o corte:** com o multímetro em continuidade, **E13 e E07 não podem ter continuidade** (na escala de resistência, uns 20 kΩ ou mais pelo resto do circuito, não 0 Ω). E07 continua com continuidade para a perna de cima do R5 (D07) e para o C1 (E06).
+4. **R7 (por cima, deitado na coluna 3 = C):** pernas em (3,14) = **C11** e (3,18) = **C07**, a 10,16 mm (4 furos). Por baixo, em fio estanhado: **C11 → D11 → E11** (pela linha 11 impressa, até o pedaço que sobe ao D34) e **C07 → D07** (até a perna do R5, que é a junção). C11, D11 e C07 estão livres.
+5. **D2 (por cima, deitado na coluna 4 = D, embaixo do ESP32):** **faixa (catodo) em (4,7) = D18**, do lado da barra de cima do ESP32; anodo em (4,11) = **D14**, do lado do D34. Pernas a 10,16 mm, corpo encostado na placa. Por baixo, em fio estanhado: **D14 → E14 → E13** (até a solda do pino D34 da barra fêmea).
+6. **F6 (fio encapado, por baixo):** da perna do catodo em **D18**, corre entre as linhas impressas 19 e 18 até entre as colunas O e P, sobe entre O e P passando por cima da trilha do RX da linha 21 impressa (sem desencapar nesse trecho) e termina na perna do R4 em (16,3) = **P22**, que está no 3V3 (a trilha P22–P23 vai ao pino 3V3 do ESP32). Solde só as duas pontas; prenda o fio com um ponto de cola quente no meio, se quiser.
+7. **Confira antes de encaixar:**
+   - E13 (D34) e E07 (junção): **cerca de 10 kΩ** (o R7; 8 a 10 kΩ conforme a polaridade, por caminhos em paralelo pelo D2 e pelo R4), com o ESP32 fora;
+   - teste de diodo, ponta vermelha em E13 e preta em P22: **0,5 a 0,6 V** (o D2 no sentido direto); com as pontas trocadas, nada (OL). Se der 0,5 V ao contrário, o D2 está virado: a faixa vai no D18;
+   - E13 e o GND (TP3): dezenas de kΩ (uns 15 a 30 kΩ, conforme a polaridade; R7 + R6 dão 30 kΩ), nunca perto de 0;
+   - nenhuma continuidade entre o 3V3 (P22) e o GND.
+8. **Monte e meça:** encaixe o RT8272 e o ESP32, ligue a placa e confira as [medições](#medições): o pino D34 continua em TP1 ÷ 6 e a linha `# bateria v=` do firmware fica igual à de antes (± 0,02 V).
 
 ### Proteção contra picos (D1, TVS)
 
@@ -301,7 +350,7 @@ Com a USB ligada no computador ao mesmo tempo (o DevKit separa a USB do VIN por 
 | RX | (11,21) → (17,21) → (17,17) |
 | 12 V do OBD → fusível | (11,24) → (9,24) |
 | 12 V com fusível → IN+ | (1,24) → (1,23) → (8,23) → (8,16) |
-| Divisor da bateria | (4,23) – (4,22) · (4,18) – (5,18) · (5,12) → (5,19) · GND do C1: (7,19) → (7,15) → (8,15) |
+| Divisor da bateria | (4,23) – (4,22) · junção: (3,18) → (5,18) → (5,19) · R7 → D34: (3,14) → (5,14) → (5,12) · D2 → D34: (4,11) → (5,11) → (5,12) · GND do C1: (7,19) → (7,15) → (8,15) |
 | GND do D1 (TVS) | (9,20) – (10,20) |
 | OUT+ → começo do J3 | (1,21) → (2,21) → (2,13) |
 | CANH (era o fio J2) | (18,7) → (18,17) → (18,23) → (16,23) → (16,24). Do R4 (16,7) até (18,7), o fio isolado F3 |
@@ -325,7 +374,9 @@ As trilhas de 12 V (coluna 8) e de GND (coluna 9) correm lado a lado nas linhas 
 | R5 100 kΩ | (4,22) – (4,18) | 12 V com fusível → junção do D34 ([divisor da bateria](#divisor-da-bateria)) |
 | R6 20 kΩ | (5,18) – (9,18) | junção do D34 → GND |
 | C1 100 nF | (5,19) – (7,19) | junção do D34 → GND (filtro) |
+| R7 10 kΩ | (3,18) – (3,14) | junção → D34 ([proteção do D34](#proteção-do-d34-r7-e-d2)) |
 | D1 P6KE18A | (10,19) – (10,20), em pé | 12 V com fusível (catodo) → GND: [proteção contra picos](#proteção-contra-picos-d1-tvs) |
+| D2 1N4007 | (4,7) – (4,11), deitado | D34 (anodo) → 3V3 (catodo, a faixa): [proteção do D34](#proteção-do-d34-r7-e-d2) |
 
 **Fio isolado por cima da placa** (até 29/11/2026, o J1 e o J2 também iam por cima, embaixo do ESP32; viraram trilhas por baixo)
 
@@ -341,8 +392,9 @@ As trilhas de 12 V (coluna 8) e de GND (coluna 9) correm lado a lado nas linhas 
 | F2 | pino D26 (10,12) → entre as ilhas, por cima do GND da linha 13 → (13,17) | SCL do BMP180 |
 | F3 | perna do R4 (16,7) = **P18** → entre as ilhas, por cima da trilha do RX da coluna 17 → (18,7) = **–18** (uns 5 mm) | CANH: R4 → trilha da coluna 18 |
 | F5 | (8,19) = **H06**, na trilha de 12 V da coluna 8 → entre as ilhas, por cima da trilha de GND da coluna 9 → catodo do D1 (10,19) = **J06** (uns 5 mm) | 12 V com fusível → D1 |
+| F6 | catodo do D2 (4,7) = **D18** → entre as linhas 6 e 7 → entre as colunas 15 e 16, por cima da trilha do RX da linha 4 → perna do R4 (16,3) = **P22** (uns 35 mm) | 3V3 → D2 |
 
-**Antes de ligar no carro:** sem nada ligado, não pode haver continuidade entre GND e (1,24), (9,24), (11,24), (2,13), (16,12), (11,21), (16,24), (17,24), (12,17), (13,17), (15,17), (12,16), (13,16) ou (15,16). Entre (16,24) e (17,24) também não pode haver continuidade. Com o divisor da bateria, (1,24) e (5,12) não dão continuidade com o GND, mas o multímetro na escala de resistência marca cerca de 120 kΩ entre (1,24) e o GND e cerca de 20 kΩ entre (5,12) e o GND. Sem o fusível no suporte, (9,24) e (1,24) não têm continuidade entre si; com ele, têm. **D1 (TVS):** no teste de diodo, ponta vermelha no GND e preta no (1,24), o multímetro marca cerca de 0,6 a 0,7 V (o D1 no sentido direto); com as pontas trocadas, nada (OL), depois de 1 ou 2 segundos (os capacitores do RT8272 carregam antes). Se marcar 0,6 V com a vermelha no (1,24), o D1 está ao contrário: desvire antes de ligar, senão ele queima o fusível. Regule o RT8272 em 5,0 V antes de encaixar, ou com o ESP32 fora das barras e o J3 ainda fora da placa. Depois de soldar o J3 e encaixar o ESP32, o D21 deve ficar em até 3,4 V.
+**Antes de ligar no carro:** sem nada ligado, não pode haver continuidade entre GND e (1,24), (9,24), (11,24), (2,13), (16,12), (11,21), (16,24), (17,24), (12,17), (13,17), (15,17), (12,16), (13,16) ou (15,16). Entre (16,24) e (17,24) também não pode haver continuidade. Com o divisor da bateria, (1,24) e (5,12) não dão continuidade com o GND, mas o multímetro na escala de resistência marca cerca de 120 kΩ entre (1,24) e o GND e dezenas de kΩ entre (5,12) e o GND (R7 + R6 = 30 kΩ; um pouco menos numa das polaridades, pelo D2). **D2:** no teste de diodo, ponta vermelha em (5,12) e preta em (16,3), 0,5 a 0,6 V; com as pontas trocadas, nada (OL). Sem o fusível no suporte, (9,24) e (1,24) não têm continuidade entre si; com ele, têm. **D1 (TVS):** no teste de diodo, ponta vermelha no GND e preta no (1,24), o multímetro marca cerca de 0,6 a 0,7 V (o D1 no sentido direto); com as pontas trocadas, nada (OL), depois de 1 ou 2 segundos (os capacitores do RT8272 carregam antes). Se marcar 0,6 V com a vermelha no (1,24), o D1 está ao contrário: desvire antes de ligar, senão ele queima o fusível. Regule o RT8272 em 5,0 V antes de encaixar, ou com o ESP32 fora das barras e o J3 ainda fora da placa. Depois de soldar o J3 e encaixar o ESP32, o D21 deve ficar em até 3,4 V.
 
 ## Versão alternativa com o SN65HVD230
 
@@ -364,6 +416,7 @@ O que muda em relação à versão principal (fusível, RT8272, BMP180 e cabo OB
 - **CRX direto no D21:** fio isolado **F4, por baixo**, de (7,3) = **G22** correndo entre as ilhas (meia grade abaixo da linha 3 e entre as colunas 16 e 17) até (16,22) = **P03**, que liga no CRX (16,23) por baixo. Não há caminho só de fio estanhado: o CRX fica cercado pelo 3V3 (linha 20 e coluna 17), pelo CTX e pelo CANH. Até 29/11/2026 era o fio J1, por cima, embaixo do ESP32.
 - **CANH:** do R4 (16,7) = **P18** até (18,7) = **–18**, o fio isolado curto **F3** por baixo, por cima da trilha de 3V3 da coluna 17; depois fio estanhado pela coluna 18, (18,7) → (18,22) → (17,22) → CANH (17,23). Até 29/11/2026 era o fio J2, por cima.
 - **CANL:** (18,23) → (18,24), o pino 14 do cabo OBD.
+- **F6 (3V3 do D2):** como o F4 corre pela linha 3,5, o F6 vai do catodo do D2 (4,7) = **D18** entre as linhas 7 e 8, passa por cima do F4 e chega à trilha de 3V3 da coluna 17 em (17,8) = **Q17**. O R7 e o D2 ficam nos mesmos furos.
 - **GND:** (15,12) → (15,13) → (9,13) → (9,22) → (12,22) → (12,24) → (14,24) → GND do módulo (14,23).
 - **R2 "121" do módulo: tirar.** Ele fica ligado direto entre CANH e CANL: no módulo do projeto, a medida deu **120 Ω** (10/11/2026). Tire o R2 com o ferro de solda, aquecendo os dois lados ao mesmo tempo, ou quebrando-o com cuidado; depois, entre CANH e CANL a medida deve ficar bem alta (kΩ ou aberto). Com ele, o CANH preso em 3,3 V pelo R4 ficaria colado no CANL e o receptor não veria sinal nenhum. O R1 "103" (10 kΩ) é do controle de inclinação do chip e fica.
 
@@ -396,8 +449,8 @@ O que muda em relação à placa ilhada:
   - o TXD continua preso em 5 V: o transceptor nunca transmite.
 - **Face de baixo:**
   - plano de GND na placa toda (menos ruído na leitura da bateria e na CAN), ligado às ilhas de GND com alívio térmico;
-  - só passam por baixo os sinais que cruzariam a alimentação: SDA (D25), SCL (D26), D34 (divisor da bateria) e CANH;
-  - também há GND na face de cima, nos espaços livres, costurado por 120 vias.
+  - só passam por baixo os sinais que cruzariam a alimentação: SDA (D25), SCL (D26), D34 e a junção do divisor da bateria, o 3V3 do D2 e o CANH;
+  - também há GND na face de cima, nos espaços livres, costurado por 119 vias.
 - **Sem fios J1 a J3:** viram trilhas.
 - **Cantos sem cobre:** 3,5 × 3,5 mm, onde a caixa apoia a placa.
 - **Três peças mudam de furo**, para os pátios não se sobreporem (o circuito é o mesmo):

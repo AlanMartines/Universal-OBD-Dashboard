@@ -150,8 +150,18 @@
 <text x="12.00" y="88.20" font-size="1.6" fill="#5d4037" text-anchor="end" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">R5 100 kΩ</text>
 <path d="M14.00,90.00 L14.00,94.00" fill="none" stroke="#8d6e63" stroke-width="0.55" stroke-linejoin="round"/>
 <circle cx="14" cy="92" r="0.9" fill="#8d6e63"/>
-<path d="M14.00,92.00 L44.00,92.00" fill="none" stroke="#8d6e63" stroke-width="0.55" stroke-linejoin="round"/>
+<path d="M14.00,92.00 L27.00,92.00" fill="none" stroke="#8d6e63" stroke-width="0.55" stroke-linejoin="round"/>
+<rect x="27" y="90.8" width="5" height="2.4" fill="#fff" stroke="#8d6e63" stroke-width="0.4"/>
+<text x="29.50" y="89.90" font-size="1.5" fill="#5d4037" text-anchor="middle" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">R7 10 kΩ</text>
+<path d="M32.00,92.00 L44.00,92.00" fill="none" stroke="#8d6e63" stroke-width="0.55" stroke-linejoin="round"/>
+<circle cx="36" cy="92" r="0.9" fill="#8d6e63"/>
 <text x="45.00" y="92.60" font-size="1.6" fill="#8d6e63" text-anchor="start" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">D34 do ESP32</text>
+<path d="M36.00,92.00 L36.00,90.20" fill="none" stroke="#8d6e63" stroke-width="0.55" stroke-linejoin="round"/>
+<path d="M34.5,90.2 L37.5,90.2 L36,87.8 Z" fill="#fff" stroke="#263238" stroke-width="0.4"/>
+<path d="M34.4,87.8 L37.6,87.8" stroke="#263238" stroke-width="0.5"/>
+<path d="M36.00,87.80 L36.00,85.60" fill="none" stroke="#ef6c00" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="37.00" y="85.90" font-size="1.5" fill="#ef6c00" text-anchor="start" font-weight="bold" font-family="DejaVu Sans, Arial, sans-serif">3V3</text>
+<text x="38.20" y="89.60" font-size="1.5" fill="#37474f" text-anchor="start" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">D2 1N4007</text>
 <rect x="12.8" y="94" width="2.4" height="5" fill="#fff" stroke="#8d6e63" stroke-width="0.4"/>
 <text x="12.00" y="97.20" font-size="1.6" fill="#5d4037" text-anchor="end" font-weight="normal" font-family="DejaVu Sans, Arial, sans-serif">R6 20 kΩ</text>
 <path d="M14.00,99.00 L14.00,102.00 L32.00,102.00 L32.00,103.50" fill="none" stroke="#263238" stroke-width="0.55" stroke-linejoin="round"/>

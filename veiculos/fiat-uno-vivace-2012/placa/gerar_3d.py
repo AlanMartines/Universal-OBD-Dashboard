@@ -559,6 +559,21 @@ for name, k, a, _ in g.TVS:
     cyl('placa', TIN, (xa, ya, -0.8), (xa, ya, z0), 0.4)
     tube('placa', TIN, [(xa, ya, z1), (xa, ya, z1 + 0.9), ((xa + xk) / 2, (ya + yk) / 2, z1 + 1.5), (xk, yk, z1 + 0.9), (xk, yk, -0.8)], 0.4)
 
+# ---------------------------------------------------------------- Diodo 1N4007 (DO-41) deitado: grampo do D34 no 3V3
+# Corpo preto de 5,2 x 2,7 mm, encostado na placa, com a faixa clara do lado do catodo. Fica embaixo do ESP32.
+DIODO_D, DIODO_L = 2.7, 5.2
+for name, k, a, _ in g.DIODOS:
+    (xk, yk), (xa, ya) = xy(*k), xy(*a)
+    L = math.hypot(xa - xk, ya - yk)
+    ux, uy = (xa - xk) / L, (ya - yk) / L
+    mx, my = (xk + xa) / 2, (yk + ya) / 2
+    zc = T + DIODO_D / 2
+    h = DIODO_L / 2
+    cyl('placa', '#212121', (mx - ux * h, my - uy * h, zc), (mx + ux * h, my + uy * h, zc), DIODO_D / 2)
+    cyl('placa', '#cfd8dc', (mx - ux * (h - 0.6), my - uy * (h - 0.6), zc), (mx - ux * (h - 1.3), my - uy * (h - 1.3), zc), DIODO_D / 2 + 0.03)
+    for (hx, hy), sg in (((xk, yk), -1), ((xa, ya), 1)):
+        tube('placa', SILVER, [(hx, hy, -0.8), (hx, hy, zc), (mx + ux * h * sg, my + uy * h * sg, zc)], 0.4)
+
 # ---------------------------------------------------------------- Pontos de teste: laço de metal em pé, capa na cor do sinal
 TP_H = 5.0   # altura do laço sobre a placa (Keystone 5000/5001: cerca de 5 mm)
 for name, rot, (c, r), col, _ in g.TEST_POINTS:
@@ -575,7 +590,7 @@ for name, col, a, b in g.LINKS:
 for name, col, pts, _ in g.BOTTOM_WIRES:   # fio isolado por baixo, por cima das trilhas
     tube('trilhas', col, [(*xy(c, r), -1.0) for c, r in pts], 0.45)
 legs = set()
-for _, a, b, _ in g.RES + g.CAPS + g.TVS:
+for _, a, b, _ in g.RES + g.CAPS + g.TVS + g.DIODOS:
     legs |= {a, b}
 for row in (2, 12):
     legs |= {(c, row) for c in range(2, 17)}
@@ -648,6 +663,8 @@ DET = {
     'capacitores': [{'n': f'{name} {desc}', 'a': rr(xy(*a)), 'b': rr(xy(*b))} for name, a, b, desc in g.CAPS],
     'tvs': [{'n': f'{name} {desc}', 'k': rr(xy(*k)), 'a': rr(xy(*a)), 'd': TVS_D, 'l': TVS_L, 'z0': TVS_Z0}
             for name, k, a, desc in g.TVS],
+    'diodos': [{'n': f'{name} {desc}', 'k': rr(xy(*k)), 'a': rr(xy(*a)), 'd': DIODO_D, 'l': DIODO_L}
+               for name, k, a, desc in g.DIODOS],
     'fusivel': {'c': rr((fcx, fcy)), 'w': fw, 'd': fd, 'h': FUSE_H, 'corpo': fb, 'pes': FUSE_FEET, 'tampa': FUSE_CAP,
                 'piso': FUSE_FLOOR, 'torre': FUSE_TOWER, 'vidro': FUSE_TUBE, 'abas': [{'x': tx, 'lado': ty} for tx, ty in FUSE_TABS],
                 'pinos': [rr(xy(*cr)) for cr in g.FUSE_PINS.values()]},

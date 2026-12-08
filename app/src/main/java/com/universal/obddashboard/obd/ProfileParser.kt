@@ -242,7 +242,32 @@ data class FuelSettings(
         return FuelType("Gasolina C (E${"%.0f".format(java.util.Locale.ROOT, pct)})", gasoline.afr + afr - afr0, gasoline.densityGPerL + dens - dens0)
     }
 
+    /**
+     * Energia por litro da gasolina C com [pct] % de etanol anidro (o do perfil quando null) dividida pela da gasolina do
+     * ensaio do consumo oficial; null sem o poder calorífico da gasolina A e do anidro ou sem o teor do ensaio.
+     */
+    fun gasolineEnergyFactor(pct: Double?): Double? {
+        val a = gasolineA ?: return null
+        val e = anhydrousEthanol ?: return null
+        val test = referenceConsumption?.gasolineTestEthanolPct ?: return null
+        val now = energyPerL(a, e, pct ?: gasolineEthanolPct ?: return null) ?: return null
+        val ref = energyPerL(a, e, test) ?: return null
+        return now / ref
+    }
+
+    /** Consumo oficial com a gasolina corrigida para a de hoje ([pct] % de etanol; o do perfil quando null). */
+    fun referenceFor(pct: Double?): ReferenceConsumption? =
+        referenceConsumption?.withGasolineFactor(gasolineEnergyFactor(pct))
+
     companion object {
+        /** Energia (MJ/L) da mistura por volume de [pct] % de [e] em [g]; null sem o poder calorífico das duas. */
+        fun energyPerL(g: FuelType, e: FuelType, pct: Double): Double? {
+            val lg = g.lhvMjPerKg ?: return null
+            val le = e.lhvMjPerKg ?: return null
+            val v = (pct / 100.0).coerceIn(0.0, 1.0)
+            return (v * e.densityGPerL * le + (1 - v) * g.densityGPerL * lg) / 1000.0
+        }
+
         /** Mistura por volume [pct] % de [e] em [g]: AFR ponderado em massa e densidade ponderada em volume. */
         fun blendOf(g: FuelType, e: FuelType, pct: Double): Pair<Double, Double> {
             val v = (pct / 100.0).coerceIn(0.0, 1.0)
@@ -262,7 +287,14 @@ data class ReferenceConsumption(
     @SerialName("gasoline_highway") val gasolineHighway: Double? = null,
     @SerialName("ethanol_city") val ethanolCity: Double? = null,
     @SerialName("ethanol_highway") val ethanolHighway: Double? = null,
+    /** Teor de etanol anidro da gasolina do ensaio (o PBE usa a gasolina de referência E22). */
+    @SerialName("gasoline_test_ethanol_pct") val gasolineTestEthanolPct: Double? = null,
 ) {
+    /** Gasolina com [factor] da energia por litro da do ensaio: rende proporcionalmente menos (ou mais) km/l. */
+    fun withGasolineFactor(factor: Double?): ReferenceConsumption =
+        if (factor == null || factor <= 0) this
+        else copy(gasolineCity = gasolineCity?.times(factor), gasolineHighway = gasolineHighway?.times(factor))
+
     /** Combinado do PBE/Inmetro: 55 % cidade e 45 % estrada, pela média harmônica (consumo por distância). */
     fun combined(city: Double?, highway: Double?): Double? =
         if (city == null || highway == null || city <= 0 || highway <= 0) null else 1 / (0.55 / city + 0.45 / highway)
@@ -277,6 +309,8 @@ data class FuelType(
     val name: String,
     val afr: Double,
     @SerialName("density_g_per_l") val densityGPerL: Double,
+    /** Poder calorífico inferior (MJ/kg); só a gasolina A e o etanol anidro precisam, para a energia por litro. */
+    @SerialName("lhv_mj_per_kg") val lhvMjPerKg: Double? = null,
 )
 
 @Serializable

@@ -145,16 +145,18 @@ part('J6', 'Conn_01x05', 'LED tricolor (opcional)', 'PinHeader_1x05_H',
      {'1': ('COM', 'LED_COM'), '2': ('NC', None), '3': ('R', 'LED_R'), '4': ('G', 'LED_G'), '5': ('B', 'LED_B')},
      gp.LED_HEADER[0], gp.LED_HEADER[1], 'LED RGB: comum no D18, vermelho no TX2, verde no RX2, azul no D4 (resistores nas pernas)')
 RES_NET = {'R1': ('CAN_RX_3V3', 'CAN_RX_5V'), 'R2': ('CAN_RX_3V3', 'RX_DIV'), 'R3': ('RX_DIV', 'GND'),
-           'R4': ('3V3', 'CANH'), 'R5': ('12V_FUS', 'VBAT_ADC'), 'R6': ('VBAT_ADC', 'GND')}
-RES_VAL = {'R5': '100k', 'R6': '20k'}
+           'R4': ('3V3', 'CANH'), 'R5': ('12V_FUS', 'VBAT_DIV'), 'R6': ('VBAT_DIV', 'GND'), 'R7': ('VBAT_DIV', 'VBAT_ADC')}
+RES_VAL = {'R5': '100k', 'R6': '20k', 'R7': '10k'}
 for nome, a, b, desc in gp.RES:
     n1, n2 = RES_NET[nome]
     a, b = POS_RES.get(nome, (a, b))
     part(nome, 'R', RES_VAL.get(nome, '1k'), 'R_Axial_DIN0207_P10.16mm', {'1': ('~', n1), '2': ('~', n2)}, a, b, desc)
-part('C1', 'C', '100n', 'C_Disc_D5.0mm_P5.08mm', {'1': ('~', 'VBAT_ADC'), '2': ('~', 'GND')}, *POS_C1,
+part('C1', 'C', '100n', 'C_Disc_D5.0mm_P5.08mm', {'1': ('~', 'VBAT_DIV'), '2': ('~', 'GND')}, *POS_C1,
      '100 nF cerâmico ("104"): filtro do divisor da bateria')
 for nome, k, a, desc in gp.TVS:   # mesmo lugar na placa ilhada e nas PCBs: em pé entre o RT8272 e o transceptor
     part(nome, 'TVS', gp.TVS_MODELO, 'TVS_DO15_P2.54mm_EmPe', {'1': ('K', '12V_FUS'), '2': ('A', 'GND')}, k, a, desc)
+for nome, k, a, desc in gp.DIODOS:   # D2 (1N4007): grampo do D34 no 3V3, deitado embaixo do ESP32 (mesmo lugar da placa ilhada)
+    part(nome, 'Diode', gp.DIODO_MODELO, 'D_DO-41_SOD81_P10.16mm_Horizontal', {'1': ('K', '3V3'), '2': ('A', 'VBAT_ADC')}, k, a, desc)
 TP_NET = {'12 V': '12V_FUS', '5 V': '5V', 'GND': 'GND'}
 for nome, rot, _, _, desc in gp.TEST_POINTS:
     part(nome, 'TestPoint', rot, 'TestPoint_Keystone_5000', {'1': ('TP', TP_NET[rot])}, POS_TP[nome], None, desc)
@@ -187,6 +189,7 @@ sym_def('Conn_01x05', 'J', [(str(i), f'Pin_{i}') for i in range(1, 6)], [], 5.08
 sym_def('R', 'R', [('1', '~')], [('2', '~')], 5.08)
 sym_def('C', 'C', [('1', '~')], [('2', '~')], 5.08)
 sym_def('TVS', 'D', [('1', 'K')], [('2', 'A')], 5.08)
+sym_def('Diode', 'D', [('1', 'K')], [('2', 'A')], 5.08)
 sym_def('Fuse', 'F', [('1', '~')], [('2', '~')], 5.08)
 sym_def('TestPoint', 'TP', [('1', '1')], [], 2.54)
 
@@ -215,7 +218,7 @@ def sym_body(nome):
 def sym_text(nome, full):
     prefix, *_ = SYMS[nome]
     w, h = sym_body(nome)
-    hide_names = nome in ('R', 'C', 'Fuse', 'TestPoint', 'TVS')
+    hide_names = nome in ('R', 'C', 'Fuse', 'TestPoint', 'TVS', 'Diode')
     s = [f'(symbol "{full}"']
     if hide_names:
         s.append('(pin_names (offset 0) (hide yes))')
@@ -661,6 +664,22 @@ def fp_tvs():
     return fp
 
 
+def fp_diodo():
+    """1N4007 (DO-41, corpo de 5,2 x 2,7 mm) deitado, pernas a 10,16 mm: pad 1 no catodo (a faixa). Modelo 3D oficial."""
+    L = 4 * P
+    fp = Fp('D_DO-41_SOD81_P10.16mm_Horizontal', 'Diodo 1N4007 (DO-41) deitado, pernas a 10,16 mm; pad 1 = catodo (faixa)',
+            ref_at=(L / 2, 0), val_at=(L / 2, 2.4), ref_size=0.8)
+    fp.pad('1', 0, 0, 1.8, 1.0, square=True)
+    fp.pad('2', L, 0, 1.8, 1.0)
+    a, b = (L - 5.2) / 2, (L + 5.2) / 2
+    fp.poly('F.CrtYd', [(-1.05, -1.05), (a, -1.05), (a, -1.6), (b, -1.6), (b, -1.05), (L + 1.05, -1.05),
+                        (L + 1.05, 1.05), (b, 1.05), (b, 1.6), (a, 1.6), (a, 1.05), (-1.05, 1.05)])
+    fp.rect('F.Fab', a, -1.35, b, 1.35, 0.1)
+    fp.rect('F.Fab', a + 0.6, -1.35, a + 1.3, 1.35, 0.1)   # faixa do catodo
+    fp.model(f'{MOD3D}/Diode_THT.3dshapes/D_DO-41_SOD81_P10.16mm_Horizontal.step')
+    return fp
+
+
 def fp_tp():
     fp = Fp('TestPoint_Keystone_5000', 'Ponto de teste Keystone 5000/5001 (laco de metal), furo de 1 mm',
             ref_at=(0, -2.0), val_at=(0, 2.0), ref_size=0.8)
@@ -680,7 +699,7 @@ def write_fp_lib():
         os.makedirs(x)
     BOXES.clear()
     for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), fp_header(2), fp_header(4), fp_header(5),
-               fp_res(), fp_cap(), fp_tvs(), fp_tp()):
+               fp_res(), fp_cap(), fp_tvs(), fp_diodo(), fp_tp()):
         FPS[fp.nome] = fp
         open(os.path.join(d, f'{fp.nome}.kicad_mod'), 'w').write(fp.text_sexpr())
     for nome, boxes in BOXES.items():
@@ -742,6 +761,7 @@ SCH_POS = {   # posição de cada símbolo no A3 (mm, múltiplos de 2,54)
     'TP3': (35.56, 160.02), 'TP4': (35.56, 172.72),
     'U2': (104.14, 50.8), 'J2': (104.14, 78.74), 'R4': (104.14, 96.52), 'R1': (104.14, 114.3), 'R2': (104.14, 132.08),
     'R3': (104.14, 149.86), 'R5': (104.14, 167.64), 'R6': (104.14, 185.42), 'C1': (104.14, 203.2), 'D1': (38.1, 187.96),
+    'R7': (104.14, 220.98), 'D2': (38.1, 205.74),
     'U1': (195.58, 104.14),
     'J3': (287.02, 50.8), 'J4': (287.02, 76.2), 'J5': (287.02, 101.6), 'J6': (287.02, 132.08),
 }
@@ -762,7 +782,7 @@ def write_schematic():
         (20.32, 27.94, f'CAN (só escuta): OBD 14 (CAN-L do painel) → CANL do {TRANS}; CANH em 3,3 V por R4 (1 kΩ). O pino 6 do OBD fica sem ligação.'),
         (20.32, 33.02, 'SN65HVD230 em 3,3 V: CRX direto no D21 do ESP32 (sem divisor). CTX preso no 3V3: o transceptor nunca transmite. Sem o R2 de 120 Ω do módulo.'
          if SN65 else 'RX do TJA1050 (5 V) → R1 1 kΩ → D21 do ESP32 ← R2 + R3 (2 kΩ) ao GND: 3,33 V no pino. TXD preso em 5 V: o transceptor nunca transmite.'),
-        (20.32, 38.1, 'Bateria: 12 V com fusível → R5 100 kΩ → D34 (ADC1) → R6 20 kΩ → GND, C1 100 nF de filtro. 12 V = 2,0 V no pino.'),
+        (20.32, 38.1, 'Bateria: 12 V com fusível → R5 100 kΩ → junção (R6 20 kΩ ao GND, C1 100 nF) → R7 10 kΩ → D34 (ADC1), grampeado no 3V3 pelo D2 (1N4007). 12 V = 2,0 V no pino.'),
         (20.32, 43.18, 'Sensores I2C (D25 = SDA, D26 = SCL), alimentados em 5 V (os módulos têm regulador): GY-273, LSM6DS3, BMP180.'),
     ]
     for x, y, t in notas:
@@ -815,9 +835,10 @@ TRACKS = [
     # 5 V: RT8272 → VIN do ESP32 (linha 13, logo abaixo das barras), TP2 e sensores
     ('5V', 0.8, 'F', [(1, 21), (2, 21), (2, 13), (16, 13), (16, 12)]),
     ('5V', 0.6, 'F', [(16, 13), (16, 15), (15, 15), (15, 17)]),
-    # Bateria: junção R5/R6/C1 → D34 (por baixo, coluna 5)
-    ('VBAT_ADC', 0.3, 'B', [(5, 12), (5, 20)]),
-    ('VBAT_ADC', 0.3, 'B', [(4, 17), (5, 17)]),
+    # Bateria (por baixo): junção R5/R6/C1 → R7 (coluna 3); R7 → D34 e anodo do D2 (coluna 5, linhas 11 a 14)
+    ('VBAT_DIV', 0.3, 'B', [(5, 17), (5, 20)]),
+    ('VBAT_DIV', 0.3, 'B', [(3, 18), (3, 17), (4, 17), (5, 17)]),
+    ('VBAT_ADC', 0.3, 'B', [(4, 11), (5, 11), (5, 12), (5, 14), (3, 14)]),
     # GND dos conectores dos sensores (coluna 14) até o GND do ESP32, por baixo: o plano ali fica cercado pelo I2C
     ('GND', 0.6, 'B', [(14, 17), (14, 13), (15, 13), (15, 12)]),
     # I2C por baixo (cruza a linha do 5 V): D25 → SDA (coluna 12), D26 → SCL (coluna 13)
@@ -828,7 +849,8 @@ if SN65:
     TRACKS += [
         # 3V3 do ESP32 → R4 (coluna 18) por cima; → 3V3 e CTX do SN65HVD230 por baixo (coluna 17 e linha 20)
         ('3V3', 0.6, 'F', [(16, 2), (17, 2), (18, 2), (18, 3)]),
-        ('3V3', 0.6, 'B', [(16, 2), (17, 2), (17, 20), (13, 20), (13, 23)]),
+        ('3V3', 0.6, 'B', [(16, 2), (17, 2), (17, 6), (17, 20), (13, 20), (13, 23)]),
+        ('3V3', 0.6, 'B', [(4, 7), (4, 6), (17, 6)]),   # → catodo do D2
         ('3V3', 0.6, 'B', [(15, 20), (15, 23)]),
         # CAN: R4 → CANH (coluna 18, por cima); CANL → OBD 14; CRX → D21 direto (sem divisor)
         ('CANH', 0.3, 'F', [(18, 7), (18, 22), (17, 22), (17, 23)]),
@@ -839,8 +861,9 @@ else:
     TRACKS += [
         # 5 V do TJA1050 (VCC e TXD presos juntos)
         ('5V', 0.6, 'F', [(15, 17), (15, 18), (11, 18), (11, 20)]),
-        # 3V3 do ESP32 → R4
+        # 3V3 do ESP32 → R4; → catodo do D2, por baixo (linha 6, entre as fileiras do R1 e do R3)
         ('3V3', 0.6, 'F', [(16, 2), (16, 3)]),
+        ('3V3', 0.6, 'B', [(4, 7), (4, 6), (16, 6), (16, 3)]),
         # CAN: R4 → CANH (por baixo, coluna 18) → J2; CANL do J2 → OBD 14
         ('CANH', 0.3, 'B', [(16, 7), (18, 7), (18, 23), (16, 23), (16, 24)]),
         ('CANL', 0.5, 'F', [(17, 24), (18, 24)]),
@@ -852,7 +875,7 @@ else:
     ]
 
 TEXTOS_F = [   # (texto, coluna, linha, tamanho)
-    ('ESP32 DevKit V1', 9.5, 9.7, 1.2), ('USB →', 15.0, 10.9, 0.9), ('← antena', 3.6, 10.9, 0.9),
+    ('ESP32 DevKit V1', 9.5, 9.7, 1.2), ('USB →', 15.0, 10.9, 0.9), ('← antena', 2.2, 10.9, 0.9),
     ('RT8272 5,0 V', 4.6, 14.6, 1.0), ('FUSÍVEL 1,5 A', 5.0, 22.85, 0.9),
     ('OBD 16 4 5', 12.0, 25.55, 0.8), ('14', 18.0, 25.55, 0.8),
     ('GY-273', 17.4, 15.0, 0.8), ('LSM6DS3', 17.4, 16.0, 0.8), ('BMP180', 17.4, 17.0, 0.8),
@@ -1147,7 +1170,7 @@ def exportar():
 # Cores das redes no visor 3D do painel (as mesmas do exemplo SN65 do gerar_pcb.py)
 NET_COL = {'12V': '#ff7043', '12V_FUS': '#ab47bc', '5V': '#ef5350', '3V3': '#ffa726', 'GND': '#90a4ae', 'CANH': '#42a5f5',
            'CANL': '#29b6f6', 'CAN_RX_5V': '#ffee58', 'CAN_RX_3V3': '#fdd835', 'RX_DIV': '#fbc02d', 'SDA': '#26c6da',
-           'SCL': '#66bb6a', 'VBAT_ADC': '#a1887f'}
+           'SCL': '#66bb6a', 'VBAT_ADC': '#6d4c41', 'VBAT_DIV': '#a1887f'}
 
 
 def exportar_3d(pcb):

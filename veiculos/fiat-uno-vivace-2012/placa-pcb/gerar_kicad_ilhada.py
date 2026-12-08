@@ -7,7 +7,7 @@ ilhada (sem as mudanças da PCB de fábrica). O que muda em relação à PCB:
   - uma ilha de cobre em cada furo da grade, só na face de baixo (como na placa comprada: fenolite com ilhas soltas numa
     face); os dois furos do porta-fusível com 1,5 mm;
   - as trilhas são as de fio estanhado do desenho (face de baixo), furo a furo;
-  - os fios isolados viram trilhas finas numa camada própria (J1 a J3 por cima, em F.Cu; F1 e F2 por baixo, em In1.Cu),
+  - os fios isolados viram trilhas finas numa camada própria (J1 a J3 por cima, em F.Cu; F1 a F6 por baixo, em In1.Cu),
     só para a conferência da ligação, e cada um ganha um modelo 3D de fio encapado, na cor e na altura de verdade;
   - a rede de cada trilha e de cada fio sai dos pinos que ela toca; se um fio estanhado juntar duas redes, o script para;
   - a serigrafia repete a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01) e os nomes das peças.
@@ -41,8 +41,8 @@ T_PLACA = 1.6                    # fenolite
 W_TRILHA = 0.8                   # fio estanhado (0,6 mm) com a solda
 W_FIO = 0.3                      # trilha fina que só leva a ligação do fio isolado (o desenho é o modelo 3D)
 FIO_D = 1.1                      # fio encapado de 24 AWG (diâmetro com a capa)
-COR = {'J1': gp.YEL, 'J2': gp.BLU, 'J3': gp.RED, 'F1': gp.CYA, 'F2': gp.GRN, 'F3': gp.BLU, 'F5': gp.PUR}
-FIO_N = {'J1': 1, 'J2': 2, 'J3': 3, 'F1': 4, 'F2': 5, 'F3': 6, 'F5': 7}
+COR = {'J1': gp.YEL, 'J2': gp.BLU, 'J3': gp.RED, 'F1': gp.CYA, 'F2': gp.GRN, 'F3': gp.BLU, 'F5': gp.PUR, 'F6': gp.ORG}
+FIO_N = {'J1': 1, 'J2': 2, 'J3': 3, 'F1': 4, 'F2': 5, 'F3': 6, 'F5': 7, 'F6': 8}
 # Pinos de GND que ficam sem ligação na placa porque já são GND dentro do módulo (o desenho não os liga): a conferência
 # da KiCad os aceita como exceção, com o motivo
 DENTRO_DO_MODULO = {('U3', '4'): 'OUT- do RT8272: o mesmo GND do IN- dentro do módulo (só o IN- vai à placa)',
