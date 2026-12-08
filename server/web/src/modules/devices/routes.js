@@ -66,6 +66,30 @@ export function buildMaintenance(m) {
   };
 }
 
+/**
+ * Consumo oficial do modelo (perfil do app, km/l), mandado com a telemetria em dash.ref*: cidade, estrada e o combinado
+ * do PBE/Inmetro (55 % cidade e 45 % estrada, média harmônica). null quando o perfil não traz.
+ */
+export function fuelReference(metrics) {
+  const m = metrics || {};
+  const val = (k) => (typeof m[k] === 'number' && m[k] > 0 ? m[k] : null);
+  const combined = (c, h) => (c && h ? 1 / (0.55 / c + 0.45 / h) : null);
+  const gas = { city: val('dash.refGasCityKmL'), highway: val('dash.refGasHwyKmL') };
+  const eth = { city: val('dash.refEthCityKmL'), highway: val('dash.refEthHwyKmL') };
+  gas.combined = combined(gas.city, gas.highway);
+  eth.combined = combined(eth.city, eth.highway);
+  if (!gas.combined && !eth.combined) return null;
+  return { gasoline: gas.combined ? gas : null, ethanol: eth.combined ? eth : null };
+}
+
+/** Intervalo de um combustível só contra o combinado oficial: diferença em % (positivo = rendeu mais); null sem base. */
+export function vsReference(interval, ref) {
+  if (!ref) return null;
+  const base = ['gasoline', 'gasoline_premium'].includes(interval.fuelType) ? ref.gasoline?.combined
+    : interval.fuelType === 'ethanol' ? ref.ethanol?.combined : null;
+  return base ? (interval.kmPerL / base - 1) * 100 : null;
+}
+
 export function buildReport(fuel, trips) {
   const active = fuel.items.filter((f) => !f.removedAt);
   const intervals = [...fuel.summary.intervals].reverse().slice(-12);
@@ -182,11 +206,13 @@ export default function devicesRoutes(app, {
       avgSpeed: t.minutes >= 1 && t.km > 0.2 ? t.km / (t.minutes / 60) : null,
       cost: price && t.liters > 0 ? t.liters * price : null,
     }));
+    const reference = fuelReference(data.latest?.metrics);
     return reply.view('modules/devices/views/device.hbs', context(request, {
       fuel: {
         ...fuel,
         recent: fuel.items.slice(0, 10),
-        intervals: fuel.summary.intervals.slice(0, 5),
+        intervals: fuel.summary.intervals.slice(0, 5).map((i) => ({ ...i, vsRef: vsReference(i, reference) })),
+        reference,
         month: lastMonth ? { label: lastMonth[0].split('-').reverse().join('/'), total: lastMonth[1] } : null,
       },
       trips: tripsShown,

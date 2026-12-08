@@ -67,6 +67,9 @@ export function createHandlebars() {
   // Números e valores no formato brasileiro; vazio vira travessão.
   hbs.registerHelper('num', (value, digits) => (typeof value === 'number'
     ? value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—'));
+  // Diferença em % com sinal (+12% / −5%); sem número, travessão
+  hbs.registerHelper('signedPct', (value) => (typeof value === 'number' && Number.isFinite(value)
+    ? `${value >= 0 ? '+' : '−'}${Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%` : '—'));
   hbs.registerHelper('brl', (value) => (typeof value === 'number'
     ? value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—'));
   hbs.registerHelper('fuelName', (type) => ({

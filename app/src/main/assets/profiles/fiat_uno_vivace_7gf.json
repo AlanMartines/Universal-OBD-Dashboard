@@ -217,7 +217,10 @@
     "critical_c": 105
   },
 
-  "_comment_fuel": "A IAW 7GF é speed-density (MAP), sem MAF. volumetric_efficiency calibrada com 3 abastecimentos de tanque cheio numa viagem de teste (69,57 L em 901 km, gasolina C): 0,972 e 1,000 nos dois intervalos → 0,99. Consumo real medido: 12,5–13,2 km/l na estrada. Gasolina C = E32 desde 01/08/2026 (Resolução CNPE nº 9/2026, 180 dias prorrogáveis; antes E30 desde 01/08/2025, Lei 14.993/2024 permite 22–35 %): por massa, com gasolina A 14,6 e 740 g/L e etanol anidro 9,0 e 789 g/L, 0,32×789 + 0,68×740 = 755,7 g/L, fração de etanol em massa 0,334, AFR 0,334×9,0 + 0,666×14,6 = 12,73. O consumo calculado é proporcional a VE ÷ (AFR × densidade); antes 13,0 × 745 = 9685, agora 12,73 × 756 = 9624, então a VE foi de 0,99 para 0,99 × 9624 ÷ 9685 = 0,984 e a gasolina dá o mesmo consumo (+0,03 %), já calibrado contra a bomba. No etanol puro só a VE pesa: −0,6 %, dentro da calibração do etanol ainda por conferir.",
+  "_comment_idle": "Marcha lenta quente da IAW 7GF pela apostila da Fiat do Novo Uno (327): 800 ± 50 rpm (sem A/C). O pré-diagnóstico compara a mediana de cada viagem com isso e com o normal do próprio carro.",
+  "idle_rpm": { "target": 800, "tolerance": 50 },
+
+  "_comment_fuel": "A IAW 7GF é speed-density (MAP), sem MAF. volumetric_efficiency calibrada com 3 abastecimentos de tanque cheio numa viagem de teste (69,57 L em 901 km, gasolina C): 0,972 e 1,000 nos dois intervalos → 0,99. Consumo real medido: 12,5–13,2 km/l na estrada. Gasolina C = E32 desde 01/08/2026 (Resolução CNPE nº 9/2026, 180 dias prorrogáveis; antes E30 desde 01/08/2025, Lei 14.993/2024 permite 22–35 %): por massa, com gasolina A 14,6 e 740 g/L e etanol anidro 9,0 e 789 g/L, 0,32×789 + 0,68×740 = 755,7 g/L, fração de etanol em massa 0,334, AFR 0,334×9,0 + 0,666×14,6 = 12,73. O consumo calculado é proporcional a VE ÷ (AFR × densidade); antes 13,0 × 745 = 9685, agora 12,73 × 756 = 9624, então a VE foi de 0,99 para 0,99 × 9624 ÷ 9685 = 0,984 e a gasolina dá o mesmo consumo (+0,03 %), já calibrado contra a bomba. No etanol puro só a VE pesa: −0,6 %, dentro da calibração do etanol ainda por conferir. O teor de etanol anidro da gasolina C é um ajuste do app (Ajustes → Calibração): a gasolina abaixo vale para 32 %; outro teor soma a diferença do modelo de mistura (gasoline_a e anhydrous_ethanol). reference_consumption é o consumo oficial do PBE/Inmetro (km/l), só para comparar com o medido.",
   "fuel": {
     "tank_capacity_l": 48.0,
     "reserve_min_l": 5.5,
@@ -229,7 +232,17 @@
     "decel_fuel_cut_condition": "rpm > 1500 && map < 30",
     "gasoline": { "name": "Gasolina C (E32)", "afr": 12.73, "density_g_per_l": 756 },
     "ethanol":  { "name": "Etanol hidratado (EHC)", "afr": 8.4, "density_g_per_l": 809 },
-    "default_ethanol_pct": 0
+    "default_ethanol_pct": 0,
+    "gasoline_ethanol_pct": 32,
+    "gasoline_a": { "name": "Gasolina A", "afr": 14.6, "density_g_per_l": 740 },
+    "anhydrous_ethanol": { "name": "Etanol anidro", "afr": 9.0, "density_g_per_l": 789 },
+    "reference_consumption": {
+      "source": "PBE/Inmetro 2012 e 2013, Novo Uno Vivace Evo 1.0 8V flex, câmbio manual (ensaio com a gasolina de referência E22)",
+      "gasoline_city": 12.3,
+      "gasoline_highway": 14.5,
+      "ethanol_city": 8.3,
+      "ethanol_highway": 9.4
+    }
   },
 
   "_comment_maintenance": "Plano de manutenção programada do manual do proprietário (Uno Vivace 1.0 Fire Flex, impresso 60355478 V/2013, cap. D). Óleo a cada 7.500 km em uso severo (trajetos curtos < 8 km, muita marcha lenta, estrada de terra).",

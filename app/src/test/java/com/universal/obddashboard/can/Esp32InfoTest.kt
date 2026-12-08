@@ -107,6 +107,18 @@ class Esp32InfoTest {
         assertNull(Esp32Info.saudeFields("# stats quadros=1 perdidos=0 erros=0"))
     }
 
+    @Test fun saudeTwaiCountersFromFirmware24() {
+        val i = feed(0L to "# saude v=2.4 ligado=10s bt_engasgos=0 rx_fila=3 rx_estouro=1 rx_rec=0")
+        assertEquals(3L, i.rxMissed)
+        assertEquals(1L, i.rxOverrun)
+        assertEquals(0L, i.rxErrorCounter)
+        val r = CanListenLink.saudeReadings(i)
+        assertEquals(3.0, r.getValue(CanListenLink.RX_MISSED), 1e-9)
+        assertEquals(1.0, r.getValue(CanListenLink.RX_OVERRUN), 1e-9)
+        // Firmware antigo: sem os campos
+        assertNull(feed(0L to "# saude v=2.3 ligado=10s").rxMissed)
+    }
+
     @Test fun counterResetAfterRestartGivesNoRate() {
         val i = feed(0L to "# saude v=2.2 bt_engasgos=500", 10_000L to "# saude v=2.2 bt_engasgos=3")
         assertNull(i.btCongPerSec)

@@ -8,6 +8,10 @@ package com.universal.obddashboard.telemetry
  *
  * A queda da partida diz muito da bateria: acima de uns 10 V é saudável; perto de 9,6 V ou menos, ela está fraca.
  *
+ * Com o firmware 2.4, cada partida chega numa linha própria ([onCrank]): a menor tensão sustentada, o pico, quanto tempo o
+ * motor de partida girou e quanto tempo o alternador levou para carregar. Tentativas que não pegam (sem carga) somam no
+ * tempo da partida e nas [crankAttempts]; a primeira que pega fecha a partida.
+ *
  * [gainAuto]: o fator da bateria que deixaria o ESP32 igual ao carro, aprendido sozinho com o motor ligado e as duas
  * tensões firmes (sem partida, sem pico de carga). É uma sugestão mostrada ao lado do fator manual (Ajustes → Calibração):
  * não é aplicado sozinho, porque parte da diferença é real (fiação, fusível) e é o que o [diffV] mostra.
@@ -17,6 +21,15 @@ class BatteryWatch {
     var restV: Double? = null; private set
     var crankV: Double? = null; private set
     var diffV: Double? = null; private set
+    /** Partida pela linha "# partida" (firmware 2.4): tempo total girando (s), tentativas, recuperação (s) e o pico (V). */
+    var crankS: Double? = null; private set
+    var crankAttempts = 0; private set
+    var crankRecoverS: Double? = null; private set
+    var crankPeakV: Double? = null; private set
+    private var crankLineMin: Double? = null
+    private var crankDone = false
+    /** Linhas desta partida já contadas: o firmware repete as linhas a cada 10 s. */
+    private val crankSeen = mutableSetOf<List<Double>>()
     private var engineSeen = false
     private var ratio: Double? = null
     private var ratioS = 0.0
@@ -29,7 +42,7 @@ class BatteryWatch {
         if (espRest != null) restV = espRest
         if (engineOn == true) engineSeen = true
         // A menor tensão só é a da partida depois que o motor pegou
-        if (engineSeen && espLowest != null) crankV = espLowest
+        if (engineSeen && espLowest != null && crankLineMin == null) crankV = espLowest
         if (espV != null && carV != null && carV in 6.0..17.5) {
             val d = espV - carV
             diffV = diffV?.let { it + (d - it) * GAIN } ?: d
@@ -47,7 +60,40 @@ class BatteryWatch {
         lastCarV = carV
     }
 
+    /** Uma linha "# partida" (já com o fator da bateria). A mesma linha repetida pelo firmware não conta de novo. */
+    fun onCrank(minV: Double, peakV: Double, durationS: Double, recoverS: Double) {
+        val key = listOf(minV, peakV, durationS, recoverS)
+        if (key in crankSeen) return
+        if (crankDone) {   // nova partida depois de uma que pegou (o motor parou e ligou de novo)
+            crankS = null; crankAttempts = 0; crankLineMin = null; crankPeakV = null; crankRecoverS = null; crankDone = false
+            crankSeen.clear()
+        }
+        crankSeen += key
+        crankAttempts++
+        crankS = (crankS ?: 0.0) + durationS
+        crankLineMin = minOf(crankLineMin ?: minV, minV)
+        crankPeakV = minOf(crankPeakV ?: peakV, peakV)
+        crankV = crankLineMin
+        if (recoverS >= 0) { crankRecoverS = recoverS; crankDone = true }
+    }
+
     companion object {
+        /**
+         * Carga estimada pela tensão em repouso (tabela BCI, Battery University BU-903, 12 V a ~26 °C): vale de verdade
+         * com a bateria parada há 4 h ou mais; logo depois de rodar, a tensão de superfície dá um número alto demais.
+         */
+        private val SOC = listOf(11.89 to 0.0, 12.06 to 25.0, 12.24 to 50.0, 12.45 to 75.0, 12.65 to 100.0)
+
+        fun socPct(restV: Double?): Double? {
+            if (restV == null || !restV.isFinite() || restV < 10.0 || restV > 13.5) return null
+            if (restV <= SOC.first().first) return 0.0
+            if (restV >= SOC.last().first) return 100.0
+            val i = SOC.indexOfFirst { it.first >= restV }
+            val (v0, p0) = SOC[i - 1]
+            val (v1, p1) = SOC[i]
+            return p0 + (restV - v0) / (v1 - v0) * (p1 - p0)
+        }
+
         const val GAIN = 0.02
         /** Fator aprendido: tempo firme até valer, memória, variação máxima entre voltas e faixa aceita. */
         const val GAIN_READY_S = 120.0

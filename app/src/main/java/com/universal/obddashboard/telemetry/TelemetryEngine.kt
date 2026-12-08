@@ -49,9 +49,13 @@ class TelemetryEngine(
     private val profileSpeedFactor: Double = 1.0,
     /** Tabela de eficiência volumétrica aprendida contra a injeção (VeLearner.encode), deste veículo. */
     veTable: String? = null,
+    /** % de etanol anidro na gasolina C de hoje (Ajustes → Calibração); null = o do perfil. */
+    gasolineEthanolPct: Double? = null,
+    /** Reaprendizado da mistura pela central depois do último abastecimento (null sem abastecimento a acompanhar). */
+    private val relearn: RefuelRelearn? = null,
 ) {
     private val roles = profile.profile.roles
-    private val fuelCalc = profile.profile.fuel?.let { FuelCalculator(it) }
+    private val fuelCalc = profile.profile.fuel?.let { FuelCalculator(it, gasolineEthanolPct) }
     /** Eficiência volumétrica por rotação × MAP, aprendida contra o consumo que a injeção manda pela rede CAN. */
     val veLearner = profile.profile.fuel?.let { f ->
         com.universal.obddashboard.fuel.VeLearner.decode(veTable, f.volumetricEfficiency) ?: com.universal.obddashboard.fuel.VeLearner(f.volumetricEfficiency)
@@ -93,6 +97,8 @@ class TelemetryEngine(
     private val slopeCheck = SlopeCheck()
     private val ambient = AmbientEstimate()
     private val battery = BatteryWatch()
+    /** Leituras de antes desta captura (linha da partida de outra viagem) não contam. */
+    private val createdAt = System.currentTimeMillis()
     private val vibration = ArrayDeque<Pair<Long, Double>>()
     /** Pré-diagnóstico desta viagem: só junta medidas no regime certo (ver HealthMonitor). */
     /** Correção do consumo do combustível que está no tanque agora (gasolina ou etanol, pela mistura). */
@@ -102,6 +108,7 @@ class TelemetryEngine(
     val health = HealthMonitor(
         profile.profile.thermal?.let { HealthMonitor.Thermal(it.fanStage2C, it.criticalC) } ?: HealthMonitor.Thermal(),
         gears = profile.profile.shiftIndicator?.gearKmhPer1000Rpm.orEmpty(),
+        idleTarget = profile.profile.idleRpm,
     )
     private var lastPeakAt = 0L
 
@@ -187,7 +194,10 @@ class TelemetryEngine(
         // do degrau e fica de reserva. A tabela de VE aprende o MAP contra ela, para a reserva ficar certa.
         val canLph = state.value(CAN_FUEL_LPH, now, CAN_FUEL_FRESH_MS)
         val ve = veLearner
-        if (ve != null && mapLphProfile != null && rpm != null && mapKpa != null && ve.update(dtS, rpm, mapKpa, mapLphProfile, canLph)) veChanged = true
+        // Depois de abastecer, a central reaprende a mistura (3,8 km ou 1,2 L): a tabela de VE espera
+        relearn?.update(trip?.distanceKm ?: 0.0, trip?.fuelUsedL ?: 0.0)
+        val relearning = relearn?.active == true
+        if (ve != null && !relearning && mapLphProfile != null && rpm != null && mapKpa != null && ve.update(dtS, rpm, mapKpa, mapLphProfile, canLph)) veChanged = true
         val mapLph = if (ve != null && mapLphProfile != null && rpm != null && mapKpa != null && profile.profile.fuel?.method != "maf") {
             mapLphProfile * ve.ve(rpm, mapKpa) / ve.profileVe
         } else {
@@ -384,6 +394,14 @@ class TelemetryEngine(
         ambient.update(dtS, v(roles.intakeTemp), v(roles.coolantTemp) ?: state.value(PhoneSensors.CAN_COOLANT, now), speed)
         // Bateria pelo ESP32, conferida com a da rede
         battery.update(espVolts, state.value(Slcan.ESP_BATT_REST, now), state.value(Slcan.ESP_BATT_LOWEST, now), carVolts, engine.on, dtS)
+        // Partida pela linha própria do ESP32 (firmware 2.4): uma por partida, guardada até a próxima
+        state.readings[Slcan.ESP_CRANK_MIN]?.takeIf { it.timestamp >= createdAt }?.let { r ->
+            val get = { id: String -> state.readings[id]?.takeIf { it.timestamp == r.timestamp }?.value }
+            val peak = get(Slcan.ESP_CRANK_PEAK)
+            val dur = get(Slcan.ESP_CRANK_S)
+            val rec = get(Slcan.ESP_CRANK_RECOVER_S)
+            if (peak != null && dur != null && rec != null) battery.onCrank(r.value, peak, dur, rec)
+        }
         // Pré-diagnóstico: rotação e água da rede CAN quando houver (mais rápidas), pressão do ar da melhor fonte
         val flag = { id: String -> state.value(id, now)?.let { it >= 0.5 } }
         val healthIn =
@@ -410,6 +428,8 @@ class TelemetryEngine(
                 lambdaPostV = v(roles.lambdaPostVoltage),
                 intakeC = v(roles.intakeTemp),
                 refuelAt = lastFuelUpAt,
+                fuelRelearning = relearning,
+                crankS = battery.crankS,
             )
         health.update(healthIn)
         ethanolHint?.update(healthIn.now, healthIn.rpm, healthIn.speedKmh, healthIn.coolantC, healthIn.throttlePct, healthIn.stftPct)
@@ -493,6 +513,12 @@ class TelemetryEngine(
             battRestV = battery.restV,
             battCrankV = battery.crankV,
             battDiffV = battery.diffV,
+            battRestSocPct = BatteryWatch.socPct(battery.restV),
+            battCrankS = battery.crankS,
+            battCrankAttempts = battery.crankAttempts.takeIf { it > 0 },
+            battCrankRecoverS = battery.crankRecoverS,
+            battCrankPeakV = battery.crankPeakV,
+            fuelRelearnPct = relearn?.takeIf { it.active }?.progressPct,
         )
 
         val vars = VariableResolver { name ->
@@ -553,8 +579,14 @@ class TelemetryEngine(
     }
 }
 
-/** Consumo instantâneo por speed-density (MAP/RPM/IAT) ou MAF, com correção pelos fuel trims. */
-class FuelCalculator(private val s: FuelSettings) {
+/**
+ * Consumo instantâneo por speed-density (MAP/RPM/IAT) ou MAF, com correção pelos fuel trims. [gasolineEthanolPct]: teor de
+ * etanol anidro da gasolina C de hoje (null = o do perfil; ver [FuelSettings.gasolineFor]).
+ */
+class FuelCalculator(private val s: FuelSettings, gasolineEthanolPct: Double? = null) {
+
+    /** Gasolina C usada nas contas, já com o teor de etanol de hoje. */
+    val gasoline = s.gasolineFor(gasolineEthanolPct)
 
     private val decelCut = s.decelFuelCutCondition?.let { FormulaEvaluator.compile(it) }
 
@@ -592,7 +624,7 @@ class FuelCalculator(private val s: FuelSettings) {
 
     /** Mistura gasolina/etanol: AFR ponderado em massa, densidade ponderada em volume. */
     fun blend(ethanolPct: Double): Pair<Double, Double> {
-        val g = s.gasoline
+        val g = gasoline
         val e = s.ethanol ?: return g.afr to g.densityGPerL
         val v = (ethanolPct / 100.0).coerceIn(0.0, 1.0)
         val massE = v * e.densityGPerL

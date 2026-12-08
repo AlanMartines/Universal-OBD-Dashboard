@@ -63,6 +63,7 @@ class CanListenLink(
         Slcan.parseImu(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseImu2(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseMag(line)?.let { onValues(it, System.currentTimeMillis()); return }
+        Slcan.parseCrank(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseBattery(line)?.let {
             if (info.batt != "ok") { info = info.copy(batt = "ok"); onInfo(info) }
             onValues(it, System.currentTimeMillis())
@@ -126,10 +127,17 @@ class CanListenLink(
         const val BT_CONG_S = "esp_bt_cong_s"
         const val BT_WAIT_MS = "esp_bt_wait_ms"
         const val BT_FAIL_B = "esp_bt_fail_b"
+        /** Contadores do driver da rede (firmware 2.4): perdidos com a fila cheia ou pela correção da errata, estouro da FIFO e erros de recepção agora. */
+        const val RX_MISSED = "esp_rx_missed"
+        const val RX_OVERRUN = "esp_rx_overrun"
+        const val RX_REC = "esp_rx_rec"
 
         /** Leituras da linha "# saude" já aplicada a [i]: só as que o firmware mandou. */
         fun saudeReadings(i: Esp32Info): Map<String, Double> = buildMap {
             i.btCongPerSec?.let { put(BT_CONG_S, it) }
+            i.rxMissed?.let { put(RX_MISSED, it.toDouble()) }
+            i.rxOverrun?.let { put(RX_OVERRUN, it.toDouble()) }
+            i.rxErrorCounter?.let { put(RX_REC, it.toDouble()) }
             i.btWaitMaxMs?.let { put(BT_WAIT_MS, it.toDouble()); put(BT_FAIL_B, i.btFailBytes.toDouble()) }
         }
 

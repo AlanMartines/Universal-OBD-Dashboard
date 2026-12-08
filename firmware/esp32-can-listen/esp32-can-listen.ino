@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.3.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.4.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -64,6 +64,18 @@
  * - Bateria: cada leitura é a mediana de 7 conversões (tira os picos do rádio do Bluetooth).
  * - "# inicio" diz a calibração do ADC gravada no ESP32 (adc_cal=efuse_tp, efuse_vref ou padrao).
  *
+ * O que muda da 2.3 (duas medidas novas; as linhas antigas não mudam):
+ * - Linha nova "# partida", uma por tentativa de partida (repetidas a cada 10 s até a próxima partida, para o app que
+ *   conectar depois): a menor tensão sustentada (média de 100 ms), o pico de 10 ms, quanto
+ *   tempo a tensão ficou baixa (o motor de partida girando), quanto tempo depois dela o alternador começou a carregar
+ *   (recupera=-1 se não carregou em 10 s: o motor não pegou ou o alternador não carrega) e a tensão de antes. Os limites
+ *   são relativos à tensão de antes (queda de 1,5 V, volta a 0,7 V dela, carga a 0,6 V acima), então valem com
+ *   qualquer fator de calibração da bateria; só procura partida com o alternador parado.
+ * - Na linha "# saude", os contadores do driver da rede (desde que a escuta começou ou reiniciou): rx_fila (quadros
+ *   perdidos com a fila cheia ou descartados pela correção da errata do ESP32: o driver da Espressif já vem com as
+ *   correções TWAI_ERRATA_FIX_* ligadas e reinicia o controlador quando um quadro chega corrompido depois de um erro),
+ *   rx_estouro (estouro da FIFO do controlador) e rx_rec (contador de erros de recepção agora, 0 a 255).
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -76,12 +88,13 @@
  *              xsd=0.012 ysd=0.010 zsd=0.030                            (uma linha só, logo depois da "# lsm6ds3")
  *   GY-273 (QMC5883L, QMC5883P ou HMC5883L): # mag x=12.3 y=-4.5 z=30.1           (a cada 200 ms)
  *   Bateria (divisor R5 100 kΩ / R6 20 kΩ no D34): # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87  (a cada 1 s)
+ *     Partida (2.4): # partida menor=9.87 pico=8.95 duracao=0.85s recupera=1.60s antes=12.48   (uma por partida)
  * Início: # inicio motivo=energia adc_cal=efuse_tp
  * Saúde (a cada 10 s, junto do "# stats"):
  *   # saude v=2.3 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
- *     bt_falhas=0
+ *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
  * Placa: "ESP32 Dev Module", partição Huge APP, no pacote esp32 da Espressif (2.x ou 3.x). Guia: README.md.
@@ -106,7 +119,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #endif
 
-#define VERSAO "2.3"
+#define VERSAO "2.4"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -170,6 +183,7 @@ const uint8_t LSM_ADDRS[] = {0x6A, 0x6B};  // SA0 no GND ou no 3V3
 const uint32_t PASSO_MS = 10;
 const uint32_t BAT_A_CADA = 1;     // 100 Hz
 const uint32_t BAT_ENVIA = 100;    // 1 s
+const uint32_t PART_REPETE = 1000; // linhas da partida repetidas a cada 10 s
 const uint32_t IMU_A_CADA = 2;     // esvazia o FIFO do LSM6DS3 a cada 20 ms (cerca de 4 amostras de 208 Hz por vez)
 const uint32_t IMU_ENVIA = 20;     // 200 ms
 const uint32_t MAG_A_CADA = 1;     // QMC5883L: confere o dado novo (DRDY) a cada 10 ms; o chip mede a 50 Hz
@@ -221,7 +235,7 @@ bool saida(const char *s, size_t n, bool prioridade) {
 
 // Uma linha de estado ("# ...") ou de sensor, com o fim de linha.
 void sendLine(const char *line) {
-  char buf[400];
+  char buf[512];
   int n = snprintf(buf, sizeof(buf), "%s\r\n", line);
   if (n < 0) return;
   if (n >= (int)sizeof(buf)) {   // cortada: ainda termina com a quebra de linha
@@ -918,17 +932,90 @@ void batBegin() {
   batLowest = batRest;
 }
 
+// Partida (2.4): acompanha cada partida pelas leituras de 10 ms e pelas médias de 100 ms. Limites relativos à tensão
+// de antes, para valer com qualquer calibração (o app aplica o fator da bateria em cima).
+const float PART_QUEDA_V = 1.5f;      // média de 100 ms tanto abaixo da tensão de antes: o motor de partida girando
+const float PART_VOLTA_V = 0.7f;      // a média voltou a menos disso da tensão de antes: a partida acabou
+const float PART_CARGA_V = 0.6f;      // tanto acima da tensão de antes: o alternador carregando (o motor pegou)
+const float PART_CARREGANDO_V = 0.5f; // a tensão de antes já está tanto acima do repouso: alternador ligado, não procura
+const uint32_t PART_MAX_MS = 15000;   // partida mais longa que isso termina aqui (fica registrada)
+const uint32_t PART_RECUPERA_MS = 10000;
+enum { PART_ESPERA, PART_GIRANDO, PART_RECUPERA } partEstado = PART_ESPERA;
+float partAntes = 0, partPico = 99, partMenor = 99, blocoMin = 99;
+uint32_t partIni = 0, partFim = 0;
+// Linhas da partida atual (tentativas até pegar), repetidas a cada 10 s: o app pode ter conectado depois da partida.
+// Só a tarefa dos sensores mexe nelas. Uma partida nova depois de uma que pegou começa a lista de novo.
+const uint8_t PART_LINHAS = 4;
+char partLinhas[PART_LINHAS][100];
+uint8_t partN = 0;
+bool partPegou = false;
+
+void enviaPartida(float recuperaS) {
+  if (partPegou) { partN = 0; partPegou = false; }
+  char *line = partLinhas[partN < PART_LINHAS ? partN++ : PART_LINHAS - 1];
+  snprintf(line, sizeof(partLinhas[0]), "# partida menor=%.2f pico=%.2f duracao=%.2fs recupera=%.2fs antes=%.2f",
+           partMenor, partPico, (partFim - partIni) / 1000.0f, recuperaS, partAntes);
+  if (recuperaS >= 0) partPegou = true;
+  sendLine(line);
+}
+
+void repetePartida() {
+  for (uint8_t i = 0; i < partN; i++) sendLine(partLinhas[i]);
+}
+
+// Uma média de 100 ms nova (avg), com a menor leitura de 10 ms dentro dela (min).
+void partidaBloco(float avg, float min, uint32_t agora) {
+  switch (partEstado) {
+    case PART_ESPERA:
+      if (partAntes > 0 && partAntes < batRest + PART_CARREGANDO_V && avg < partAntes - PART_QUEDA_V) {
+        partEstado = PART_GIRANDO;
+        partIni = agora - BAT_BLOCK * PASSO_MS;
+        partPico = min;
+        partMenor = avg;
+      } else {
+        // Tensão de antes: média lenta (cerca de 1 s) fora da partida
+        partAntes = partAntes > 0 ? partAntes + (avg - partAntes) * 0.1f : avg;
+      }
+      break;
+    case PART_GIRANDO:
+      if (min < partPico) partPico = min;
+      if (avg < partMenor) partMenor = avg;
+      if (avg >= partAntes - PART_VOLTA_V || agora - partIni >= PART_MAX_MS) {
+        partFim = agora;
+        partEstado = PART_RECUPERA;
+      }
+      break;
+    case PART_RECUPERA:
+      if (avg >= partAntes + PART_CARGA_V || agora - partFim >= PART_RECUPERA_MS) {
+        enviaPartida(avg >= partAntes + PART_CARGA_V ? (agora - partFim) / 1000.0f : -1.0f);
+        partEstado = PART_ESPERA;
+        partAntes = avg;   // carregando: fica acima do repouso e não procura outra partida até o motor parar
+      } else if (avg < partAntes - PART_QUEDA_V) {
+        // Nova tentativa antes de carregar (o motor não pegou): fecha esta sem carga e começa a outra
+        enviaPartida(-1.0f);
+        partEstado = PART_GIRANDO;
+        partIni = agora - BAT_BLOCK * PASSO_MS;
+        partPico = min;
+        partMenor = avg;
+      }
+      break;
+  }
+}
+
 void batSample() {
   float v = batRead();
   batSum += v;
   batN++;
   if (v < batMin) batMin = v;
+  if (v < blocoMin) blocoMin = v;
   batBlockSum += v;
   if (++batBlockN >= BAT_BLOCK) {
     float avg = batBlockSum / batBlockN;
     if (avg < batLowest) batLowest = avg;
+    partidaBloco(avg, blocoMin, millis());
     batBlockSum = 0;
     batBlockN = 0;
+    blocoMin = 99;
   }
 }
 
@@ -954,6 +1041,7 @@ void tarefaSensores(void *) {
 
     if (batOk && passo % BAT_A_CADA == 0) batSample();
     if (batOk && passo % BAT_ENVIA == 0) sendBattery();
+    if (batOk && passo % PART_REPETE == 0) repetePartida();
 
     if (lsmAddr) {
       if (passo % IMU_A_CADA == 0) lsmSample(agora);
@@ -1129,7 +1217,7 @@ void loop() {
     lastStats = now;
     twai_status_info_t st = {};
     twai_get_status_info(&st);
-    char line[400];
+    char line[512];
     // Mesma linha da 1.7 (o app lê exatamente assim): perdidos soma os do TWAI e os que não couberam no buffer
     snprintf(line, sizeof(line), "# stats quadros=%lu perdidos=%lu erros=%lu", (unsigned long)quadros,
              (unsigned long)(st.rx_missed_count + st.rx_overrun_count + descartados), (unsigned long)st.bus_error_count);
@@ -1138,7 +1226,8 @@ void loop() {
              "# saude v=" VERSAO " ligado=%lus heap_min=%lu buffer_max=%u%% descartados=%lu bt=%d alertas_erro=%lu passivo=%lu "
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
-             "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu",
+             "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1146,7 +1235,8 @@ void loop() {
              (unsigned long)reiniciosAnormais, (unsigned long)btConexoes.load(), (unsigned long)btQuedas.load(),
              (unsigned long)btEngasgos.load(), (unsigned long)btEsperaMaxMs.exchange(0),
              (unsigned long)btEsperaTotalMs.exchange(0), (unsigned long)btEnvios.exchange(0),
-             (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0));
+             (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
+             (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter);
     sendLine(line);
   }
   delay(10);

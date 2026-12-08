@@ -333,6 +333,12 @@ class FuelBridge(private val activity: MainActivity) {
         JSONObject().put("ok", false).put("error", e.message).toString()
     }
 
+    /** % de etanol anidro na gasolina C de hoje; fora de 0 a 40 (ou NaN) volta ao do perfil. Vale da próxima captura. */
+    @JavascriptInterface
+    fun setGasolineEthanolPercent(pct: Double) {
+        AppSettings.setGasolineEthanolPercent(activity, pct.takeIf { it.isFinite() && it in AppSettings.GASOLINE_ETHANOL_MIN..AppSettings.GASOLINE_ETHANOL_MAX })
+    }
+
     @JavascriptInterface
     fun setEthanolPercent(pct: Double) {
         AppSettings.setEthanolPercent(activity, pct)

@@ -199,6 +199,12 @@ function loadSettings() {
   loadCanCard(s);
   $('fuel-form').style.display = meta.fuel ? '' : 'none';
   $('ethanol').parentElement.style.display = meta.fuel && meta.fuel.flex ? '' : 'none';
+  // Teor de etanol da gasolina comum: só com os dados da mistura no perfil
+  const gasE = meta.fuel ? meta.fuel.gasolineEthanolPct : null;
+  $('gasoline-ethanol-box').hidden = gasE == null;
+  $('gasoline-ethanol-note').hidden = gasE == null;
+  $('gasoline-ethanol').placeholder = gasE != null ? String(gasE) : '';
+  $('gasoline-ethanol').value = s.gasolineEthanolPct != null ? String(Math.round(s.gasolineEthanolPct)) : '';
   renderPermissions(parse(bridge.getPermissions(), {}));
   renderDiagnostics();
   loadDashboardSettings();

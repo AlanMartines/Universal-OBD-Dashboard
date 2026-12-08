@@ -161,6 +161,21 @@ class CanListenTest {
         assertNull(Slcan.parseBattery("# bateria ausente"))
     }
 
+    @Test
+    fun parsesTheCrankLineFromTheEsp32() {
+        val v = Slcan.parseCrank("# partida menor=9.84 pico=8.90 duracao=1.15s recupera=2.40s antes=12.52")!!
+        assertEquals(9.84, v[Slcan.ESP_CRANK_MIN]!!, 1e-9)
+        assertEquals(8.90, v[Slcan.ESP_CRANK_PEAK]!!, 1e-9)
+        assertEquals(1.15, v[Slcan.ESP_CRANK_S]!!, 1e-9)
+        assertEquals(2.40, v[Slcan.ESP_CRANK_RECOVER_S]!!, 1e-9)
+        assertEquals(12.52, v[Slcan.ESP_CRANK_BEFORE]!!, 1e-9)
+        // Não pegou: recupera=-1
+        assertEquals(-1.0, Slcan.parseCrank("# partida menor=10.1 pico=9.5 duracao=3.0s recupera=-1.0s antes=12.4")!![Slcan.ESP_CRANK_RECOVER_S]!!, 1e-9)
+        assertNull(Slcan.parseCrank("# partida menor=0.5 pico=0.4 duracao=1.0s recupera=1.0s antes=0.6"))   // divisor solto
+        assertNull(Slcan.parseCrank("# partida menor=9.8 pico=8.9 duracao=90s recupera=1.0s antes=12.5"))
+        assertNull(Slcan.parseBattery("# partida menor=9.8 pico=8.9 duracao=1.0s recupera=1.0s antes=12.5"))
+    }
+
     @Test fun parsesTheImu2DetailLine() {
         val v = Slcan.parseImu2("# imu2 n=42 temp=31.25 xmin=-0.123 xmax=0.456 ymin=-0.100 ymax=0.200 zmin=0.800 zmax=1.200 xsd=0.012 ysd=0.010 zsd=0.030")!!
         assertEquals(42.0, v[Slcan.IMU_N]!!, 0.0)

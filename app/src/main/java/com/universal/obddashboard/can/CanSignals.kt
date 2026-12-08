@@ -130,6 +130,26 @@ object Slcan {
         return listOf(ESP_BATT_V, ESP_BATT_MIN, ESP_BATT_REST, ESP_BATT_LOWEST).zip(v).toMap()
     }
 
+    /**
+     * Partida pelo divisor do ESP32 (firmware 2.4), uma linha por partida: menor média de 100 ms (V), menor leitura de 10 ms
+     * (V), tempo com o motor de partida girando (s), tempo até o alternador carregar (s; −1 = não carregou em 10 s) e a
+     * tensão de antes (V).
+     */
+    const val ESP_CRANK_MIN = "esp_crank_min"
+    const val ESP_CRANK_PEAK = "esp_crank_peak"
+    const val ESP_CRANK_S = "esp_crank_s"
+    const val ESP_CRANK_RECOVER_S = "esp_crank_recover_s"
+    const val ESP_CRANK_BEFORE = "esp_crank_before"
+    private val CRANK = Regex("^# partida menor=$NUM pico=$NUM duracao=${NUM}s recupera=${NUM}s antes=$NUM$")
+
+    /** `# partida menor=9.87 pico=8.95 duracao=0.85s recupera=1.60s antes=12.48`; tensões fora de 3 a 20 V, null. */
+    fun parseCrank(line: String): Map<String, Double>? {
+        val m = CRANK.matchEntire(line.trim()) ?: return null
+        val v = m.groupValues.drop(1).map { it.toDouble() }
+        if (listOf(v[0], v[1], v[4]).any { it !in 3.0..20.0 } || v[2] !in 0.0..60.0 || v[3] !in -1.0..60.0) return null
+        return listOf(ESP_CRANK_MIN, ESP_CRANK_PEAK, ESP_CRANK_S, ESP_CRANK_RECOVER_S, ESP_CRANK_BEFORE).zip(v).toMap()
+    }
+
     /** Magnetômetro do ESP32 (QMC5883L, QMC5883P ou HMC5883L): campo magnético em µT, nos eixos impressos no módulo. */
     const val MAG_X = "mag_x"
     const val MAG_Y = "mag_y"

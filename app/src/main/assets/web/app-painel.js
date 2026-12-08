@@ -124,6 +124,9 @@ function renderEspCard(s) {
     'App recebeu ' + fmt(i.appFrames, 0),
     i.lost != null ? (i.lost ? fmt(i.lost, 0) + ' perdidos' : 'nenhum perdido') : null,
     i.busErrors ? fmt(i.busErrors, 0) + ' erros na rede' : null,
+    // Contadores do driver da rede (firmware 2.4): fila cheia ou quadro descartado pela correção da errata do ESP32
+    i.rxMissed ? fmt(i.rxMissed, 0) + ' descartados pelo driver' : null,
+    i.rxOverrun ? fmt(i.rxOverrun, 0) + ' estouros da FIFO' : null,
     'BMP180: ' + (ESP_SENSOR[i.bmp] || '?'),
     'LSM6DS3: ' + (ESP_SENSOR[i.lsm] || '?'),
     // Bússola só a partir do firmware 1.5; antes disso a linha não existe
@@ -219,10 +222,19 @@ function renderCrossCard(s) {
   const bv = v('esp_batt_v');
   const parts = [];
   if (bv != null) parts.push(`${fmt(bv, 2)} V agora`);
-  if (d.battRestV != null) parts.push(`repouso ${fmt(d.battRestV, 2)} V`);
+  if (d.battRestV != null) parts.push(`repouso ${fmt(d.battRestV, 2)} V` + (d.battRestSocPct != null ? ` (carga ≈ ${fmt(d.battRestSocPct, 0)}%)` : ''));
   if (d.battCrankV != null) parts.push(`partida ${fmt(d.battCrankV, 2)} V` + (d.battCrankV < 9.6 ? ' (fraca)' : ''));
   if (d.battDiffV != null) parts.push(`${d.battDiffV >= 0 ? '+' : '−'}${fmt(Math.abs(d.battDiffV), 2)} V do carro`);
   crossSet('batt', 'Bateria pelo ESP32', parts.length ? parts.join(' · ') : null);
+  // Partida pela linha do ESP32 (firmware 2.4): tempo girando, tentativas e quando o alternador começou a carregar
+  const crank = [];
+  if (d.battCrankS != null) crank.push(`${fmt(d.battCrankS, 1)} s girando` + (d.battCrankAttempts > 1 ? ` em ${d.battCrankAttempts} tentativas` : ''));
+  if (d.battCrankPeakV != null) crank.push(`pico ${fmt(d.battCrankPeakV, 2)} V`);
+  if (d.battCrankRecoverS != null) crank.push(`alternador carregando ${fmt(d.battCrankRecoverS, 1)} s depois`);
+  crossSet('crank', 'Partida', crank.length ? crank.join(' · ') : null);
+  crossSet('relearn', 'Mistura depois do abastecimento', d.fuelRelearnPct != null
+    ? `central reaprendendo · ${fmt(d.fuelRelearnPct, 0)}% (3,8 km ou 1,2 L); a mistura e a tabela de eficiência esperam`
+    : null);
   crossSet('battgain', 'Fator aprendido da bateria', d.battGainAuto != null
     ? `×${fmt(d.battGainAuto, 3)} sobre o fator em uso (sugestão; a calibração fica em Ajustes)`
     : null);
