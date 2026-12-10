@@ -448,7 +448,7 @@
         <thead class="table-dark"><tr><th scope="col">Quando</th><th scope="col">Motivo</th><th scope="col">Detalhe</th></tr></thead>
         <tbody>
           {{#each adapter.exits}}
-          <tr><td data-label="Quando">{{date at}}</td><td data-label="Motivo">{{#if (eq kind "bug")}}<span class="badge text-bg-danger me-1">Erro</span>{{/if}}{{#if (eq kind "system")}}<span class="badge text-bg-warning me-1">Sistema</span>{{/if}}{{label}}</td><td data-label="Detalhe" class="small text-break">{{description}}</td></tr>
+          <tr><td data-label="Quando">{{date at}}</td><td data-label="Motivo"><span>{{#if (eq kind "bug")}}<span class="badge text-bg-danger me-1">Erro</span>{{/if}}{{#if (eq kind "system")}}<span class="badge text-bg-warning me-1">Sistema</span>{{/if}}{{label}}</span></td><td data-label="Detalhe" class="small text-break">{{description}}</td></tr>
           {{/each}}
         </tbody>
       </table>
