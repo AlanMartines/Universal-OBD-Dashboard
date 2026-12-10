@@ -134,6 +134,10 @@ function renderEspCard(s) {
     // Divisor da bateria só a partir do firmware 1.6
     i.batt ? 'Bateria: ' + (ESP_SENSOR[i.batt] || '?') : null,
     i.restarts ? `reiniciou ${i.restarts}×` : null,
+    // Firmware 2.5: motivo do último início e identidade do build (os mesmos textos do painel)
+    i.bootReason ? 'Último início: ' + (BOOT_REASON[i.bootReason] || i.bootReason) : null,
+    i.abnormalRestarts ? `reinícios anormais: ${i.abnormalRestarts}` : null,
+    i.core ? 'core ' + i.core + (i.idf ? ' · IDF ' + i.idf : '') + (i.elf ? ' · build ' + i.elf : '') : null,
     // Bluetooth da escuta: o que o celular recebe (linhas/s, maior pausa) e o que o ESP32 sente ao enviar
     i.linkLinesPerSec != null ? 'Bluetooth: ' + fmt(i.linkLinesPerSec, 0) + ' linhas/s' : null,
     i.linkGapMaxMs != null ? 'maior pausa ' + fmt(i.linkGapMaxMs, 0) + ' ms' : null,
@@ -151,6 +155,61 @@ function renderEspCard(s) {
         : i.btFailBytes || i.linkDropped ? 'Dados perdidos no Bluetooth: o celular não recebeu a tempo.' : '';
   $('esp-note').textContent = note;
   $('esp-note').hidden = !note;
+}
+
+/* Saúde do adaptador e do app (os mesmos textos do painel, aba Saúde → "Adaptador (ESP32) e app"). */
+const BOOT_REASON = {
+  energia: 'ligou pela energia', pino_en: 'botão EN', programa: 'reinício pelo programa', sono: 'acordou do descanso',
+  queda_de_tensao: 'queda de tensão', travamento: 'travamento', cao_de_guarda: 'cão de guarda (travou e reiniciou)', desconhecido: 'desconhecido',
+};
+const APP_EXIT = {
+  USER_REQUESTED: ['Fechado pela pessoa', 'normal'], USER_STOPPED: ['Forçado a parar pela pessoa', 'normal'],
+  EXIT_SELF: ['O app se encerrou', 'normal'], PACKAGE_UPDATED: ['Atualização do app', 'normal'],
+  PACKAGE_STATE_CHANGE: ['App desativado ou alterado', 'normal'], PERMISSION_CHANGE: ['Permissão alterada', 'normal'],
+  LOW_MEMORY: ['Falta de memória', 'system'],
+  SIGNALED: ['Encerrado pelo sistema (em geral, a economia de bateria do fabricante)', 'system'],
+  FREEZER: ['Congelado pelo Android', 'system'], EXCESSIVE_RESOURCE_USAGE: ['Uso excessivo de recursos', 'system'],
+  DEPENDENCY_DIED: ['Parou um serviço de que dependia', 'system'], OTHER: ['Outro motivo do sistema', 'system'],
+  UNKNOWN: ['Motivo desconhecido', 'system'], ANR: ['Travou sem responder (ANR)', 'bug'], CRASH: ['Erro do app', 'bug'],
+  CRASH_NATIVE: ['Erro nativo do app', 'bug'], INITIALIZATION_FAILURE: ['Falha ao iniciar', 'bug'],
+};
+const EXIT_KIND = { bug: 'Erro', system: 'Sistema' };
+const whenFmt = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+let adapterKey = null;
+function renderAdapterCard(s) {
+  const f = s.espFault || null;
+  const exits = Array.isArray(s.appExits) ? s.appExits : [];
+  const key = JSON.stringify([f, exits]);
+  if (key === adapterKey) return;
+  adapterKey = key;
+  $('adapter-card').hidden = !f && !exits.length;
+  if (!f && !exits.length) return;
+  const bugs = exits.filter((e) => (APP_EXIT[e.reason] || [])[1] === 'bug').length;
+  $('adapter-pill').textContent = f || bugs ? 'Atenção' : 'Tudo certo';
+  $('adapter-pill').className = 'pill ' + (f || bugs ? 'pill-warn' : 'pill-ok');
+  $('adapter-fault').textContent = f
+    ? `Recebida em ${whenFmt(f.receivedAt)}` + (f.task ? `, na tarefa ${f.task}` : '') + (f.firmware ? `, firmware ${f.firmware}` : '')
+      + `. Endereços: ${[f.pc, ...(f.backtrace || [])].filter(Boolean).join(' ')}` + (f.elf ? ` (build ${f.elf})` : '')
+    : 'Nenhuma falha gravada pelo ESP32 (firmware 2.5 ou mais novo).';
+  const list = $('adapter-exits');
+  list.textContent = '';
+  if (!exits.length) {
+    const p = document.createElement('div');
+    p.className = 'muted';
+    p.textContent = 'Nenhum fechamento registrado (Android 11 ou mais novo).';
+    list.appendChild(p);
+  }
+  for (const e of exits) {
+    const [label, kind] = APP_EXIT[e.reason] || [e.reason, 'system'];
+    const row = document.createElement('div');
+    row.className = 'sc-row';
+    const n = document.createElement('span');
+    n.textContent = whenFmt(e.at);
+    const b = document.createElement('b');
+    b.textContent = (EXIT_KIND[kind] ? EXIT_KIND[kind] + ' · ' : '') + label;
+    row.append(n, b);
+    list.appendChild(row);
+  }
 }
 
 /* Fontes cruzadas: de onde vem cada valor e as conferências entre o carro, o ESP32 e o celular. */
@@ -312,6 +371,7 @@ function onTelemetry(s) {
   renderCanPill(s, status);
   renderEspCard(s);
   renderCrossCard(s);
+  renderAdapterCard(s);
   const toggle = $('toggle');
   const encerrando = s.running && s.power === 'SHUTTING_DOWN';
   toggle.textContent = encerrando ? 'Encerrando…' : s.running ? 'Encerrar' : 'Iniciar';

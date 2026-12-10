@@ -237,6 +237,19 @@ No `crontab -e` do root (ajuste o caminho):
 
 Para rodar à mão sem enviar: `SEM_ENVIO=1 sudo scripts/backup-banco.sh`.
 
+### Aviso de fora do servidor (opcional)
+
+O monitor do servidor avisa quando o backup atrasa, mas ele roda na mesma máquina: se o servidor inteiro cair, ninguém avisa. Um serviço de healthcheck externo (por exemplo, o Healthchecks.io, grátis ou instalado em **outra** máquina) inverte isso: o script avisa o serviço a cada rodada, e é o serviço que manda o alerta quando o aviso **não** chega no prazo ou chega com erro.
+
+1. No serviço, crie um check para o backup: agenda `30 2 * * *` (cron, no fuso do servidor) e tolerância de 1 h. Ligue a ele o seu canal de alerta (e-mail, Telegram etc.).
+2. Copie a URL de ping do check e ponha no `/etc/obd-backup/backup.conf`:
+
+   ```bash
+   sudo sh -c 'umask 077; echo "HC_URL_BACKUP=https://<serviço>/ping/<id-do-check>" >> /etc/obd-backup/backup.conf'
+   ```
+
+Com a variável, o `backup-banco.sh` manda `/start` no começo e `/<código de saída>` no fim (`/0` deu certo, outro número é falha), com `curl -fsS -m 10 --retry 3`. Sem ela, nada muda. Se o serviço estiver fora do ar, o backup segue normalmente e só registra um aviso no log. A URL funciona como senha (quem a tem manda pings falsos): fica só no arquivo de configuração, fora do Git, e nunca aparece no log.
+
 ### Restaurar na produção
 
 Só em caso de perda do banco. Pare o que escreve nele, recrie o banco vazio e restaure:
@@ -267,6 +280,15 @@ Cada problema avisa ao aparecer e repete no máximo a cada 6 h enquanto durar. Q
 ```cron
 */10 * * * * /bin/bash /caminho/server/scripts/monitor-servidor.sh >> /var/log/obd-monitor.log 2>&1
 ```
+
+**Aviso de fora do servidor (opcional):** o mesmo esquema do backup (veja "Aviso de fora do servidor" na seção do backup). Crie no serviço de healthcheck um check com período de 10 min e tolerância de 15 min, e ponha a URL num arquivo de configuração do monitor:
+
+```bash
+sudo install -d -m 700 /etc/obd-monitor
+sudo sh -c 'umask 077; echo "HC_URL_MONITOR=https://<serviço>/ping/<id-do-check>" > /etc/obd-monitor/monitor.conf'
+```
+
+O `monitor-servidor.sh` lê `/etc/obd-monitor/monitor.conf` se ele existir (outro caminho pela variável `CONF`) e manda `/start` e `/<código de saída>` a cada rodada. O código é 1 quando o aviso não entrou na fila do painel (banco fora do ar): o serviço externo avisa mesmo que o e-mail do painel não saia. Sem a variável, nada muda.
 
 ## Homologação
 

@@ -1,11 +1,16 @@
 # Avisos semanais de atualização. Bibliotecas que exigem SDK de compilação ou Kotlin mais novos que os
 # do projeto (ver CHANGELOG) aparecem como PR e são avaliadas antes do merge.
+# Cooldown: versão nova só vira PR depois de 7 dias publicada (14 nas maiores, onde há SemVer); versões
+# maliciosas costumam ser retiradas em horas. Não vale para as atualizações de segurança, que seguem na hora.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     open-pull-requests-limit: 5
     groups:
       androidx:
@@ -16,12 +21,17 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 
   # Painel web: correções e versões menores num PR só por pasta; versões maiores em PR separado.
   - package-ecosystem: npm
     directories: ["/server/api", "/server/web"]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     open-pull-requests-limit: 5
     groups:
       menores:
@@ -32,6 +42,8 @@ updates:
     directories: ["/server/api", "/server/web"]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
@@ -41,6 +53,8 @@ updates:
     directory: "/server"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]

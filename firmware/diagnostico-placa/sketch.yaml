@@ -1,0 +1,12 @@
+# Perfil do arduino-cli: fixa o pacote e as opções da placa, igual no CI e na bancada.
+#   arduino-cli compile --profile esp32 --warnings all .
+# Placa "ESP32 Dev Module" com a partição Huge APP (3 MB de programa, sem OTA, com a área coredump).
+# Bibliotecas: só as que vêm no próprio pacote esp32 (Wire), sem nenhuma de fora.
+profiles:
+  esp32:
+    notes: ESP32 Dev Module, pacote esp32 3.0.7 (ESP-IDF 5.1), partição Huge APP
+    fqbn: esp32:esp32:esp32:PartitionScheme=huge_app
+    platforms:
+      - platform: esp32:esp32 (3.0.7)
+        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+default_profile: esp32

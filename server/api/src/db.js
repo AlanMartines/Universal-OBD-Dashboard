@@ -7,14 +7,18 @@ import { hashPassword, isValidUsername, normalizeUsername, passwordProblem } fro
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const BOOTSTRAP_LOCK = 7263001;
 
-export function createPool(databaseUrl) {
-  return new pg.Pool({
+export function createPool(databaseUrl, log = console) {
+  const pool = new pg.Pool({
     connectionString: databaseUrl,
     max: 10,
     statement_timeout: 15000,
     idle_in_transaction_session_timeout: 15000,
     connectionTimeoutMillis: 5000,
   });
+  // Conexão parada no pool que cai (banco reiniciando, rede): sem este ouvinte, o 'error' derruba o processo.
+  // O pool já descarta a conexão; a próxima consulta abre outra.
+  pool.on('error', (error) => log.error?.(`Banco: conexão ociosa perdida (${error.code || error.message})`));
+  return pool;
 }
 
 /** Aplica migrações e cria o admin inicial. A trava evita corrida entre processos. */

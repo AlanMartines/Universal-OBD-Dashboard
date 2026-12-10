@@ -38,3 +38,6 @@ graphify-out/*
 !graphify-out/GRAPH_REPORT.md
 !graphify-out/graph.html
 server/web/test/telas-capturas/
+
+# Cache de sessão do compilador Kotlin
+.kotlin/

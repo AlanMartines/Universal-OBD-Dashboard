@@ -131,4 +131,33 @@ class Esp32InfoTest {
         assertEquals(140L, i.linkGapMaxMs)
         assertEquals(5L, i.linkDropped)
     }
+
+    @Test fun bootIdentityAndFault() {
+        val i = feed(
+            0L to "# esp32-can-listen 2.5",
+            1L to "# inicio motivo=cao_de_guarda adc_cal=efuse_tp elf=1a2b3c4d idf=v5.1.4 core=3.0.7",
+            2L to "# falha tarefa=can pc=0x400d1234 bt=0x400d1234,0x400d5678,lixo elf=1a2b3c4d",
+            3L to "# saude v=2.5 ligado=120s heap_min=150000 motivo=cao_de_guarda reinicios_anormais=2",
+        )
+        assertEquals("cao_de_guarda", i.bootReason)
+        assertEquals("1a2b3c4d", i.elf)
+        assertEquals("v5.1.4", i.idf)
+        assertEquals("3.0.7", i.core)
+        assertEquals(120L, i.uptimeS)
+        assertEquals(2L, i.abnormalRestarts)
+        val f = i.fault!!
+        assertEquals("can", f.task)
+        assertEquals("0x400d1234", f.pc)
+        assertEquals(listOf("0x400d1234", "0x400d5678"), f.backtrace)
+        assertEquals("2.5", f.firmware)
+        assertEquals(2L, f.receivedAt)
+        // Linha de falha sem nada aproveitável não apaga a anterior; firmware antigo (sem # inicio) usa o motivo da # saude
+        assertEquals(f, Esp32Info.apply(i, "# falha", 9L, 0)!!.fault)
+        assertEquals("energia", feed(0L to "# saude v=2.3 ligado=5s motivo=energia").bootReason)
+        // Novo início limpa o motivo e o tempo ligado, mas não a falha
+        val again = Esp32Info.apply(i, "# esp32-can-listen 2.5", 10L, 0)!!
+        assertNull(again.bootReason)
+        assertNull(again.uptimeS)
+        assertEquals(f, again.fault)
+    }
 }

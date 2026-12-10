@@ -1778,6 +1778,32 @@ describe('API', () => {
       assert.equal((await internal(app, 'GET', '/internal/devices/overview', { token: dono })).json().vehicles.find((v) => v.id === carro.id).maintenanceDue, 1);
     });
 
+    test('saúde do adaptador e do app: guarda o último estado e recusa campo estranho', async () => {
+      const url = '/api/v1/device-status';
+      const headers = { authorization: `Bearer ${carro.deviceToken}` };
+      const antes = (await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json();
+      assert.equal(antes.updatedAt, null);
+      const body = {
+        appVersion: '0.9.119',
+        adapter: { firmware: '2.5', bootReason: 'energia', elf: '1a2b3c4d', idf: 'v5.1.4', core: '3.0.7', uptimeS: 3600,
+          restarts: 0, abnormalRestarts: 1, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente', batt: 'ok', resting: false, seenAt: Date.now() },
+        fault: { task: 'can', pc: '0x400d1234', backtrace: ['0x400d1234', '0x400d5678'], elf: '1a2b3c4d', receivedAt: Date.now() },
+        appExits: [{ at: Date.now(), reason: 'LOW_MEMORY', description: 'pouca memória', importance: 125 }],
+      };
+      const ok = await app.inject({ method: 'POST', url, headers, payload: body }); assert.equal(ok.statusCode, 200, ok.body);
+      const depois = (await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json();
+      assert.equal(depois.adapter.firmware, '2.5');
+      assert.equal(depois.fault.pc, '0x400d1234');
+      assert.equal(depois.appExits[0].reason, 'LOW_MEMORY');
+      assert.ok(depois.updatedAt);
+      const ruim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.5', comando: 'x' } } });
+      assert.equal(ruim.statusCode, 400);
+      const html = await app.inject({ method: 'POST', url, headers, payload: { fault: { pc: '<script>' } } });
+      assert.equal(html.statusCode, 400);
+      const semToken = await app.inject({ method: 'POST', url, payload: body });
+      assert.equal(semToken.statusCode, 401);
+    });
+
     test('dono troca os veículos do mecânico; prazo vencido derruba a sessão e o login', async () => {
       const troca = await internal(app, 'POST', `/internal/admin/users/${mecId}/mechanic`, { token: dono, body: { deviceIds: [outro.id], accessDays: null } });
       assert.equal(troca.statusCode, 200);

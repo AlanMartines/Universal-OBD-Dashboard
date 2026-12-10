@@ -4,6 +4,42 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.5
+
+A 2.5 ajuda a investigar travamentos. As linhas que já existiam não mudam (a `# inicio` só ganha campos no fim); a linha nova, `# falha`, só sai depois de um travamento.
+
+- **Identidade do build na linha `# inicio`:** `elf` (os 8 primeiros hex do SHA-256 do ELF compilado), `idf` (versão do ESP-IDF) e `core` (versão do pacote Arduino). `motivo` e `adc_cal` ficam como estavam; o app lê os campos por `chave=valor`:
+
+```
+# inicio motivo=travamento adc_cal=efuse_tp elf=1a2b3c4d idf=v5.1.4-972-g632e0c2a9f-dirty core=3.0.7
+```
+
+- **Linha `# falha`**, logo depois da `# inicio`, quando a flash guarda o core dump de um travamento (pânico, exceção, `abort()`). O pacote esp32 3.x grava o core dump na área `coredump` da partição Huge APP a cada pânico; a 2.5 lê o resumo dele no início:
+
+```
+# falha tarefa=can pc=0x400d1234 bt=0x400d1234,0x400d5678,0x40089abc elf=1a2b3c4d
+```
+
+  - **tarefa:** a tarefa do FreeRTOS que travou (`can`, `sensores`, `saida`, `loopTask`, `IDLE0`...); um caractere fora de letras, números, `.`, `-` e `_` vira `_`.
+  - **pc:** o endereço da instrução que travou.
+  - **bt:** o backtrace (até 16 endereços, separados por vírgula, sem espaço).
+  - **elf:** os 8 primeiros hex do SHA-256 do ELF do programa que travou. Confira com o `elf=` da `# inicio`: se forem iguais, o travamento foi neste mesmo build.
+  - Campo que o resumo não trouxer fica de fora.
+
+  Depois de sair, o core dump é apagado da flash (cerca de 1 s, antes de a escuta da rede começar), para não repetir a cada início. No início o app ainda não está conectado, então a linha só sai pela USB; por isso ela fica guardada na memória RTC (que sobrevive ao descanso e aos reinícios, mas não à falta de energia) e sai de novo nas **3 conexões seguintes** do app pelo Bluetooth.
+
+### Decodificar o backtrace
+
+O backtrace só faz sentido com o **mesmo** `.elf` que foi gravado (o `elf=` da `# falha` tem que bater com o SHA do arquivo). Guarde o `.elf` de cada build gravado no carro: na Arduino IDE, *Sketch → Exportar binário compilado*; no arduino-cli, `--build-path` ou `--export-binaries` (o arquivo é `esp32-can-listen.ino.elf`). Para conferir o SHA: `sha256sum esp32-can-listen.ino.elf | cut -c1-8`.
+
+```
+xtensa-esp32-elf-addr2line -pfiaC -e esp32-can-listen.ino.elf 0x400d1234 0x400d5678 0x40089abc
+```
+
+O `xtensa-esp32-elf-addr2line` vem com o pacote esp32, em `packages/esp32/tools/esp-x32/<versão>/bin/` (na pasta `~/.arduino15` ou na do arduino-cli). Cada endereço vira função, arquivo e linha.
+
+Para testar na bancada: um `abort()` provisório no `loop()` trava o ESP32; no reinício seguinte saem `# inicio motivo=travamento ...` e a `# falha`.
+
 ## Versão 2.4
 
 A 2.4 acrescenta duas medidas. As linhas que já existiam não mudam; a linha nova, `# partida`, é lida pelo app desde a 0.9.117 (as versões antigas a ignoram).
@@ -132,7 +168,14 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.4` e `# listen-only 50 kbps`. Serve o pacote esp32 2.x ou 3.x.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.5` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+
+Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
+
+```
+arduino-cli compile --profile esp32 --warnings all --export-binaries firmware/esp32-can-listen
+arduino-cli upload --profile esp32 -p /dev/ttyUSB0 firmware/esp32-can-listen
+```
 
 ### Partição: Huge APP
 

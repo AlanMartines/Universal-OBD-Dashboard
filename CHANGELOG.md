@@ -6,6 +6,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **Painel: "Resumo por mês" com todos os km.** O km de cada mês vinha só das 50 viagens mais recentes; agora vem do resumo diário, que guarda todos os dias, e as viagens dos dias ainda não resumidos completam. Nos meses que a lista de viagens não cobre inteiros, a contagem de viagens fica com travessão em vez de um número menor que o real.
+- **Painel: banco reiniciando não derruba mais a API, o worker e o envio de e-mails.** A conexão parada que cai é descartada e registrada no log; a próxima consulta abre outra.
+- **Painel: percurso nas ruas mais fiel.** O raio mandado ao OSRM passa a ser a própria precisão do GPS (5 a 25 m): o OSRM trata o valor como desvio-padrão e procura até 3 vezes ele, e o dobro da precisão levava a busca a até 120 m e puxava o percurso para a rua paralela.
+
+### Adicionado
+- **Firmware 2.5: última falha do adaptador.** Depois de um travamento, o ESP32 manda no início a linha `# falha` com a tarefa, o PC, o backtrace e o build que gerou o registro (core dump na flash), e repete nas 3 conexões seguintes do app; a linha `# inicio` ganha a identidade do build (`elf`, `idf`, `core`). O README do firmware explica como decodificar os endereços com o addr2line.
+- **App e painel: "Adaptador (ESP32) e app".** O app guarda o estado do ESP32 (firmware, build, motivo do último início, tempo ligado, reinícios anormais, quadros perdidos e sensores), a última falha do adaptador e os motivos com que o Android fechou o app (Android 11 ou mais novo: erro do app, falta de memória, economia de bateria do fabricante...). Mostra tudo na aba Sensores e manda ao painel (aba Saúde), quando muda ou a cada 15 min.
+- **CI: firmware compilado a cada mudança.** O workflow `firmware.yml` compila os dois sketches com o core 3.0.7 e a partição Huge APP (perfil `sketch.yaml`), sem avisos, e roda o cppcheck.
+- **Release: atestado de origem do APK e SBOM.** O APK sai com o atestado SLSA (`gh attestation verify universal-obd-dashboard-vX.Y.Z.apk --repo AlanMartines/Universal-OBD-Dashboard`) e com a lista de componentes CycloneDX (`.cdx.json`), também atestada. O release roda sem o cache do Gradle.
+- **Servidor: aviso de fora da máquina.** O backup e o monitor podem avisar um serviço externo de verificação (Healthchecks.io ou parecido) no começo e no fim de cada execução, com o código de saída: se o servidor inteiro cair, o aviso chega mesmo assim. Opcional, pela URL no arquivo de configuração (`server/README.md`).
+- **Dependências: 7 dias de espera.** O Dependabot espera 7 dias (14 para versão maior) antes de propor uma atualização, e o npm não instala versão publicada há menos de 7 dias, contra pacotes maliciosos.
+
 ## [0.9.118] - 2026-12-08
 
 ### Alterado

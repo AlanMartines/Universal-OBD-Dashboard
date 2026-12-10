@@ -118,10 +118,11 @@ describe('encaixe nas ruas', () => {
   });
 
   test('raio do encaixe: o dobro do GPS (10 a 40 m); a estimada, a própria precisão até 50 m', () => {
-    assert.equal(radiusFor({ accuracy: 4 }), 10);
-    assert.equal(radiusFor({ accuracy: 12 }), 24);
-    assert.equal(radiusFor({ accuracy: 30 }), 40);
-    assert.equal(radiusFor({}), 20);
+    // o OSRM busca até 3 vezes o valor (é o desvio-padrão): vai a própria precisão, entre 5 e 25 m
+    assert.equal(radiusFor({ accuracy: 3 }), 5);
+    assert.equal(radiusFor({ accuracy: 12 }), 12);
+    assert.equal(radiusFor({ accuracy: 30 }), 25);
+    assert.equal(radiusFor({}), 10);
     assert.equal(radiusFor({ estimated: true, accuracy: 25 }), 25);
     assert.equal(radiusFor({ estimated: true, accuracy: 300 }), 50);
     assert.equal(radiusFor({ estimated: true, accuracy: 3 }), 10);
@@ -149,6 +150,6 @@ describe('encaixe nas ruas', () => {
     let url = '';
     const m = createMatcher({ url: 'http://osrm.test', fetchImpl: async (u) => { url = String(u); return new Response(JSON.stringify({ code: 'NoMatch' }), { status: 400 }); } });
     await m.match([pt(0, { accuracy: 5 }), pt(1, { estimated: true, accuracy: 45 }), pt(2, { estimated: true, accuracy: 120 })], 60000);
-    assert.equal(new URL(url).searchParams.get('radiuses'), '10;45;50');
+    assert.equal(new URL(url).searchParams.get('radiuses'), '5;45;50');
   });
 });

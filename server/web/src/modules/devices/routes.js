@@ -1,4 +1,5 @@
 import { ago } from '../account/user-agent.js';
+import { buildAdapterStatus } from './adapter-status.js';
 import { appHealth, buildHealth } from './health.js';
 import { buildResumo } from './resumo.js';
 import { Readable } from 'node:stream';
@@ -14,6 +15,9 @@ export function requireUuid(request) {
 }
 
 const MONTH = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' });
+const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** A API manda no máximo esta quantidade de viagens (as mais recentes). */
+export const TRIPS_LIMIT = 50;
 const DAY = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 
 /**
@@ -96,7 +100,12 @@ export function vsReference(interval, ref) {
   return base ? (interval.kmPerL / base - 1) * 100 : null;
 }
 
-export function buildReport(fuel, trips) {
+/**
+ * Resumo do painel. O km de cada mês vem do resumo diário (health_daily, que guarda todos os dias, além da limpeza das
+ * amostras); os dias que o worker ainda não resumiu entram pelo km das viagens. A lista de viagens só traz as
+ * TRIPS_LIMIT mais recentes: com ela cheia, a contagem de viagens dos meses que ela não cobre inteiros fica sem número.
+ */
+export function buildReport(fuel, trips, days = []) {
   const active = fuel.items.filter((f) => !f.removedAt);
   const intervals = [...fuel.summary.intervals].reverse().slice(-12);
   const chart = {
@@ -110,12 +119,24 @@ export function buildReport(fuel, trips) {
     if (!rows.has(key)) rows.set(key, { key, km: 0, liters: 0, cost: 0, tankKm: 0, tankLiters: 0, trips: 0 });
     return rows.get(key);
   };
-  for (const t of trips) { const r = row(MONTH.format(new Date(t.start))); r.km += t.km; r.trips += 1; }
+  const summarized = new Set();
+  for (const d of days) {
+    if (!d?.day) continue;
+    summarized.add(d.day);
+    if (d.km > 0) row(d.day.slice(0, 7)).km += d.km;
+  }
+  const truncated = trips.length >= TRIPS_LIMIT;
+  const oldestMonth = trips.length ? trips.map((t) => MONTH.format(new Date(t.start))).sort()[0] : null;
+  for (const t of trips) {
+    const r = row(MONTH.format(new Date(t.start)));
+    if (!summarized.has(DAY_KEY.format(new Date(t.start)))) r.km += t.km ?? 0;
+    r.trips += 1;
+  }
   for (const f of active) { const r = row(MONTH.format(new Date(f.ts))); r.liters += f.liters; r.cost += f.totalPrice ?? 0; }
   for (const i of fuel.summary.intervals) { const r = row(MONTH.format(new Date(i.to))); r.tankKm += i.km; r.tankLiters += i.liters; }
   const monthly = [...rows.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 6).map((r) => ({
     label: r.key.split('-').reverse().join('/'),
-    km: r.km, trips: r.trips, liters: r.liters, cost: r.cost,
+    km: r.km, trips: truncated && r.key <= oldestMonth ? null : r.trips, liters: r.liters, cost: r.cost,
     kmPerL: r.tankLiters > 0 ? r.tankKm / r.tankLiters : null,
     costPerKm: r.km > 0 && r.cost > 0 ? r.cost / r.km : null,
   }));
@@ -196,6 +217,8 @@ export default function devicesRoutes(app, {
     ]);
     // O Resumo é um extra: se a API ainda não o tiver (atualização em andamento), a página abre sem ele.
     const summary = await api(request, 'GET', `/internal/devices/${data.device.id}/summary`).catch(() => null);
+    // Saúde do adaptador e do app: extra; sem ela (API antiga ou app sem enviar), o cartão não aparece.
+    const adapter = buildAdapterStatus(await api(request, 'GET', `/internal/devices/${data.device.id}/status`).catch(() => null));
     const maintenance = await api(request, 'GET', `/internal/devices/${data.device.id}/maintenance`)
       .catch(() => ({ items: [], totalCost: 0, due: 0, soon: 0, odometerKm: null }));
     // Links da oficina: só o dono do veículo (a API recusa os demais; aí o cartão não aparece).
@@ -204,7 +227,7 @@ export default function devicesRoutes(app, {
     const health = buildHealth(healthData.days);
     const months = Object.entries(fuel.summary.costByMonth);
     const lastMonth = months.length ? months[months.length - 1] : null;
-    const report = buildReport(fuel, trips);
+    const report = buildReport(fuel, trips, healthData.days);
     // Custo da viagem pelo último preço por litro registrado (estimativa, como no app).
     const price = report.lastPrice;
     const tripsShown = trips.map((t) => ({
@@ -228,6 +251,7 @@ export default function devicesRoutes(app, {
       health,
       healthJson: JSON.stringify(health.chart),
       appHealth: appHealth(data.latest?.metrics),
+      adapter,
       maintenance: buildMaintenance(maintenance),
       faults,
       faultsActive: faults.filter((f) => f.active).length,

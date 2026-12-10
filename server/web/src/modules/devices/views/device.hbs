@@ -299,14 +299,14 @@
   </section>
   <section class="stat-panel mb-3" aria-labelledby="report-month-title">
     <h2 class="h6 mb-1" id="report-month-title"><i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>Resumo por mês</h2>
-    <p class="small text-body-secondary mb-3">km das viagens enviadas pelo app (no período que o painel guarda); litros e gasto dos abastecimentos; km/l dos tanques fechados no mês.</p>
+    <p class="small text-body-secondary mb-3">km de todos os dias enviados pelo app (o resumo diário fica guardado mesmo depois da limpeza das amostras); viagens contadas entre as mais recentes; litros e gasto dos abastecimentos; km/l dos tanques fechados no mês.</p>
     {{#if report.monthly.length}}
     <div class="table-responsive">
       <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
         <thead class="table-dark"><tr><th scope="col">Mês</th><th scope="col" class="text-end">Viagens</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">Gasto</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">R$/km</th></tr></thead>
         <tbody>
           {{#each report.monthly}}
-          <tr><td data-label="Mês">{{label}}</td><td data-label="Viagens" class="text-end">{{trips}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 1}}</td><td data-label="Gasto" class="text-end">{{brl cost}}</td><td data-label="km/l" class="text-end">{{#if kmPerL}}{{num kmPerL 1}}{{else}}—{{/if}}</td><td data-label="R$/km" class="text-end">{{#if costPerKm}}{{brl costPerKm}}{{else}}—{{/if}}</td></tr>
+          <tr><td data-label="Mês">{{label}}</td><td data-label="Viagens" class="text-end">{{#if (eq trips null)}}—{{else}}{{trips}}{{/if}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 1}}</td><td data-label="Gasto" class="text-end">{{brl cost}}</td><td data-label="km/l" class="text-end">{{#if kmPerL}}{{num kmPerL 1}}{{else}}—{{/if}}</td><td data-label="R$/km" class="text-end">{{#if costPerKm}}{{brl costPerKm}}{{else}}—{{/if}}</td></tr>
           {{/each}}
         </tbody>
       </table>
@@ -421,6 +421,41 @@
   {{else}}
   <section class="stat-panel mb-3">
     {{> emptyState icon="fa-heart-pulse" title="Ainda sem resumo de saúde" text="O resumo diário é montado a cada hora a partir das leituras enviadas pelo app; aparece depois das primeiras capturas."}}
+  </section>
+  {{/if}}
+  {{#if adapter}}
+  <section class="stat-panel mb-3" aria-labelledby="adapter-title">
+    <h2 class="h6 mb-1" id="adapter-title"><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>Adaptador (ESP32) e app</h2>
+    <p class="small text-body-secondary mb-2">Mandado pelo app{{#if adapter.appVersion}} (versão {{adapter.appVersion}}){{/if}}; atualizado em {{date adapter.updatedAt}}.{{#if adapter.seenAt}} ESP32 visto pela última vez em {{date adapter.seenAt}}.{{/if}}</p>
+    {{#if adapter.rows.length}}
+    <dl class="row mb-2 adapter-rows">
+      {{#each adapter.rows}}
+      <dt class="col-sm-5 small text-body-secondary">{{label}}</dt><dd class="col-sm-7 mb-1 {{#if warn}}text-warning-emphasis{{/if}}">{{value}}</dd>
+      {{/each}}
+    </dl>
+    {{/if}}
+    <h3 class="h6 mt-3 mb-1">Última falha do adaptador</h3>
+    {{#if adapter.fault}}
+    <p class="small mb-1">Recebida em {{date adapter.fault.at}}{{#if adapter.fault.task}}, na tarefa <strong>{{adapter.fault.task}}</strong>{{/if}}{{#if adapter.fault.firmware}}, firmware {{adapter.fault.firmware}}{{/if}}.</p>
+    <p class="small text-body-secondary mb-1">Endereços para decodificar com o ELF do mesmo build{{#if adapter.fault.elf}} ({{adapter.fault.elf}}){{/if}}: <code class="text-break">{{adapter.fault.pc}} {{adapter.fault.backtrace}}</code></p>
+    {{else}}
+    <p class="small text-body-secondary mb-1">Nenhuma falha gravada pelo ESP32 (firmware 2.5 ou mais novo).</p>
+    {{/if}}
+    <h3 class="h6 mt-3 mb-1">Fechamentos do app pelo Android</h3>
+    {{#if adapter.exits.length}}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Quando</th><th scope="col">Motivo</th><th scope="col">Detalhe</th></tr></thead>
+        <tbody>
+          {{#each adapter.exits}}
+          <tr><td data-label="Quando">{{date at}}</td><td data-label="Motivo">{{#if (eq kind "bug")}}<span class="badge text-bg-danger me-1">Erro</span>{{/if}}{{#if (eq kind "system")}}<span class="badge text-bg-warning me-1">Sistema</span>{{/if}}{{label}}</td><td data-label="Detalhe" class="small text-break">{{description}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="small text-body-secondary mb-0">Nenhum fechamento registrado (Android 11 ou mais novo).</p>
+    {{/if}}
   </section>
   {{/if}}
   </div>
