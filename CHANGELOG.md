@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.119] - 2026-12-10
+
 ### Corrigido
 - **Painel: "Resumo por mês" com todos os km.** O km de cada mês vinha só das 50 viagens mais recentes; agora vem do resumo diário, que guarda todos os dias, e as viagens dos dias ainda não resumidos completam. Nos meses que a lista de viagens não cobre inteiros, a contagem de viagens fica com travessão em vez de um número menor que o real.
 - **Painel: banco reiniciando não derruba mais a API, o worker e o envio de e-mails.** A conexão parada que cai é descartada e registrada no log; a próxima consulta abre outra.
