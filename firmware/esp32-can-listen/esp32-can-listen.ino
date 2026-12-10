@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.4.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.5.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -76,6 +76,15 @@
  *   correções TWAI_ERRATA_FIX_* ligadas e reinicia o controlador quando um quadro chega corrompido depois de um erro),
  *   rx_estouro (estouro da FIFO do controlador) e rx_rec (contador de erros de recepção agora, 0 a 255).
  *
+ * O que muda da 2.4 (diagnóstico de travamentos; as linhas antigas não mudam):
+ * - "# inicio" ganha a identidade do build: elf (8 primeiros hex do SHA-256 do ELF), idf (versão do ESP-IDF) e core
+ *   (versão do pacote Arduino). Com o elf, sabe-se qual .elf decodifica o backtrace de um travamento.
+ * - Linha nova "# falha", logo depois da "# inicio", quando a flash guarda o core dump de um travamento (a partição
+ *   Huge APP já tem a área coredump, e o pacote esp32 3.x grava nela em todo pânico): tarefa, PC, backtrace (até 16
+ *   endereços) e o elf do programa que travou. Depois de sair, o core dump é apagado (senão repetiria a cada início).
+ *   No início o Bluetooth ainda não tem o app ligado, então a linha também fica guardada na memória RTC (sobrevive ao
+ *   descanso e aos reinícios, só não à falta de energia) e sai de novo nas 3 conexões seguintes do app.
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -89,9 +98,10 @@
  *   GY-273 (QMC5883L, QMC5883P ou HMC5883L): # mag x=12.3 y=-4.5 z=30.1           (a cada 200 ms)
  *   Bateria (divisor R5 100 kΩ / R6 20 kΩ no D34): # bateria v=12.63 min=12.41 repouso=12.58 menor=9.87  (a cada 1 s)
  *     Partida (2.4): # partida menor=9.87 pico=8.95 duracao=0.85s recupera=1.60s antes=12.48   (uma por partida)
- * Início: # inicio motivo=energia adc_cal=efuse_tp
+ * Início: # inicio motivo=energia adc_cal=efuse_tp elf=1a2b3c4d idf=v5.1.4 core=3.0.7
+ * Falha (2.5, só depois de um travamento): # falha tarefa=can pc=0x400d1234 bt=0x400d1234,0x400d5678 elf=1a2b3c4d
  * Saúde (a cada 10 s, junto do "# stats"):
- *   # saude v=2.3 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
+ *   # saude v=2.5 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0
@@ -117,9 +127,12 @@
 
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
 #include "esp_adc/adc_cali_scheme.h"
+#include "esp_app_desc.h"
 #endif
+#include "esp_core_dump.h"
+#include "esp_idf_version.h"
 
-#define VERSAO "2.4"
+#define VERSAO "2.5"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -898,7 +911,7 @@ uint8_t batBlockN = 0;
 // Uma leitura = a mediana de BAT_MEDIANA conversões seguidas (cerca de 0,3 ms): um pico do rádio do Bluetooth numa
 // conversão não chega ao valor (na 2.2 ele ia direto para o "min"). A média de 1 s, o min, o repouso e o menor seguem iguais.
 float batRead() {
-  uint32_t mv[BAT_MEDIANA];
+  uint32_t mv[BAT_MEDIANA] = {};
   for (uint8_t i = 0; i < BAT_MEDIANA; i++) {   // ordena ao inserir (7 valores)
     uint32_t v = analogReadMilliVolts(BAT_PIN);
     uint8_t j = i;
@@ -1131,10 +1144,24 @@ uint32_t lastStats = 0;
 const char *motivoInicio = "desconhecido";
 std::atomic<uint32_t> btConexoes{0}, btQuedas{0}, btEngasgos{0};
 
-// Eventos do Bluetooth (SPP): roda na tarefa do Bluetooth, só conta.
+// Linha "# falha" do último travamento (2.5). Fica na memória RTC, e não só na RAM, porque o descanso termina num
+// reinício (ESP.restart): se o app não conectou antes de o carro dormir, a linha ainda sai na próxima conexão. Só a
+// falta de energia apaga (aí falhaMark não confere e tudo recomeça). O core dump da flash é apagado logo depois da
+// primeira saída (pela USB, no início), para não repetir a cada início; quem guarda daí em diante é esta memória.
+const uint32_t FALHA_MAGIC = 0x46414C48;
+const uint8_t FALHA_REENVIOS = 3;          // conexões do app que ainda recebem a linha
+const size_t FALHA_TAM = 256;              // "# falha" + tarefa + pc + 16 endereços + elf: cerca de 240 caracteres
+RTC_NOINIT_ATTR uint32_t falhaMark;
+RTC_NOINIT_ATTR uint32_t falhaRestantes;
+RTC_NOINIT_ATTR char falhaLinha[FALHA_TAM];
+std::atomic<bool> falhaPedida{false};      // o app conectou: o supervisor manda a linha de novo
+
+// Eventos do Bluetooth (SPP): roda na tarefa do Bluetooth, só conta (e pede a "# falha" ao supervisor).
 void btEvento(esp_spp_cb_event_t ev, esp_spp_cb_param_t *p) {
-  if (ev == ESP_SPP_SRV_OPEN_EVT) btConexoes++;
-  else if (ev == ESP_SPP_CLOSE_EVT) btQuedas++;
+  if (ev == ESP_SPP_SRV_OPEN_EVT) {
+    btConexoes++;
+    falhaPedida = true;
+  } else if (ev == ESP_SPP_CLOSE_EVT) btQuedas++;
   else if (ev == ESP_SPP_CONG_EVT && p && p->cong.cong) btEngasgos++;
 }
 
@@ -1154,6 +1181,87 @@ bool motivoDoInicio(bool woke, const char **nome) {
     case ESP_RST_WDT: *nome = "cao_de_guarda"; return true;
     default: *nome = "desconhecido"; return false;
   }
+}
+
+// Valores da "# inicio" e da "# falha" vão sem espaço (o app separa os campos por espaço): troca o que não for
+// letra, número, ponto, hífen ou sublinhado por "_".
+void semEspaco(char *s) {
+  for (; *s; s++) {
+    char c = *s;
+    bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-' || c == '_';
+    if (!ok) *s = '_';
+  }
+}
+
+// 8 primeiros hex do SHA-256 do ELF deste programa ("" se o pacote não informar).
+void elfSha8(char *dst, size_t tam) {
+  dst[0] = 0;
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  if (tam >= 9) esp_app_get_elf_sha256(dst, 9);
+#endif
+}
+
+// Lê o core dump da flash (gravado no último pânico) e monta a "# falha" em falhaLinha. true se havia um válido.
+// Campo que o resumo não trouxer fica de fora.
+bool falhaLeCoreDump() {
+#if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH && CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF
+  if (esp_core_dump_image_check() != ESP_OK) return false;   // vazio ou corrompido (CRC)
+  static esp_core_dump_summary_t r;   // cerca de 250 bytes: fora da pilha
+  memset(&r, 0, sizeof(r));
+  size_t n = (size_t)snprintf(falhaLinha, FALHA_TAM, "# falha");
+  if (esp_core_dump_get_summary(&r) == ESP_OK) {
+    char tarefa[sizeof(r.exc_task) + 1];
+    memcpy(tarefa, r.exc_task, sizeof(r.exc_task));
+    tarefa[sizeof(r.exc_task)] = 0;
+    semEspaco(tarefa);
+    if (tarefa[0] && n < FALHA_TAM) n += snprintf(falhaLinha + n, FALHA_TAM - n, " tarefa=%s", tarefa);
+    if (r.exc_pc && n < FALHA_TAM) n += snprintf(falhaLinha + n, FALHA_TAM - n, " pc=0x%08lx", (unsigned long)r.exc_pc);
+    uint32_t prof = r.exc_bt_info.depth;
+    if (prof > 16) prof = 16;
+    for (uint32_t i = 0; i < prof && n < FALHA_TAM; i++)
+      n += snprintf(falhaLinha + n, FALHA_TAM - n, "%s0x%08lx", i ? "," : " bt=", (unsigned long)r.exc_bt_info.bt[i]);
+    char elf[9];
+    memcpy(elf, r.app_elf_sha256, 8);   // no resumo o SHA já vem em texto (hex)
+    elf[8] = 0;
+    semEspaco(elf);
+    if (elf[0] && n < FALHA_TAM) snprintf(falhaLinha + n, FALHA_TAM - n, " elf=%s", elf);
+  }
+  falhaLinha[FALHA_TAM - 1] = 0;
+  return true;
+#else
+  return false;   // pacote sem core dump na flash em ELF: não há o que ler
+#endif
+}
+
+// No início: memória RTC de antes (se ainda valer) ou o core dump novo da flash, que tem preferência.
+void falhaInicio() {
+  if (esp_reset_reason() == ESP_RST_POWERON || falhaMark != FALHA_MAGIC || falhaRestantes > FALHA_REENVIOS ||
+      strncmp(falhaLinha, "# falha", 7) != 0) {
+    falhaMark = 0;   // memória RTC com lixo: nada guardado
+    falhaRestantes = 0;
+  }
+  falhaLinha[FALHA_TAM - 1] = 0;
+  if (falhaLeCoreDump()) {
+    falhaMark = FALHA_MAGIC;
+    falhaRestantes = FALHA_REENVIOS;
+    uint32_t antes = estadoDescartado;
+    sendLine(falhaLinha);
+    // Só apaga se a linha entrou no buffer de saída (no início ele está vazio, então entra). O apagamento leva
+    // cerca de 1 s e é feito antes de o TWAI começar: com a flash ocupada, a interrupção dele não perde quadros.
+#if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH
+    if (estadoDescartado == antes) esp_core_dump_image_erase();
+#endif
+  }
+  // Sem core dump novo, a linha guardada (se houver) não sai pela USB a cada início: só nas conexões do app.
+}
+
+// Supervisor: o app conectou; manda a "# falha" guardada, até FALHA_REENVIOS conexões.
+void falhaReenvia() {
+  if (!falhaPedida.exchange(false)) return;
+  if (falhaMark != FALHA_MAGIC || falhaRestantes == 0) return;
+  delay(200);   // dá tempo de a conexão assentar (o hasClient da tarefa de saída)
+  sendLine(falhaLinha);
+  falhaRestantes = falhaRestantes - 1;
 }
 
 void setup() {
@@ -1185,10 +1293,23 @@ void setup() {
   sendLine("# esp32-can-listen " VERSAO);
   if (woke) sendLine("# acordou: atividade na rede CAN");
   {
-    char line[64];
-    snprintf(line, sizeof(line), "# inicio motivo=%s adc_cal=%s", motivoInicio, adcCalibracao());
+    // motivo e adc_cal ficam como antes (o app lê por chave=valor); a 2.5 acrescenta a identidade do build.
+    char elf[9], idf[32], line[160];
+    elfSha8(elf, sizeof(elf));
+    semEspaco(elf);
+    snprintf(idf, sizeof(idf), "%s", esp_get_idf_version());
+    semEspaco(idf);
+    size_t n = (size_t)snprintf(line, sizeof(line), "# inicio motivo=%s adc_cal=%s", motivoInicio, adcCalibracao());
+    if (elf[0] && n < sizeof(line)) n += snprintf(line + n, sizeof(line) - n, " elf=%s", elf);
+    if (idf[0] && n < sizeof(line)) n += snprintf(line + n, sizeof(line) - n, " idf=%s", idf);
+#if defined(ESP_ARDUINO_VERSION_MAJOR)
+    if (n < sizeof(line))
+      snprintf(line + n, sizeof(line) - n, " core=%d.%d.%d", ESP_ARDUINO_VERSION_MAJOR, ESP_ARDUINO_VERSION_MINOR,
+               ESP_ARDUINO_VERSION_PATCH);
+#endif
     sendLine(line);
   }
+  falhaInicio();   // "# falha", logo depois da "# inicio", se a flash guardar um travamento
   if (!batOk) sendLine("# bateria ausente");
 
   i2cComeca();   // BMP180, LSM6DS3 e magnetômetro dividem o mesmo I2C
@@ -1207,6 +1328,7 @@ void setup() {
 
 void loop() {
   esp_task_wdt_reset();
+  falhaReenvia();
   uint32_t now = millis();
   uint32_t ultimo = ultimoQuadro;
   leds(!bt.hasClient() ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);

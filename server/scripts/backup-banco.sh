@@ -19,7 +19,11 @@
 # Uso: sudo server/scripts/backup-banco.sh  (o cron chama todo dia)
 # Configuração em /etc/obd-backup/backup.conf (fora do Git), por exemplo:
 #   REMOTO=meu-remoto:bucket/pasta   (destino do rclone; obrigatório)
-# Variáveis opcionais: BACKUP_DIR, SENHA, REMOTO, SEM_ENVIO=1 (não envia).
+#   HC_URL_BACKUP=https://<serviço de healthcheck>/ping/<id>   (opcional: aviso de fora do servidor)
+# Variáveis opcionais: BACKUP_DIR, SENHA, REMOTO, SEM_ENVIO=1 (não envia), HC_URL_BACKUP.
+#
+# Com HC_URL_BACKUP, o script avisa o serviço externo no começo (/start) e no fim (/<código de saída>).
+# Se o servidor cair ou o backup não rodar, quem avisa é o serviço, de fora. O ping nunca derruba o backup.
 set -euo pipefail
 umask 077
 
@@ -30,6 +34,7 @@ SERVER_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-/usr/local/obdBackup}"
 SENHA="${SENHA:-/etc/obd-backup/senha}"
 REMOTO="${REMOTO:-}"
+HC_URL_BACKUP="${HC_URL_BACKUP:-}"
 DB_NAME="${DB_NAME:-obd}"
 DB_OWNER="${DB_OWNER:-obd_owner}"
 MANTER_DIARIOS=7
@@ -39,9 +44,25 @@ MANTER_LOGS=30
 
 log() { echo "$(date '+%F %T') - $*"; }
 falha() { log "[ERRO] $*"; exit 1; }
+# Ping ao healthcheck externo (opcional). Nunca falha e nunca mostra a URL, que funciona como senha.
+hc_ping() {
+  [ -n "$HC_URL_BACKUP" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL_BACKUP%/}/$1" 2>/dev/null ||
+    log "[aviso] o ping ao healthcheck externo falhou ($1)"
+  return 0
+}
 
 exec 9>/tmp/obd-backup.lock
 flock -n 9 || falha "outro backup já está rodando"
+
+TMP=""
+fim() {  # na saída, com ou sem erro: limpa a pasta temporária e manda o código ao healthcheck
+  local codigo=$?
+  [ -n "$TMP" ] && rm -rf "$TMP"
+  hc_ping "$codigo"
+}
+trap fim EXIT
+hc_ping start
 
 [ -n "$REMOTO" ] || [ "${SEM_ENVIO:-0}" = 1 ] || falha "defina REMOTO em $CONF"
 [ -r "$SENHA" ] || falha "frase não encontrada em $SENHA"
@@ -60,7 +81,6 @@ mkdir -p "$BACKUP_DIR"/{diario,semanal,mensal,logs}
 DIA="$(date +%F)"
 BASE="obd-$DIA"
 TMP="$(mktemp -d "$BACKUP_DIR/.tmp.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
 
 log "início do backup $BASE"
 

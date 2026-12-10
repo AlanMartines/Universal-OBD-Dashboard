@@ -259,6 +259,16 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     };
   });
 
+  // Saúde do adaptador (ESP32) e do app: o último estado mandado pelo app (null se ainda não mandou).
+  app.get('/internal/devices/:id/status', {
+    preValidation: requireReady,
+    schema: { params: uuidParam },
+  }, async (request) => {
+    const device = await loadDevice(request);
+    const { rows } = await pool.query('SELECT payload, updated_at FROM device_status WHERE device_id = $1', [device.id]);
+    return rows.length ? { ...rows[0].payload, updatedAt: rows[0].updated_at } : { updatedAt: null };
+  });
+
   // Manutenção espelhada do app, com a situação de cada item pelo hodômetro mais recente.
   app.get('/internal/devices/:id/maintenance', { preValidation: requireReady, schema: { params: uuidParam } }, async (request) => {
     const device = await loadDevice(request);

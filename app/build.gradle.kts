@@ -1,9 +1,11 @@
+import org.cyclonedx.model.Component
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.cyclonedx)
 }
 
 android {
@@ -122,4 +124,17 @@ dependencies {
     testImplementation(libs.androidx.test.core.ktx)
     testImplementation(libs.androidx.test.ext.junit.ktx)
     testImplementation(libs.androidx.car.app.testing)
+}
+
+// SBOM CycloneDX do APK de release: só as bibliotecas que entram nele (o classpath de execução do
+// release), sem testes nem ferramentas de build. Gerado no release (.github/workflows/release.yml) com
+// ./gradlew :app:cyclonedxDirectBom; sai em app/build/reports/cyclonedx-direct/bom.json.
+tasks.cyclonedxDirectBom {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    projectType = Component.Type.APPLICATION
+    componentName = "universal-obd-dashboard"
+    componentVersion = android.defaultConfig.versionName
+    // Dependência que não resolve derruba o release em vez de sair um SBOM incompleto
+    failOnUnresolvedDependencies = true
+    xmlOutput.unsetConvention()
 }

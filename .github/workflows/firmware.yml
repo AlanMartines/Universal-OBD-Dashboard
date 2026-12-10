@@ -1,0 +1,79 @@
+name: Firmware
+
+# Compila os firmwares do ESP32 com o pacote fixado no sketch.yaml de cada um (esp32 3.0.7, partição Huge APP)
+# e passa o cppcheck em todos os .ino. Só roda quando algo em firmware/ (ou este arquivo) muda.
+on:
+  push:
+    branches: [master]
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+# Só leitura: este fluxo não escreve no repositório, em releases nem em pacotes.
+permissions:
+  contents: read
+
+env:
+  # arduino-cli baixado direto do release oficial, conferido pelo SHA-256 publicado em 1.1.1-checksums.txt.
+  ARDUINO_CLI_VERSAO: "1.1.1"
+  ARDUINO_CLI_SHA256: "2b807add5c3a518861bfd4d3e78de9e02b0a2723df3d90386df2200a767349c4"
+
+# Actions presas pelo hash do commit (a tag pode ser movida); o Dependabot atualiza hash e comentário.
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o arduino-cli
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arduino-cli"
+          cd "$RUNNER_TEMP/arduino-cli"
+          curl -fsSL -o cli.tgz \
+            "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSAO}/arduino-cli_${ARDUINO_CLI_VERSAO}_Linux_64bit.tar.gz"
+          echo "${ARDUINO_CLI_SHA256}  cli.tgz" | sha256sum -c -
+          tar xzf cli.tgz arduino-cli
+          echo "$RUNNER_TEMP/arduino-cli" >> "$GITHUB_PATH"
+
+      # O perfil do sketch.yaml instala o pacote esp32 3.0.7 e as ferramentas dele na primeira compilação.
+      - name: Compilar esp32-can-listen
+        run: arduino-cli compile --profile esp32 --warnings all firmware/esp32-can-listen
+
+      - name: Compilar diagnostico-placa
+        run: arduino-cli compile --profile esp32 --warnings all firmware/diagnostico-placa
+
+  cppcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o cppcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cppcheck
+          cppcheck --version
+
+      # Os .ino são C++ (o arduino-cli só junta os protótipos). Sem os cabeçalhos do pacote esp32, o cppcheck
+      # analisa cada arquivo sozinho; um falso positivo vai com "// cppcheck-suppress <id>" na linha.
+      - name: Análise estática
+        run: |
+          set -euo pipefail
+          find firmware \( -name '*.ino' -o -name '*.cpp' \) -print0 | sort -z |
+            xargs -0 -n1 cppcheck --language=c++ --std=c++17 \
+              --enable=warning,performance,portability --error-exitcode=1 --inline-suppr --quiet

@@ -1,0 +1,91 @@
+// Saúde do adaptador de escuta (ESP32) e do app, como o app mandou (POST /api/v1/device-status).
+// Os textos são os mesmos do app (aba Sensores, cartão "Escuta CAN (ESP32)").
+
+/** Motivo do último início do ESP32 (campo motivo= da linha "# inicio"). */
+export const BOOT_REASON = {
+  energia: 'ligou pela energia',
+  pino_en: 'botão EN',
+  programa: 'reinício pelo programa',
+  sono: 'acordou do descanso',
+  queda_de_tensao: 'queda de tensão',
+  travamento: 'travamento',
+  cao_de_guarda: 'cão de guarda (travou e reiniciou)',
+  desconhecido: 'desconhecido',
+};
+const BOOT_ABNORMAL = new Set(['queda_de_tensao', 'travamento', 'cao_de_guarda']);
+
+/**
+ * Por que o Android fechou o app (ApplicationExitInfo). kind: normal (a pessoa ou uma atualização), system (o Android
+ * ou a economia de bateria do fabricante) ou bug (erro do app).
+ */
+export const APP_EXIT = {
+  USER_REQUESTED: ['Fechado pela pessoa', 'normal'],
+  USER_STOPPED: ['Forçado a parar pela pessoa', 'normal'],
+  EXIT_SELF: ['O app se encerrou', 'normal'],
+  PACKAGE_UPDATED: ['Atualização do app', 'normal'],
+  PACKAGE_STATE_CHANGE: ['App desativado ou alterado', 'normal'],
+  PERMISSION_CHANGE: ['Permissão alterada', 'normal'],
+  LOW_MEMORY: ['Falta de memória', 'system'],
+  SIGNALED: ['Encerrado pelo sistema (em geral, a economia de bateria do fabricante)', 'system'],
+  FREEZER: ['Congelado pelo Android', 'system'],
+  EXCESSIVE_RESOURCE_USAGE: ['Uso excessivo de recursos', 'system'],
+  DEPENDENCY_DIED: ['Parou um serviço de que dependia', 'system'],
+  OTHER: ['Outro motivo do sistema', 'system'],
+  UNKNOWN: ['Motivo desconhecido', 'system'],
+  ANR: ['Travou sem responder (ANR)', 'bug'],
+  CRASH: ['Erro do app', 'bug'],
+  CRASH_NATIVE: ['Erro nativo do app', 'bug'],
+  INITIALIZATION_FAILURE: ['Falha ao iniciar', 'bug'],
+};
+
+const SENSOR = { ok: 'ok', ausente: 'não encontrado', 'sem resposta': 'sem resposta' };
+
+/** Monta o cartão; null se o app ainda não mandou nada. */
+export function buildAdapterStatus(status) {
+  if (!status?.updatedAt) return null;
+  const a = status.adapter ?? null;
+  const rows = [];
+  if (a) {
+    const build = [a.core && `core ${a.core}`, a.idf && `IDF ${a.idf}`, a.elf && `build ${a.elf}`].filter(Boolean).join(' · ');
+    rows.push(['Firmware', [a.firmware ?? '?', build].filter(Boolean).join(' · ')]);
+    if (a.bootReason) rows.push(['Último início', BOOT_REASON[a.bootReason] ?? a.bootReason, BOOT_ABNORMAL.has(a.bootReason)]);
+    if (a.uptimeS != null) rows.push(['Ligado há', duration(a.uptimeS)]);
+    if (a.abnormalRestarts) rows.push(['Reinícios anormais (desde a energia)', String(a.abnormalRestarts), true]);
+    if (a.restarts) rows.push(['Reinícios na última captura', String(a.restarts), true]);
+    if (a.lost != null) rows.push(['Quadros perdidos', a.lost ? String(a.lost) : 'nenhum', a.lost > 0]);
+    if (a.rxMissed) rows.push(['Descartados pelo driver', String(a.rxMissed), true]);
+    const sensors = [['BMP180', a.bmp], ['LSM6DS3', a.lsm], [`Bússola${a.magChip ? ` (${a.magChip.toUpperCase()})` : ''}`, a.mag], ['Bateria', a.batt]]
+      .filter(([, v]) => v).map(([n, v]) => `${n}: ${SENSOR[v] ?? v}`);
+    if (sensors.length) rows.push(['Sensores', sensors.join(' · '), [a.bmp, a.lsm, a.mag, a.batt].some((v) => v && v !== 'ok')]);
+    if (a.error) rows.push(['Erro', a.error, true]);
+  }
+  const f = status.fault ?? null;
+  const fault = f ? {
+    at: f.receivedAt ?? null,
+    task: f.task ?? null,
+    pc: f.pc ?? null,
+    backtrace: (f.backtrace ?? []).join(' '),
+    elf: f.elf ?? null,
+    firmware: f.firmware ?? null,
+  } : null;
+  const exits = (status.appExits ?? []).map((e) => {
+    const [label, kind] = APP_EXIT[e.reason] ?? [e.reason, 'system'];
+    return { at: e.at, label, kind, description: e.description ?? '', appVersion: e.appVersion ?? null };
+  });
+  return {
+    updatedAt: status.updatedAt,
+    appVersion: status.appVersion ?? null,
+    seenAt: a?.seenAt ?? null,
+    rows: rows.map(([label, value, warn]) => ({ label, value, warn: Boolean(warn) })),
+    fault,
+    exits,
+    exitsBug: exits.filter((e) => e.kind === 'bug').length,
+    exitsSystem: exits.filter((e) => e.kind === 'system').length,
+  };
+}
+
+function duration(s) {
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+  return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
+}

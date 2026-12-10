@@ -21,6 +21,9 @@ jobs:
     environment: android-release
     permissions:
       contents: write
+      # Atestados Sigstore (origem do APK e SBOM): o token OIDC do fluxo assina, a API guarda
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,13 +96,16 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Sem cache no release: um cache envenenado por outro fluxo entraria no APK atestado (zizmor cache-poisoning)
+          cache-disabled: true
 
       - name: Testes, análise e APK de release
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --console=plain
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:cyclonedxDirectBom --console=plain
 
       - name: Confere o APK (certificado da chave de distribuição, sem depuração)
         env:
@@ -120,16 +126,38 @@ jobs:
             exit 1
           fi
 
-      - name: Publica no GitHub Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Arquivos do release (APK, .sha256 e SBOM)
         run: |
           APK="universal-obd-dashboard-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
+          cp app/build/reports/cyclonedx-direct/bom.json "universal-obd-dashboard-${GITHUB_REF_NAME}.cdx.json"
+          {
+            echo "APK=$APK"
+            echo "SBOM=universal-obd-dashboard-${GITHUB_REF_NAME}.cdx.json"
+          } >> "$GITHUB_ENV"
+
+      # Origem do APK (SLSA v1): liga o arquivo ao commit, à tag e a este fluxo. Quem baixa confere com
+      # gh attestation verify universal-obd-dashboard-vX.Y.Z.apk --repo <dono>/<repositório>
+      - name: Atestado de origem do APK
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.APK }}
+
+      # SBOM CycloneDX atestado sobre o mesmo APK (o actions/attest-sbom virou invólucro deste, a caminho de sair)
+      - name: Atestado do SBOM do APK
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ env.APK }}
+          sbom-path: ${{ env.SBOM }}
+
+      - name: Publica no GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           PRE=""
           case "$GITHUB_REF_NAME" in v0.*|*-*) PRE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" "$SBOM" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
 
       - name: Remove a chave do runner
         if: always()

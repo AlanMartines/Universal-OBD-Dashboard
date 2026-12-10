@@ -511,7 +511,13 @@ class MainActivity : ComponentActivity() {
                     .put("linkGapMaxMs", i.linkGapMaxMs ?: JSONObject.NULL).put("linkDropped", i.linkDropped)
                     .put("rxMissed", i.rxMissed ?: JSONObject.NULL).put("rxOverrun", i.rxOverrun ?: JSONObject.NULL)
                     .put("rxErrorCounter", i.rxErrorCounter ?: JSONObject.NULL)
+                    .put("bootReason", i.bootReason ?: JSONObject.NULL).put("elf", i.elf ?: JSONObject.NULL)
+                    .put("idf", i.idf ?: JSONObject.NULL).put("core", i.core ?: JSONObject.NULL)
+                    .put("uptimeS", i.uptimeS ?: JSONObject.NULL).put("abnormalRestarts", i.abnormalRestarts ?: JSONObject.NULL)
             } ?: JSONObject.NULL)
+            // Última falha gravada pelo ESP32 (guardada no aparelho) e por que o Android fechou o app: aba Sensores
+            .put("espFault", com.universal.obddashboard.remote.DeviceStatus.lastFault(this, Vehicles.selectedId(this)) ?: JSONObject.NULL)
+            .put("appExits", com.universal.obddashboard.remote.DeviceStatus.appExits(this))
             .put("canConfigured", canConfigured())
             .put("confirmedDtcs", JSONArray(s.confirmedDtcs))
             .put("pendingDtcs", JSONArray(s.pendingDtcs))

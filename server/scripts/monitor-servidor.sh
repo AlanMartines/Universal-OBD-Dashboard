@@ -9,7 +9,17 @@
 # sai um aviso de "normalizado". O estado fica em /var/lib/obd-monitor.
 #
 # Uso: sudo server/scripts/monitor-servidor.sh        (SEM_ENVIO=1 só mostra, sem pôr e-mail na fila)
+#
+# Configuração opcional em /etc/obd-monitor/monitor.conf (fora do Git), por exemplo:
+#   HC_URL_MONITOR=https://<serviço de healthcheck>/ping/<id>
+# Com ela, cada rodada avisa o serviço externo no começo (/start) e no fim (/<código de saída>): se o
+# servidor inteiro cair (e com ele este aviso por e-mail), quem avisa é o serviço, de fora. O ping
+# nunca derruba o monitor.
 set -euo pipefail
+
+CONF="${CONF:-/etc/obd-monitor/monitor.conf}"
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
 
 SERVER_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PROJETO="${PROJETO:-obd-telemetry}"
@@ -22,11 +32,22 @@ ESTADO="${ESTADO_DIR:-/var/lib/obd-monitor}"
 DB_OWNER="${DB_OWNER:-obd_owner}"
 DB_NAME="${DB_NAME:-obd}"
 HOST="$(hostname)"
+HC_URL_MONITOR="${HC_URL_MONITOR:-}"
 
 log() { echo "$(date '+%F %T') - $*"; }
+# Ping ao healthcheck externo (opcional). Nunca falha e nunca mostra a URL, que funciona como senha.
+hc_ping() {
+  [ -n "$HC_URL_MONITOR" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL_MONITOR%/}/$1" 2>/dev/null ||
+    log "[aviso] o ping ao healthcheck externo falhou ($1)"
+  return 0
+}
 mkdir -p "$ESTADO"
 exec 9>"$ESTADO/.lock"
 flock -n 9 || exit 0
+# Depois da trava: uma rodada que pula porque a anterior ainda roda não manda nada
+trap 'hc_ping "$?"' EXIT
+hc_ping start
 
 declare -A PROBLEMAS=()   # chave -> texto
 

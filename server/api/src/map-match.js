@@ -101,10 +101,15 @@ const rawLegs = (chunk) => chunk.slice(1).map((p, i) => ({
   t: p.t, speed: p.speed ?? null, raw: true, coords: [[chunk[i].lon, chunk[i].lat], [p.lon, p.lat]],
 }));
 
-/** Raio (m) em que o OSRM procura a rua para a posição: o dobro da precisão do GPS; a estimada, a própria precisão. */
+/**
+ * Raio (m) mandado ao OSRM em `radiuses`. O OSRM trata o valor como o desvio-padrão do erro e procura a rua até 3 vezes
+ * ele (mantenedor na lista osrm-talk, 06/2016; match.cpp): por isso vai a própria precisão do GPS, entre 5 e 25 m
+ * (o dobro levava a busca a até 120 m e puxava para a rua paralela). A posição estimada (sem GPS) segue com a própria
+ * precisão até ESTIMATED_RADIUS_M, que também é a distância até a rua aceita para ela.
+ */
 export function radiusFor(p) {
   if (p.estimated) return Math.min(ESTIMATED_RADIUS_M, Math.max(10, Math.round(p.accuracy ?? ESTIMATED_RADIUS_M)));
-  return Math.min(40, Math.max(10, Math.round((p.accuracy ?? 10) * 2)));
+  return Math.min(25, Math.max(5, Math.round(p.accuracy ?? 10)));
 }
 
 const validCoord = (c) => Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1])

@@ -11,7 +11,7 @@ import { gunzipSync } from 'node:zlib';
 import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
-import { buildMaintenance, buildReport, fuelReference, vsReference } from '../src/modules/devices/routes.js';
+import { buildMaintenance, buildReport, fuelReference, TRIPS_LIMIT, vsReference } from '../src/modules/devices/routes.js';
 import { number, tripCsv, tripFileName, tripGpx } from '../src/modules/devices/trip-export.js';
 import { buildHealth, healthFindings } from '../src/modules/devices/health.js';
 // A API real, com banco real: o teste atravessa a mesma fronteira da produção.
@@ -115,6 +115,28 @@ describe('relatórios do dispositivo', () => {
     assert.equal(nov.kmPerL, 10.25);
     assert.ok(!r.monthly.some((m) => m.label === '10/2026'), 'abastecimento removido não entra');
     assert.equal(r.lastPrice, 6.5);
+  });
+
+  test('resumo por mês: km pelo resumo diário e viagens só nos meses cobertos', () => {
+    const d = (iso) => Date.parse(iso);
+    const fuel = { items: [], summary: { avgKmPerL: null, intervals: [] } };
+    // 50 viagens (a lista cheia): a mais antiga em 30/10; outubro não está inteiro na lista
+    const trips = Array.from({ length: TRIPS_LIMIT }, (_, i) => ({ start: d('2026-11-01T12:00:00Z') + i * 3600e3, km: 5 }));
+    trips.push({ start: d('2026-10-30T12:00:00Z'), km: 7 });
+    // dias resumidos: outubro inteiro tem 800 km; 01/11 já resumido (as viagens desse dia não somam de novo)
+    const days = [{ day: '2026-10-05', km: 800 }, { day: '2026-10-30', km: 7 }, { day: '2026-11-01', km: 60 }];
+    const r = buildReport(fuel, trips, days);
+    const out = r.monthly.find((m) => m.label === '10/2026');
+    assert.equal(out.km, 807);
+    assert.equal(out.trips, null);
+    const nov = r.monthly.find((m) => m.label === '11/2026');
+    // 01/11 (das 9h às 23h de Brasília = 15 viagens) vem do resumo diário (60); as outras 35 somam 5 km cada
+    assert.equal(nov.km, 60 + (TRIPS_LIMIT - 15) * 5);
+    // novembro está inteiro na lista: conta as viagens
+    assert.equal(nov.trips, TRIPS_LIMIT);
+    // lista não cheia: conta as viagens
+    const poucas = buildReport(fuel, trips.slice(0, 3), []);
+    assert.equal(poucas.monthly[0].trips, 3);
   });
 });
 
@@ -1290,3 +1312,28 @@ describe('manutenção no painel', () => {
     assert.equal(m.totalCost, 230);
   });
 });
+
+describe('saúde do adaptador e do app', () => {
+  test('monta o cartão com os mesmos textos do app', async () => {
+    const { buildAdapterStatus } = await import('../src/modules/devices/adapter-status.js');
+    assert.equal(buildAdapterStatus(null), null);
+    assert.equal(buildAdapterStatus({ updatedAt: null }), null);
+    const c = buildAdapterStatus({
+      updatedAt: '2026-12-10T12:00:00Z', appVersion: '0.9.119',
+      adapter: { firmware: '2.5', core: '3.0.7', idf: 'v5.1.4', elf: '1a2b3c4d', bootReason: 'cao_de_guarda', uptimeS: 5400, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente' },
+      fault: { task: 'can', pc: '0x400d1234', backtrace: ['0x400d1234', '0x400d5678'], receivedAt: 1 },
+      appExits: [{ at: 1, reason: 'SIGNALED' }, { at: 2, reason: 'CRASH', description: 'NullPointerException' }, { at: 3, reason: 'NOVO' }],
+    });
+    assert.equal(c.rows[0].value, '2.5 · core 3.0.7 · IDF v5.1.4 · build 1a2b3c4d');
+    const inicio = c.rows.find((r) => r.label === 'Último início');
+    assert.equal(inicio.value, 'cão de guarda (travou e reiniciou)');
+    assert.equal(inicio.warn, true);
+    assert.equal(c.rows.find((r) => r.label === 'Ligado há').value, '1 h 30 min');
+    assert.equal(c.rows.find((r) => r.label === 'Sensores').warn, true);
+    assert.equal(c.fault.backtrace, '0x400d1234 0x400d5678');
+    assert.deepEqual(c.exits.map((e) => e.kind), ['system', 'bug', 'system']);
+    assert.equal(c.exits[2].label, 'NOVO');
+    assert.equal(c.exitsBug, 1);
+  });
+});
+

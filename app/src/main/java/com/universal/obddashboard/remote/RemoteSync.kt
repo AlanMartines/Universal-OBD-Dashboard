@@ -116,6 +116,27 @@ object RemoteSync {
         }
     }
 
+    /** Saúde do adaptador (ESP32) e do app: quando o estado firme muda, ou a cada 15 min. Falha aqui não atrapalha a telemetria. */
+    private fun syncDeviceStatus(c: Context, v: String, client: RemoteClient, token: String) {
+        val version = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull().orEmpty()
+        val body = DeviceStatus.payload(c, v, version) ?: return
+        if (!DeviceStatus.shouldSend(c, v, body)) return
+        try {
+            val code = client.uploadDeviceStatus(token, body.toString())
+            when {
+                code in 200..299 -> DeviceStatus.markSent(c, v, body)
+                // Servidor antigo (sem a rota) ou corpo recusado: não insiste até o estado mudar ou passar o intervalo
+                code in 400..499 && code != 401 && code != 429 -> {
+                    Log.w(TAG, "Saúde do adaptador recusada: $code")
+                    DeviceStatus.markSent(c, v, body)
+                }
+                else -> Log.i(TAG, "Saúde do adaptador fica para o próximo envio: $code")
+            }
+        } catch (e: java.io.IOException) {
+            Log.i(TAG, "Saúde do adaptador fica para o próximo envio: ${e.message}")
+        }
+    }
+
     /** Aba Abastecimentos → "Enviar ao painel": a lista do veículo selecionado, na hora. null = não pareado. */
     suspend fun sendFuelUpsNow(context: Context): FuelSync? = lock.withLock {
         val c = context.applicationContext
@@ -162,6 +183,7 @@ object RemoteSync {
         if (result.outcome != RemoteUploader.Outcome.REVOKED) {
             syncFuelUps(c, v, client, token)
             syncMaintenance(c, v, client, token)
+            syncDeviceStatus(c, v, client, token)
             if (result.outcome != RemoteUploader.Outcome.RETRY) syncTrackCorrections(c, v, client, token)
         }
         when (result.outcome) {

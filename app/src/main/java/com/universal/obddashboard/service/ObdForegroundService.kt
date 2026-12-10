@@ -647,7 +647,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 }
             },
             onLink = { link -> TelemetryHub.update { it.copy(canLink = link) } },
-            onInfo = { info -> TelemetryHub.update { it.copy(canInfo = info) } },
+            onInfo = { info ->
+                TelemetryHub.update { it.copy(canInfo = info) }
+                runCatching { com.universal.obddashboard.remote.DeviceStatus.onAdapterInfo(this@ObdForegroundService, vehicleId, info) }
+                    .onFailure { Log.w(TAG, "Falha ao guardar o estado do ESP32", it) }
+            },
             onStatus = { text ->
                 TelemetryHub.update { it.copy(canStatus = text) }
                 recorder?.event("esp32_status") { put("text", text) }

@@ -49,6 +49,16 @@ data class Esp32Info(
     val rxMissed: Long? = null,
     val rxOverrun: Long? = null,
     val rxErrorCounter: Long? = null,
+    /** Linha "# inicio": motivo do último início (energia, travamento, cao_de_guarda...) e a identidade do build (firmware 2.5). */
+    val bootReason: String? = null,
+    val elf: String? = null,
+    val idf: String? = null,
+    val core: String? = null,
+    /** Linha "# saude": segundos ligado e reinícios anormais desde a última vez que ligou pela energia. */
+    val uptimeS: Long? = null,
+    val abnormalRestarts: Long? = null,
+    /** Última falha gravada pelo ESP32 (core dump; linha "# falha", firmware 2.5). */
+    val fault: Esp32Fault? = null,
 ) {
     /** Junta a janela medida pelo celular. */
     fun withLink(w: LinkMeter.Window): Esp32Info =
@@ -61,6 +71,8 @@ data class Esp32Info(
         private val SENSOR = Regex("^# (bmp180|lsm6ds3) (ok|ausente|sem resposta)\\b.*$")
         private val MAG = Regex("^# mag (ok|ausente|sem resposta)(?: (qmc5883l|qmc5883p|hmc5883l)\\b)?.*$")
         private val ERROR = Regex("^# ERRO (.+)$")
+        private val WORD = Regex("^[A-Za-z0-9._+-]{1,32}$")
+        private fun word(v: String?): String? = v?.takeIf { WORD.matches(it) }
         private val FIELD = Regex("(\\w+)=(\\S+)")
         private val UNIT = Regex("^(-?\\d+(?:\\.\\d+)?)(?:ms|s|%)$")
 
@@ -86,6 +98,7 @@ data class Esp32Info(
                     restarts = cur.restarts + if (again) 1 else 0,
                     framesPerSec = null, statsAt = null, frames = null,
                     btCongPerSec = null, btCong = null, btCongAt = null, btWaitMaxMs = null,
+                    bootReason = null, uptimeS = null,
                 )
             }
             BITRATE.matchEntire(l)?.let { return cur.copy(bitrateKbps = it.groupValues[1].toInt()) }
@@ -121,13 +134,53 @@ data class Esp32Info(
                     rxMissed = f["rx_fila"]?.toLongOrNull(),
                     rxOverrun = f["rx_estouro"]?.toLongOrNull(),
                     rxErrorCounter = f["rx_rec"]?.toLongOrNull(),
+                    uptimeS = f["ligado"]?.toLongOrNull() ?: cur.uptimeS,
+                    abnormalRestarts = f["reinicios_anormais"]?.toLongOrNull() ?: cur.abnormalRestarts,
+                    bootReason = cur.bootReason ?: word(f["motivo"]),
                 )
             }
+            if (l.startsWith("# inicio ")) {
+                val f = FIELD.findAll(l).associate { it.groupValues[1] to it.groupValues[2] }
+                return cur.copy(
+                    bootReason = word(f["motivo"]) ?: cur.bootReason,
+                    elf = f["elf"]?.takeIf { it.matches(Regex("^[0-9a-f]{1,16}$")) } ?: cur.elf,
+                    idf = word(f["idf"]) ?: cur.idf, core = word(f["core"]) ?: cur.core,
+                )
+            }
+            if (l.startsWith("# falha")) return cur.copy(fault = Esp32Fault.parse(l, now, cur.firmware) ?: cur.fault)
             if (l == "# bateria ausente") return cur.copy(batt = "ausente")
             if (l.startsWith("# descanso")) return cur.copy(resting = true, framesPerSec = null)
             if (l.startsWith("# acordou")) return cur.copy(resting = false)
             ERROR.matchEntire(l)?.let { return cur.copy(error = it.groupValues[1]) }
             return null
+        }
+    }
+}
+
+/**
+ * Falha gravada pelo ESP32 (core dump na flash), mandada uma vez depois do início: tarefa, PC e backtrace, e os 8 primeiros
+ * hex do SHA do ELF que gerou o dump (para decodificar os endereços com o addr2line do mesmo build).
+ * Formato: `# falha tarefa=can pc=0x400d1234 bt=0x400d1234,0x400d5678 elf=1a2b3c4d`.
+ */
+data class Esp32Fault(
+    val task: String?,
+    val pc: String?,
+    val backtrace: List<String>,
+    val elf: String?,
+    val firmware: String?,
+    val receivedAt: Long,
+) {
+    companion object {
+        private val FIELD = Regex("(\\w+)=(\\S+)")
+        private val HEX = Regex("^0x[0-9a-fA-F]{1,8}$")
+
+        fun parse(line: String, now: Long, firmware: String?): Esp32Fault? {
+            val f = FIELD.findAll(line).associate { it.groupValues[1] to it.groupValues[2] }
+            val pc = f["pc"]?.takeIf { HEX.matches(it) }
+            val bt = f["bt"]?.split(',')?.filter { HEX.matches(it) }?.take(16).orEmpty()
+            val task = f["tarefa"]?.takeIf { it.matches(Regex("^[A-Za-z0-9._-]{1,24}$")) }
+            if (pc == null && bt.isEmpty() && task == null) return null
+            return Esp32Fault(task, pc, bt, f["elf"]?.takeIf { it.matches(Regex("^[0-9a-f]{1,16}$")) }, firmware, now)
         }
     }
 }

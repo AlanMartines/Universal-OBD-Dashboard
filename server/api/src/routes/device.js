@@ -392,6 +392,69 @@ export default function deviceRoutes(app, { pool, live, limit }) {
     return { stored: items.length, records: records.length };
   });
 
+  // Saúde do adaptador (ESP32) e do app: só o estado mais recente. A resposta só confirma: nunca leva comandos.
+  const safeText = (max) => ({ type: 'string', maxLength: max, pattern: '^[^\\u0000-\\u001f<>]*$' });
+  const word = (max) => ({ type: 'string', maxLength: max, pattern: '^[A-Za-z0-9._+-]*$' });
+  const count = { type: 'integer', minimum: 0, maximum: 1e13 };   // cabe um horário em ms
+  const sensor = { enum: ['ok', 'ausente', 'sem resposta'] };
+  const hex = { type: 'string', pattern: '^0x[0-9a-fA-F]{1,8}$' };
+  app.post('/api/v1/device-status', {
+    ...limit(30, '1 minute', (request) => sha256(String(request.headers.authorization ?? request.clientIp)).toString('hex')),
+    bodyLimit: 16 * 1024,
+    preValidation: requireDevice,
+    schema: {
+      body: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          appVersion: word(32),
+          adapter: {
+            type: ['object', 'null'],
+            additionalProperties: false,
+            properties: {
+              firmware: word(16), bootReason: word(24), elf: { type: 'string', pattern: '^[0-9a-f]{0,16}$' },
+              idf: word(32), core: word(16), uptimeS: count, restarts: count, abnormalRestarts: count,
+              frames: count, lost: count, busErrors: count, rxMissed: count, rxOverrun: count,
+              bmp: sensor, lsm: sensor, mag: sensor, magChip: word(16), batt: sensor,
+              resting: { type: 'boolean' }, error: safeText(120), seenAt: count,
+            },
+          },
+          fault: {
+            type: ['object', 'null'],
+            additionalProperties: false,
+            properties: {
+              task: word(24), pc: hex, backtrace: { type: 'array', maxItems: 16, items: hex },
+              elf: { type: 'string', pattern: '^[0-9a-f]{0,16}$' }, firmware: word(16), receivedAt: count,
+            },
+          },
+          appExits: {
+            type: 'array',
+            maxItems: 10,
+            items: {
+              type: 'object',
+              required: ['at', 'reason'],
+              additionalProperties: false,
+              properties: {
+                at: count, reason: word(32), description: safeText(160), importance: { type: 'integer', minimum: 0, maximum: 1000 },
+                appVersion: word(32),
+              },
+            },
+          },
+        },
+      },
+    },
+  }, async (request) => {
+    await pool.query(
+      `INSERT INTO device_status (device_id, payload, updated_at) VALUES ($1, $2, now())
+       ON CONFLICT (device_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+      [request.device.id, JSON.stringify(request.body)],
+    );
+    if (request.body.appVersion) {
+      await pool.query('UPDATE devices SET app_version = $2 WHERE id = $1 AND app_version IS DISTINCT FROM $2', [request.device.id, request.body.appVersion]);
+    }
+    return { ok: true };
+  });
+
   // Última leitura, para quem está olhando agora. Não vai ao banco; quem guarda o histórico é /telemetry.
   // A resposta só diz quantas pessoas assistem, para o app reduzir o envio: nunca leva comandos.
   app.post('/api/v1/live', {
