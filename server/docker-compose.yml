@@ -10,8 +10,11 @@ x-hardening: &hardening
       max-size: "10m"
       max-file: "5"
 
+# Nome do contêiner pelo projeto: a homologação (-p obd-homolog) usa este mesmo arquivo sem colidir.
 services:
   db:
+    container_name: ${COMPOSE_PROJECT_NAME}-db
+    hostname: ${COMPOSE_PROJECT_NAME}-db
     <<: *hardening
     # Presa por digest, como as outras imagens; o Dependabot (docker-compose) propõe a troca.
     image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
@@ -34,6 +37,8 @@ services:
     mem_limit: 512m
 
   api:
+    container_name: ${COMPOSE_PROJECT_NAME}-api
+    hostname: ${COMPOSE_PROJECT_NAME}-api
     <<: *hardening
     build: ./api
     depends_on:
@@ -72,6 +77,8 @@ services:
       retries: 5
 
   web:
+    container_name: ${COMPOSE_PROJECT_NAME}-web
+    hostname: ${COMPOSE_PROJECT_NAME}-web
     <<: *hardening
     build: ./web
     depends_on:
@@ -118,6 +125,8 @@ services:
   # Usa a mesma imagem do serviço "mapas" (OSRM v26 com os pacotes do Alpine atualizados), sem usuário
   # root; a imagem oficial do OSRM tem falhas conhecidas nos pacotes do sistema.
   osrm:
+    container_name: ${COMPOSE_PROJECT_NAME}-osrm
+    hostname: ${COMPOSE_PROJECT_NAME}-osrm
     <<: *hardening
     build: ./mapas
     command: ["sh", "/vigia.sh"]
@@ -138,6 +147,8 @@ services:
   # pedidos só da API (rede interna "mapas") e é o único com saída para a internet, para baixar das
   # fontes públicas (a lista de servidores permitidos fica no código).
   mapas:
+    container_name: ${COMPOSE_PROJECT_NAME}-mapas
+    hostname: ${COMPOSE_PROJECT_NAME}-mapas
     <<: *hardening
     build: ./mapas
     environment:
@@ -156,6 +167,8 @@ services:
 
   # Tarefas periódicas isoladas: se parar, API e painel seguem funcionando.
   worker:
+    container_name: ${COMPOSE_PROJECT_NAME}-worker
+    hostname: ${COMPOSE_PROJECT_NAME}-worker
     <<: *hardening
     build: ./api
     command: ["node", "src/worker.js"]
@@ -183,6 +196,8 @@ services:
 
   # Único serviço com saída para o SMTP. Se parar, só o envio de e-mails fica pendente.
   mailer:
+    container_name: ${COMPOSE_PROJECT_NAME}-mailer
+    hostname: ${COMPOSE_PROJECT_NAME}-mailer
     <<: *hardening
     build: ./api
     command: ["node", "src/mailer.js"]

@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Servidor: contêineres com nome fixo.** Cada serviço do Docker Compose ganha `container_name` (`<projeto>-<serviço>`, como `obd-telemetry-api`, sem o `-1`) e `hostname` com o mesmo nome; os serviços continuam se achando pelo nome curto (`db`, `api`...). O nome vem do projeto, então a homologação (`obd-homolog`) usa o mesmo arquivo sem colidir.
+
 ### Adicionado
 - **Painel: viagens guardadas para sempre.** As leituras continuam sendo apagadas depois de 90 dias, mas cada viagem fica com um resumo (início, fim, km, litros, velocidade e temperatura máximas, códigos de falha) e o percurso simplificado (até 300 pontos, sem perder as paradas). A lista de viagens do veículo passa a ter páginas e mostra todas; as antigas levam a etiqueta "Resumo" e abrem com o mapa e a comparação, sem a simulação e a exportação, que precisam das leituras completas.
 - **Painel: avisos do carro por e-mail.** O painel avisa o dono do veículo de falha nova lida da injeção, motor acima da temperatura crítica numa viagem, bateria fraca com o carro parado, manutenção vencida e celular sem mandar nada há 7 dias. Cada aviso sai uma vez por acontecimento (a mesma falha só volta depois de 30 dias; bateria fraca, no máximo a cada 3 dias), nunca leva a localização e pode ser desligado tipo a tipo em Meus Dados → "Avisos do carro por e-mail". Ao entrar no ar, o que já existia só é marcado, sem avisos antigos.
