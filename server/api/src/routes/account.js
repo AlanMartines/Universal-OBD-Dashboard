@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import { audit } from '../db.js';
 import { fail } from '../errors.js';
 import { passwordField } from '../schemas.js';
+import { VEHICLE_ALERT_IDS, VEHICLE_ALERT_KINDS } from '../vehicle-alerts.js';
 import { normalizeEmail, isValidEmail, randomToken, sha256, verifyPassword } from '../security.js';
 
 const EMAIL_LINK_HOURS = 1;
@@ -29,7 +30,7 @@ export default function accountRoutes(app, {
 
   app.get('/internal/account', { preValidation: requireSession }, async (request) => {
     const { rows } = await pool.query(
-      `SELECT u.username, u.display_name, u.email, u.role, u.disabled, u.avatar_updated_at, u.totp_enabled_at,
+      `SELECT u.username, u.display_name, u.email, u.role, u.disabled, u.avatar_updated_at, u.totp_enabled_at, u.vehicle_alerts_off,
               (SELECT count(*)::int FROM recovery_codes r WHERE r.user_id = u.id) AS recovery_left,
               c.new_email AS pending_email
          FROM users u LEFT JOIN email_changes c ON c.user_id = u.id AND c.expires_at > now()
@@ -46,7 +47,26 @@ export default function accountRoutes(app, {
       mfaEnabled: Boolean(u.totp_enabled_at),
       recoveryLeft: u.recovery_left,
       avatarVersion: u.avatar_updated_at ? u.avatar_updated_at.getTime() : null,
+      // Avisos do carro por e-mail: todos ligados, menos os que a pessoa desligou
+      vehicleAlerts: VEHICLE_ALERT_KINDS.map(([id, label]) => ({ id, label, on: !(u.vehicle_alerts_off ?? []).includes(id) })),
     };
+  });
+
+  app.post('/internal/account/vehicle-alerts', {
+    ...limit(30, '1 hour', perUser),
+    preValidation: requireOwnReady,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['on'],
+        additionalProperties: false,
+        properties: { on: { type: 'array', maxItems: VEHICLE_ALERT_IDS.length, uniqueItems: true, items: { enum: VEHICLE_ALERT_IDS } } },
+      },
+    },
+  }, async (request) => {
+    const off = VEHICLE_ALERT_IDS.filter((id) => !request.body.on.includes(id));
+    await pool.query('UPDATE users SET vehicle_alerts_off = $2 WHERE id = $1', [request.session.user.id, off]);
+    return { ok: true, off };
   });
 
   app.post('/internal/account/profile', {

@@ -72,6 +72,7 @@ export const NOTICES = {
   reauth_ok: 'Senha confirmada. Repita a ação: ações sensíveis ficam liberadas por 10 minutos.',
   mfa_admins_updated: 'Exigência de 2FA para os donos de conta atualizada.',
   profile_saved: 'Dados atualizados.',
+  vehicle_alerts_saved: 'Avisos do carro atualizados.',
   password_saved: 'Senha alterada.',
   photo_saved: 'Foto atualizada.',
   photo_removed: 'Foto removida.',

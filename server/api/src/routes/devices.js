@@ -4,6 +4,7 @@ import { fuelSummary } from '../fuel.js';
 import { maintenanceOverview } from '../maintenance.js';
 import { audit, FUEL_REMOVED_DAYS } from '../db.js';
 import { fail } from '../errors.js';
+import { TRIP_AGGREGATE } from '../trips.js';
 import { pageNumberSchema, pageSizeSchema, paged } from '../pagination.js';
 import { deviceName, MAX_LIVE_PER_USER, PAIRING_MINUTES, uuidParam } from '../schemas.js';
 import { formatPairingCode, generatePairingCode, sha256 } from '../security.js';
@@ -184,46 +185,73 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     };
   });
 
-  // Viagens montadas a partir das amostras guardadas (90 dias): distância e combustível somados no tempo.
+  // Viagens: as recentes (ainda com amostras) montadas na hora; as demais, do resumo guardado em `trips`, que fica
+  // depois da limpeza das amostras. `stored` = a viagem não tem mais as leituras (só o resumo e o percurso simplificado).
   app.get('/internal/devices/:id/trips', {
     preValidation: requireReady,
     schema: {
       params: uuidParam,
-      // tripId: só aquela viagem (a página da viagem abre também as que já saíram das 50 últimas)
-      querystring: { type: 'object', additionalProperties: false, properties: { tripId: { type: 'string', pattern: '^[0-9]{1,15}$' } } },
+      querystring: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          // tripId: só aquela viagem (a página da viagem)
+          tripId: { type: 'string', pattern: '^[0-9]{1,15}$' },
+          page: pageNumberSchema,
+          pageSize: pageSizeSchema,
+        },
+      },
     },
   }, async (request) => {
     const device = await loadDevice(request);
     const tripId = request.query.tripId ?? null;
-    const { rows } = await pool.query(
-      `WITH s AS (
-         SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
-                (metrics->>'coolant_temp')::float AS coolant,
-                extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt
-           FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL AND ($2::bigint IS NULL OR trip_id = $2::bigint))
-       SELECT trip_id, min(ts) AS started, max(ts) AS ended, max(speed) AS max_speed, max(coolant) AS max_coolant,
-              sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END) AS km,
-              sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters
-         FROM s GROUP BY trip_id ORDER BY started DESC LIMIT 50`,
-      [device.id, tripId],
-    );
-    // Uma viagem só: junto vão os códigos de falha lidos durante ela
-    const dtcs = tripId && rows.length ? (await pool.query(
-      `SELECT DISTINCT unnest(dtcs) AS code FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint ORDER BY code`,
-      [device.id, tripId],
-    )).rows.map((r) => r.code) : undefined;
-    return {
-      ...(dtcs ? { dtcs } : {}),
-      trips: rows.map((r) => {
-        const km = r.km ?? 0;
-        const liters = r.liters ?? 0;
-        return {
-          id: Number(r.trip_id), start: r.started, end: r.ended,
-          minutes: Math.round((r.ended - r.started) / 60000), km, liters,
-          kmPerL: liters > 0.05 && km > 0.5 ? km / liters : null, maxSpeed: r.max_speed, maxCoolant: r.max_coolant,
-        };
-      }),
+    const toTrip = (r) => {
+      const km = r.km ?? 0;
+      const liters = r.liters ?? 0;
+      return {
+        id: Number(r.trip_id), start: r.started, end: r.ended,
+        minutes: Math.round((r.ended - r.started) / 60000), km, liters,
+        kmPerL: liters > 0.05 && km > 0.5 ? km / liters : null, maxSpeed: r.max_speed, maxCoolant: r.max_coolant,
+        stored: Boolean(r.stored),
+      };
     };
+    if (tripId) {
+      // Uma viagem só: das amostras, se ainda existirem; senão, do resumo guardado. Junto vão as falhas lidas nela.
+      const live = (await pool.query(TRIP_AGGREGATE('trip_id = $2::bigint'), [device.id, tripId])).rows;
+      if (live.length) {
+        const dtcs = (await pool.query(
+          `SELECT DISTINCT unnest(dtcs) AS code FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint ORDER BY code`,
+          [device.id, tripId],
+        )).rows.map((r) => r.code);
+        return { dtcs, trips: live.map(toTrip) };
+      }
+      const kept = (await pool.query(
+        `SELECT trip_id, started, ended, km, liters, max_speed, max_coolant, dtcs, true AS stored
+           FROM trips WHERE device_id = $1 AND trip_id = $2::bigint`,
+        [device.id, tripId],
+      )).rows;
+      return { dtcs: kept[0]?.dtcs ?? [], trips: kept.map(toTrip) };
+    }
+    // Lista: as viagens com amostras nos últimos 2 dias saem na hora (o worker resume as dos últimos 3 a cada hora);
+    // as outras, do resumo guardado, marcadas se as amostras já foram apagadas.
+    const recent = `trip_id IN (SELECT DISTINCT trip_id FROM telemetry_samples
+      WHERE device_id = $1 AND trip_id IS NOT NULL AND ts > now() - interval '2 days')`;
+    const union = `WITH live AS (${TRIP_AGGREGATE(recent)}),
+      kept AS (
+        SELECT t.trip_id, t.started, t.ended, t.max_speed, t.max_coolant, t.samples, t.km, t.liters,
+               NOT EXISTS (SELECT 1 FROM telemetry_samples x WHERE x.device_id = $1 AND x.trip_id = t.trip_id) AS stored
+          FROM trips t WHERE t.device_id = $1 AND t.trip_id NOT IN (SELECT trip_id FROM live)),
+      todas AS (
+        SELECT trip_id, started, ended, max_speed, max_coolant, km, liters, false AS stored FROM live
+        UNION ALL SELECT trip_id, started, ended, max_speed, max_coolant, km, liters, stored FROM kept)`;
+    const { rows, pagination } = await paged(pool, {
+      countSql: `${union} SELECT count(*)::int AS total FROM todas`,
+      listSql: `${union} SELECT * FROM todas ORDER BY started DESC`,
+      params: [device.id],
+      page: request.query.page,
+      pageSize: request.query.pageSize ?? '50',
+    });
+    return { trips: rows.map(toTrip), pagination };
   });
 
   // Saúde do carro ao longo do tempo: o resumo diário (guardado além da limpeza das amostras).
@@ -513,7 +541,7 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       AND ($2::bigint IS NULL OR trip_id = $2::bigint) AND ($2::bigint IS NOT NULL OR ts > now() - make_interval(mins => $3))`;
     const { rows: [{ total }] } = await pool.query(`SELECT count(*)::int AS total FROM telemetry_samples WHERE ${scope}`, [device.id, tripId, minutes]);
     const step = Math.max(1, Math.ceil(total / ROUTE_MAX_POINTS));
-    const { rows } = await pool.query(
+    let { rows } = await pool.query(
       `SELECT ts, latitude, longitude, speed, accuracy, estimated, rpm, kmpl FROM (
          SELECT ts, latitude, longitude, COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed,
                 COALESCE(gps_accuracy, CASE WHEN jsonb_typeof(metrics->'derived.estAccuracyM') = 'number'
@@ -526,6 +554,17 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
        ) t WHERE n % $4 = 1 OR $4 = 1 OR n = c ORDER BY ts`,
       [device.id, tripId, minutes, step],
     );
+    // Viagem cujas amostras a limpeza já apagou: o percurso simplificado guardado em `trips`.
+    let stored = false;
+    if (tripId && !total) {
+      const kept = (await pool.query('SELECT route FROM trips WHERE device_id = $1 AND trip_id = $2::bigint', [device.id, tripId])).rows[0];
+      if (kept?.route?.length) {
+        stored = true;
+        rows = kept.route.map(([lon, lat, t, speed, rpm]) => ({
+          ts: new Date(t * 1000), latitude: lat, longitude: lon, speed, accuracy: null, estimated: false, rpm, kmpl: null,
+        }));
+      }
+    }
     const gapSeconds = Math.max(60, step * 10);
     // Rotação e consumo instantâneo vão junto para o gráfico do trajeto, ligado ao mapa.
     const points = rows.map((r) => ({ t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, rpm: r.rpm, kmpl: r.kmpl }));
@@ -549,7 +588,7 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       snapStatus = 'ok';
       snapped = [];
     }
-    return { total, gapSeconds, trips, points, snapped, snapStatus, snapAvailable: snapOn };
+    return { total: stored ? rows.length : total, stored, gapSeconds, trips, points, snapped, snapStatus, snapAvailable: snapOn };
   });
 
   // Novo código para um dispositivo que já existe (troca de celular, app reinstalado, identificador novo):

@@ -166,6 +166,7 @@ services:
       DATABASE_URL: postgres://${APP_DB_USER:-obd_app}:${APP_DB_PASSWORD}@db:5432/${DB_NAME:-obd}
       RETENTION_DAYS: ${RETENTION_DAYS:-90}
       PURGE_INTERVAL_MINUTES: ${PURGE_INTERVAL_MINUTES:-60}
+      VEHICLE_ALERT_MINUTES: ${VEHICLE_ALERT_MINUTES:-5}
     networks: [backend]
     read_only: true
     tmpfs:
