@@ -4,9 +4,11 @@
     <p class="page-subtitle"><a href="/dispositivos/{{device.id}}#viagens">{{device.name}}</a> · {{date trip.start}} até {{date trip.end}}</p>
   </div>
   <div class="page-header-actions">
+{{#unless trip.stored}}
     <a class="btn btn-outline-primary btn-sm" href="/painel-veiculo?dispositivo={{device.id}}&amp;viagem={{trip.id}}"><i class="fa-solid fa-circle-play me-1" aria-hidden="true"></i>Simular no painel</a>
     <a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/csv" download><i class="fa-solid fa-file-csv me-1" aria-hidden="true"></i>Exportar (.csv)</a>
     {{#if locationAllowed}}<a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/gpx" download><i class="fa-solid fa-map-location-dot me-1" aria-hidden="true"></i>Exportar (.gpx)</a>{{/if}}
+    {{/unless}}
   </div>
 </div>
 
@@ -20,7 +22,7 @@
   <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Vel. máxima</div><div class="h4 mb-0 font-telemetry">{{num trip.maxSpeed 0}} <small class="fs-6 text-body-secondary">km/h</small></div></div></div>
   <div class="col"><div class="stat-panel h-100"><div class="small text-body-secondary">Temp. máxima</div><div class="h4 mb-0 font-telemetry">{{num trip.maxCoolant 0}} <small class="fs-6 text-body-secondary">°C</small></div></div></div>
 </div>
-<p class="small text-body-secondary mb-3">Distância e combustível estimados pela velocidade e pelo consumo instantâneo; custo pelo último preço por litro registrado.</p>
+<p class="small text-body-secondary mb-3">Distância e combustível estimados pela velocidade e pelo consumo instantâneo; custo pelo último preço por litro registrado.{{#if trip.stored}} As leituras completas desta viagem já foram apagadas (ficam 90 dias): sobram o resumo e o percurso simplificado, sem simulação nem exportação.{{/if}}</p>
 
 {{#if locationAllowed}}
 <section class="stat-panel mb-3" id="route-card" data-device-id="{{device.id}}" data-trip="{{trip.id}}" data-has-map="{{hasMap}}" data-map-file="{{mapFile}}" data-map-version="{{mapVersion}}" aria-labelledby="route-title">

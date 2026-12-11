@@ -1316,6 +1316,32 @@ describe('API', () => {
       assert.ok(r.points.length <= 2001);
       assert.ok(Math.abs(r.points.at(-1).lat - (-10 - 4500 / 100000)) < 1e-9);
     });
+
+    test('viagem guardada em trips: segue na lista, na página e no mapa depois da limpeza das amostras', async () => {
+      const { rollupTrips, simplifyRoute } = await import('../src/trips.js');
+      assert.ok(await rollupTrips(pool, 3) >= 2);
+      assert.equal(await rollupTrips(pool, 3), 0, 'sem amostra nova, nada a regravar');
+      await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1 AND trip_id = 1', [dev.id]);
+      const lista = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips`, { token: dono })).json();
+      assert.deepEqual(lista.trips.map((t) => [t.id, t.stored]).sort(), [[1, true], [2, false]]);
+      assert.equal(lista.pagination.total, 2);
+      const uma = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=1`, { token: dono })).json();
+      assert.equal(uma.trips[0].stored, true);
+      assert.ok(uma.trips[0].km > 0);
+      const mapa = (await route(dono, 'minutes=1440&tripId=1')).json();
+      assert.equal(mapa.stored, true);
+      assert.equal(mapa.points.length, 20);
+      assert.equal(mapa.points[0].lat, -10.001);
+      assert.equal(mapa.points[0].rpm, 1001);
+      // limpeza parcial não apaga o resumo completo
+      await rollupTrips(pool, 3);
+      assert.equal((await pool.query('SELECT samples FROM trips WHERE device_id = $1 AND trip_id = 1', [dev.id])).rows[0].samples, 20);
+      // simplificação: reta vira 2 pontos; uma lacuna longa no meio fica marcada
+      const reta = Array.from({ length: 1000 }, (_, k) => [-20 - k / 1e5, -10, k, 30, 2000]);
+      assert.equal(simplifyRoute(reta, 300).length, 2);
+      const comLacuna = reta.map((p, k) => (k >= 500 ? [p[0], p[1], p[2] + 600, p[3], p[4]] : p));
+      assert.equal(simplifyRoute(comLacuna, 300).length, 4);
+    });
   });
 
   describe('correção do percurso estimado', () => {

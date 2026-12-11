@@ -8,7 +8,7 @@ Recebe do app Universal OBD os dados já tratados e mostra tudo em um painel web
 |---|---|---|
 | `web` | Painel (Handlebars e Bootstrap locais) e única porta publicada | `edge`, `app` |
 | `api` | Regras, autenticação e gravação | `app`, `backend` |
-| `worker` | Limpeza periódica; se parar, o resto continua | `backend` |
+| `worker` | Limpeza periódica, resumo das viagens (guardadas depois da limpeza) e avisos do carro por e-mail; se parar, o resto continua | `backend` |
 | `mailer` | Envio de e-mails por SMTP, a partir de uma fila no banco; se parar, só os envios ficam pendentes | `backend`, `mail` |
 | `db` | PostgreSQL, sem porta publicada | `backend` |
 | `mapas` | Baixa e prepara os mapas pedidos na página Mapas; sem acesso ao Docker | `mapas`, `download` |

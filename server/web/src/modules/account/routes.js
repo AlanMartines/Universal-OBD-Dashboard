@@ -89,6 +89,18 @@ export default function accountRoutes(app, {
     }
   });
 
+  app.post('/meus-dados/avisos-do-carro', { preHandler: requireUser }, async (request, reply) => {
+    const raw = request.body?.on;
+    const on = (Array.isArray(raw) ? raw : raw == null ? [] : [raw]).map(String);
+    try {
+      await api(request, 'POST', '/internal/account/vehicle-alerts', { body: { on: [...new Set(on)] } });
+      return reply.redirect('/meus-dados?ok=vehicle_alerts_saved#avisos-carro', 303);
+    } catch (error) {
+      if (!clientError(error)) throw error;
+      return accountView(request, reply, error.status, { error: message(error.code) });
+    }
+  });
+
   app.post('/meus-dados/email', { preHandler: requireUser }, async (request, reply) => {
     const { newEmail, confirmEmail, currentPassword } = request.body ?? {};
     if (String(newEmail ?? '').trim().toLowerCase() !== String(confirmEmail ?? '').trim().toLowerCase()) {

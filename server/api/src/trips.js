@@ -1,0 +1,137 @@
+// Viagens: as contas a partir das amostras (as mesmas da aba Viagens) e o resumo guardado em `trips`, que fica
+// depois que a limpeza apaga as amostras.
+
+/** Pontos guardados por viagem, no máximo. */
+export const TRIP_ROUTE_MAX = 300;
+/** Tolerância inicial da simplificação, em metros (sobe até caber em TRIP_ROUTE_MAX). */
+const TOLERANCE_M = 8;
+
+/** Contas de cada viagem a partir das amostras; `scope` filtra quais viagens (SQL com $1 = aparelho). */
+export const TRIP_AGGREGATE = (scope) => `
+  WITH s AS (
+    SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
+           (metrics->>'coolant_temp')::float AS coolant,
+           extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt
+      FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL AND (${scope}))
+  SELECT trip_id, min(ts) AS started, max(ts) AS ended, max(speed) AS max_speed, max(coolant) AS max_coolant,
+         count(*)::int AS samples,
+         sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END) AS km,
+         sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters
+    FROM s GROUP BY trip_id`;
+
+/** Distância aproximada em metros entre dois pontos [lon, lat] (equiretangular; basta para trechos curtos). */
+function project(points) {
+  const lat0 = (points.reduce((a, p) => a + p[1], 0) / points.length) * Math.PI / 180;
+  const k = 111_320;
+  return points.map((p) => [p[0] * k * Math.cos(lat0), p[1] * k]);
+}
+
+function segDist(p, a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0;
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+/** Douglas-Peucker sem recursão: índices dos pontos mantidos (sempre o primeiro e o último). */
+function keepIndices(xy, tol) {
+  const keep = new Uint8Array(xy.length);
+  keep[0] = 1;
+  keep[xy.length - 1] = 1;
+  const stack = [[0, xy.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    let max = -1;
+    let at = -1;
+    for (let k = i + 1; k < j; k++) {
+      const d = segDist(xy[k], xy[i], xy[j]);
+      if (d > max) { max = d; at = k; }
+    }
+    if (at > 0 && max > tol) {
+      keep[at] = 1;
+      stack.push([i, at], [at, j]);
+    }
+  }
+  return keep;
+}
+
+/**
+ * Simplifica o percurso [[lon, lat, ...extras]] até caber em [max] pontos, guardando curvas e paradas.
+ * Lacunas longas (o carro desligado no meio da viagem) não somem: o ponto antes e o depois da lacuna ficam.
+ */
+export function simplifyRoute(points, max = TRIP_ROUTE_MAX, gapS = 60) {
+  if (points.length <= max) return points;
+  const xy = project(points);
+  let tol = TOLERANCE_M;
+  for (let round = 0; round < 20; round++) {
+    const keep = keepIndices(xy, tol);
+    for (let k = 1; k < points.length; k++) {
+      if (points[k][2] - points[k - 1][2] > gapS) { keep[k] = 1; keep[k - 1] = 1; }
+    }
+    const out = points.filter((_, k) => keep[k]);
+    if (out.length <= max) return out;
+    tol *= 1.6;
+  }
+  // Ainda grande (muitas lacunas): pega a cada N, com o primeiro e o último
+  const step = Math.ceil(points.length / max);
+  return points.filter((_, k) => k % step === 0 || k === points.length - 1);
+}
+
+const round = (v, d) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+
+/**
+ * Fecha em `trips` as viagens com amostras nos últimos [days] dias (todas as amostras delas, não só as do período).
+ * Viagem com menos amostras do que já foi guardado (limpeza parcial) não sobrescreve o resumo completo.
+ * @return quantas viagens foram gravadas
+ */
+export async function rollupTrips(pool, days) {
+  const { rows: devices } = await pool.query(
+    `SELECT DISTINCT device_id FROM telemetry_samples
+      WHERE trip_id IS NOT NULL AND ts >= now() - make_interval(days => $1)`,
+    [days],
+  );
+  let saved = 0;
+  for (const { device_id: deviceId } of devices) {
+    const { rows: trips } = await pool.query(
+      TRIP_AGGREGATE(`trip_id IN (SELECT DISTINCT trip_id FROM telemetry_samples
+        WHERE device_id = $1 AND trip_id IS NOT NULL AND ts >= now() - make_interval(days => $2))`),
+      [deviceId, days],
+    );
+    const { rows: known } = await pool.query(
+      'SELECT trip_id, samples FROM trips WHERE device_id = $1 AND trip_id = ANY($2::bigint[])',
+      [deviceId, trips.map((t) => t.trip_id)],
+    );
+    const before = new Map(known.map((k) => [String(k.trip_id), k.samples]));
+    for (const t of trips) {
+      const had = before.get(String(t.trip_id));
+      if (had !== undefined && had >= t.samples) continue;   // nada novo (ou limpeza parcial)
+      const { rows: pts } = await pool.query(
+        `SELECT longitude AS lon, latitude AS lat, extract(epoch FROM ts)::bigint AS t,
+                COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed, (metrics->>'rpm')::double precision AS rpm
+           FROM telemetry_samples
+          WHERE device_id = $1 AND trip_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY ts`,
+        [deviceId, t.trip_id],
+      );
+      const route = simplifyRoute(pts.map((p) => [round(p.lon, 6), round(p.lat, 6), Number(p.t), round(p.speed, 1), round(p.rpm, 0)]));
+      const { rows: [{ dtcs }] } = await pool.query(
+        `SELECT coalesce(array_agg(DISTINCT code ORDER BY code), '{}') AS dtcs
+           FROM telemetry_samples, unnest(dtcs) AS code WHERE device_id = $1 AND trip_id = $2`,
+        [deviceId, t.trip_id],
+      );
+      await pool.query(
+        `INSERT INTO trips AS x (device_id, trip_id, started, ended, samples, km, liters, max_speed, max_coolant, dtcs, route, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
+         ON CONFLICT (device_id, trip_id) DO UPDATE SET
+           started = EXCLUDED.started, ended = EXCLUDED.ended, samples = EXCLUDED.samples, km = EXCLUDED.km,
+           liters = EXCLUDED.liters, max_speed = EXCLUDED.max_speed, max_coolant = EXCLUDED.max_coolant,
+           dtcs = EXCLUDED.dtcs, route = EXCLUDED.route, updated_at = now()
+         WHERE EXCLUDED.samples >= x.samples`,
+        [deviceId, t.trip_id, t.started, t.ended, t.samples, t.km, t.liters, t.max_speed, t.max_coolant, dtcs,
+          route.length ? JSON.stringify(route) : null],
+      );
+      saved += 1;
+    }
+  }
+  return saved;
+}

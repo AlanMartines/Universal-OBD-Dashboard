@@ -161,6 +161,8 @@ export async function purgeExpired(pool, retentionDays) {
   // auditoria: pela função (a aplicação não tem DELETE na tabela depois do scripts/proteger-auditoria.sh)
   await pool.query('SELECT audit_purge()');
   await pool.query(`DELETE FROM fuel_ups WHERE removed_at < now() - interval '${FUEL_REMOVED_DAYS} days'`);
+  // Avisos do carro já mandados: a marca serve para não repetir; depois de um ano não faz mais diferença
+  await pool.query(`DELETE FROM vehicle_alerts_sent WHERE sent_at < now() - interval '400 days' AND kind <> 'inicio'`);
   await pool.query(
     `DELETE FROM devices WHERE paired_at IS NULL AND pairing_expires_at < now() - interval '1 day'`,
   );

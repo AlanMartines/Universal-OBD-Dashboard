@@ -105,7 +105,7 @@ export function vsReference(interval, ref) {
  * amostras); os dias que o worker ainda não resumiu entram pelo km das viagens. A lista de viagens só traz as
  * TRIPS_LIMIT mais recentes: com ela cheia, a contagem de viagens dos meses que ela não cobre inteiros fica sem número.
  */
-export function buildReport(fuel, trips, days = []) {
+export function buildReport(fuel, trips, days = [], complete = trips.length < TRIPS_LIMIT) {
   const active = fuel.items.filter((f) => !f.removedAt);
   const intervals = [...fuel.summary.intervals].reverse().slice(-12);
   const chart = {
@@ -125,7 +125,7 @@ export function buildReport(fuel, trips, days = []) {
     summarized.add(d.day);
     if (d.km > 0) row(d.day.slice(0, 7)).km += d.km;
   }
-  const truncated = trips.length >= TRIPS_LIMIT;
+  const truncated = !complete;
   const oldestMonth = trips.length ? trips.map((t) => MONTH.format(new Date(t.start))).sort()[0] : null;
   for (const t of trips) {
     const r = row(MONTH.format(new Date(t.start)));
@@ -208,9 +208,11 @@ export default function devicesRoutes(app, {
 
   app.get('/dispositivos/:id', { preHandler: requireUser }, async (request, reply) => {
     const data = await api(request, 'GET', `/internal/devices/${requireUuid(request)}`);
-    const [fuel, { trips }, { faults }, healthData] = await Promise.all([
+    // Lista de viagens em páginas (?viagens=2); o resumo por mês usa sempre a primeira.
+    const tripsPage = pageParam(request, 'viagens');
+    const [fuel, { trips, pagination: tripsPagination }, { faults }, healthData] = await Promise.all([
       api(request, 'GET', `/internal/devices/${data.device.id}/fuel-ups`),
-      api(request, 'GET', `/internal/devices/${data.device.id}/trips`),
+      api(request, 'GET', `/internal/devices/${data.device.id}/trips?page=${tripsPage}`),
       api(request, 'GET', `/internal/devices/${data.device.id}/faults`),
       // A saúde é um extra: se a API ainda não a tiver (atualização em andamento), a página abre sem ela.
       api(request, 'GET', `/internal/devices/${data.device.id}/health`).catch(() => ({ days: [] })),
@@ -227,7 +229,13 @@ export default function devicesRoutes(app, {
     const health = buildHealth(healthData.days);
     const months = Object.entries(fuel.summary.costByMonth);
     const lastMonth = months.length ? months[months.length - 1] : null;
-    const report = buildReport(fuel, trips, healthData.days);
+    const firstPage = tripsPagination?.page > 1
+      ? await api(request, 'GET', `/internal/devices/${data.device.id}/trips`) : { trips, pagination: tripsPagination };
+    const report = buildReport(fuel, firstPage.trips, healthData.days,
+      firstPage.pagination ? firstPage.pagination.total <= firstPage.trips.length : undefined);
+    const tripsPager = pagerFor(tripsPagination, request, { path: `/dispositivos/${data.device.id}`, param: 'viagens' });
+    // O link da página volta para a aba Viagens
+    if (tripsPager) for (const l of tripsPager.links ?? []) l.url += '#viagens';
     // Custo da viagem pelo último preço por litro registrado (estimativa, como no app).
     const price = report.lastPrice;
     const tripsShown = trips.map((t) => ({
@@ -245,6 +253,8 @@ export default function devicesRoutes(app, {
         month: lastMonth ? { label: lastMonth[0].split('-').reverse().join('/'), total: lastMonth[1] } : null,
       },
       trips: tripsShown,
+      tripsPager,
+      tripsTotal: tripsPagination?.total ?? trips.length,
       report,
       reportJson: JSON.stringify(report.chart),
       resumo: buildResumo(summary),
