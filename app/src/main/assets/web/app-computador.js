@@ -86,8 +86,42 @@ function tripSummaryLines(r) {
     r.maxCoolantC != null ? `Motor chegou a ${fmt(r.maxCoolantC)} °C` : null,
     imu ? `Freada mais forte ${g(imu.maxBrakeG)} · arrancada ${g(imu.maxAccelG)} · curva ${g(imu.maxLateralG)}` : null,
     imu ? (imu.bumps ? `${imu.bumps} ${imu.bumps === 1 ? 'buraco ou impacto' : 'buracos ou impactos'}` : 'Nenhum buraco ou impacto forte') : null,
+    ...drivingLines(r.driving),
     r.samples < 30 ? 'Poucas amostras gravadas: resumo aproximado.' : null,
   ].filter(Boolean);
+}
+
+/* Nota de direção econômica, eventos bruscos e corridas medidas: os mesmos nomes do painel web. */
+const DRIVE_EVENTS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca' };
+/** Motivos da nota, na ordem do desconto: [chave do desconto, nome, texto do valor]. */
+const DRIVE_MOTIVES = [
+  ['p.rpa', 'Acelerações fortes', (s) => `RPA ${fmt(s.rpa, 2)} m/s²`],
+  ['p.idle', 'Parado com o motor ligado', (s) => `${fmt(s.idlePct)}% do tempo`],
+  ['p.rpm', 'Rotação alta', (s) => `${fmt(s.highRpmPct)}% do tempo andando`],
+  ['p.events', 'Eventos bruscos', (s) => `${fmt(s.events)}`],
+  ['p.kml', 'Consumo abaixo do costume', (s) => `${fmt(-s.kmlDiffPct)}% abaixo da mediana`],
+];
+function drivingLines(d) {
+  if (!d) return [];
+  const out = [];
+  const s = d.score;
+  if (s && s.score != null) {
+    out.push(`Direção econômica ${fmt(s.score)}/100`);
+    const motives = DRIVE_MOTIVES.filter(([k]) => (s[k] || 0) >= 0.5)
+      .sort((a, b) => s[b[0]] - s[a[0]])
+      .map(([k, name, value]) => `${name} (${value(s)}, −${fmt(s[k])})`);
+    out.push(motives.length ? `Motivos: ${motives.join(' · ')}` : 'Motivos: nenhum desconto');
+  }
+  const events = d.events || [];
+  if (events.length) {
+    const count = {};
+    events.forEach((e) => { count[e.type] = (count[e.type] || 0) + 1; });
+    out.push('Eventos bruscos: ' + Object.keys(count).map((t) => `${DRIVE_EVENTS[t] || t} × ${count[t]}`).join(' · '));
+  }
+  (d.runs || []).forEach((r) => {
+    out.push(`${runLabel(r.band)} ${fmt(r.s, 1)} s${r.m != null ? ' · ' + fmt(r.m) + ' m' : ''}`);
+  });
+  return out;
 }
 
 function fillTripSummary(box, r) {

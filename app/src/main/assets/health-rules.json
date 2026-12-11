@@ -1,0 +1,58 @@
+{
+  "_sobre": "Regras do pré-diagnóstico, iguais no app (HealthHistory e HealthMonitor, conferidas por teste) e no painel (cópia em server/web/src/modules/devices/health-rules.json, conferida por teste). Mudou aqui, muda nos dois.",
+  "keep": 25,
+  "repeatWindow": 5,
+  "repeatMin": 3,
+  "baselineTrips": 5,
+  "baselineRules": {
+    "idle_vacuum": { "margin": 0.07 },
+    "clutch_slip": { "margin": 4.0 },
+    "crank_v": { "margin": 0.5, "below": true },
+    "crank_s": { "margin": 1.0 },
+    "idle_level": { "margin": 80.0, "bothWays": true }
+  },
+  "rollingRules": { "stft_idle": 15.0, "stft_cruise": 15.0 },
+  "groups": [
+    { "id": "cooling", "checks": ["warmup", "road_cool", "overheat"] },
+    { "id": "electric", "checks": ["charging", "rest_v", "crank_v", "crank_s"] },
+    { "id": "intake", "checks": ["idle_vacuum", "map_offset"] },
+    { "id": "idle", "checks": ["idle_rpm", "idle_level"] },
+    { "id": "mixture", "checks": ["stft_idle", "stft_cruise"] },
+    { "id": "exhaust", "checks": ["o2_post"] },
+    { "id": "sensors", "checks": ["temp_plaus"] },
+    { "id": "clutch", "checks": ["clutch_slip"] }
+  ],
+  "limits": {
+    "warmC": 80.0,
+    "chargeLowV": 13.2,
+    "chargeLowLoadedV": 13.0,
+    "chargeHighV": 14.9,
+    "chargeSevereV": 15.5,
+    "restLowV": 12.0,
+    "crankLowV": 9.6,
+    "crankSevereV": 9.0,
+    "crankLongS": 3.0,
+    "crankSevereS": 8.0,
+    "idleMapRatioMax": 0.55,
+    "stftTripMaxPct": 20.0,
+    "postLowV": 0.40,
+    "fan2C": 103.0,
+    "criticalC": 105.0
+  },
+  "wear": {
+    "recentDays": 30,
+    "oldFromDays": 60,
+    "oldToDays": 180,
+    "minTrips": 5,
+    "minDays": 3,
+    "checks": {
+      "rest_v": { "margin": 0.15, "below": true },
+      "crank_v": { "margin": 0.3, "below": true },
+      "crank_s": { "margin": 0.5 },
+      "charging": { "margin": 0.3, "bothWays": true },
+      "idle_vacuum": { "margin": 0.03 },
+      "idle_level": { "margin": 50.0, "bothWays": true }
+    },
+    "voltsOff": { "margin": 0.15, "below": true }
+  }
+}

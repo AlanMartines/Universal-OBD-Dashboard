@@ -1,0 +1,379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "perfil.schema.json",
+  "title": "Perfil de veículo do Universal OBD Dashboard",
+  "description": "Formato oficial do perfil JSON de um carro (versão 1 do formato, schema_version = 1). Segue o que o ProfileParser do app aceita (app/src/main/java/com/universal/obddashboard/obd/ProfileParser.kt), às vezes um pouco mais estrito, para pegar erros de digitação: chaves desconhecidas são recusadas, menos as que começam com '_' (comentários). O que um schema não consegue expressar (esteira declarada, saída duplicada, start + length dentro dos 8 bytes do quadro) é conferido pelo validador (server/web/scripts/validar-perfis.mjs). Guia: docs/criar-perfil.md.",
+  "type": "object",
+  "required": ["profile_id", "vehicle_name", "init_commands", "pids"],
+  "additionalProperties": false,
+  "patternProperties": { "^_": { "description": "Comentário livre: o app ignora." } },
+  "properties": {
+    "$schema": { "type": "string", "description": "Caminho deste schema, para o editor ajudar a preencher. O app ignora." },
+    "schema_version": { "type": "integer", "enum": [1], "default": 1, "description": "Versão do formato do perfil." },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "maxLength": 64,
+      "description": "Identificador único do perfil: só letras minúsculas, números e '_'. Também é o nome do arquivo (<profile_id>.json)."
+    },
+    "vehicle_name": { "type": "string", "minLength": 1, "description": "Marca, modelo e motorização, como aparece no app." },
+    "manufacture_year": { "type": ["integer", "null"], "minimum": 1980, "maximum": 2100, "description": "Ano de fabricação, quando difere do ano do modelo (ex.: fabricação 2012, modelo 2013)." },
+    "model_year": { "type": ["integer", "null"], "minimum": 1980, "maximum": 2100, "description": "Ano do modelo." },
+    "ecu_model": { "type": "string", "default": "", "description": "Central de injeção (ECU), ex.: Magneti Marelli IAW 7GF." },
+    "engine": { "type": "string", "default": "", "description": "Motor, ex.: Fire EVO 1.0 8V Flex." },
+    "protocol": {
+      "type": "string",
+      "default": "AUTO",
+      "description": "Protocolo do motor. AUTO deixa o ATSPx de init_commands decidir; um texto com 15765 marca CAN (ISO 15765-4), que muda a leitura das falhas."
+    },
+    "init_commands": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/atCommand" },
+      "description": "Inicialização do adaptador: só comandos AT (o próprio ELM327; nada vai ao carro)."
+    },
+    "adapter": { "$ref": "#/$defs/adapter" },
+    "lanes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/lane" },
+      "description": "Esteiras de leitura: cada uma com o seu intervalo. Sem este bloco valem high_frequency (100 ms), medium_frequency (1,5 s) e diagnostics (10 s)."
+    },
+    "roles": { "$ref": "#/$defs/roles" },
+    "pids": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/pid" } },
+      "description": "PIDs por esteira: a chave é o nome de uma esteira de 'lanes'."
+    },
+    "alerts": { "type": "array", "items": { "$ref": "#/$defs/alert" } },
+    "dashboard": { "$ref": "#/$defs/dashboard" },
+    "thermal": { "$ref": "#/$defs/thermal" },
+    "fuel": { "$ref": "#/$defs/fuel" },
+    "shift_indicator": { "$ref": "#/$defs/shiftIndicator" },
+    "power_management": { "$ref": "#/$defs/powerManagement" },
+    "telemetry_log_interval_ms": { "type": "integer", "minimum": 100, "default": 2000, "description": "Intervalo da gravação da telemetria." },
+    "obd_speed_factor": {
+      "type": "number",
+      "exclusiveMinimum": 0.5,
+      "exclusiveMaximum": 1.5,
+      "default": 1.0,
+      "description": "Fator sobre a velocidade da ECU para a distância sem GPS, para bater com o hodômetro do carro. Não muda a velocidade exibida."
+    },
+    "can_listen": { "$ref": "#/$defs/canListen" },
+    "dtc_descriptions": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[PCBUpcbu][0-9A-Fa-f]{4}$" },
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "description": "Descrição dos códigos de falha específicos do carro ou da ECU, ex.: {\"P0130\": \"Sonda lambda pré-catalisador\"}."
+    },
+    "maintenance_plan": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/maintenanceItem" },
+      "description": "Plano de manutenção do manual do proprietário: vira a lista sugerida da aba Manutenção."
+    },
+    "idle_rpm": { "$ref": "#/$defs/idleRpm" }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]*$",
+      "description": "Nome em minúsculas, números e '_'. Os ids viram variáveis nas condições dos alertas; as letras maiúsculas A, B, C… ficam para os bytes da resposta."
+    },
+    "atCommand": {
+      "type": "string",
+      "pattern": "^ *[Aa] *[Tt].*$",
+      "description": "Comando AT do adaptador (espaços e minúsculas são aceitos)."
+    },
+    "command": {
+      "type": "string",
+      "pattern": "^ *(?:[Aa] *[Tt].*|0 *[12379Aa](?: *[0-9A-Fa-f] *[0-9A-Fa-f])* *)$",
+      "description": "Comando AT ou pedido OBD-II em hexadecimal com número par de dígitos, só nos modos de consulta: 01, 02, 03, 07, 09 e 0A. O modo 04 (apagar falhas) e qualquer outro serviço são recusados, como no app (ObdReadOnly)."
+    },
+    "formula": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Expressão sobre os bytes da resposta (A, B, C…) ou sobre os ids das saídas. Operadores + - * / %, comparações, && || !, & | ^ << >>, cond ? a : b; funções min, max, abs, round, floor, ceil, sqrt, clamp, signed8, signed16."
+    },
+    "nullableNumber": { "type": ["number", "null"] },
+    "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 0 },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "device_names": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Nomes Bluetooth reconhecidos como adaptador OBD." },
+        "response_timeout_ms": { "type": "integer", "minimum": 50, "maximum": 60000, "default": 1000 },
+        "dtc_timeout_ms": { "type": "integer", "minimum": 50, "maximum": 60000, "default": 2500 },
+        "at_timeout_ms": { "type": "integer", "minimum": 50, "maximum": 60000, "default": 1500 },
+        "reset_timeout_ms": { "type": "integer", "minimum": 50, "maximum": 60000, "default": 4000 },
+        "search_timeout_ms": { "type": "integer", "minimum": 50, "maximum": 60000, "default": 8000 },
+        "append_response_count": { "type": "boolean", "default": false, "description": "Acrescenta o número de respostas esperadas (010C1): o ELM327 devolve sem esperar o tempo limite." },
+        "query_supported_pids": { "type": "boolean", "default": true, "description": "Consulta 0100/0120/0140 e desliga os PIDs que a ECU não tem." },
+        "min_command_gap_ms": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 0 },
+        "max_consecutive_no_data": { "type": "integer", "minimum": 1, "default": 5 },
+        "max_consecutive_timeouts": { "type": "integer", "minimum": 1, "default": 4 }
+      }
+    },
+    "lane": {
+      "type": "object",
+      "required": ["interval_ms"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "interval_ms": { "type": "integer", "minimum": 1, "description": "Intervalo entre leituras de cada PID da esteira." },
+        "priority": { "type": "integer", "minimum": 0, "default": 1, "description": "Desempate do escalonador: menor é mais prioritário." },
+        "throttle_when_idle": { "type": "boolean", "default": true, "description": "Multiplica o intervalo por power_management.idle_poll_multiplier com o carro parado." }
+      }
+    },
+    "roleTarget": { "type": ["string", "null"], "description": "Id da saída que faz este papel; null desliga o papel." },
+    "roles": {
+      "type": "object",
+      "description": "Qual saída é a rotação, a velocidade, a temperatura… Usados pelo painel, pelo consumo, pela marcha e pelo pré-diagnóstico.",
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "rpm": { "$ref": "#/$defs/roleTarget" },
+        "speed": { "$ref": "#/$defs/roleTarget" },
+        "throttle": { "$ref": "#/$defs/roleTarget" },
+        "map": { "$ref": "#/$defs/roleTarget" },
+        "maf": { "$ref": "#/$defs/roleTarget" },
+        "coolant_temp": { "$ref": "#/$defs/roleTarget" },
+        "intake_temp": { "$ref": "#/$defs/roleTarget" },
+        "battery_volts": { "$ref": "#/$defs/roleTarget" },
+        "fuel_level_pct": { "$ref": "#/$defs/roleTarget", "description": "Nível do tanque em % (escuta CAN): ancora o combustível restante." },
+        "odometer": { "$ref": "#/$defs/roleTarget", "description": "Hodômetro do painel em km (escuta CAN)." },
+        "can_speed": { "$ref": "#/$defs/roleTarget", "description": "Velocidade pela escuta CAN, para saber se o carro está parado." },
+        "timing_advance": { "$ref": "#/$defs/roleTarget" },
+        "engine_load": { "$ref": "#/$defs/roleTarget" },
+        "stft": { "$ref": "#/$defs/roleTarget" },
+        "ltft": { "$ref": "#/$defs/roleTarget" },
+        "lambda_voltage": { "$ref": "#/$defs/roleTarget" },
+        "lambda_post_voltage": { "$ref": "#/$defs/roleTarget" },
+        "mil_on": { "$ref": "#/$defs/roleTarget" },
+        "dtc_count": { "$ref": "#/$defs/roleTarget" }
+      }
+    },
+    "pid": {
+      "type": "object",
+      "required": ["id", "command"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "command": { "$ref": "#/$defs/command" },
+        "formula": { "$ref": "#/$defs/formula", "description": "Saída única (com o id do PID)." },
+        "unit": { "type": "string", "default": "" },
+        "decimals": { "$ref": "#/$defs/decimals" },
+        "min": { "$ref": "#/$defs/nullableNumber" },
+        "max": { "$ref": "#/$defs/nullableNumber" },
+        "bytes": { "type": ["integer", "null"], "minimum": 1, "maximum": 255, "description": "Mínimo de bytes de dados na resposta (resposta truncada é descartada)." },
+        "decoder": { "type": "string", "enum": ["formula", "dtc", "elm_voltage", "atrv"], "default": "formula" },
+        "outputs": { "type": "array", "items": { "$ref": "#/$defs/output" }, "description": "Várias saídas da mesma resposta (ex.: 0101 dá mil_on e dtc_count)." },
+        "dtc_kind": { "type": ["string", "null"], "enum": ["confirmed", "active", "pending", "permanent", null] },
+        "fallback_command": { "anyOf": [{ "$ref": "#/$defs/command" }, { "type": "null" }], "description": "Comando usado se a ECU não responder ao principal (ex.: ATRV)." },
+        "fallback_decoder": { "type": ["string", "null"], "enum": ["formula", "dtc", "elm_voltage", "atrv", null] },
+        "fallback_formula": { "anyOf": [{ "$ref": "#/$defs/formula" }, { "type": "null" }] },
+        "discard_out_of_range": { "type": "boolean", "default": false, "description": "Valor fora de min/max é leitura inválida (ex.: código especial da ECU)." }
+      },
+      "if": { "required": ["decoder"], "properties": { "decoder": { "type": "string", "const": "dtc" } } },
+      "else": {
+        "anyOf": [
+          { "required": ["formula"], "properties": { "formula": { "type": "string" } } },
+          { "required": ["outputs"], "properties": { "outputs": { "type": "array", "minItems": 1 } } }
+        ]
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["id", "formula"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "formula": { "$ref": "#/$defs/formula" },
+        "unit": { "type": "string", "default": "" },
+        "decimals": { "$ref": "#/$defs/decimals" },
+        "min": { "$ref": "#/$defs/nullableNumber" },
+        "max": { "$ref": "#/$defs/nullableNumber" },
+        "hidden": { "type": "boolean", "default": false, "description": "Valor interno: não aparece na lista de sensores." },
+        "discard_out_of_range": { "type": "boolean", "default": false }
+      }
+    },
+    "alert": {
+      "type": "object",
+      "required": ["id", "condition", "message"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "level": { "type": "string", "enum": ["info", "warning", "warn", "critical", "danger"], "default": "warning" },
+        "condition": { "$ref": "#/$defs/formula", "description": "Expressão sobre os ids das saídas, ex.: coolant_temp > 105 && rpm > 0." },
+        "message": { "type": "string", "minLength": 1, "description": "Texto com {id} trocado pelo valor, ex.: Motor a {coolant_temp} °C." },
+        "sustain_ms": { "type": "integer", "minimum": 0, "default": 0, "description": "Tempo que a condição precisa durar antes do aviso." },
+        "notify": { "type": "boolean", "default": true, "description": "Avisa por notificação e no carro." }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "rpm_max": { "type": "number", "exclusiveMinimum": 0, "default": 7000 },
+        "rpm_redline": { "type": "number", "exclusiveMinimum": 0, "default": 6000 },
+        "speed_max": { "type": "number", "exclusiveMinimum": 0, "default": 200 },
+        "voltage_min": { "type": "number", "minimum": 0, "default": 11.0 },
+        "voltage_max": { "type": "number", "exclusiveMinimum": 0, "default": 15.5 },
+        "speed_correction_pct": { "type": "number", "minimum": -50, "maximum": 50, "default": 0, "description": "Só muda o número exibido." }
+      }
+    },
+    "thermal": {
+      "type": "object",
+      "required": ["thermostat_open_c", "fan_stage1_c", "fan_stage2_c", "critical_c"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "thermostat_open_c": { "type": "number", "minimum": 0, "maximum": 150 },
+        "fan_stage1_c": { "type": "number", "minimum": 0, "maximum": 150 },
+        "fan_stage2_c": { "type": "number", "minimum": 0, "maximum": 150 },
+        "critical_c": { "type": "number", "minimum": 0, "maximum": 150 }
+      }
+    },
+    "fuelType": {
+      "type": "object",
+      "required": ["name", "afr", "density_g_per_l"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "afr": { "type": "number", "minimum": 1, "maximum": 30, "description": "Relação ar/combustível estequiométrica." },
+        "density_g_per_l": { "type": "number", "minimum": 500, "maximum": 1000 },
+        "lhv_mj_per_kg": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100, "description": "Poder calorífico inferior: só a gasolina A e o etanol anidro precisam." }
+      }
+    },
+    "referenceConsumption": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "description": "Consumo oficial (ex.: PBE/Inmetro) em km/l, só para comparar com o medido.",
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "gasoline_city": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "gasoline_highway": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "ethanol_city": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "ethanol_highway": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "gasoline_test_ethanol_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      }
+    },
+    "fuel": {
+      "type": "object",
+      "required": ["tank_capacity_l"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "tank_capacity_l": { "type": "number", "exclusiveMinimum": 0, "maximum": 500 },
+        "reserve_min_l": { "type": "number", "minimum": 0, "default": 0 },
+        "reserve_max_l": { "type": "number", "minimum": 0, "default": 0 },
+        "method": { "type": "string", "enum": ["speed_density", "maf"], "default": "speed_density" },
+        "displacement_l": { "type": "number", "exclusiveMinimum": 0, "maximum": 20, "default": 1.0 },
+        "volumetric_efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5, "default": 0.8 },
+        "decel_fuel_cut_condition": { "anyOf": [{ "$ref": "#/$defs/formula" }, { "type": "null" }], "description": "Quando a injeção corta em desaceleração (consumo zero)." },
+        "gasoline": { "$ref": "#/$defs/fuelType" },
+        "ethanol": { "$ref": "#/$defs/fuelType" },
+        "default_ethanol_pct": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
+        "eco_mid_l_per_100km": { "type": "number", "exclusiveMinimum": 0, "default": 10.0 },
+        "gasoline_ethanol_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Teor de etanol anidro da gasolina C para o qual 'gasoline' vale." },
+        "gasoline_a": { "$ref": "#/$defs/fuelType" },
+        "anhydrous_ethanol": { "$ref": "#/$defs/fuelType" },
+        "reference_consumption": { "$ref": "#/$defs/referenceConsumption" }
+      }
+    },
+    "shiftIndicator": {
+      "type": "object",
+      "required": ["upshift_speeds_kmh"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "upshift_speeds_kmh": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "description": "Velocidades de troca do manual, da 1ª para a 2ª em diante." },
+        "gear_kmh_per_1000rpm": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "description": "km/h a cada 1000 rpm em cada marcha, para deduzir a marcha engatada." },
+        "gear_match_tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.12 },
+        "upshift_rpm_hint": { "type": "number", "exclusiveMinimum": 0, "default": 2500 },
+        "max_tps_for_hint_pct": { "type": "number", "minimum": 0, "maximum": 100, "default": 60 }
+      }
+    },
+    "powerManagement": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "idle_timeout_s": { "type": "integer", "minimum": 0, "default": 300 },
+        "idle_confirm_timeout_s": { "type": "integer", "minimum": 0, "default": 60 },
+        "obd_idle_speed_kmh": { "type": "number", "minimum": 0, "default": 1.0 },
+        "gps_idle_speed_kmh": { "type": "number", "minimum": 0, "default": 4.0 },
+        "idle_poll_multiplier": { "type": "number", "minimum": 1, "default": 5.0 },
+        "ecu_silence_timeout_s": { "type": "integer", "minimum": 0, "default": 60 },
+        "initial_connect_attempts": { "type": "integer", "minimum": 1, "default": 6 },
+        "reconnect_attempts": { "type": "integer", "minimum": 0, "default": 6 },
+        "ignition_wait_s": { "type": "integer", "minimum": 0, "default": 300 },
+        "reconnect_delay_ms": { "type": "integer", "minimum": 0, "default": 5000 }
+      }
+    },
+    "canListen": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "description": "Sinais da rede CAN lidos pelo adaptador de escuta (ESP32, só escuta). Só sinais confirmados no carro.",
+      "properties": {
+        "bitrate_kbps": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000, "description": "Só informativo: a velocidade da rede fica no firmware do adaptador." },
+        "signals": { "type": "array", "items": { "$ref": "#/$defs/canSignal" } }
+      }
+    },
+    "canSignal": {
+      "type": "object",
+      "required": ["id", "frame", "start", "formula"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "frame": { "type": "string", "pattern": "^\\s*[0-9A-Fa-f]{1,8}\\s*$", "description": "ID do quadro em hexadecimal, ex.: 2A0 (11 bits) ou 18DAF110 (29 bits)." },
+        "start": { "type": "integer", "minimum": 0, "maximum": 7, "description": "Primeiro byte usado (vira A na fórmula)." },
+        "length": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1, "description": "Quantos bytes (A, B, C…); start + length até 8." },
+        "formula": { "$ref": "#/$defs/formula" },
+        "unit": { "type": "string", "default": "" },
+        "decimals": { "$ref": "#/$defs/decimals" },
+        "min": { "$ref": "#/$defs/nullableNumber" },
+        "max": { "$ref": "#/$defs/nullableNumber" },
+        "status": { "description": "Situação do mapeamento do sinal: \"confirmado\" (conferido no carro) ou \"provavel\" (aguarda conferência). Vai para os comentários do DBC exportado; sem o campo, a situação fica \"não informada\".", "enum": ["confirmado", "provavel"] }
+      }
+    },
+    "maintenanceItem": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "interval_km": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "interval_months": { "type": ["integer", "null"], "minimum": 1 },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "idleRpm": {
+      "type": "object",
+      "required": ["target"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} },
+      "description": "Marcha lenta quente esperada, do manual do motor.",
+      "properties": {
+        "target": { "type": "number", "minimum": 300, "maximum": 3000 },
+        "tolerance": { "type": "number", "minimum": 0, "default": 50 }
+      }
+    }
+  }
+}

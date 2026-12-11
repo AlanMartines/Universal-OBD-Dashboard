@@ -427,6 +427,15 @@ export default function deviceRoutes(app, { pool, live, limit }) {
               elf: { type: 'string', pattern: '^[0-9a-f]{0,16}$' }, firmware: word(16), receivedAt: count,
             },
           },
+          // Cadastro do veículo no app: ano de fabricação e do modelo (a placa não vem)
+          vehicle: {
+            type: ['object', 'null'],
+            additionalProperties: false,
+            properties: {
+              manufactureYear: { type: ['integer', 'null'], minimum: 1950, maximum: 2100 },
+              modelYear: { type: ['integer', 'null'], minimum: 1950, maximum: 2100 },
+            },
+          },
           appExits: {
             type: 'array',
             maxItems: 10,

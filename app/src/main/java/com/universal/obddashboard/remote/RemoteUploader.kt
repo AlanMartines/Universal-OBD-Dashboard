@@ -1,6 +1,7 @@
 package com.universal.obddashboard.remote
 
 import com.universal.obddashboard.db.TelemetryLogEntity
+import com.universal.obddashboard.privacy.PrivacyZone
 import java.io.IOException
 
 /**
@@ -15,6 +16,8 @@ class RemoteUploader(private val source: Source, private val send: (String) -> I
         var cursor: Long
         val sendGps: Boolean
         fun currentDtcs(): List<String>
+        /** Zonas de privacidade: as amostras de dentro sobem sem posição. */
+        val privacyZones: List<PrivacyZone> get() = emptyList()
     }
 
     enum class Outcome { IDLE, SENT, RETRY, REVOKED }
@@ -32,14 +35,15 @@ class RemoteUploader(private val source: Source, private val send: (String) -> I
             if (fetched.isEmpty()) return Result(if (sent + dropped > 0) Outcome.SENT else Outcome.IDLE, sent, dropped)
             // O servidor recusa pacotes grandes (e um pacote recusado é pulado): corta pelo tamanho, não só pela contagem
             var chars = 0
+            val zones = source.privacyZones
             val samples = fetched.takeWhile {
-                chars += RemotePayload.sample(it, source.sendGps).toString().length + 1
+                chars += RemotePayload.sample(it, source.sendGps, privacyZones = zones).toString().length + 1
                 chars <= MAX_BODY_CHARS
             }.ifEmpty { fetched.take(1) }
             val newest = samples.last().id
             val body = RemotePayload.batch(
                 samples.map {
-                    RemotePayload.sample(it, source.sendGps, if (it.id == newest) source.currentDtcs() else emptyList())
+                    RemotePayload.sample(it, source.sendGps, if (it.id == newest) source.currentDtcs() else emptyList(), zones)
                 },
             )
             val code = try {

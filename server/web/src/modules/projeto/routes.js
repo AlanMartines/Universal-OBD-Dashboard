@@ -1,18 +1,50 @@
-// Área pública do projeto: apresentação (/projeto), propósito (/sobre) e a placa da escuta CAN em 3D (/projeto/placa).
+// Área pública do projeto: apresentação (/projeto), propósito (/sobre), a placa da escuta CAN em 3D (/projeto/placa) e
+// a galeria dos perfis de carro (/projeto/perfis).
 // Não pede login e não mostra dado de ninguém: só o que já está no repositório público.
+import { readFileSync } from 'node:fs';
+
 export const REPO_URL = 'https://github.com/AlanMartines/Universal-OBD-Dashboard';
 export const PLACA_URL = `${REPO_URL}/tree/master/veiculos/fiat-uno-vivace-2012/placa`;
 export const PCB_URL = `${REPO_URL}/tree/master/veiculos/fiat-uno-vivace-2012/placa-pcb`;
 
+// Formulário de contribuição (issue form) e guia do formato dos perfis.
+export const PERFIL_FORM_URL = `${REPO_URL}/issues/new?template=novo-perfil.yml`;
+export const PERFIL_GUIA_URL = `${REPO_URL}/blob/master/docs/criar-perfil.md`;
+
 const PAGE = { publicPage: true, repoUrl: REPO_URL, placaUrl: PLACA_URL, pcbUrl: PCB_URL, pageCss: ['/modules/projeto/projeto.css'] };
 
+/** Galeria gerada por scripts/galeria-perfis.mjs a partir de app/src/main/assets/profiles (o teste confere a cópia). */
+export function loadPerfis() {
+  const lista = JSON.parse(readFileSync(new URL('./perfis.json', import.meta.url), 'utf8'));
+  return lista.map((p) => ({
+    ...p,
+    download: `/modules/projeto/perfis/${p.arquivo}`,
+    pastaUrl: p.pasta ? `${REPO_URL}/tree/master/veiculos/${p.pasta}` : null,
+    mapaCanUrl: p.mapaCan ? `${REPO_URL}/blob/master/${p.mapaCan}` : null,
+    tanque: p.tanqueL == null ? null : String(p.tanqueL).replace('.', ','),
+  }));
+}
+
 export default function projetoRoutes(app) {
+  const perfis = loadPerfis();
   app.get('/projeto', async (_request, reply) => reply.view('modules/projeto/views/projeto.hbs', {
     ...PAGE, title: 'O projeto', activeTab: 'projeto',
   }));
 
   app.get('/sobre', async (_request, reply) => reply.view('modules/projeto/views/sobre.hbs', {
     ...PAGE, title: 'Sobre', activeTab: 'sobre',
+  }));
+
+  app.get('/projeto/perfis', async (_request, reply) => reply.view('modules/projeto/views/perfis.hbs', {
+    ...PAGE,
+    title: 'Perfis de carro',
+    activeTab: 'perfis',
+    pageCss: ['/modules/projeto/projeto.css', '/modules/notas/notas.css'],
+    perfis,
+    totalPids: perfis.reduce((t, p) => t + p.pids, 0),
+    comCan: perfis.filter((p) => p.can).length,
+    formUrl: PERFIL_FORM_URL,
+    guiaUrl: PERFIL_GUIA_URL,
   }));
 
   // ?versao=sn65 mostra a versão alternativa, com o SN65HVD230 no lugar do TJA1050; qualquer outro valor, a principal.

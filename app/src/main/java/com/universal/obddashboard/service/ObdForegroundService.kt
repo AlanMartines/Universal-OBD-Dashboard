@@ -135,6 +135,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
     /** Pré-diagnóstico: última gravação (relógio monotônico) e o estado de cada subsistema, que vai ao painel. */
     private var lastHealthSaveMono = 0L
     @Volatile private var healthLevels: Map<String, Double?> = emptyMap()
+    /** Observações da viagem para o painel (HealthHistory.panelMetrics): vão só na próxima amostra, depois somem. */
+    private val healthForPanel = java.util.concurrent.atomic.AtomicReference<Map<String, Double>?>(null)
     private var locationAllowed = false
 
     /** Tempo parado até perguntar se encerra (null = nunca), do ajuste do usuário. */
@@ -287,7 +289,14 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             veTable = AppSettings.veTable(this, vehicleId),
             gasolineEthanolPct = AppSettings.gasolineEthanolPercent(this),
             relearn = refuelRelearnFor(loaded),
+            drivingStyle = AppSettings.drivingStyle(this, vehicleId),
+            medianKmPerL = runCatching {
+                com.universal.obddashboard.telemetry.DriveScore.medianKmPerL(
+                    dao.recentTrips(MEDIAN_TRIPS, vehicleId).filter { it.id != tripId }.map { it.distanceKm to it.fuelUsedL },
+                )
+            }.getOrNull(),
         )
+        sampleMarks = com.universal.obddashboard.telemetry.SampleMarks()
         // Viagem retomada: o computador de bordo continua de onde parou, refeito pelas amostras gravadas.
         if (resumeId != null) runCatching { engine?.restoreStats(dao.telemetryForTrip(tripId)) }
         TelemetryHub.update { it.copy(tripId = tripId, tripStartedAt = acc.startTime, tripDistanceKm = acc.distanceKm, userAlarmsLoaded = userAlerts.size) }
@@ -546,6 +555,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
 
             val result = eng.compute(state, trip, now, dtS)
             result.timedRuns.forEach { AppSettings.recordTimedRun(this, it, now) }
+            result.drivingStyle?.let { AppSettings.setDrivingStyle(this, vehicleId, it) }
+            sampleMarks.onResult(result.driveEvents, result.timedRuns, result.driveMetrics)
+            result.driveEvents.forEach { e ->
+                recorder?.event("drive_event") { put("type", e.type.code); put("g", e.g); put("kmh", e.speedKmh) }
+            }
             result.atmosphericKpa?.let { AppSettings.setAtmosphericKpa(this, it) }
             result.imuCalibration?.let { AppSettings.setImuCalibration(this, it, vehicleId) }
             result.compassCalibration?.let { AppSettings.setCompassCalibration(this, it, vehicleId) }
@@ -581,7 +595,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             val s = TelemetryHub.state.value
             if (s.connection != ConnectionStatus.STREAMING && s.gps == null) continue
             try {
-                dao.insertTelemetry(buildSample(loaded, t.tripId, s))
+                dao.insertTelemetry(withMarks(buildSample(loaded, t.tripId, s)))
                 if (++iteration % TRIP_FLUSH_EVERY == 0) {
                     dao.updateTrip(t.toEntity())
                     engine?.fuelLevelL?.let { AppSettings.setFuelLevel(this, it) }
@@ -765,6 +779,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                         s.alerts.map { RemotePayload.LiveAlert(it.level.name, it.message) },
                         BuildConfig.VERSION_NAME,
                         AppSettings.dashPrefs(c),
+                        AppSettings.privacyZones(c),
                     )
                 }
                 val viewers = withContext(Dispatchers.IO) { RemoteClient(RemoteSettings.baseUrl(c)).live(token, body) }
@@ -785,6 +800,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             r.timingAdvance, r.engineLoad, r.stft, r.ltft, r.lambdaVoltage,
         )
         val extras = JSONObject()
+        // Pré-diagnóstico da viagem (de vez em quando, logo depois de gravar o histórico): primeiro, para caber no limite
+        healthForPanel.getAndSet(null)?.forEach { (id, value) -> extras.put(id, value) }
         for ((id, reading) in s.readings) {
             if (id !in roleIds && now - reading.timestamp <= DashboardState.STALE_AFTER_MS) extras.put(id, reading.value)
         }
@@ -818,6 +835,21 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             gpsAccuracyM = gps?.accuracyM ?: d.estAccuracyM?.toFloat().takeIf { est },
             extraJson = if (extras.length() > 0) extras.toString() else null,
         )
+    }
+
+    /** Eventos de direção, corridas medidas e a nota (ver SampleMarks): só nas amostras gravadas, não na leitura ao vivo. */
+    @Volatile private var sampleMarks = com.universal.obddashboard.telemetry.SampleMarks()
+
+    private fun withMarks(sample: TelemetryLogEntity): TelemetryLogEntity {
+        val marks = sampleMarks.take(sample.timestamp)
+        if (marks.isEmpty()) return sample
+        // As marcas vão na frente: o envio ao painel corta a amostra em 200 valores (RemotePayload.MAX_METRICS)
+        val extras = JSONObject()
+        for ((k, v) in marks) extras.put(k, v)
+        sample.extraJson?.let { runCatching { JSONObject(it) }.getOrNull() }?.let { old ->
+            for (k in old.keys()) if (!extras.has(k)) extras.put(k, old.get(k))
+        }
+        return sample.copy(extraJson = extras.toString())
     }
 
     /** Valores calculados que vão no histórico da viagem (mesmos nomes da leitura ao vivo). */
@@ -1254,13 +1286,19 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         val t = trip ?: return
         runCatching {
             val h = AppSettings.health(this, vehicleId)
-            h.record(t.tripId, System.currentTimeMillis(), eng.health.observations())
+            val at = System.currentTimeMillis()
+            val obs = eng.health.observations()
+            h.record(t.tripId, at, obs)
             val mil = s.value(loaded.profile.roles.milOn, System.currentTimeMillis(), 120_000)
             if (mil != null) {
                 val ready = com.universal.obddashboard.obd.Readiness.fromReadings(s.readings.mapValues { it.value.value })
                 h.central = HealthHistory.Central(System.currentTimeMillis(), mil >= 1.0, s.confirmedDtcs, s.pendingDtcs, ready?.incomplete?.map { it.name })
             }
             AppSettings.setHealth(this, vehicleId, h)
+            // O painel decide o mesmo estado com as mesmas regras: leva as observações desta viagem na próxima amostra
+            // (a do fim da viagem segue na primeira amostra da próxima, com o número desta, e não é trocada antes de sair)
+            val forPanel = HealthHistory.panelMetrics(t.tripId, at, obs, h.resets()).ifEmpty { null }
+            healthForPanel.updateAndGet { cur -> if (cur != null && (forPanel == null || cur["ht.trip"] != forPanel["ht.trip"])) cur else forPanel }
             // Pista do etanol: guardada assim que a janela depois do abastecimento fecha com leituras suficientes
             val hint = eng.ethanolHint?.result()?.also { AppSettings.setEthanolHint(this, it) }
             // 0 normal, 1 atenção, 2 verificar; sem dados fica de fora
@@ -1624,6 +1662,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         const val REASON_IGNITION_NOT_DETECTED = "ignition_not_detected"
 
         private const val DERIVED_TICK_MS = 200L
+        /** Viagens recentes para a mediana do km/l (nota de direção econômica). */
+        private const val MEDIAN_TRIPS = 30
         /** Fix mais velho que isto (ou do futuro): fica com o instante da chegada. */
         private const val MAX_FIX_AGE_MS = 5000L   // o ritmo do sensor de movimento do ESP32 (uma linha a cada 200 ms)
         /** Pré-diagnóstico regravado a cada minuto (a viagem em andamento substitui a anterior). */

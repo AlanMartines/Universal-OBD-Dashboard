@@ -1,7 +1,7 @@
 <div class="page-header device-head">
   <div class="page-header-text">
     <h1 class="page-title"><span class="page-title-icon" aria-hidden="true"><i class="fa-solid fa-car-side"></i></span><span class="text-break">{{device.name}}</span></h1>
-    <p class="page-subtitle">Conta: {{device.owner}}{{#if device.appVersion}} · App {{device.appVersion}}{{/if}}</p>
+    <p class="page-subtitle">{{#if vehicleYear}}Ano {{vehicleYear}} · {{/if}}Conta: {{device.owner}}{{#if device.appVersion}} · App {{device.appVersion}}{{/if}}</p>
   </div>
   <div class="page-header-actions">
   <span id="live-status" class="badge text-bg-secondary" role="status">Sem dados</span>
@@ -209,6 +209,26 @@
     {{> emptyState icon="fa-road" title="Nenhuma viagem ainda" text="Elas aparecem quando o app grava uma captura com a telemetria remota ligada."}}
     {{/if}}
   </section>
+  {{#if performance}}
+  <section class="stat-panel mb-3" id="desempenho" aria-labelledby="performance-title">
+    <h2 class="h6 mb-2" id="performance-title"><i class="fa-solid fa-stopwatch me-1" aria-hidden="true"></i>Desempenho</h2>
+    {{#if performance.any}}
+    <p class="small text-body-secondary">Arrancadas, retomadas e a frenagem de 100 a 0 km/h medidas sozinhas pelo app, em todas as viagens. Só valem corridas limpas (sem falha de leitura, sem troca de fonte da velocidade e em lugar quase plano). Na frenagem, a melhor é a de menor distância.</p>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Faixa</th><th scope="col" class="text-end">Melhor</th><th scope="col" class="text-end">Último</th><th scope="col" class="text-end">Medições</th></tr></thead>
+        <tbody data-nums>
+          {{#each performance.rows}}
+          <tr><td data-label="Faixa">{{label}}</td><td data-label="Melhor" class="text-end">{{#if best}}{{num best.s 1}} s{{#if best.m}} · {{num best.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{best.tripId}}">{{best.date}}</a>{{else}}—{{/if}}</td><td data-label="Último" class="text-end">{{#if last}}{{num last.s 1}} s{{#if last.m}} · {{num last.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{last.tripId}}">{{last.date}}</a>{{else}}—{{/if}}</td><td data-label="Medições" class="text-end">{{count}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    {{> emptyState icon="fa-stopwatch" title="Nenhuma corrida medida" text="O app mede sozinho 0 a 100 km/h, retomadas e a frenagem de 100 a 0 km/h durante a captura. Acelere e freie forte só onde for seguro e permitido."}}
+    {{/if}}
+  </section>
+  {{/if}}
   </div>
 
   <div class="tab-pane fade" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">
@@ -375,6 +395,21 @@
   </div>
 
   <div class="tab-pane fade" id="pane-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0">
+  {{#if health.state}}
+  <section class="stat-panel mb-3" aria-labelledby="app-health-title">
+    <h2 class="h6 mb-1 d-flex flex-wrap align-items-center gap-2" id="app-health-title"><span><i class="fa-solid fa-stethoscope me-1" aria-hidden="true"></i>Pré-diagnóstico do app</span> <span class="badge health-badge health-{{health.state.tone}}"><i class="fa-solid {{health.state.icon}}" aria-hidden="true"></i> {{health.state.label}}</span></h2>
+    <p class="small text-body-secondary mb-2">Checagens feitas por viagem no celular e decididas aqui com as mesmas regras do app: um sinal só vira aviso depois de se repetir em 3 das últimas 5 viagens, comparado também com o normal deste carro (as viagens de antes delas). Última viagem recebida em {{date health.state.lastAt}}. Detalhes no app, em Manutenção → Saúde do carro.</p>
+    <ul class="list-unstyled health-findings mb-0">
+      {{#each health.state.subsystems}}
+      <li class="health-finding"><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</span> <strong>{{name}}</strong>
+        <ul class="small mb-0 mt-1 health-lines">
+          {{#each lines}}<li{{#if flag}} class="health-line-flag"{{/if}}>{{text}}</li>{{/each}}
+        </ul>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
   {{#if appHealth.length}}
   <section class="stat-panel mb-3" aria-labelledby="app-health-title">
     <h2 class="h6 mb-1" id="app-health-title"><i class="fa-solid fa-stethoscope me-1" aria-hidden="true"></i>Pré-diagnóstico do app</h2>
@@ -389,7 +424,7 @@
   {{#if health.days}}
   <section class="stat-panel mb-3" aria-labelledby="health-title">
     <h2 class="h6 mb-1" id="health-title"><i class="fa-solid fa-heart-pulse me-1" aria-hidden="true"></i>Como o carro está</h2>
-    <p class="small text-body-secondary mb-3">Últimos 14 dias com captura, comparados com as faixas usuais. São indícios para levar à oficina, não um diagnóstico. Resumo diário desde {{health.since}} ({{health.days}} dias); fica guardado mesmo depois que as leituras detalhadas são apagadas.</p>
+    <p class="small text-body-secondary mb-3">Últimos 14 dias com captura, comparados com os limites do pré-diagnóstico do app, e o desgaste lento (últimos 30 dias contra os de 60 a 180 dias atrás). São indícios para levar à oficina, não um diagnóstico. Resumo diário desde {{health.since}} ({{health.days}} dias); fica guardado mesmo depois que as leituras detalhadas são apagadas.</p>
     {{#if health.findings.length}}
     <ul class="list-unstyled health-findings mb-0">
       {{#each health.findings}}
@@ -401,7 +436,7 @@
     {{/if}}
   </section>
   <div class="row g-3 mb-3" data-health="{{healthJson}}">
-    <div class="col-12 col-lg-6"><section class="stat-panel h-100" aria-labelledby="hc-stft-t"><h3 class="h6 mb-1" id="hc-stft-t">Correção de combustível (%)</h3><p class="small text-body-secondary mb-2">Motor aquecido. Perto de 0 é o ideal; acima de +8 indica mistura pobre, abaixo de −8, rica.</p><div class="health-chart"><canvas id="hc-stft" role="img" aria-label="Correção de combustível por dia"></canvas></div></section></div>
+    <div class="col-12 col-lg-6"><section class="stat-panel h-100" aria-labelledby="hc-stft-t"><h3 class="h6 mb-1" id="hc-stft-t">Correção de combustível (%)</h3><p class="small text-body-secondary mb-2">Motor aquecido. Perto de 0 é o ideal; a mediana dos últimos dias acima de +15 indica mistura pobre, abaixo de −15, rica (a mesma regra do app).</p><div class="health-chart"><canvas id="hc-stft" role="img" aria-label="Correção de combustível por dia"></canvas></div></section></div>
     <div class="col-12 col-lg-6"><section class="stat-panel h-100" aria-labelledby="hc-volts-t"><h3 class="h6 mb-1" id="hc-volts-t">Tensão (V)</h3><p class="small text-body-secondary mb-2">Desligado é a bateria (ideal 12,4 V ou mais); ligado é a carga do alternador (13,5 a 14,7 V).</p><div class="health-chart"><canvas id="hc-volts" role="img" aria-label="Tensão por dia"></canvas></div></section></div>
     <div class="col-12 col-lg-6"><section class="stat-panel h-100" aria-labelledby="hc-cool-t"><h3 class="h6 mb-1" id="hc-cool-t">Temperatura do motor (°C)</h3><p class="small text-body-secondary mb-2">Média com o motor aquecido e a máxima do dia.</p><div class="health-chart"><canvas id="hc-cool" role="img" aria-label="Temperatura do motor por dia"></canvas></div></section></div>
     <div class="col-12 col-lg-6"><section class="stat-panel h-100" aria-labelledby="hc-lambda-t"><h3 class="h6 mb-1" id="hc-lambda-t">Oscilação da sonda pós-catalisador (V)</h3><p class="small text-body-secondary mb-2">Em velocidade de cruzeiro. Baixa é bom; subindo para perto de 0,2 V, o catalisador pode estar cansando.</p><div class="health-chart"><canvas id="hc-lambda" role="img" aria-label="Oscilação da sonda pós-catalisador por dia"></canvas></div></section></div>

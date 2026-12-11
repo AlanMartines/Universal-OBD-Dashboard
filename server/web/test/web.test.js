@@ -12,8 +12,9 @@ import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '.
 import { loadConfig } from '../src/config.js';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
 import { buildMaintenance, buildReport, fuelReference, TRIPS_LIMIT, vsReference } from '../src/modules/devices/routes.js';
-import { number, tripCsv, tripFileName, tripGpx } from '../src/modules/devices/trip-export.js';
-import { buildHealth, healthFindings } from '../src/modules/devices/health.js';
+import { fixed, KML_NS, number, tripCsv, tripFileName, tripGpx, tripKml, tripVbo, vboTime } from '../src/modules/devices/trip-export.js';
+import { buildHealth, checkState, decideHealth, HEALTH_RULES, healthFindings, healthState, movingBaseline, stateSummary, wearFindings } from '../src/modules/devices/health.js';
+import { rollupHealthTrips } from '../../api/src/health-trips.js';
 // A API real, com banco real: o teste atravessa a mesma fronteira da produção.
 import { ADMIN, KEY, pairDevice, sample, send, startApi } from '../../api/test/helpers.js';
 import { codeForStep, stepAt } from '../../api/src/totp.js';
@@ -367,6 +368,38 @@ describe('exportar viagem (CSV e GPX, formato do app)', () => {
     const gpx = tripGpx({ id: 1, start: amostras[0].ts }, amostras);
     assert.equal((gpx.match(/<trkseg>/g) ?? []).length, 2, 'buraco de 2 min abre outro segmento');
     assert.equal(tripFileName({ id: 7, start: t0 }, 'csv'), 'viagem_7_20261123-0900.csv');
+
+    // VBO: mesmo formato do app (TripExporterTest.kt); ponto sem GPS fica de fora, valor que falta repete o último.
+    const pontos = [
+      { ts: new Date(t0 + 250).toISOString(), metrics: { speed: 30.5, rpm: 1500, 'derived.fuelLph': 1.98 }, lat: -10, lon: -20 },
+      { ts: new Date(t0 + 1250).toISOString(), metrics: { speed: 31 } },
+      { ts: new Date(t0 + 2250).toISOString(), metrics: { speed: 30.5 }, lat: -10.001, lon: -20 },
+      { ts: new Date(t0 + 100250).toISOString(), metrics: { speed: 30.5 }, lat: -10.002, lon: -20 },
+    ];
+    const vbo = tripVbo({ id: 7, start: t0 }, pontos).split('\r\n');
+    assert.equal(vbo[0], 'File created on 23/11/2026 at 12:00:00');
+    assert.deepEqual(vbo.slice(vbo.indexOf('[header]') + 1, vbo.indexOf('[channel units]') - 1),
+      ['time', 'latitude', 'longitude', 'velocity kmh', 'heading', 'rpm', 'fuel_lph']);
+    assert.deepEqual(vbo.slice(vbo.indexOf('[channel units]') + 1, vbo.indexOf('[comments]') - 1), ['rpm', 'L/h']);
+    assert.equal(vbo[vbo.indexOf('[column names]') + 1], 'time lat long velocity heading rpm fuel_lph');
+    const dados = vbo.slice(vbo.indexOf('[data]') + 1).filter(Boolean);
+    assert.equal(dados.length, 3);
+    assert.equal(dados[0], '120000.25 -000600.00000 +001200.00000 030.500 180.00 +01500.000 +00001.980');
+    assert.equal(dados[1], '120002.25 -000600.06000 +001200.00000 030.500 180.00 +01500.000 +00001.980');
+    assert.equal(fixed(-0, 6, 5, true), '+000000.00000');
+    assert.equal(fixed(4.999, 3, 2), '005.00');
+    assert.equal(vboTime(86399999), '235959.99');
+
+    // KML: linha com estilo (duas, pelo buraco de mais de 30 s) e marcadores de início e fim.
+    const kml = tripKml({ id: 7, start: t0, end: t0 + 100250 }, pontos);
+    assert.ok(kml.includes(`<kml xmlns="${KML_NS}">`));
+    assert.ok(kml.includes('<name>Viagem 23/11/2026 09:00</name>'));
+    assert.ok(kml.includes('<description>Início: 23/11/2026 09:00 · Fim: 23/11/2026 09:01 · Duração: 2 min · Distância pelo GPS: 0,1 km</description>'));
+    assert.equal((kml.match(/<LineString>/g) ?? []).length, 2);
+    assert.ok(kml.includes('<MultiGeometry><LineString><tessellate>1</tessellate><coordinates>-20,-10 -20,-10.001</coordinates>'));
+    assert.deepEqual([...kml.matchAll(/<Placemark><name>([^<]+)<\/name>/g)].map((m) => m[1]), ['Percurso', 'Início', 'Fim']);
+    assert.ok(kml.includes('<color>ff407a0f</color>'));
+    assert.ok(!tripKml({ id: 7, start: t0, end: t0 + 2250 }, pontos.slice(0, 3)).includes('MultiGeometry'), 'um trecho só: LineString direto');
   });
 });
 
@@ -967,6 +1000,46 @@ describe('fluxo pelo navegador', () => {
     assert.equal((await web.inject({ method: 'GET', url: caminho })).statusCode, 404);
   });
 
+  test('página da viagem: nota de direção, eventos e corridas; quadro Desempenho no veículo', async () => {
+    const enter = async (username, password, newPassword) => {
+      const cookie = cookieOf(await signIn(username, password));
+      const c = await csrfOf(cookie, '/meus-dados/senha');
+      await post('/meus-dados/senha', { _csrf: c, currentPassword: password, newPassword, confirm: newPassword }, cookie);
+      return cookie;
+    };
+    const senhaDe = (body) => /user-select-all[^"]*">([^<]+)</.exec(body)[1];
+    const feito = await post('/admin/usuarios', { _csrf: await csrfOf(adminCookie), username: 'donodirecao', role: 'admin' }, adminCookie);
+    const dono = await enter('donodirecao', senhaDe(feito.body), 'uma frase longa para esta outra conta');
+    const carro = await pairDevice(apiCtx.app, dono.slice(dono.indexOf('=') + 1), 'edededed-1111-4111-8111-edededededed');
+    const agora = Date.now();
+    const gps = { lat: -10, lon: -20, accuracyM: 4 };
+    await send(apiCtx.app, carro.deviceToken, [
+      sample(1, { ts: agora - 9000, tripId: 8, metrics: { speed: 40 }, gps }),
+      sample(2, { ts: agora - 8000, tripId: 8, metrics: { speed: 50, 'event.type': 1, 'event.g': 0.46, 'event.kmh': 52 }, gps }),
+      sample(3, { ts: agora - 7000, tripId: 8, metrics: { speed: 60, 'perf.0-100': 15.2, 'perf.100-0': 3.6, 'perf.100-0.m': 46 }, gps }),
+      sample(4, { ts: agora - 6000, tripId: 8, metrics: { speed: 30, 'drive.score': 72, 'drive.rpa': 0.25, 'drive.p.rpa': 18.1, 'drive.idlePct': 20, 'drive.p.idle': 1.4, 'drive.p.events': 5, 'drive.events': 1 }, gps }),
+    ]);
+    const pagina = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/8`, headers: { cookie: dono } });
+    assert.equal(pagina.statusCode, 200);
+    assert.match(pagina.body, /Direção econômica/);
+    assert.match(pagina.body, />72<\/span><small class="text-body-secondary">\/100/);
+    // Motivos pelo maior desconto, com os nomes do app
+    const motivos = [...pagina.body.matchAll(/data-label="Motivo">([^<]+)</g)].map((m) => m[1]);
+    assert.deepEqual(motivos, ['Acelerações fortes', 'Eventos bruscos', 'Parado com o motor ligado']);
+    assert.match(pagina.body, /RPA 0,25 m\/s²/);
+    assert.match(pagina.body, /Frenagem brusca/);
+    assert.match(pagina.body, /0,46 g/);
+    assert.match(pagina.body, /100 a 0 km\/h/);
+    assert.match(pagina.body, /46 m/);
+    assert.match(pagina.body, /id="route-color"/);
+    assert.match(pagina.body, /id="route-events-legend"/);
+    assert.ok(!/<script>/.test(pagina.body) && !/style="/.test(pagina.body), 'sem script nem estilo embutido');
+    const veiculo = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}`, headers: { cookie: dono } });
+    assert.match(veiculo.body, /id="performance-title"/);
+    assert.match(veiculo.body, /0 a 100 km\/h<\/td><td data-label="Melhor" class="text-end">15,2 s/);
+    assert.ok(veiculo.body.includes(`href="/dispositivos/${carro.id}/viagens/8"`));
+  });
+
   test('página da viagem: resumo, falhas, mapa preso na viagem e arquivos CSV e GPX', async () => {
     const enter = async (username, password, newPassword) => {
       const cookie = cookieOf(await signIn(username, password));
@@ -993,6 +1066,7 @@ describe('fluxo pelo navegador', () => {
     assert.ok(lista.body.includes(`href="/dispositivos/${carro.id}/viagens/5"`));
     assert.equal((await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/99`, headers: { cookie: dono } })).statusCode, 404);
 
+
     const csv = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/csv`, headers: { cookie: dono } });
     assert.equal(csv.statusCode, 200);
     assert.match(csv.headers['content-type'], /text\/csv/);
@@ -1009,6 +1083,25 @@ describe('fluxo pelo navegador', () => {
     assert.equal((gpx.body.match(/<trkpt /g) ?? []).length, 5);
     assert.match(gpx.body, /<wpt [^>]+><time>[^<]+<\/time><name>P0301<\/name>/);
     assert.match(gpx.body, /<obd:rpm>1500<\/obd:rpm>/);
+    assert.match(pagina.body, /viagens\/5\/vbo/);
+    assert.match(pagina.body, /viagens\/5\/kml/);
+    const vbo = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/vbo`, headers: { cookie: dono } });
+    assert.equal(vbo.statusCode, 200);
+    assert.match(vbo.headers['content-type'], /^text\/plain/);
+    assert.match(vbo.headers['content-disposition'], /filename="viagem_5_\d{8}-\d{4}\.vbo"/);
+    const linhasVbo = vbo.body.split('\r\n');
+    assert.equal(linhasVbo[linhasVbo.indexOf('[column names]') + 1], 'time lat long velocity heading rpm');
+    const dadosVbo = linhasVbo.slice(linhasVbo.indexOf('[data]') + 1).filter(Boolean);
+    assert.equal(dadosVbo.length, 5);
+    assert.match(dadosVbo[0], /^\d{6}\.\d{2} -000600\.00000 \+001200\.00000 020\.000 180\.00 \+01500\.000$/);
+    const kml = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/kml`, headers: { cookie: dono } });
+    assert.equal(kml.statusCode, 200);
+    assert.match(kml.headers['content-type'], /^application\/vnd\.google-earth\.kml\+xml/);
+    assert.match(kml.headers['content-disposition'], /filename="viagem_5_\d{8}-\d{4}\.kml"/);
+    assert.match(kml.body, /<LineString><tessellate>1<\/tessellate><coordinates>-20,-10 -20,-10\.001 -20,-10\.002 -20,-10\.003 -20,-10\.004<\/coordinates><\/LineString>/);
+    assert.match(kml.body, /<Placemark><name>Início<\/name>.*<coordinates>-20,-10<\/coordinates>/);
+    assert.match(kml.body, /<Placemark><name>Fim<\/name>.*<coordinates>-20,-10\.004<\/coordinates>/);
+    assert.equal((await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/xls`, headers: { cookie: dono } })).statusCode, 404);
 
     // Super Admin numa conta alheia: a viagem abre, mas sem mapa, sem GPX e sem posição no CSV
     const doSuper = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5`, headers: { cookie: adminCookie } });
@@ -1016,6 +1109,10 @@ describe('fluxo pelo navegador', () => {
     assert.ok(!doSuper.body.includes('id="route-card"'));
     assert.ok(!doSuper.body.includes('/gpx"'));
     assert.equal((await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/gpx`, headers: { cookie: adminCookie } })).statusCode, 404);
+    assert.ok(!doSuper.body.includes('/vbo"') && !doSuper.body.includes('/kml"'));
+    for (const formato of ['vbo', 'kml']) {
+      assert.equal((await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/${formato}`, headers: { cookie: adminCookie } })).statusCode, 404);
+    }
     const csvSuper = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/viagens/5/csv`, headers: { cookie: adminCookie } });
     assert.ok(!csvSuper.body.split('\r\n')[0].includes('latitude'));
 
@@ -1030,6 +1127,77 @@ describe('fluxo pelo navegador', () => {
     assert.match(ficha.body, /Rotação<\/td><td class="text-end">1\.5\d\d RPM/);
     assert.ok(!/route|latitude|-10\.00/.test(ficha.body.replace(/<script[^]*?<\/script>/g, '')), 'sem localização');
     assert.equal((await web.inject({ method: 'GET', url: '/modules/devices/ficha.js' })).statusCode, 200);
+    // Pré-diagnóstico: as observações da viagem, numa amostra só, decididas no painel com as regras do app
+    await send(apiCtx.app, carro.deviceToken, [sample(6, { ts: agora - 1000, tripId: 5,
+      metrics: { rpm: 900, 'ht.trip': 5, 'ht.at': agora - 1000, 'hv.overheat': 108, 'hf.overheat': 2, 'hv.charging': 14.1 } })]);
+    await rollupHealthTrips(apiCtx.pool, 5);
+    const saude = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}`, headers: { cookie: dono } });
+    assert.match(saude.body, /Pré-diagnóstico do app/);
+    assert.match(saude.body, /Chegou a 108 °C e passou um tempo acima da 2ª velocidade da ventoinha/);
+    assert.match(saude.body, /health-bad"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"><\/i> Verificar<\/span> <strong>Arrefecimento/);
+    const fichaSaude = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/ficha`, headers: { cookie: dono } });
+    assert.match(fichaSaude.body, /Verificar<\/span> Arrefecimento/);
+  });
+
+  test('zona de privacidade e "Baixar meus dados" pelo navegador', async () => {
+    const senhaDe = (body) => /user-select-all[^"]*">([^<]+)</.exec(body)[1];
+    const feito = await post('/admin/usuarios', { _csrf: await csrfOf(adminCookie), username: 'donozona', role: 'admin' }, adminCookie);
+    const inicial = senhaDe(feito.body);
+    const dono = cookieOf(await signIn('donozona', inicial));
+    const nova = 'uma frase longa para a conta da zona';
+    await post('/meus-dados/senha', { _csrf: await csrfOf(dono, '/meus-dados/senha'), currentPassword: inicial, newPassword: nova, confirm: nova }, dono);
+    const carro = await pairDevice(apiCtx.app, dono.slice(dono.indexOf('=') + 1), 'abababab-3333-4333-8333-abababababab');
+    const agora = Date.now();
+    // Sai do centro da futura zona (lat −10, lon −20) e anda para leste, ~110 m por leitura
+    await send(apiCtx.app, carro.deviceToken, Array.from({ length: 10 }, (_, i) => sample(i + 1, {
+      ts: agora - (20 - i) * 5000, tripId: 7, metrics: { speed: 40, rpm: 1500 }, gps: { lat: -10, lon: -20 + i / 1000, speedKmh: 40, accuracyM: 4 },
+    })));
+    const viagem = `/dispositivos/${carro.id}/viagens/7`;
+    const pagina = await web.inject({ method: 'GET', url: viagem, headers: { cookie: dono } });
+    assert.match(pagina.body, /id="zone-from-trip"/);
+    assert.match(pagina.body, /Usar o início desta viagem/);
+    // Super Admin vendo a conta alheia: sem o formulário
+    assert.ok(!(await web.inject({ method: 'GET', url: viagem, headers: { cookie: adminCookie } })).body.includes('zone-from-trip'));
+    const gpxAntes = (await web.inject({ method: 'GET', url: `${viagem}/gpx`, headers: { cookie: dono } })).body;
+    assert.equal((gpxAntes.match(/<trkpt /g) ?? []).length, 10);
+
+    const csrf = field(pagina.body, '_csrf');
+    const criada = await post('/meus-dados/zona-de-privacidade/viagem', { _csrf: csrf, deviceId: carro.id, tripId: '7', name: 'Casa', radiusM: '300' }, dono);
+    assert.equal(criada.statusCode, 303);
+    assert.equal(criada.headers.location, '/meus-dados?ok=privacy_zones_saved#zona-privacidade');
+    const meus = await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } });
+    assert.match(meus.body, /id="zona-privacidade"/);
+    assert.match(meus.body, /<td class="fw-semibold text-break">Casa<\/td>/);
+    assert.match(meus.body, /-10, -20/);
+    // A partir daqui, os pontos até 300 m do início somem do GPX e do percurso
+    const gpx = (await web.inject({ method: 'GET', url: `${viagem}/gpx`, headers: { cookie: dono } })).body;
+    assert.equal((gpx.match(/<trkpt /g) ?? []).length, 7);
+    const rota = JSON.parse((await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/percurso?minutes=60&viagem=7`, headers: { cookie: dono } })).body);
+    assert.equal(rota.points.length, 7);
+    const csv = (await web.inject({ method: 'GET', url: `${viagem}/csv`, headers: { cookie: dono } })).body.trim().split('\r\n');
+    assert.equal(csv.length, 11, 'o CSV mantém as leituras, sem a posição');
+
+    // Centro digitado: formato errado volta com a mensagem; certo entra; remover tira
+    const c2 = await csrfOf(dono, '/meus-dados');
+    const errado = await post('/meus-dados/zona-de-privacidade', { _csrf: c2, name: 'Trabalho', center: 'perto de casa', radiusM: '500' }, dono);
+    assert.equal(errado.statusCode, 400);
+    assert.match(errado.body, /latitude e longitude separadas por vírgula/);
+    const certo = await post('/meus-dados/zona-de-privacidade', { _csrf: c2, name: 'Trabalho', center: '-10.5, -20.5', radiusM: '500' }, dono);
+    assert.equal(certo.statusCode, 303);
+    assert.match((await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body, /Trabalho/);
+    assert.equal((await post('/meus-dados/zona-de-privacidade/1/remover', { _csrf: c2 }, dono)).statusCode, 303);
+    assert.ok(!(await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body.includes('Trabalho'));
+
+    // Baixar meus dados: arquivo .json.gz direto da API, completo
+    assert.match(meus.body, /action="\/meus-dados\/baixar"/);
+    const arquivo = await post('/meus-dados/baixar', { _csrf: c2 }, dono);
+    assert.equal(arquivo.statusCode, 200);
+    assert.equal(arquivo.headers['content-type'], 'application/gzip');
+    assert.match(arquivo.headers['content-disposition'], /^attachment; filename="meus-dados-donozona-\d{4}-\d{2}-\d{2}\.json\.gz"$/);
+    const dados = JSON.parse(gunzipSync(arquivo.rawPayload).toString('utf8'));
+    assert.equal(dados.conta.username, 'donozona');
+    assert.equal(dados.leituras.length, 10);
+    assert.equal((await post('/meus-dados/baixar', {}, dono)).statusCode, 403, 'sem o token do formulário');
   });
 
   test('página Mapas: sem o serviço configurado avisa, sem quebrar; item ativo no menu', async () => {
@@ -1256,20 +1424,119 @@ describe('saúde do carro', () => {
   });
 
   test('mistura pobre, bateria fraca, alternador baixo, superaquecimento e catalisador', () => {
+    // Limites do pré-diagnóstico do app: mistura pela mediana contra ±15 %, repouso 12,0 V, carga 13,2 V e a
+    // temperatura crítica do perfil; a oscilação da sonda pós é só indício (o estado do Escape vem das viagens)
     const f = healthFindings(Array.from({ length: 5 }, (_, i) => dia(i, {
-      stftWarmAvg: 11, voltsOffAvg: 12.1, voltsRunningAvg: 13, coolantMax: 106, lambdaPostSd: 0.3, milOn: i === 4,
+      stftWarmAvg: 16, voltsOffAvg: 11.9, voltsRunningAvg: 13, coolantMax: 106, lambdaPostSd: 0.3, milOn: i === 4,
     })));
     assert.deepEqual(nivel(f, 'Mistura'), ['warn']);
-    assert.deepEqual(nivel(f, 'Bateria'), ['bad']);
+    assert.deepEqual(nivel(f, 'Bateria'), ['warn']);
     assert.deepEqual(nivel(f, 'Alternador'), ['warn']);
     assert.deepEqual(nivel(f, 'Arrefecimento'), ['bad']);
-    assert.deepEqual(nivel(f, 'Catalisador'), ['warn']);
+    assert.deepEqual(nivel(f, 'Catalisador'), ['info']);
     assert.deepEqual(nivel(f, 'Injeção'), ['bad']);
+  });
+
+  test('achados diários não contradizem o app: mesmos limites e a temperatura do perfil', () => {
+    // 11 % de correção e 12,1 V já davam aviso aqui e eram normais no app; agora não
+    const f = healthFindings(Array.from({ length: 5 }, (_, i) => dia(i, { stftWarmAvg: 11, voltsOffAvg: 12.1, voltsRunningAvg: 14.85, coolantMax: 108 })),
+      { 'dash.criticalC': 110, 'dash.fan2C': 103 });
+    assert.deepEqual(nivel(f, 'Mistura'), ['ok']);
+    assert.deepEqual(nivel(f, 'Bateria'), ['ok']);
+    assert.deepEqual(nivel(f, 'Alternador'), ['ok']);
+    assert.deepEqual(nivel(f, 'Arrefecimento'), ['ok']);
+    // Um dia solto muito fora não vira aviso: vale a mediana
+    const solto = healthFindings([dia(0, { stftWarmAvg: 30 }), dia(1), dia(2), dia(3), dia(4)]);
+    assert.deepEqual(nivel(solto, 'Mistura'), ['ok']);
+    assert.deepEqual(nivel(healthFindings(Array.from({ length: 5 }, (_, i) => dia(i, { voltsRunningAvg: 15.6 }))), 'Alternador'), ['bad']);
   });
 
   test('mudança da correção em relação às semanas anteriores', () => {
     const days = [...Array.from({ length: 10 }, (_, i) => dia(i, { stftWarmAvg: -2 })), ...Array.from({ length: 14 }, (_, i) => dia(i + 10, { stftWarmAvg: 4 }))];
     assert.deepEqual(nivel(healthFindings(days), 'Mistura'), ['ok', 'info']);
+  });
+
+  test('regras iguais às do app: a cópia do painel bate com o arquivo do app', () => {
+    const app = join(HERE, '../../../app/src/main/assets/health-rules.json');
+    if (!existsSync(app)) return;   // o painel pode ser montado sem o app (só server/)
+    assert.deepEqual(HEALTH_RULES, JSON.parse(readFileSync(app, 'utf8')));
+    assert.ok(HEALTH_RULES.keep <= 50, 'a API devolve 50 viagens por checagem');
+  });
+
+  // Mesmos casos dos testes do app (HealthMonitorTest, RefuelAndCrankTest, HealthRulesTest): o mesmo estado
+  const viagens = (check, values, flag = () => false) => values.map((v, i) => ({ check, trip: i + 1, at: (i + 1) * 1000, value: v, flagged: flag(v), severe: false }));
+  test('mesma decisão do app: repetição, normal do carro e mediana da mistura', () => {
+    const vac = viagens('idle_vacuum', [0.42, 0.43, 0.43], (v) => v > 0.55);
+    assert.equal(checkState('idle_vacuum', vac).level, 'LEARNING');
+    const vac2 = viagens('idle_vacuum', [0.42, 0.43, 0.43, 0.44, 0.42]);
+    assert.equal(movingBaseline(vac2), 0.43);
+    assert.equal(checkState('idle_vacuum', vac2).level, 'OK');
+    assert.equal(checkState('idle_vacuum', viagens('idle_vacuum', [0.42, 0.43, 0.43, 0.44, 0.42, 0.51, 0.51, 0.52])).level, 'WATCH');
+    // Mistura: viagens soltas não dão atenção; a mediana acima de 15 % dá
+    assert.equal(checkState('stft_idle', viagens('stft_idle', [4, 17, -6, 18, 2])).level, 'OK');
+    assert.equal(checkState('stft_idle', viagens('stft_idle', [14, 17, 16.4, 18, 15.6])).level, 'WATCH');
+    assert.equal(checkState('stft_idle', viagens('stft_idle', [-30, -30])).level, 'OK');
+    // Partida 0,6 V abaixo do normal, ainda acima de 9,6 V
+    assert.equal(checkState('crank_v', viagens('crank_v', [10.6, 10.6, 10.6, 10.6, 10.6, 10, 10, 9.95])).level, 'WATCH');
+    // Repetição: 2 de 3 ainda não; 3 de 4 sim; grave vale na primeira
+    const carga = (vs) => viagens('charging', vs, (v) => v < 13.2);
+    assert.equal(checkState('charging', carga([13, 14.1, 13])).level, 'OK');
+    assert.equal(checkState('charging', carga([13, 14.1, 13, 13])).level, 'WATCH');
+    assert.equal(checkState('overheat', [{ check: 'overheat', trip: 1, at: 1, value: 107, flagged: true, severe: true }]).level, 'ALERT');
+  });
+
+  test('normal móvel: acompanha a piora lenta, pega a queda de repente', () => {
+    let v = 10.6;
+    const vs = [...Array(9).fill(10.6), ...Array.from({ length: 21 }, () => (v -= 0.03))];
+    const lento = viagens('crank_v', vs).slice(-HEALTH_RULES.keep);
+    assert.equal(checkState('crank_v', lento).level, 'OK');
+    const queda = viagens('crank_v', [...vs, v - 0.6, v - 0.6, v - 0.6]).slice(-HEALTH_RULES.keep);
+    assert.equal(checkState('crank_v', queda).level, 'WATCH');
+  });
+
+  test('estado por parte: zerar descarta as viagens de antes; textos e selos do app', () => {
+    const trips = [
+      ...viagens('charging', [13, 13, 13], () => true),
+      { check: 'esp_batt', trip: 3, at: 3000, value: -1.8, flagged: true, severe: false },
+      ...viagens('warmup', [8]),
+    ];
+    const subs = decideHealth(trips, {}, 'OK');
+    assert.equal(subs.find((x) => x.id === 'electric').level, 'WATCH');
+    assert.equal(subs.find((x) => x.id === 'cooling').level, 'OK');
+    assert.equal(subs.find((x) => x.id === 'central').level, 'OK');
+    assert.equal(decideHealth(trips, { electric: 2500 }).find((x) => x.id === 'electric').level, 'OK');
+    const st = healthState(trips, {}, 2);
+    assert.equal(st.label, 'Verificar');
+    const ele = st.subsystems.find((x) => x.id === 'electric');
+    assert.equal(ele.name, 'Elétrica');
+    assert.equal(ele.label, 'Atenção');
+    assert.match(ele.lines[0].text, /^13,00 V acima de 1\.500 rpm: o alternador pode não estar carregando bem .* Fora do normal em 3 das últimas 3 viagens\.$/);
+    assert.ok(ele.lines.some((l) => l.text.startsWith('A bateria lida pelo ESP32 ficou 1,8 V abaixo')));
+    assert.equal(ele.lines[1].text, 'Tensão em repouso: precisa do divisor da bateria no ESP32.');
+    assert.deepEqual(stateSummary(st).map((x) => x.level), ['bad', 'ok', 'warn']);
+    assert.equal(healthState([], {}), null);
+  });
+
+  test('desgaste lento: últimos 30 dias contra 60 a 180 dias atrás', () => {
+    const now = Date.UTC(2026, 11, 1, 15);
+    const dia = (ago) => new Date(now - ago * 86_400_000).toISOString().slice(0, 10);
+    const linhas = (check, ago, median) => ago.map((a) => ({ check, day: dia(a), median, trips: 2 }));
+    const wear = [...linhas('rest_v', [100, 90, 80, 70], 12.55), ...linhas('rest_v', [20, 10, 5, 1], 12.3),
+      ...linhas('charging', [100, 90, 80], 14.1), ...linhas('charging', [10, 5, 1], 14.0)];
+    const f = wearFindings(wear, [], {}, now);
+    assert.equal(f.length, 1);
+    assert.equal(f[0].topic, 'Desgaste lento');
+    assert.equal(f[0].level, 'warn');
+    assert.match(f[0].text, /^Bateria em repouso \(ESP32\) caiu de 12,55 para 12,30 V/);
+    // Pouco dado num dos períodos: não fala
+    assert.deepEqual(wearFindings(linhas('rest_v', [20, 10], 12.3), [], {}, now), []);
+    // Parte zerada depois do período antigo: não compara com o que veio antes
+    assert.equal(wearFindings(wear, [], { electric: now - 40 * 86_400_000 }, now).length, 0);
+    // Nada mudou: um achado normal
+    assert.deepEqual(wearFindings(linhas('charging', [100, 90, 80, 10, 5, 1], 14.1), [], {}, now).map((x) => x.level), ['ok']);
+    // Sem o ESP32: a bateria pelo OBD, do resumo diário
+    const dias = [100, 90, 80, 10, 5, 1].map((a) => ({ day: dia(a), voltsOffAvg: a > 50 ? 12.6 : 12.35 }));
+    assert.match(wearFindings([], dias, {}, now)[0].text, /^A bateria com o motor desligado \(pelo OBD\) caiu de 12,60 para 12,35 V/);
   });
 
   test('gráficos e tabela', () => {
@@ -1314,6 +1581,15 @@ describe('manutenção no painel', () => {
 });
 
 describe('saúde do adaptador e do app', () => {
+  test('ano do veículo como no documento do carro', async () => {
+    const { vehicleYearLabel } = await import('../src/modules/devices/adapter-status.js');
+    assert.equal(vehicleYearLabel(null), null);
+    assert.equal(vehicleYearLabel({ vehicle: { manufactureYear: 2012, modelYear: 2013 } }), '2012/2013');
+    assert.equal(vehicleYearLabel({ vehicle: { manufactureYear: 2013, modelYear: 2013 } }), '2013');
+    assert.equal(vehicleYearLabel({ vehicle: { manufactureYear: null, modelYear: 2013 } }), '2013');
+    assert.equal(vehicleYearLabel({ vehicle: { manufactureYear: 2012 } }), '2012');
+  });
+
   test('monta o cartão com os mesmos textos do app', async () => {
     const { buildAdapterStatus } = await import('../src/modules/devices/adapter-status.js');
     assert.equal(buildAdapterStatus(null), null);

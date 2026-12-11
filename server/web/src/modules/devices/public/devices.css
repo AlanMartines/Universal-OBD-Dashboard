@@ -53,6 +53,25 @@
 .route-mid { background: #0d6efd; }
 .route-fast { background: #fd7e14; }
 .route-top { background: #dc3545; }
+/* Cores do percurso por consumo, rotação e temperatura (route.js troca a legenda) e sem leitura */
+.route-none { background: #adb5bd; }
+.route-cold { background: #0dcaf0; }
+
+/* Eventos de direção: marcador no mapa e na lista (as mesmas cores de route.js) */
+.route-event {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: 0 0.35rem 0 0.6rem;
+  vertical-align: -0.05rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+td .route-event { margin-left: 0; }
+.route-event-1 { background: #dc3545; }
+.route-event-2 { background: #fd7e14; }
+.route-event-3 { background: #6f42c1; }
 
 /* Gráfico do trajeto, ligado ao mapa: o cursor marca no mapa o ponto do gráfico, e vice-versa */
 .route-chart-box {
@@ -339,3 +358,6 @@
 .health-warn { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis); }
 .health-bad { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
 .health-info { background: var(--bs-info-bg-subtle); color: var(--bs-info-text-emphasis); }
+.health-muted { background: var(--bs-secondary-bg-subtle); color: var(--bs-secondary-text-emphasis); }
+.health-lines { padding-left: 1.1rem; }
+.health-line-flag { font-weight: 600; }
