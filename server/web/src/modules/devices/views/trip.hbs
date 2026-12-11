@@ -7,7 +7,9 @@
 {{#unless trip.stored}}
     <a class="btn btn-outline-primary btn-sm" href="/painel-veiculo?dispositivo={{device.id}}&amp;viagem={{trip.id}}"><i class="fa-solid fa-circle-play me-1" aria-hidden="true"></i>Simular no painel</a>
     <a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/csv" download><i class="fa-solid fa-file-csv me-1" aria-hidden="true"></i>Exportar (.csv)</a>
-    {{#if locationAllowed}}<a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/gpx" download><i class="fa-solid fa-map-location-dot me-1" aria-hidden="true"></i>Exportar (.gpx)</a>{{/if}}
+    {{#if locationAllowed}}<a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/gpx" download><i class="fa-solid fa-map-location-dot me-1" aria-hidden="true"></i>Exportar (.gpx)</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/vbo" download><i class="fa-solid fa-video me-1" aria-hidden="true"></i>Exportar (.vbo)</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/dispositivos/{{device.id}}/viagens/{{trip.id}}/kml" download><i class="fa-solid fa-earth-americas me-1" aria-hidden="true"></i>Exportar (.kml)</a>{{/if}}
     {{/unless}}
   </div>
 </div>
@@ -24,6 +26,48 @@
 </div>
 <p class="small text-body-secondary mb-3">Distância e combustível estimados pela velocidade e pelo consumo instantâneo; custo pelo último preço por litro registrado.{{#if trip.stored}} As leituras completas desta viagem já foram apagadas (ficam 90 dias): sobram o resumo e o percurso simplificado, sem simulação nem exportação.{{/if}}</p>
 
+{{#if driving.side}}
+<div class="row g-3 mb-3">
+  {{#if driving.score}}
+  <div class="{{driving.col}} d-flex">
+    <section class="stat-panel stat-panel-fill w-100" aria-labelledby="drive-score-title">
+      <h2 class="h6 mb-2" id="drive-score-title"><i class="fa-solid fa-leaf me-1" aria-hidden="true"></i>Direção econômica</h2>
+      <div class="d-flex align-items-baseline gap-1 mb-2"><span class="display-6 font-telemetry text-{{driving.score.tone}}-emphasis">{{driving.score.value}}</span><small class="text-body-secondary">/100</small></div>
+      {{#if driving.score.motives.length}}
+      <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover table-stack align-middle mb-2">
+          <thead class="table-dark"><tr><th scope="col">Motivo</th><th scope="col">Valor</th><th scope="col" class="text-end">Desconto</th></tr></thead>
+          <tbody data-nums>
+            {{#each driving.score.motives}}<tr><td data-label="Motivo">{{name}}</td><td data-label="Valor">{{value}}</td><td data-label="Desconto" class="text-end">−{{num minus 0}}</td></tr>{{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="small mb-2">Motivos: nenhum desconto.</p>
+      {{/if}}
+      <p class="small text-body-secondary mb-0">Começa em 100 e perde pontos por acelerações fortes (aceleração positiva relativa, RPA, como no ensaio RDE), tempo parado com o motor ligado, rotação alta, eventos bruscos e consumo pior que a mediana das viagens recentes deste carro. Calculada pelo app durante a viagem.</p>
+    </section>
+  </div>
+  {{/if}}
+  {{#if driving.runs.length}}
+  <div class="{{driving.col}} d-flex">
+    <section class="stat-panel stat-panel-fill w-100" aria-labelledby="trip-runs-title">
+      <h2 class="h6 mb-2" id="trip-runs-title"><i class="fa-solid fa-stopwatch me-1" aria-hidden="true"></i>Desempenho nesta viagem</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover table-stack align-middle mb-2">
+          <thead class="table-dark"><tr><th scope="col">Faixa</th><th scope="col" class="text-end">Tempo</th><th scope="col" class="text-end">Distância</th></tr></thead>
+          <tbody data-nums>
+            {{#each driving.runs}}<tr><td data-label="Faixa">{{label}}</td><td data-label="Tempo" class="text-end">{{num s 1}} s</td><td data-label="Distância" class="text-end">{{#if m}}{{num m 0}} m{{else}}—{{/if}}</td></tr>{{/each}}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-body-secondary mb-0">Medidas sozinhas pelo app: só valem corridas limpas (sem falha de leitura, sem troca de fonte da velocidade e em lugar quase plano). A distância é a da frenagem de 100 a 0 km/h.</p>
+    </section>
+  </div>
+  {{/if}}
+</div>
+{{/if}}
+
 {{#if locationAllowed}}
 <section class="stat-panel mb-3" id="route-card" data-device-id="{{device.id}}" data-trip="{{trip.id}}" data-has-map="{{hasMap}}" data-map-file="{{mapFile}}" data-map-version="{{mapVersion}}" aria-labelledby="route-title">
   <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -31,15 +75,52 @@
     <span class="route-live" id="route-live" data-state="live" role="status" hidden><span class="route-live-dot" aria-hidden="true"></span><span id="route-live-text">Ao vivo</span></span>
     <button type="button" class="btn btn-sm btn-outline-primary" id="route-snap" aria-pressed="true" title="Encaixar o traço nas ruas do mapa" hidden><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Ajustar às ruas</button>
     <button type="button" class="btn btn-sm btn-outline-primary" id="route-follow" aria-pressed="true" hidden><i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i>Seguir</button>
+    <label class="visually-hidden" for="route-color">Colorir o percurso por</label>
+    <select id="route-color" class="form-select form-select-sm w-auto">
+      <option value="speed">Cor: velocidade</option>
+      <option value="kmpl">Cor: consumo (km/l)</option>
+      <option value="rpm">Cor: rotação</option>
+      <option value="coolant">Cor: temperatura do motor</option>
+    </select>
     <select id="route-trip" class="d-none" aria-hidden="true" tabindex="-1"><option value=""></option></select>
     <div class="d-none" id="route-range"><button type="button" data-minutes="10080" class="active"></button></div>
   </div>
   <p class="small text-body-secondary" id="route-notice" hidden></p>
   <div class="skeleton route-skeleton" id="route-loading" aria-hidden="true"></div>
   <div class="route-map" id="route-map" hidden></div>
-  <p class="route-legend small text-body-secondary mt-2 mb-0">
+  <p class="route-legend small text-body-secondary mt-2 mb-0" id="route-legend">
     <span class="route-dot route-slow"></span>até 30 km/h <span class="route-dot route-mid"></span>até 60 <span class="route-dot route-fast"></span>até 90 <span class="route-dot route-top"></span>acima de 90
   </p>
+  <p class="route-legend small text-body-secondary mt-1 mb-0" id="route-events-legend" hidden>
+    <span class="route-event route-event-1"></span>Frenagem brusca <span class="route-event route-event-2"></span>Aceleração brusca <span class="route-event route-event-3"></span>Curva brusca
+  </p>
+  {{#if zoneFromTrip}}
+  <details class="mt-3" id="zone-from-trip">
+    <summary class="small fw-semibold"><i class="fa-solid fa-eye-slash me-1" aria-hidden="true"></i>Zona de privacidade no início desta viagem</summary>
+    <form method="post" action="/meus-dados/zona-de-privacidade/viagem" class="row g-2 align-items-end mt-1" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <input type="hidden" name="deviceId" value="{{device.id}}">
+      <input type="hidden" name="tripId" value="{{trip.id}}">
+      <div class="col-sm-5">
+        <label class="form-label small fw-semibold required-mark" for="zoneTripName">Nome</label>
+        <input class="form-control form-control-sm" id="zoneTripName" name="name" maxlength="40" placeholder="Ex.: Casa" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold" for="zoneTripRadius">Raio</label>
+        <select class="form-select form-select-sm" id="zoneTripRadius" name="radiusM">
+          <option value="100">100 m</option>
+          <option value="200">200 m</option>
+          <option value="300" selected>300 m</option>
+          <option value="500">500 m</option>
+          <option value="1000">1000 m</option>
+          <option value="2000">2000 m</option>
+        </select>
+      </div>
+      <div class="col-sm-4"><button class="btn btn-outline-primary btn-sm w-100" type="submit"><i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i>Usar o início desta viagem</button></div>
+      <div class="col-12 form-text">Em volta do ponto de partida, o percurso deixa de aparecer no painel (todas as viagens). As zonas ficam em Meus Dados.</div>
+    </form>
+  </details>
+  {{/if}}
   <div class="route-profile mt-3" id="route-profile" hidden>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
       <h3 class="h6 mb-0 me-auto">Ao longo do trajeto</h3>
@@ -50,6 +131,21 @@
 </section>
 {{else}}
 <p class="small text-body-secondary"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>{{#if (eq user.role "mechanic")}}O percurso não é compartilhado com a oficina.{{else}}O percurso de outras contas só fica disponível no modo suporte, registrado na auditoria.{{/if}}</p>
+{{/if}}
+
+{{#if driving.events.length}}
+<section class="stat-panel mb-3" aria-labelledby="trip-events-title">
+  <h2 class="h6 mb-2" id="trip-events-title"><i class="fa-solid fa-car-burst me-1" aria-hidden="true"></i>Eventos de direção</h2>
+  <p class="small text-body-secondary">Frenagens, acelerações e curvas bruscas medidas pelo sensor de movimento (ESP32 ou celular). O limite é aprendido no jeito de dirigir deste carro, por faixa de velocidade, e a rampa não conta.</p>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+      <thead class="table-dark"><tr><th scope="col">Hora</th><th scope="col">Evento</th><th scope="col" class="text-end">Intensidade</th><th scope="col" class="text-end">Velocidade</th></tr></thead>
+      <tbody data-nums>
+        {{#each driving.events}}<tr><td data-label="Hora">{{time}}</td><td data-label="Evento"><span class="route-event route-event-{{type}}" aria-hidden="true"></span>{{label}}</td><td data-label="Intensidade" class="text-end">{{num g 2}} g</td><td data-label="Velocidade" class="text-end">{{#if kmh}}{{num kmh 0}} km/h{{else}}—{{/if}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>
 {{/if}}
 
 <section class="stat-panel mb-3" aria-labelledby="trip-faults-title">

@@ -1,12 +1,14 @@
-name: Perfil de veículo novo
-description: Pedir ou propor o perfil JSON de um carro
+name: Pedir o perfil de um carro
+description: Pedir o perfil JSON de um carro que ainda não tem
 title: "[Perfil] "
 labels: [perfil]
 body:
   - type: markdown
     attributes:
       value: |
-        O guia [Como criar o perfil do seu carro](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/docs/criar-perfil.md) mostra o passo a passo, e a [pasta de veículos](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/veiculos/README.md) explica como adicionar o seu carro. Se você já tem o JSON, pode abrir um pull request direto.
+        O guia [Como criar o perfil do seu carro](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/docs/criar-perfil.md) mostra o passo a passo, e a [pasta de veículos](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/veiculos/README.md) explica como adicionar o seu carro. Se você já tem o JSON, use o formulário "Contribuir com um perfil" ou abra um pull request direto.
+
+        > **Atenção: esta issue é pública.** Não cole VIN (chassi), placa, hodômetro nem localização.
   - type: input
     id: vehicle
     attributes:
@@ -43,5 +45,5 @@ body:
   - type: textarea
     id: json
     attributes:
-      label: Perfil JSON (se já tiver)
+      label: Rascunho do perfil JSON (se já tiver)
       render: json

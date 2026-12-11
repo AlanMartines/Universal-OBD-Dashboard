@@ -13,6 +13,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   getRemoteStatus: () => '{"paired":false,"installationId":"pré-visualização"}',
   remotePair: () => '{"ok":false,"error":"Pareamento disponível só no app"}',
   remoteSave: () => 'ok', remoteSendNow: () => '{"ok":true,"message":"Disponível só no app"}', remoteUnpair: () => 'ok',
+  getPrivacyZones: () => '{"zones":[],"max":3,"minRadiusM":100,"maxRadiusM":2000,"here":null}', setPrivacyZones: () => 'ok',
   startCapture() {}, stopCapture() {}, requestPermissions() {}, imuCalibrate: () => true, setDashPrefs: () => true, setScreenBrightness() {},
   getPermissions: () => '{}',
   getProfileMeta: () => JSON.stringify({ vehicleName: 'Pré-visualização', outputs: [], dashboard: { rpmMax: 7000, rpmRedline: 6250 },
@@ -21,7 +22,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   getSettings: () => '{"ethanolPct":0}', getAppInfo: () => '{"versionName":"pré-visualização","versionCode":0,"buildType":"debug"}', setEthanolPercent() {}, setGasolineEthanolPercent() {}, setFuelLevel() {}, markTankFull: () => 48,
   setAdapterNames() {}, setExtraTriggers() {}, getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
-  exportAllDiagnostics: () => 'Exportação disponível só no app',
+  exportAllDiagnostics: () => 'Exportação disponível só no app', exportCandump: () => 'Exportação disponível só no app', exportCanDbc: () => 'Exportação disponível só no app',
   deleteTrip: () => 'ok', deleteAllHistory: () => 'ok', clearKeptHistory: () => 'ok', clearKeptPart: () => 'ok', getKeptSummary: () => '{}', openNotificationSettings() {},
   requestBackgroundLocation() {}, openAppSettings() {}, setIdleTimeoutMin() {}, setResumeWindowMin() {}, setDashMode() {},
   setOdometerKm: () => 'ok',
@@ -30,9 +31,9 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   scanFaults: () => '{"ok":true,"viaCapture":false,"milOn":false,"storedCount":1,"confirmed":["P0171"],"pending":[],"permanent":null,"freezeCode":"P0171"}',
   getState: () => '{"connection":"IDLE","running":false,"readings":{},"derived":{},"alerts":[],"confirmedDtcs":[],"pendingDtcs":[]}',
   getVehicles: () => '{"selected":"v1","capturing":false,"list":[{"id":"v1","name":"Pré-visualização","plate":"","profileId":"x","profileName":"Perfil"}]}',
-  selectVehicle: () => 'ok', addVehicle: () => 'ok', renameVehicle: () => 'ok', deleteVehicle: () => 'ok',
+  selectVehicle: () => 'ok', addVehicle: () => 'ok', renameVehicle: () => 'ok', setVehicleYears: () => 'ok', deleteVehicle: () => 'ok',
   getSpeedSuggestion: () => '{"pct":4.5,"samples":320}', getUserAlarms: () => '[]', addUserAlarm: () => 'ok', deleteUserAlarm: () => 'ok',
-  getTimedRuns: () => '[{"band":"0-60","best":null,"last":null}]', clearTimedRuns: () => 'ok',
+  getTimedRuns: () => '[{"band":"0-60","best":null,"last":null},{"band":"100-0","best":3.4,"last":3.6,"bestM":44,"lastM":47}]', clearTimedRuns: () => 'ok',
   getSensorCalibration: () => '{"running":false,"trims":{"pitchDeg":0,"rollDeg":0,"headingDeg":0},"limits":{"tiltDeg":15,"headingDeg":45},"imu":{"upAxis":"−X","upOffDeg":15,"upLocked":true,"forwardAxis":"+Z","forwardOffDeg":4,"forwardLocked":false},"compass":null}',
   setSensorTrims: () => 'ok', forgetSensorCalibration: () => 'ok', calibrateBattery: () => 'ok', clearBatteryCalibration: () => 'ok', applyBatteryFactor: () => 'ok',
   getDashboardSettings: () => '{"rpmMax":7000,"rpmRedline":6250,"speedMax":200,"speedCorrectionPct":0}', setDashboardSettings: () => 'ok', resetDashboardSettings: () => 'ok',
@@ -83,7 +84,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     presets: [{ name: 'Troca de óleo e filtro de óleo', intervalKm: 15000, intervalMonths: 12, notes: '5W30, 2,7 L' }, { name: 'Velas de ignição', intervalKm: 30000, intervalMonths: null, notes: 'NGK BKR6E' }, { name: 'Correia dentada', intervalKm: 60000, intervalMonths: 36 }, { name: 'Fluido de freio', intervalKm: 45000, intervalMonths: 24 }] }),
   saveMaintenanceItem: () => '{"ok":true}', deleteMaintenanceItem: () => '{"ok":true}', addMaintenanceRecord: () => '{"ok":true}',
   deleteMaintenanceRecord: () => '{"ok":true}',
-  resetTripA: () => 'ok', getTripSummary: () => JSON.stringify({ ok: true, samples: 400, km: 12.3, liters: 1.1, kmPerL: 11.2, cost: 7.1, costPerKm: 0.58, movingS: 1320, idleS: 300, idleFuelL: 0.08, idleCost: 0.5, avgMovingKmh: 33, fuelCutKm: 0.9, ecoPct: [55, 20, 25], durationS: 1680, maxSpeedKmh: 74, maxCoolantC: 96, imu: { maxBrakeG: 0.38, maxAccelG: 0.21, maxLateralG: 0.29, bumps: 3 } }),
+  resetTripA: () => 'ok', getTripSummary: () => JSON.stringify({ ok: true, samples: 400, km: 12.3, liters: 1.1, kmPerL: 11.2, cost: 7.1, costPerKm: 0.58, movingS: 1320, idleS: 300, idleFuelL: 0.08, idleCost: 0.5, avgMovingKmh: 33, fuelCutKm: 0.9, ecoPct: [55, 20, 25], durationS: 1680, maxSpeedKmh: 74, maxCoolantC: 96, imu: { maxBrakeG: 0.38, maxAccelG: 0.21, maxLateralG: 0.29, bumps: 3 }, driving: { score: { score: 78, rpa: 0.19, idlePct: 18, highRpmPct: 4, events: 2, kmlDiffPct: -6, 'p.rpa': 9.7, 'p.idle': 0.9, 'p.rpm': 3.2, 'p.events': 5, 'p.kml': 4.8 }, events: [{ at: 0, type: 1, g: 0.41, kmh: 52 }, { at: 0, type: 3, g: 0.38, kmh: 40 }], runs: [{ at: 0, band: '0-100', s: 15.2, m: null }] } }),
 };
 
 /* Consultas ao banco respondem depois, em window.onBridgeResult, para não prender a tela enquanto o banco trabalha.

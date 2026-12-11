@@ -8,6 +8,14 @@
     "title": "Alterado",
     "items": [
      {
+      "title": "App e painel: pré-diagnóstico com a mesma regra",
+      "text": "As regras (repetição em 3 das últimas 5 viagens, normal do carro, mediana da mistura, grupos e limites) ficam num arquivo só, health-rules.json, usado pelos dois. O app manda ao painel, de vez em quando, o valor e a marca de cada checagem da viagem; o painel guarda isso para sempre e decide o estado de cada parte com a mesma conta e os textos do app. O normal do carro passa a acompanhar as viagens: é a mediana das viagens anteriores às 5 mais recentes, e não mais só as 5 primeiras. No painel, o achado novo \"Desgaste lento\" compara os últimos 30 dias com os de 60 a 180 dias atrás (bateria em repouso, partida, carga do alternador, vácuo e marcha lenta), e os achados diários passam a usar os limites do app e a temperatura crítica do perfil, para nunca contradizer o estado."
+     },
+     {
+      "title": "App: medidor de desempenho com a velocidade real",
+      "text": "Os tempos passam a usar a velocidade da rede CAN quando ela chega e o fator aprendido pelo GPS (antes, a correção de Mostradores, que agora só vale enquanto o fator do GPS não fica pronto)."
+     },
+     {
       "title": "Servidor: contêineres com nome fixo",
       "text": "Cada serviço do Docker Compose ganha container_name (<projeto>-<serviço>, como obd-telemetry-api, sem o -1) e hostname com o mesmo nome; os serviços continuam se achando pelo nome curto (db, api...). O nome vem do projeto, então a homologação (obd-homolog) usa o mesmo arquivo sem colidir."
      }
@@ -17,6 +25,38 @@
     "kind": "added",
     "title": "Adicionado",
     "items": [
+     {
+      "title": "App e painel: ano de fabricação e ano do modelo do veículo",
+      "text": "O cadastro de cada veículo no app ganha os dois anos, como no documento do carro (ex.: 2012/2013). Vão ao painel, que mostra \"Ano 2012/2013\" na página do veículo, e à IA no lugar do ano do perfil. A placa continua só no celular. O perfil do Uno passa a dizer fabricação 2012, modelo 2013."
+     },
+     {
+      "title": "App e painel: eventos de direção e nota de direção econômica",
+      "text": "O app marca frenagens, acelerações e curvas bruscas pelo sensor de movimento (ESP32 ou celular), com o limite aprendido no jeito de dirigir de cada carro e por faixa de velocidade, sem contar a rampa. Cada viagem ganha uma nota de 0 a 100 com os motivos: acelerações fortes (RPA, como no ensaio RDE), tempo parado com o motor ligado, rotação alta, eventos bruscos e consumo contra a mediana das viagens recentes. A nota e os motivos aparecem no Resumo da viagem no app e na página da viagem no painel, que mostra também os eventos no mapa, com legenda e lista, e um seletor para colorir o percurso por velocidade, consumo, rotação ou temperatura do motor."
+     },
+     {
+      "title": "App e painel: medidor de desempenho mais completo",
+      "text": "Passa a medir 60 a 100 km/h e a frenagem de 100 a 0 km/h (tempo e distância), além das faixas que já existiam, com o sensor de movimento acertando a saída e a parada; só vale corrida limpa (sem falha de leitura, sem troca de fonte e em lugar quase plano). O melhor e o último de cada faixa ficam por veículo, no backup, e vão ao painel: na página da viagem e no quadro \"Desempenho\" da página do veículo."
+     },
+     {
+      "title": "Formato oficial dos perfis de carro",
+      "text": "O JSON Schema docs/perfil.schema.json (draft 2020-12) descreve cada campo do perfil, com tipos, faixas e valores aceitos, a rede CAN e os sinais, e recusa comandos fora dos modos de consulta (o modo 04 inclusive), como o app. Os perfis declaram o $schema; o teste do painel confere todos os perfis do repositório a cada mudança (server/web/scripts/validar-perfis.mjs, também para conferir um arquivo antes de mandar), e um teste do app garante que o schema acompanha o modelo do perfil."
+     },
+     {
+      "title": "Painel: galeria de perfis",
+      "text": "Página pública Perfis de carro: carro, ano, central, protocolo, PIDs, sinais da rede CAN (confirmados e prováveis), luzes e o download do JSON e do schema. Formulário \"Contribuir com um perfil\" no GitHub, com o aviso para não colar VIN, placa nem localização."
+     },
+     {
+      "title": "Exportação em formatos abertos",
+      "text": "Cada viagem também sai em VBO (Racelogic VBOX, para vídeos com telemetria no RaceRender, Telemetry Overlay, Dashware e Circuit Tools) e em KML (Google Earth, com o percurso e os marcadores de início e fim), no app (Histórico) e no painel (página da viagem), com os mesmos botões \"Exportar (.vbo)\" e \"Exportar (.kml)\". Em Ajustes → Gravação de diagnóstico, \"Exportar rede CAN (.log)\" tira os quadros CAN de uma gravação no formato do candump (SavvyCAN, can-utils), e \"Exportar sinais da rede CAN (.dbc)\" gera um DBC com os sinais do perfil (bit inicial, tamanho, ordem dos bytes, fator, deslocamento, unidade e, no comentário, a fórmula e se o sinal está confirmado ou é provável). Só leitura: nada é enviado ao carro."
+     },
+     {
+      "title": "Painel: baixar meus dados",
+      "text": "Em Meus Dados, um arquivo .json.gz com tudo o que o painel guarda da pessoa (cadastro, veículos, leituras, viagens, abastecimentos, manutenção, saúde do carro, estado do adaptador, avisos enviados, sessões e acessos), sem senha, 2FA, códigos de recuperação nem chaves. Até 3 vezes por dia, registrado nos acessos, e nunca no modo suporte."
+     },
+     {
+      "title": "App e painel: zona de privacidade",
+      "text": "Até 3 lugares (centro e raio de 100 a 2000 m) em que o percurso não aparece. No painel (Meus Dados, ou \"Usar o início desta viagem\" na página da viagem) vale para o mapa, os eventos de direção, a posição ao vivo, as exportações e para quem vê os veículos. No app (Ajustes, junto da telemetria remota) vale para o que vai ao painel e para os arquivos exportados e compartilhados. A viagem parece começar e terminar na borda; distância, combustível e o histórico do app não mudam."
+     },
      {
       "title": "Painel: viagens guardadas para sempre",
       "text": "As leituras continuam sendo apagadas depois de 90 dias, mas cada viagem fica com um resumo (início, fim, km, litros, velocidade e temperatura máximas, códigos de falha) e o percurso simplificado (até 300 pontos, sem perder as paradas). A lista de viagens do veículo passa a ter páginas e mostra todas; as antigas levam a etiqueta \"Resumo\" e abrem com o mapa e a comparação, sem a simulação e a exportação, que precisam das leituras completas."

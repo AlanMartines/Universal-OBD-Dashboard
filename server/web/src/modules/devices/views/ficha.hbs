@@ -39,7 +39,7 @@
     </ul>
     {{/if}}
     {{#if health.findings.length}}
-    <p class="small text-body-secondary mb-1">Últimos 14 dias, comparados com as faixas usuais:</p>
+    <p class="small text-body-secondary mb-1">Últimos 14 dias, comparados com os limites do pré-diagnóstico, e o desgaste lento:</p>
     <ul class="list-unstyled mb-0">
       {{#each health.findings}}<li><span class="badge health-badge health-{{level}}">{{#if (eq level "ok")}}Normal{{/if}}{{#if (eq level "warn")}}Atenção{{/if}}{{#if (eq level "bad")}}Verificar{{/if}}{{#if (eq level "info")}}Mudança{{/if}}</span> <b>{{topic}}:</b> {{text}}</li>{{/each}}
     </ul>

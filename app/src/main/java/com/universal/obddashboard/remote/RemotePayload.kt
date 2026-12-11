@@ -4,6 +4,8 @@ import com.universal.obddashboard.db.FuelUpEntity
 import com.universal.obddashboard.db.MaintenanceItemEntity
 import com.universal.obddashboard.db.MaintenanceRecordEntity
 import com.universal.obddashboard.db.TelemetryLogEntity
+import com.universal.obddashboard.privacy.PrivacyZone
+import com.universal.obddashboard.privacy.PrivacyZones
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,7 +19,7 @@ import kotlinx.serialization.json.put
 /**
  * Converte uma amostra da caixa preta no formato do servidor. É uma lista fechada: só números de
  * sensores, o horário e o número da viagem. VIN e dados do adaptador não têm como sair por aqui,
- * e o GPS só entra se a pessoa ligar a opção.
+ * e o GPS só entra se a pessoa ligar a opção, e nunca dentro de uma zona de privacidade.
  */
 object RemotePayload {
     private val METRIC_ID = Regex("^[A-Za-z0-9_.-]{1,48}$")
@@ -25,7 +27,13 @@ object RemotePayload {
     private const val MAX_METRICS = 200
     private const val MAX_DTCS = 50
 
-    fun sample(s: TelemetryLogEntity, sendGps: Boolean, dtcs: List<String> = emptyList()): JsonObject {
+    fun sample(
+        s: TelemetryLogEntity,
+        sendGps: Boolean,
+        dtcs: List<String> = emptyList(),
+        /** Dentro de uma delas, a amostra sai sem latitude e longitude (o histórico do celular fica completo). */
+        privacyZones: List<PrivacyZone> = emptyList(),
+    ): JsonObject {
         val metrics = linkedMapOf<String, Double>()
         fun add(id: String, value: Double?) {
             if (value != null && value.isFinite() && metrics.size < MAX_METRICS && METRIC_ID.matches(id)) metrics[id] = value
@@ -57,7 +65,7 @@ object RemotePayload {
             if (validDtcs.isNotEmpty()) put("dtcs", buildJsonArray { validDtcs.forEach { add(JsonPrimitive(it)) } })
             val lat = s.latitude
             val lon = s.longitude
-            if (sendGps && lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) {
+            if (sendGps && lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0 && !PrivacyZones.inside(lat, lon, privacyZones)) {
                 put(
                     "gps",
                     buildJsonObject {
@@ -93,8 +101,10 @@ object RemotePayload {
         appVersion: String? = null,
         /** Tema, dia/noite e cor escolhidos no app, para o painel web seguir. */
         dashPrefs: DashPrefs? = null,
+        /** Zonas de privacidade: dentro delas, a leitura ao vivo vai sem a posição. */
+        privacyZones: List<PrivacyZone> = emptyList(),
     ): String {
-        val base = sample(s, sendGps, dtcs)
+        val base = sample(s, sendGps, dtcs, privacyZones)
         val metrics = linkedMapOf<String, JsonPrimitive>()
         base["metrics"]?.jsonObject?.forEach { (k, v) -> metrics[k] = v.jsonPrimitive }
         extras.forEach { (id, value) ->

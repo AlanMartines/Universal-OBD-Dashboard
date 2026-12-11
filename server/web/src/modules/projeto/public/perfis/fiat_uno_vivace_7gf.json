@@ -1,0 +1,479 @@
+{
+  "$schema": "../../../../../docs/perfil.schema.json",
+  "schema_version": 1,
+  "profile_id": "fiat_uno_vivace_7gf",
+  "vehicle_name": "Fiat Uno Vivace 1.0 Flex",
+  "manufacture_year": 2012,
+  "model_year": 2013,
+  "ecu_model": "Magneti Marelli IAW 7GF",
+  "engine": "Fire EVO 1.0 8V Flex (999 cm³)",
+  "protocol": "AUTO",
+
+  "_comment_init": "ATS0 (sem espaços) reduz ~30% dos bytes por resposta; ATAT1 = timing adaptativo. ATSP0 = busca automática: pelo manual Mecânica 2000 (pág. 162-163) a IAW 7GF chega ao pino 7 do conector OBD (linha K, ISO 9141/14230); os pinos CAN 6/14 vão ao painel de instrumentos. O protocolo real é lido com ATDPN. Confirmado numa viagem de teste: ISO 14230-4 KWP FAST (ATDPN=A5). ATSP5 fixa o KWP FAST, sem busca automática: com ATSPA5, uma falha de inicialização (ignição desligada) fazia o ELM327 procurar os protocolos CAN, transmitindo a 500 kbps na rede da carroceria (pinos 6/14, 50 kbps).",
+  "init_commands": ["ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP5"],
+
+  "adapter": {
+    "device_names": ["OBDII", "OBD2", "OBD-II", "V-LINK"],
+    "response_timeout_ms": 800,
+    "dtc_timeout_ms": 2500,
+    "at_timeout_ms": 1500,
+    "reset_timeout_ms": 4000,
+    "search_timeout_ms": 12000,
+    "append_response_count": true,
+    "query_supported_pids": true,
+    "min_command_gap_ms": 0,
+    "max_consecutive_no_data": 5,
+    "max_consecutive_timeouts": 4
+  },
+
+  "_comment_lanes": "Linha K: ~5 leituras/s (~194 ms cada). Só RPM, velocidade e MAP na faixa rápida (~0,85 s cada); o resto a cada 5 s e diagnóstico a cada 30 s.",
+  "lanes": {
+    "high_frequency":   { "interval_ms": 100,   "priority": 0 },
+    "medium_frequency": { "interval_ms": 5000,  "priority": 1 },
+    "diagnostics":      { "interval_ms": 30000, "priority": 2, "throttle_when_idle": false }
+  },
+
+  "roles": {
+    "rpm": "rpm",
+    "speed": "speed",
+    "throttle": "throttle",
+    "map": "map",
+    "coolant_temp": "coolant_temp",
+    "intake_temp": "intake_temp",
+    "battery_volts": "battery_volts",
+    "timing_advance": "timing_advance",
+    "engine_load": "engine_load",
+    "stft": "stft_b1",
+    "ltft": null,
+    "lambda_voltage": null,
+    "lambda_post_voltage": "lambda_b1s2_v",
+    "mil_on": "mil_on",
+    "dtc_count": "dtc_count",
+    "fuel_level_pct": "fuel_level_pct",
+    "odometer": "odometer_km",
+    "can_speed": "can_speed"
+  },
+
+  "pids": {
+    "high_frequency": [
+      {
+        "id": "rpm",
+        "name": "Rotação do Motor",
+        "command": "010C",
+        "formula": "((A*256)+B)/4",
+        "bytes": 2,
+        "unit": "RPM",
+        "min": 0,
+        "max": 7000
+      },
+      {
+        "id": "speed",
+        "name": "Velocidade",
+        "command": "010D",
+        "formula": "A",
+        "bytes": 1,
+        "unit": "km/h",
+        "min": 0,
+        "max": 200
+      },
+      {
+        "id": "map",
+        "name": "Pressão Coletor (MAP)",
+        "command": "010B",
+        "formula": "A",
+        "bytes": 1,
+        "unit": "kPa",
+        "min": 0,
+        "max": 105
+      }
+    ],
+
+    "medium_frequency": [
+      {
+        "id": "throttle",
+        "name": "Borboleta Motorizada (TPS, relativa)",
+        "command": "0111",
+        "formula": "clamp((A-29)*100/193, 0, 100)",
+        "_comment": "Posição absoluta vai de 0x1D (11,4%, fechada) a 0xDE (87%, aberta) nesta ECU; normalizada para 0–100% (viagem de teste)",
+        "bytes": 1,
+        "unit": "%",
+        "decimals": 1,
+        "min": 0,
+        "max": 100
+      },
+      {
+        "id": "timing_advance",
+        "name": "Avanço de Ignição",
+        "command": "010E",
+        "formula": "signed8(A)/2",
+        "_comment": "A IAW 7GF envia o avanço sem o deslocamento SAE de -64°: com A/2 a viagem deu 5° na lenta e 22–32° em cruzeiro",
+        "bytes": 1,
+        "unit": "°",
+        "decimals": 1,
+        "min": -20,
+        "max": 60,
+        "discard_out_of_range": true,
+        "_comment_discard": "A ECU devolve 7F (63,5°) em parte das leituras em baixa carga; não é avanço real"
+      },
+      {
+        "id": "coolant_temp",
+        "name": "Temperatura do Arrefecimento",
+        "command": "0105",
+        "formula": "A-40",
+        "bytes": 1,
+        "unit": "°C",
+        "min": -40,
+        "max": 130
+      },
+      {
+        "id": "intake_temp",
+        "name": "Temperatura do Ar Admitido",
+        "command": "010F",
+        "formula": "A-40",
+        "bytes": 1,
+        "unit": "°C",
+        "min": -40,
+        "max": 90
+      },
+      {
+        "id": "battery_volts",
+        "name": "Tensão da Bateria/Alternador",
+        "command": "0142",
+        "formula": "((A*256)+B)/1000",
+        "bytes": 2,
+        "unit": "V",
+        "decimals": 1,
+        "min": 8,
+        "max": 16,
+        "_comment": "Se a ECU não suportar 0142, usa a leitura do próprio adaptador (pino 16).",
+        "fallback_command": "ATRV",
+        "fallback_decoder": "elm_voltage",
+        "fallback_formula": "V"
+      },
+      {
+        "id": "engine_load",
+        "name": "Carga Calculada do Motor",
+        "command": "0104",
+        "formula": "(A*100)/255",
+        "bytes": 1,
+        "unit": "%",
+        "min": 0,
+        "max": 100
+      },
+      {
+        "id": "stft_b1",
+        "name": "Correção de Mistura (STFT)",
+        "command": "0106",
+        "formula": "signed8(A)*100/128",
+        "_comment": "Byte com sinal centrado em zero nesta ECU (00, FB, F4...), não centrado em 128 como na SAE",
+        "bytes": 1,
+        "unit": "%",
+        "decimals": 1,
+        "min": -25,
+        "max": 25
+      },
+      {
+        "id": "lambda_b1s2",
+        "name": "Sonda Lambda Pós-Catalisador (B1S2)",
+        "_comment": "Válida nesta ECU: 0,72–0,77 V estável com catalisador bom. A sonda pré (0114) responde A=FF e o LTFT (0107) não é confiável, por isso não são lidos",
+        "command": "0115",
+        "bytes": 2,
+        "outputs": [
+          { "id": "lambda_b1s2_v", "name": "Sonda Lambda B1S2", "formula": "A/200", "unit": "V", "decimals": 3, "min": 0, "max": 1.275 }
+        ]
+      }
+    ],
+
+    "diagnostics": [
+      {
+        "id": "mil_status",
+        "name": "Status da Lâmpada de Injeção (MIL)",
+        "command": "0101",
+        "bytes": 4,
+        "outputs": [
+          { "id": "mil_on", "name": "Luz de Injeção (MIL)", "formula": "(A >> 7) & 1" },
+          { "id": "dtc_count", "name": "DTCs Armazenados", "formula": "A & 127" },
+          { "id": "readiness_b", "name": "Prontidão (byte B)", "formula": "B", "hidden": true },
+          { "id": "readiness_c", "name": "Prontidão (byte C)", "formula": "C", "hidden": true },
+          { "id": "readiness_d", "name": "Prontidão (byte D)", "formula": "D", "hidden": true }
+        ]
+      },
+      { "id": "active_dtc", "name": "DTCs Confirmados", "command": "03", "decoder": "dtc", "dtc_kind": "confirmed" },
+      { "id": "pending_dtc", "name": "DTCs Pendentes", "command": "07", "decoder": "dtc", "dtc_kind": "pending" }
+    ]
+  },
+
+  "_comment_panel": "O quadro original do Uno Vivace não tem conta-giros nem °C numérico (só barra e luzes TEMP/STOP). O app expõe RPM real e temperatura digital.",
+  "dashboard": {
+    "rpm_max": 7000,
+    "rpm_redline": 6250,
+    "speed_max": 200,
+    "voltage_min": 11.0,
+    "voltage_max": 15.5
+  },
+
+  "thermal": {
+    "thermostat_open_c": 87,
+    "fan_stage1_c": 97,
+    "fan_stage2_c": 103,
+    "critical_c": 105
+  },
+
+  "_comment_idle": "Marcha lenta quente da IAW 7GF pela apostila da Fiat do Novo Uno (327): 800 ± 50 rpm (sem A/C). O pré-diagnóstico compara a mediana de cada viagem com isso e com o normal do próprio carro.",
+  "idle_rpm": { "target": 800, "tolerance": 50 },
+
+  "_comment_fuel": "A IAW 7GF é speed-density (MAP), sem MAF. volumetric_efficiency calibrada com 3 abastecimentos de tanque cheio numa viagem de teste (69,57 L em 901 km, gasolina C): 0,972 e 1,000 nos dois intervalos → 0,99. Consumo real medido: 12,5–13,2 km/l na estrada. Gasolina C = E32 desde 01/08/2026 (Resolução CNPE nº 9/2026, 180 dias prorrogáveis; antes E30 desde 01/08/2025, Lei 14.993/2024 permite 22–35 %): por massa, com gasolina A 14,6 e 740 g/L e etanol anidro 9,0 e 789 g/L, 0,32×789 + 0,68×740 = 755,7 g/L, fração de etanol em massa 0,334, AFR 0,334×9,0 + 0,666×14,6 = 12,73. O consumo calculado é proporcional a VE ÷ (AFR × densidade); antes 13,0 × 745 = 9685, agora 12,73 × 756 = 9624, então a VE foi de 0,99 para 0,99 × 9624 ÷ 9685 = 0,984 e a gasolina dá o mesmo consumo (+0,03 %), já calibrado contra a bomba. No etanol puro só a VE pesa: −0,6 %, dentro da calibração do etanol ainda por conferir. O teor de etanol anidro da gasolina C é um ajuste do app (Ajustes → Calibração): a gasolina abaixo vale para 32 %; outro teor soma a diferença do modelo de mistura (gasoline_a e anhydrous_ethanol). reference_consumption é o consumo oficial do PBE/Inmetro (km/l), só para comparar com o medido. O ensaio usa a gasolina E22: a referência da gasolina é corrigida pela energia por litro da gasolina de hoje (poder calorífico inferior da ANP, fatores de conversão 2025: gasolina A 10.400 kcal/kg = 43,54 MJ/kg, etanol anidro 6.750 kcal/kg = 28,26 MJ/kg); com E32, 3,3 % a menos.",
+  "fuel": {
+    "tank_capacity_l": 48.0,
+    "reserve_min_l": 5.5,
+    "reserve_max_l": 7.5,
+    "eco_mid_l_per_100km": 10.0,
+    "method": "speed_density",
+    "displacement_l": 0.999,
+    "volumetric_efficiency": 0.984,
+    "decel_fuel_cut_condition": "rpm > 1500 && map < 30",
+    "gasoline": { "name": "Gasolina C (E32)", "afr": 12.73, "density_g_per_l": 756 },
+    "ethanol":  { "name": "Etanol hidratado (EHC)", "afr": 8.4, "density_g_per_l": 809 },
+    "default_ethanol_pct": 0,
+    "gasoline_ethanol_pct": 32,
+    "gasoline_a": { "name": "Gasolina A", "afr": 14.6, "density_g_per_l": 740, "lhv_mj_per_kg": 43.54 },
+    "anhydrous_ethanol": { "name": "Etanol anidro", "afr": 9.0, "density_g_per_l": 789, "lhv_mj_per_kg": 28.26 },
+    "reference_consumption": {
+      "source": "PBE/Inmetro 2012 e 2013, Novo Uno Vivace Evo 1.0 8V flex, câmbio manual (ensaio com a gasolina de referência E22)",
+      "gasoline_city": 12.3,
+      "gasoline_highway": 14.5,
+      "ethanol_city": 8.3,
+      "ethanol_highway": 9.4,
+      "gasoline_test_ethanol_pct": 22
+    }
+  },
+
+  "_comment_maintenance": "Plano de manutenção programada do manual do proprietário (Uno Vivace 1.0 Fire Flex, impresso 60355478 V/2013, cap. D). Óleo a cada 7.500 km em uso severo (trajetos curtos < 8 km, muita marcha lenta, estrada de terra).",
+  "maintenance_plan": [
+    { "name": "Troca de óleo e filtro de óleo", "interval_km": 15000, "interval_months": 12, "notes": "Selènia K Pure Energy 5W30 (API SL), 2,7 L com filtro. Uso severo: 7.500 km." },
+    { "name": "Filtro de ar do motor", "interval_km": 15000, "notes": "Conferir a cada 500 km; trocar antes se estiver muito sujo." },
+    { "name": "Filtro de combustível", "interval_km": 15000 },
+    { "name": "Filtro antipólen (cabine)", "interval_km": 15000, "notes": "Verificar e trocar se preciso; mais cedo em estrada de terra." },
+    { "name": "Velas de ignição", "interval_km": 30000, "notes": "NGK BKR6E ou Bosch FR6DE; conferir os cabos." },
+    { "name": "Folga de válvulas", "interval_km": 30000 },
+    { "name": "Correia dentada", "interval_km": 60000, "interval_months": 36, "notes": "Trocar também as correias auxiliares." },
+    { "name": "Fluido de freio", "interval_km": 45000, "interval_months": 24, "notes": "DOT 4 (Tutela TOP 4/S)." },
+    { "name": "Líquido de arrefecimento", "interval_months": 24, "notes": "50% Coolant UP (vermelho) + 50% água pura; nunca o verde." },
+    { "name": "Óleo do câmbio", "interval_km": 120000, "notes": "Tutela Car Epyx 80W90, 2,0 L; conferir o nível aos 45, 90 e 135 mil km." },
+    { "name": "Lonas e tambores do freio traseiro", "interval_km": 60000 },
+    { "name": "Rodízio dos pneus", "interval_km": 10000, "notes": "Sem cruzar lados; depois, balanceamento e alinhamento. 28 psi (32 com carga)." },
+    { "name": "Palhetas do limpador", "interval_months": 12 },
+    { "name": "Gasolina do tanquinho de partida a frio", "interval_months": 3, "notes": "Trocar se não for consumida (gasolina aditivada ou de alta octanagem)." }
+  ],
+
+  "_comment_shift": "Velocidades de troca econômica do manual do proprietário. gear_kmh_per_1000rpm medido numa viagem de teste (picos de km/h por 1000 rpm em ~6.000 pares RPM/velocidade).",
+  "shift_indicator": {
+    "upshift_speeds_kmh": [14.8, 28.2, 43.8, 61.4],
+    "gear_kmh_per_1000rpm": [6.0, 11.3, 17.5, 25.0, 29.5],
+    "gear_match_tolerance": 0.08,
+    "upshift_rpm_hint": 2500,
+    "max_tps_for_hint_pct": 60
+  },
+
+  "power_management": {
+    "idle_timeout_s": 300,
+    "idle_confirm_timeout_s": 60,
+    "obd_idle_speed_kmh": 1.0,
+    "gps_idle_speed_kmh": 4.0,
+    "idle_poll_multiplier": 5.0,
+    "ecu_silence_timeout_s": 45,
+    "initial_connect_attempts": 6,
+    "reconnect_attempts": 6,
+    "ignition_wait_s": 300,
+    "reconnect_delay_ms": 5000
+  },
+
+  "_comment_speed": "Velocidade da ECU 2,6% abaixo do hodômetro do carro (406,6 km × 418 km num trecho de teste); o GPS ficou 1,8% acima do hodômetro. O fator só entra na distância quando não há GPS.",
+  "_comment_can": "Escuta CAN com ESP32 (veiculos/fiat-uno-vivace-2012): só os sinais confirmados. Rotação, temperatura e tensão (can_*) foram conferidas com o ELM327 e não substituem as leituras dele. O nível do tanque começa em 1%: nos últimos segundos antes de a ignição desligar, o painel manda o 0x380 com o b5 zerado. can_fuel_lph (0x281 b4 × 0,66) confirmado: bateu com o consumo calculado em quatro viagens (±3%) e entre dois tanques cheios (+2,2% sobre a bomba, mesmo erro do cálculo pelo MAP). Aviso de reserva (0x380 b4 bit 1): o símbolo de combustível piscando e o \"FUEL\" no display; em 28/11/2026 ligou 2,5 min depois de o nível do painel chegar a 14 % e ficou ligado fixo até a ignição desligar (quem pisca é o painel). Em cada sinal, \"status\" diz se ele está confirmado ou é provável (como no mapa-can.md); vai para os comentários do arquivo .dbc exportado.",
+  "can_listen": {
+    "bitrate_kbps": 50,
+    "signals": [
+      { "id": "can_speed", "name": "Velocidade (painel)", "frame": "2A0", "start": 0, "length": 2, "formula": "((A*256)+B)/16", "unit": "km/h", "decimals": 0, "min": 0, "max": 250, "status": "confirmado" },
+      { "id": "fuel_level_pct", "name": "Nível do tanque", "frame": "380", "start": 5, "length": 1, "formula": "A", "unit": "%", "decimals": 0, "min": 1, "max": 100, "status": "confirmado" },
+      { "id": "odometer_km", "name": "Hodômetro", "frame": "603", "start": 1, "length": 3, "formula": "(A*65536)+(B*256)+C", "unit": "km", "decimals": 0, "min": 0, "max": 2000000, "status": "confirmado" },
+      { "id": "trip_km", "name": "Parcial do painel", "frame": "643", "start": 5, "length": 3, "formula": "((A*65536)+(B*256)+C)/160", "unit": "km", "decimals": 1, "min": 0, "max": 100000, "status": "confirmado" },
+      { "id": "can_rpm", "name": "Rotação (painel)", "frame": "281", "start": 6, "length": 1, "formula": "A*32 + 16*(A > 0)", "unit": "RPM", "decimals": 0, "min": 0, "max": 8000, "status": "confirmado" },
+      { "id": "can_coolant_temp", "name": "Temperatura do motor (painel)", "frame": "281", "start": 3, "length": 1, "formula": "A-40", "unit": "°C", "decimals": 0, "min": -40, "max": 150, "status": "confirmado" },
+      { "id": "can_voltage", "name": "Tensão da bateria (painel)", "frame": "3E0", "start": 1, "length": 1, "formula": "A*0.16", "unit": "V", "decimals": 1, "min": 0, "max": 20, "status": "confirmado" },
+      { "id": "can_fuel_lph", "name": "Consumo da injeção (painel)", "frame": "281", "start": 4, "length": 1, "formula": "A*0.66", "unit": "L/h", "decimals": 1, "min": 0, "max": 40, "status": "confirmado" },
+      {"id": "can_ac", "name": "Ar-condicionado ligado (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_lights", "name": "Luzes acesas (painel)", "frame": "380", "start": 0, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_defog", "name": "Desembaçador ligado (painel)", "frame": "180", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "provavel"},
+      {"id": "can_warn_a", "name": "Luz da carga A (painel)", "frame": "380", "start": 2, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_warn_b", "name": "Luz da carga B (painel)", "frame": "3C0", "start": 0, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_oil_light", "name": "Luz do óleo (painel)", "frame": "281", "start": 1, "length": 1, "formula": "(A >> 7) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_oil_sensor_off", "name": "Luz do óleo piscando, sensor desligado (painel)", "frame": "281", "start": 1, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
+      {"id": "can_engine_light", "name": "Luz da injeção (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"}
+    ]
+  },
+
+  "obd_speed_factor": 1.026,
+
+  "telemetry_log_interval_ms": 2000,
+
+  "_comment_dtc": "Descrições da tabela de códigos de defeito do manual Mecânica 2000 (pág. 163). No manual, P0420 e P0443 aparecem deslocados em relação à SAE J2012; aqui seguem o padrão SAE, e P0500 (VSS) foi incluído.",
+  "dtc_descriptions": {
+    "P0105": "Sensor de pressão do coletor (MAP) – conjunto medidor de densidade (CMD)",
+    "P0110": "Circuito do sensor de temperatura do ar do coletor (CMD)",
+    "P0115": "Sensor de temperatura do líquido de arrefecimento (ECT)",
+    "P0120": "Potenciômetro 1 da borboleta motorizada (ETC)",
+    "P0130": "Sonda lambda pré-catalisador (HEGO 1)",
+    "P0135": "Aquecedor da sonda lambda pré-catalisador (HEGO 1)",
+    "P0141": "Aquecedor da sonda lambda pós-catalisador (HEGO 2)",
+    "P0201": "Eletroinjetor do cilindro 1",
+    "P0202": "Eletroinjetor do cilindro 2",
+    "P0203": "Eletroinjetor do cilindro 3",
+    "P0204": "Eletroinjetor do cilindro 4",
+    "P0300": "Falha de ignição (aleatória/múltiplos cilindros)",
+    "P0301": "Falha de ignição no cilindro 1",
+    "P0302": "Falha de ignição no cilindro 2",
+    "P0303": "Falha de ignição no cilindro 3",
+    "P0304": "Falha de ignição no cilindro 4",
+    "P0325": "Sensor de detonação (KS)",
+    "P0335": "Sensor de rotação (CKP)",
+    "P0340": "Sensor de posição do comando de válvulas (CMP)",
+    "P0351": "Bobina de ignição (DIS) – cilindros 1 e 4",
+    "P0352": "Bobina de ignição (DIS) – cilindros 2 e 3",
+    "P0353": "Bobina de ignição (DIS)",
+    "P0354": "Bobina de ignição (DIS)",
+    "P0420": "Eficiência do catalisador abaixo do limite",
+    "P0443": "Eletroválvula de purga do cânister (CANP)",
+    "P0500": "Sensor de velocidade do veículo (VSS)",
+    "P1122": "Potenciômetro 2 da borboleta motorizada (ETC)"
+  },
+
+  "alerts": [
+    {
+      "id": "coolant_critical",
+      "level": "critical",
+      "condition": "coolant_temp > 105",
+      "message": "Superaquecimento: {coolant_temp} °C. Pare em local seguro e desligue o motor.",
+      "sustain_ms": 3000
+    },
+    {
+      "id": "coolant_fan2",
+      "level": "warning",
+      "condition": "coolant_temp >= 103 && coolant_temp <= 105",
+      "message": "Temperatura alta ({coolant_temp} °C): eletroventilador em 2ª velocidade.",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "coolant_fan1",
+      "level": "info",
+      "condition": "coolant_temp >= 97 && coolant_temp < 103",
+      "message": "Eletroventilador em 1ª velocidade ({coolant_temp} °C).",
+      "notify": false
+    },
+    {
+      "id": "cold_engine_high_rpm",
+      "level": "warning",
+      "condition": "coolant_temp < 60 && rpm > 3500",
+      "message": "Motor frio ({coolant_temp} °C): evite rotações altas.",
+      "sustain_ms": 2000,
+      "notify": false
+    },
+    {
+      "id": "rpm_redline",
+      "level": "critical",
+      "condition": "rpm >= 6250",
+      "message": "Faixa vermelha: {rpm} RPM",
+      "notify": false
+    },
+    {
+      "id": "charging_low",
+      "level": "warning",
+      "condition": "battery_volts < 12.5 && rpm > 700",
+      "message": "Tensão baixa com motor ligado ({battery_volts} V): verifique alternador/correia.",
+      "sustain_ms": 10000
+    },
+    {
+      "id": "overvoltage",
+      "level": "critical",
+      "condition": "battery_volts > 15.0",
+      "message": "Sobretensão no sistema elétrico: {battery_volts} V (regulador do alternador).",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "battery_weak",
+      "_comment": "Com a lanterna ou o farol acesos a tensão cai sem a bateria estar fraca (18/11/2026: 11,7 V com a lanterna e o farol, 12,1 V ao desligar). can_lights vem da escuta CAN; sem ela o sinal é desconhecido e o alerta vale como antes.",
+      "level": "warning",
+      "condition": "battery_volts < 11.8 && rpm < 100 && can_lights != 1",
+      "message": "Bateria fraca com motor desligado: {battery_volts} V.",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "mil_on",
+      "level": "critical",
+      "condition": "mil_on == 1",
+      "message": "Luz de injeção (MIL) acesa: {dtc_count} falha(s) armazenada(s).",
+      "sustain_ms": 0
+    },
+    {
+      "id": "pending_dtc",
+      "level": "warning",
+      "condition": "dtc_pending_count > 0",
+      "message": "Falha pendente detectada ({dtc_pending_count}).",
+      "notify": false
+    },
+    {
+      "id": "fuel_trim_high",
+      "level": "warning",
+      "condition": "coolant_temp >= 70 && abs(stft_b1) > 25",
+      "message": "Correção de mistura elevada ({stft_b1}%) com o motor quente. Pode acontecer nos minutos depois de abastecer (adaptação flex); persistindo, verifique entrada falsa de ar/injetores.",
+      "sustain_ms": 120000,
+      "notify": false
+    },
+    {
+      "id": "idle_unstable",
+      "level": "warning",
+      "condition": "coolant_temp >= 80 && speed < 1 && throttle < 2 && rpm > 300 && (rpm < 700 || rpm > 1000)",
+      "message": "Marcha lenta fora do normal: {rpm} RPM (especificado 815 ± 50). Verifique corpo de borboleta, entrada falsa de ar e velas.",
+      "sustain_ms": 15000,
+      "notify": false
+    },
+    {
+      "id": "fuel_reserve",
+      "level": "warning",
+      "condition": "fuel_remaining_l <= 7.5",
+      "message": "Reserva estimada: {fuel_remaining_l} L restantes.",
+      "sustain_ms": 10000
+    },
+    {
+      "id": "fuel_reserve_panel",
+      "level": "warning",
+      "condition": "can_fuel_reserve == 1",
+      "message": "Reserva no painel do carro (FUEL piscando).",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "oil_light_running",
+      "_comment": "Luz do óleo pela escuta CAN (0x281 b1 bit 7, confirmada no teste do conector do sensor em 05/12/2026): acesa com a chave ligada, apaga logo depois de o motor pegar.",
+      "level": "critical",
+      "condition": "can_rpm > 500 && can_oil_light == 1 && can_oil_sensor_off == 0",
+      "message": "Luz do óleo acesa com o motor ligado: pressão do óleo baixa. Pare em local seguro, desligue o motor e confira o nível do óleo.",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "oil_sensor_off",
+      "_comment": "0x281 b1 bit 6: a injeção pisca a luz do óleo quando o circuito do sensor de pressão fica aberto (teste de 05/12/2026), sem gravar código de falha.",
+      "level": "warning",
+      "condition": "can_oil_sensor_off == 1",
+      "message": "Luz do óleo piscando: o sensor de pressão do óleo está desligado ou com mau contato. Confira o conector dele, perto do filtro de óleo.",
+      "sustain_ms": 3000
+    },
+    {
+      "id": "charge_light_running",
+      "_comment": "Luzes da carga pela escuta CAN (0x380 b2 bit 3 e 0x3C0 b0 bit 6): não mudam com o sensor do óleo solto (05/12/2026); acesas com a chave ligada, apagam depois de o motor pegar.",
+      "level": "critical",
+      "condition": "can_rpm > 500 && (can_warn_a == 1 || can_warn_b == 1)",
+      "message": "Luz da carga acesa com o motor ligado: o alternador não está carregando a bateria. Confira a correia do alternador e procure uma oficina.",
+      "sustain_ms": 5000
+    }
+  ]
+}

@@ -228,6 +228,8 @@ class AppBridge(private val activity: MainActivity) {
                 Vehicles.all(activity).forEach { v ->
                     put(
                         JSONObject().put("id", v.id).put("name", v.name).put("plate", v.plate ?: "")
+                            .put("manufactureYear", v.manufactureYear ?: JSONObject.NULL).put("modelYear", v.modelYear ?: JSONObject.NULL)
+                            .put("yearLabel", v.yearLabel ?: "")
                             .put("profileId", v.profileId).put("profileName", names[v.profileId] ?: v.profileId),
                     )
                 }
@@ -270,6 +272,17 @@ class AppBridge(private val activity: MainActivity) {
         Vehicles.update(activity, Vehicles.selected(activity).copy(name = name, plate = plate))
         return "ok"
     }
+
+    /** Ano de fabricação e do modelo do veículo em uso ("" = não informado). */
+    @JavascriptInterface
+    fun setVehicleYears(manufacture: String, model: String): String =
+        Vehicles.parseYears(manufacture, model).fold(
+            onSuccess = { (fab, mod) ->
+                Vehicles.update(activity, Vehicles.selected(activity).copy(manufactureYear = fab, modelYear = mod))
+                "ok"
+            },
+            onFailure = { it.message ?: "erro" },
+        )
 
     @JavascriptInterface
     fun selectProfile(id: String): String = try {
@@ -376,10 +389,12 @@ class AppBridge(private val activity: MainActivity) {
     fun getTimedRuns(): String {
         val runs = AppSettings.timedRuns(activity)
         return JSONArray().apply {
-            PerformanceTimers.BANDS.forEach { (from, to) ->
-                val band = "${from.toInt()}-${to.toInt()}"
+            PerformanceTimers.ALL_BANDS.forEach { band ->
                 val r = runs[band]
-                put(JSONObject().put("band", band).put("best", r?.best.orNull()).put("last", r?.last.orNull()))
+                put(
+                    JSONObject().put("band", band).put("best", r?.best.orNull()).put("last", r?.last.orNull())
+                        .put("bestM", r?.bestM.orNull()).put("lastM", r?.lastM.orNull()).put("at", r?.at ?: JSONObject.NULL),
+                )
             }
         }.toString()
     }

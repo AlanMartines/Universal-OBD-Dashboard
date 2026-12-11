@@ -86,7 +86,7 @@ class AiBridge(private val activity: MainActivity) {
     fun setAiConsent(kind: String) = runCatching { AiSettings.addConsent(activity, kind) }.isSuccess
 
     private fun dtcMessages(json: String) =
-        DtcPrompt.messages(DtcPrompt.Request.fromJson(Json.parseToJsonElement(json).jsonObject), activity.currentProfile().profile)
+        DtcPrompt.messages(DtcPrompt.Request.fromJson(Json.parseToJsonElement(json).jsonObject), aiProfile())
 
     /** Texto exato que "Explicar com IA" enviaria para [json] ({code, kind, rpm, speedKmh, engineLoadPct, coolantC}). */
     @JavascriptInterface
@@ -173,7 +173,7 @@ class AiBridge(private val activity: MainActivity) {
     private suspend fun tripMessages(tripId: Long): List<AiClient.Message> {
         val dao = AppDatabase.get(activity).tripDao()
         val trip = dao.getTrip(tripId) ?: throw IllegalArgumentException("Viagem não encontrada")
-        val p = activity.currentProfile().profile
+        val p = aiProfile()
         val digest = TripDigest.compute(trip, dao.telemetryForTrip(tripId), p, dao.dtcsForTrip(tripId).map { it.code })
         if (digest.distanceKm < 0.5) throw IllegalArgumentException("Viagem curta demais para analisar")
         return TripDigest.messages(digest, p, ethanolNow(p))
@@ -181,7 +181,7 @@ class AiBridge(private val activity: MainActivity) {
 
     private suspend fun askMessages(question: String, historyJson: String): List<AiClient.Message> {
         val db = AppDatabase.get(activity)
-        val p = activity.currentProfile().profile
+        val p = aiProfile()
         val vehicleId = Vehicles.selectedId(activity)
         val context = HistoryContext.text(
             p, db.tripDao().recentTrips(MainActivity.MAX_TRIPS_FOR_TOTALS, vehicleId), db.fuelUpDao().all(vehicleId), db.tripDao().recentDtcs(200, vehicleId),
@@ -198,5 +198,12 @@ class AiBridge(private val activity: MainActivity) {
         val o = JSONObject().put("id", requestId).put("ok", text != null)
         if (text != null) o.put("text", text) else o.put("error", error ?: "erro")
         activity.pushJs("window.onAiResult && window.onAiResult($o)")
+    }
+
+    /** Perfil para a IA com o ano do cadastro do veículo (ex.: 2012/2013), quando informado; senão, o do perfil. */
+    private fun aiProfile(): com.universal.obddashboard.obd.VehicleProfile {
+        val p = activity.currentProfile().profile
+        val v = com.universal.obddashboard.Vehicles.selected(activity)
+        return if (v.manufactureYear == null && v.modelYear == null) p else p.copy(manufactureYear = v.manufactureYear, modelYear = v.modelYear)
     }
 }

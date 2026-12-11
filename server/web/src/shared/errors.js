@@ -55,6 +55,10 @@ export const MESSAGES = {
   not_mechanic: 'Esse usuário não é um mecânico.',
   device_inactive: 'Este veículo não está pareado: não dá para gerar link.',
   share_invalid: 'Este link venceu, foi cancelado ou não existe. Peça um novo ao dono do veículo.',
+  privacy_center_invalid: 'Informe o centro como latitude e longitude separadas por vírgula, com ponto nos decimais (ex.: -10.12345, -20.12345).',
+  privacy_zone_limit: 'Limite de 3 zonas de privacidade. Remova uma antes de adicionar outra.',
+  trip_no_position: 'Esta viagem não tem posição de GPS para usar como centro.',
+  export_limit: 'Você já baixou seus dados 3 vezes nas últimas 24 horas. Tente de novo amanhã.',
   maps_no_permission: 'O serviço de mapas não consegue gravar nas pastas dos mapas. No servidor, rode: chown -R 1000:1000 data/maps data/osrm (na pasta server/).',
 };
 
@@ -73,6 +77,7 @@ export const NOTICES = {
   mfa_admins_updated: 'Exigência de 2FA para os donos de conta atualizada.',
   profile_saved: 'Dados atualizados.',
   vehicle_alerts_saved: 'Avisos do carro atualizados.',
+  privacy_zones_saved: 'Zona de privacidade atualizada.',
   password_saved: 'Senha alterada.',
   photo_saved: 'Foto atualizada.',
   photo_removed: 'Foto removida.',

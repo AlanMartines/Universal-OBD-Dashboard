@@ -16,7 +16,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-data class TimedRunRecord(val best: Double, val last: Double, val at: Long)
+data class TimedRunRecord(
+    val best: Double,
+    val last: Double,
+    val at: Long,
+    /** Frenagem (100-0): distância da melhor e da última, em metros. */
+    val bestM: Double? = null,
+    val lastM: Double? = null,
+)
 
 /** Preferências do usuário (perfil ativo, combustível, gatilhos Bluetooth). */
 object AppSettings {
@@ -49,6 +56,7 @@ object AppSettings {
     private const val KEY_DASHBOARD_PREFIX = "dashboard_"
     private const val KEY_USER_ALARMS_PREFIX = "user_alarms_"
     private const val KEY_TIMED_RUNS_PREFIX = "timed_runs_"
+    private const val KEY_DRIVING_STYLE = "driving_style_"
     private const val KEY_ATMOSPHERIC_KPA = "atmospheric_kpa"
     private const val KEY_IMU_CALIBRATION = "imu_calibration"
     private const val KEY_PHONE_IMU_CALIBRATION = "phone_imu_calibration"
@@ -62,6 +70,8 @@ object AppSettings {
     private const val KEY_CAN_ADAPTER = "can_adapter_names"
     private const val KEY_SENSOR_TRIMS = "sensor_trims"
     private const val KEY_DASH_PREFS = "dash_prefs"
+    /** Zonas de privacidade (JSON), da pessoa e não do veículo: valem para todos. */
+    private const val KEY_PRIVACY_ZONES = "privacy_zones"
 
     /** Chave do ajuste no veículo selecionado (ver [Vehicles]). */
     private fun sk(context: Context, key: String) = Vehicles.scopedKey(key, vid(context))
@@ -70,6 +80,13 @@ object AppSettings {
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** Zonas de privacidade: o que sai do celular (painel, exportações) perde a posição dentro delas. Vão no backup. */
+    fun privacyZones(context: Context): List<com.universal.obddashboard.privacy.PrivacyZone> =
+        com.universal.obddashboard.privacy.PrivacyZones.decode(prefs(context).getString(KEY_PRIVACY_ZONES, null))
+
+    fun setPrivacyZones(context: Context, zones: List<com.universal.obddashboard.privacy.PrivacyZone>) =
+        prefs(context).edit { putString(KEY_PRIVACY_ZONES, com.universal.obddashboard.privacy.PrivacyZones.encode(zones)) }
 
     /** Tema, dia/noite e cor dos mostradores escolhidos na tela; vão ao painel web com a leitura ao vivo. */
     fun dashPrefs(context: Context): DashPrefs? = DashPrefs.parse(prefs(context).getString(KEY_DASH_PREFS, null))
@@ -192,9 +209,26 @@ object AppSettings {
 
     fun recordTimedRun(context: Context, run: TimedRun, now: Long) {
         val all = timedRuns(context).toMutableMap()
-        val best = minOf(all[run.band]?.best ?: run.seconds, run.seconds)
-        all[run.band] = TimedRunRecord(best, run.seconds, now)
+        all[run.band] = bestOf(all[run.band], run, now)
         prefs(context).edit { putString(KEY_TIMED_RUNS_PREFIX + vid(context), Json.encodeToString(all.toMap())) }
+    }
+
+    /** Melhor e última de uma faixa: na frenagem vale a menor distância; nas demais, o menor tempo. */
+    fun bestOf(old: TimedRunRecord?, run: TimedRun, now: Long): TimedRunRecord {
+        val better = old == null || if (run.distanceM != null && old.bestM != null) run.distanceM < old.bestM else run.seconds < old.best
+        return if (better) {
+            TimedRunRecord(run.seconds, run.seconds, now, run.distanceM, run.distanceM)
+        } else {
+            TimedRunRecord(old!!.best, run.seconds, now, old.bestM, run.distanceM)
+        }
+    }
+
+    /** Jeito de dirigir aprendido (limiares dos eventos bruscos), por veículo; vai no backup. */
+    fun drivingStyle(context: Context, vehicleId: String): com.universal.obddashboard.telemetry.DrivingStyle.State? =
+        com.universal.obddashboard.telemetry.DrivingStyle.decode(prefs(context).getString(KEY_DRIVING_STYLE + vehicleId, null))
+
+    fun setDrivingStyle(context: Context, vehicleId: String, st: com.universal.obddashboard.telemetry.DrivingStyle.State) {
+        prefs(context).edit { putString(KEY_DRIVING_STYLE + vehicleId, com.universal.obddashboard.telemetry.DrivingStyle.encode(st)) }
     }
 
     fun clearTimedRuns(context: Context) =

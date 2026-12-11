@@ -2,9 +2,12 @@ import { createMatcher } from '../map-match.js';
 import { consumptionReport } from '../consumo.js';
 import { fuelSummary } from '../fuel.js';
 import { maintenanceOverview } from '../maintenance.js';
-import { audit, FUEL_REMOVED_DAYS } from '../db.js';
+import { audit, FUEL_REMOVED_DAYS, HEALTH_TZ } from '../db.js';
 import { fail } from '../errors.js';
-import { TRIP_AGGREGATE } from '../trips.js';
+import { TRIP_AGGREGATE, tripExportPoints } from '../trips.js';
+import { HEALTH_TRIPS_PER_CHECK, HEALTH_WEAR_DAYS } from '../health-trips.js';
+import { clipLegs, clipRoute, insideZones, loadZones, maskPositions } from '../privacy-zones.js';
+import { devicePerformance, tripDriving, withoutPositions } from '../driving.js';
 import { pageNumberSchema, pageSizeSchema, paged } from '../pagination.js';
 import { deviceName, MAX_LIVE_PER_USER, PAIRING_MINUTES, uuidParam } from '../schemas.js';
 import { formatPairingCode, generatePairingCode, sha256 } from '../security.js';
@@ -73,6 +76,8 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     );
     const s = rows[0];
     const allowed = locationAllowed(request.session, device);
+    // Zona de privacidade do dono: a última posição dentro dela não aparece
+    const hidden = allowed && s && insideZones(s.latitude, s.longitude, await loadZones(pool, device.user_id));
     // Último valor válido (número diferente de zero; rotação a partir de 300) de cada sinal nas últimas 24 h: com o carro sem
     // transmitir, a tela mostra estes em vez de "—" ou do zero do motor desligado, com o horário.
     const { rows: valid } = await pool.query(
@@ -95,7 +100,7 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
         ts: s.ts,
         metrics: s.metrics,
         dtcs: s.dtcs,
-        gps: !allowed || s.latitude === null ? null : { lat: s.latitude, lon: s.longitude, speedKmh: s.gps_speed },
+        gps: !allowed || hidden || s.latitude === null ? null : { lat: s.latitude, lon: s.longitude, speedKmh: s.gps_speed },
       } : null,
     };
   });
@@ -223,14 +228,15 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
           `SELECT DISTINCT unnest(dtcs) AS code FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint ORDER BY code`,
           [device.id, tripId],
         )).rows.map((r) => r.code);
-        return { dtcs, trips: live.map(toTrip) };
+        // Nota de direção, eventos e corridas; a posição dos eventos só vai pelo percurso (que confere a permissão)
+        return { dtcs, trips: live.map(toTrip), driving: withoutPositions(await tripDriving(pool, device.id, tripId)) };
       }
       const kept = (await pool.query(
-        `SELECT trip_id, started, ended, km, liters, max_speed, max_coolant, dtcs, true AS stored
+        `SELECT trip_id, started, ended, km, liters, max_speed, max_coolant, dtcs, driving, true AS stored
            FROM trips WHERE device_id = $1 AND trip_id = $2::bigint`,
         [device.id, tripId],
       )).rows;
-      return { dtcs: kept[0]?.dtcs ?? [], trips: kept.map(toTrip) };
+      return { dtcs: kept[0]?.dtcs ?? [], trips: kept.map(toTrip), driving: withoutPositions(kept[0]?.driving ?? null) };
     }
     // Lista: as viagens com amostras nos últimos 2 dias saem na hora (o worker resume as dos últimos 3 a cada hora);
     // as outras, do resumo guardado, marcadas se as amostras já foram apagadas.
@@ -254,6 +260,12 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     return { trips: rows.map(toTrip), pagination };
   });
 
+  // Quadro Desempenho do veículo: melhor e última corrida de cada faixa (0 a 100 km/h, retomadas, frenagem de 100 a 0).
+  app.get('/internal/devices/:id/performance', { preValidation: requireReady, schema: { params: uuidParam } }, async (request) => {
+    const device = await loadDevice(request);
+    return devicePerformance(pool, device.id);
+  });
+
   // Saúde do carro ao longo do tempo: o resumo diário (guardado além da limpeza das amostras).
   app.get('/internal/devices/:id/health', {
     preValidation: requireReady,
@@ -275,8 +287,31 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
          FROM health_daily WHERE device_id = $1 AND day >= current_date - make_interval(days => $2) ORDER BY day`,
       [device.id, days],
     );
+    // Pré-diagnóstico por viagem (as mais recentes de cada checagem), as partes zeradas e o resumo diário de cada
+    // checagem (mediana e viagens) para o desgaste lento
+    const [checks, resets, wear] = await Promise.all([
+      pool.query(
+        `SELECT check_id, trip_id, (extract(epoch FROM at) * 1000)::bigint AS at, value, flagged, severe FROM (
+           SELECT *, row_number() OVER (PARTITION BY check_id ORDER BY at DESC) AS n FROM health_trips WHERE device_id = $1) x
+          WHERE n <= $2 ORDER BY check_id, at`,
+        [device.id, HEALTH_TRIPS_PER_CHECK],
+      ),
+      pool.query('SELECT subsystem, (extract(epoch FROM at) * 1000)::bigint AS at FROM health_resets WHERE device_id = $1', [device.id]),
+      pool.query(
+        `SELECT check_id, to_char((at AT TIME ZONE '${HEALTH_TZ}')::date, 'YYYY-MM-DD') AS day,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY value) AS median, count(*)::int AS trips
+           FROM health_trips WHERE device_id = $1 AND at >= now() - make_interval(days => $2)
+          GROUP BY check_id, 2 ORDER BY check_id, 2`,
+        [device.id, HEALTH_WEAR_DAYS],
+      ),
+    ]);
     const n = (v) => (v == null ? null : Number(v));
     return {
+      trips: checks.rows.map((r) => ({
+        check: r.check_id, trip: Number(r.trip_id), at: Number(r.at), value: r.value, flagged: r.flagged, severe: r.severe,
+      })),
+      resets: Object.fromEntries(resets.rows.map((r) => [r.subsystem, Number(r.at)])),
+      wear: wear.rows.map((r) => ({ check: r.check_id, day: r.day, median: r.median, trips: r.trips })),
       days: rows.map((r) => ({
         day: r.day, samples: r.samples, km: n(r.km), liters: n(r.liters),
         coolantWarmAvg: n(r.coolant_warm_avg), coolantMax: n(r.coolant_max),
@@ -343,7 +378,7 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     };
   });
 
-  // Exportar a viagem (CSV e GPX, montados pelo painel): as leituras inteiras, até o mesmo limite da simulação.
+  // Exportar a viagem (CSV, GPX, VBO e KML, montados pelo painel): as leituras inteiras, até o mesmo limite da simulação.
   // As posições só vão para quem pode ver a localização (nunca para o mecânico nem para o Super Admin em conta alheia).
   app.get('/internal/devices/:id/trips/:tripId/export', {
     preValidation: requireReady,
@@ -359,28 +394,18 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     const device = await loadDevice(request);
     const allowed = locationAllowed(request.session, device);
     const tripId = request.params.tripId;
-    const { rows: [{ total }] } = await pool.query(
-      'SELECT count(*)::int AS total FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint',
-      [device.id, tripId],
-    );
+    const { total, step, rows } = await tripExportPoints(pool, device.id, tripId, { withPosition: allowed, max: REPLAY_MAX_SAMPLES });
     if (!total) throw fail(404, 'not_found');
-    const step = Math.max(1, Math.ceil(total / REPLAY_MAX_SAMPLES));
-    const { rows } = await pool.query(
-      `SELECT ts, metrics, dtcs, gps_speed, gps_accuracy, latitude, longitude FROM (
-         SELECT ts, metrics, coalesce(dtcs, '{}') AS dtcs, gps_speed, gps_accuracy, latitude, longitude,
-                row_number() OVER (ORDER BY ts) AS n, count(*) OVER () AS c
-           FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint
-       ) t WHERE n % $3 = 1 OR $3 = 1 OR n = c ORDER BY ts`,
-      [device.id, tripId, step],
-    );
+    const samples = rows.map((r) => ({
+      ts: r.ts, metrics: r.metrics, dtcs: r.dtcs, gpsSpeed: r.gps_speed, gpsAccuracy: r.gps_accuracy,
+      ...(allowed ? { lat: r.latitude, lon: r.longitude } : {}),
+    }));
     return {
       trip: { id: Number(tripId), start: rows[0].ts, end: rows[rows.length - 1].ts, total },
       step,
       locationAllowed: allowed,
-      samples: rows.map((r) => ({
-        ts: r.ts, metrics: r.metrics, dtcs: r.dtcs, gpsSpeed: r.gps_speed, gpsAccuracy: r.gps_accuracy,
-        ...(allowed ? { lat: r.latitude, lon: r.longitude } : {}),
-      })),
+      // Leitura central das exportações (CSV, GPX e o que vier): a zona de privacidade vale para qualquer formato
+      samples: allowed ? maskPositions(samples, await loadZones(pool, device.user_id)) : samples,
     };
   });
 
@@ -542,13 +567,14 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     const { rows: [{ total }] } = await pool.query(`SELECT count(*)::int AS total FROM telemetry_samples WHERE ${scope}`, [device.id, tripId, minutes]);
     const step = Math.max(1, Math.ceil(total / ROUTE_MAX_POINTS));
     let { rows } = await pool.query(
-      `SELECT ts, latitude, longitude, speed, accuracy, estimated, rpm, kmpl FROM (
+      `SELECT ts, latitude, longitude, speed, accuracy, estimated, rpm, kmpl, coolant FROM (
          SELECT ts, latitude, longitude, COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed,
                 COALESCE(gps_accuracy, CASE WHEN jsonb_typeof(metrics->'derived.estAccuracyM') = 'number'
                   THEN (metrics->>'derived.estAccuracyM')::double precision END) AS accuracy,
                 (jsonb_typeof(metrics->'derived.positionEstimated') = 'number'
                   AND (metrics->>'derived.positionEstimated')::double precision = 1) IS TRUE AS estimated,
                 (metrics->>'rpm')::double precision AS rpm, (metrics->>'derived.instantKmPerL')::double precision AS kmpl,
+                (metrics->>'coolant_temp')::double precision AS coolant,
                 row_number() OVER (ORDER BY ts) AS n, count(*) OVER () AS c
            FROM telemetry_samples WHERE ${scope}
        ) t WHERE n % $4 = 1 OR $4 = 1 OR n = c ORDER BY ts`,
@@ -556,18 +582,29 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     );
     // Viagem cujas amostras a limpeza já apagou: o percurso simplificado guardado em `trips`.
     let stored = false;
+    // Eventos de direção da viagem (marcadores no mapa): todos, mesmo com o traço reduzido
+    let events = [];
+    if (tripId && total) events = (await tripDriving(pool, device.id, tripId))?.events ?? [];
     if (tripId && !total) {
-      const kept = (await pool.query('SELECT route FROM trips WHERE device_id = $1 AND trip_id = $2::bigint', [device.id, tripId])).rows[0];
+      const kept = (await pool.query('SELECT route, driving FROM trips WHERE device_id = $1 AND trip_id = $2::bigint', [device.id, tripId])).rows[0];
+      events = kept?.driving?.events ?? [];
       if (kept?.route?.length) {
         stored = true;
         rows = kept.route.map(([lon, lat, t, speed, rpm]) => ({
-          ts: new Date(t * 1000), latitude: lat, longitude: lon, speed, accuracy: null, estimated: false, rpm, kmpl: null,
+          ts: new Date(t * 1000), latitude: lat, longitude: lon, speed, accuracy: null, estimated: false, rpm, kmpl: null, coolant: null,
         }));
       }
     }
     const gapSeconds = Math.max(60, step * 10);
+    // Zona de privacidade do dono: os pontos de dentro somem e o traço é cortado na borda (vale também para o
+    // percurso guardado em `trips` e para o encaixe nas ruas, que só recebe os pontos de fora).
+    const zones = await loadZones(pool, device.user_id);
+    rows = clipRoute(rows, zones, (r) => r.latitude, (r) => r.longitude);
     // Rotação e consumo instantâneo vão junto para o gráfico do trajeto, ligado ao mapa.
-    const points = rows.map((r) => ({ t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, rpm: r.rpm, kmpl: r.kmpl }));
+    const points = rows.map((r) => ({
+      t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, rpm: r.rpm, kmpl: r.kmpl, coolant: r.coolant,
+      ...(r.breakBefore ? { breakBefore: true } : {}),
+    }));
     // Encaixe nas ruas, só para desenhar. Sem OSRM configurado: "off"; fora do ar: "unavailable".
     let snapped = null;
     let snapStatus = 'off';
@@ -576,9 +613,9 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     if (request.query.snap === '1' && snapOn && rows.length > 1) {
       try {
         // Posição estimada sem GPS entra no encaixe pelo raio da própria precisão (ver map-match.js).
-        snapped = await matcher.match(rows.map((r) => ({
-          t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, accuracy: r.accuracy, estimated: r.estimated,
-        })), gapSeconds * 1000);
+        snapped = clipLegs(await matcher.match(rows.map((r) => ({
+          t: r.ts, lat: r.latitude, lon: r.longitude, speed: r.speed, accuracy: r.accuracy, estimated: r.estimated, breakBefore: r.breakBefore,
+        })), gapSeconds * 1000), zones);
         snapStatus = 'ok';
       } catch (error) {
         request.log.warn({ err: error }, 'osrm indisponível');
@@ -588,7 +625,9 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       snapStatus = 'ok';
       snapped = [];
     }
-    return { total: stored ? rows.length : total, stored, gapSeconds, trips, points, snapped, snapStatus, snapAvailable: snapOn };
+    // Eventos de direção: só os com posição, e nenhum dentro da zona de privacidade
+    events = events.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lon) && !insideZones(e.lat, e.lon, zones));
+    return { total: stored ? rows.length : total, stored, gapSeconds, trips, points, events, snapped, snapStatus, snapAvailable: snapOn };
   });
 
   // Novo código para um dispositivo que já existe (troca de celular, app reinstalado, identificador novo):
@@ -633,6 +672,9 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
   }, async (request, reply) => {
     const device = await loadDevice(request);
     const { user, tokenHash } = request.session;
+    const allowed = locationAllowed(request.session, device);
+    // Zona de privacidade do dono, relida a cada minuto junto com a sessão
+    let zones = allowed ? await loadZones(pool, device.user_id) : [];
     const open = liveCount.get(user.id) ?? 0;
     if (open >= MAX_LIVE_PER_USER) throw fail(429, 'too_many_requests');
     liveCount.set(user.id, open + 1);
@@ -646,8 +688,12 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     });
     // Envia os cabeçalhos já: sem isso, a conexão só abre quando chega o primeiro dado.
     reply.raw.write(': conectado\n\n');
-    const allowed = locationAllowed(request.session, device);
-    const send = (sample) => reply.raw.write(`event: sample\ndata: ${JSON.stringify(allowed ? sample : { ...sample, gps: null })}\n\n`);
+    const send = (sample) => {
+      const hidden = allowed && sample.gps && insideZones(sample.gps.lat, sample.gps.lon, zones);
+      // gpsHidden: o mapa ao vivo corta o traço em vez de ligar os dois lados da zona
+      const out = allowed && !hidden ? sample : { ...sample, gps: null, ...(hidden ? { gpsHidden: true } : {}) };
+      reply.raw.write(`event: sample\ndata: ${JSON.stringify(out)}\n\n`);
+    };
     live.on(device.id, send);
     const heartbeat = setInterval(() => reply.raw.write(': ping\n\n'), 25000);
     // Logout, revogação de sessão ou conta desativada encerram a transmissão aberta.
@@ -659,6 +705,7 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
           [tokenHash],
         );
         if (!rowCount) reply.raw.destroy();
+        else if (allowed) zones = await loadZones(pool, device.user_id);
       } catch { /* banco indisponível: tenta de novo no próximo ciclo */ }
     }, 60000);
     let closed = false;

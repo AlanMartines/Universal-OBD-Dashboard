@@ -1,5 +1,6 @@
 import { ago, describeAgent } from './user-agent.js';
 import QRCode from 'qrcode';
+import { Readable } from 'node:stream';
 import { ApiError, message } from '../../shared/errors.js';
 import { safePath } from '../../shared/protection.js';
 import { requireUuid } from '../devices/routes.js';
@@ -66,6 +67,7 @@ export default function accountRoutes(app, {
     });
     // Poucos códigos de recuperação: o card avisa para gerar novos.
     account.recoveryLow = Boolean(account.mfaEnabled) && Number(account.recoveryLeft) <= 3;
+    account.privacyZonesFull = (account.privacyZones ?? []).length >= 3;
     return reply.code(status).view('modules/account/views/account.hbs', context(request, {
       title: 'Meus Dados', account, passkeys, pageCss: ['/modules/account/account.css'], pageScripts: ['/modules/account/account.js', '/static/js/passkey.js'], ...extra,
     }));
@@ -99,6 +101,101 @@ export default function accountRoutes(app, {
       if (!clientError(error)) throw error;
       return accountView(request, reply, error.status, { error: message(error.code) });
     }
+  });
+
+  // ---------- Zona de privacidade ----------
+
+  /** "-10.12345, -20.12345" (como o Google Maps e outros copiam) → { lat, lon }, ou null. */
+  const parseCenter = (text) => {
+    const m = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(String(text ?? ''));
+    if (!m) return null;
+    const lat = Number(m[1]);
+    const lon = Number(m[2]);
+    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+  };
+  const zoneBack = '/meus-dados?ok=privacy_zones_saved#zona-privacidade';
+  const zoneError = (request, reply, error) => {
+    if (!clientError(error)) throw error;
+    return accountView(request, reply, error.status, { error: message(error.code) });
+  };
+
+  app.post('/meus-dados/zona-de-privacidade', { preHandler: requireUser }, async (request, reply) => {
+    const center = parseCenter(request.body?.center);
+    if (!center) return accountView(request, reply, 400, { error: message('privacy_center_invalid') });
+    try {
+      const { privacyZones } = await api(request, 'GET', '/internal/account');
+      if (privacyZones.length >= 3) return accountView(request, reply, 400, { error: message('privacy_zone_limit') });
+      const zone = { name: String(request.body?.name ?? '').trim() || 'Zona', ...center, radiusM: Number(request.body?.radiusM) };
+      await api(request, 'POST', '/internal/account/privacy-zones', { body: { zones: [...privacyZones, zone] } });
+      return reply.redirect(zoneBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  app.post('/meus-dados/zona-de-privacidade/:indice/remover', { preHandler: requireUser }, async (request, reply) => {
+    const index = Number(request.params.indice);
+    try {
+      const { privacyZones } = await api(request, 'GET', '/internal/account');
+      if (!Number.isInteger(index) || !privacyZones[index]) throw new ApiError(404, 'not_found');
+      await api(request, 'POST', '/internal/account/privacy-zones', { body: { zones: privacyZones.filter((_, i) => i !== index) } });
+      return reply.redirect(zoneBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  // Da página da viagem: o centro é o ponto de início dela (a API confere que o veículo é da pessoa)
+  app.post('/meus-dados/zona-de-privacidade/viagem', { preHandler: requireUser }, async (request, reply) => {
+    const tripId = String(request.body?.tripId ?? '');
+    if (!/^[0-9]{1,15}$/.test(tripId)) throw new ApiError(404, 'not_found');
+    try {
+      await api(request, 'POST', '/internal/account/privacy-zones/from-trip', {
+        body: {
+          deviceId: requireUuid({ params: { id: request.body?.deviceId } }),
+          tripId,
+          name: String(request.body?.name ?? '').trim() || 'Início da viagem',
+          radiusM: Number(request.body?.radiusM),
+        },
+      });
+      return reply.redirect(zoneBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  // ---------- Baixar meus dados ----------
+
+  // O arquivo passa direto da API para o navegador, sem juntar tudo na memória.
+  app.post('/meus-dados/baixar', { preHandler: requireUser }, async (request, reply) => {
+    const abort = new AbortController();
+    reply.raw.once('close', () => abort.abort());
+    const upstream = await fetch(`${config.apiUrl}/internal/account/export`, {
+      headers: {
+        'x-internal-key': config.internalKey,
+        'x-client-ip': request.ip,
+        'x-session-token': request.cookies[cookieName],
+      },
+      signal: abort.signal,
+    });
+    if (!upstream.ok) {
+      const data = await upstream.json().catch(() => ({}));
+      const error = new ApiError(upstream.status, upstream.status === 429 && data.error !== 'export_limit' ? 'too_many_requests' : data.error ?? 'internal_error');
+      if (!clientError(error)) throw error;
+      return accountView(request, reply, error.status, { error: message(error.code) });
+    }
+    const name = /^attachment; filename="[A-Za-z0-9._-]+"$/.test(upstream.headers.get('content-disposition') ?? '')
+      ? upstream.headers.get('content-disposition') : 'attachment; filename="meus-dados.json.gz"';
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': name,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    const stream = Readable.fromWeb(upstream.body);
+    stream.on('error', () => reply.raw.destroy());
+    stream.pipe(reply.raw);
   });
 
   app.post('/meus-dados/email', { preHandler: requireUser }, async (request, reply) => {

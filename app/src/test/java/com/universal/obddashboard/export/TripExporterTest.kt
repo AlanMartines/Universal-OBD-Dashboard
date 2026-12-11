@@ -102,4 +102,60 @@ class TripExporterTest {
     @Test fun fileNameUsesTripIdAndLocalStart() {
         assertEquals("viagem_7_20251023-0900.gpx", TripExporter.fileName(trip, "gpx", ZoneId.of("America/Sao_Paulo")))
     }
+
+    // ---------------- VBO e KML (coordenadas fictícias) ----------------
+
+    private fun fake(dtS: Int, lat: Double?, rpm: Double? = 1500.0, fuel: Double? = null) = TelemetryLogEntity(
+        tripId = 7, timestamp = t0 + dtS * 1000L + 250, rpm = rpm, speedObdKmh = 30.5,
+        latitude = lat, longitude = lat?.let { -20.0 }, fuelLph = fuel,
+    )
+
+    @Test fun vboHasSectionsAndVboxUnits() {
+        val vbo = TripExporter.vbo(trip, listOf(fake(0, -10.0, fuel = 1.98), fake(1, null), fake(2, -10.001, rpm = null)))
+        val lines = vbo.split("\r\n")
+        assertEquals("File created on 23/10/2025 at 12:00:00", lines[0])
+        val header = lines.subList(lines.indexOf("[header]") + 1, lines.indexOf("[channel units]") - 1)
+        assertEquals(listOf("time", "latitude", "longitude", "velocity kmh", "heading", "rpm", "fuel_lph"), header)
+        assertEquals(listOf("rpm", "L/h"), lines.subList(lines.indexOf("[channel units]") + 1, lines.indexOf("[comments]") - 1))
+        assertEquals("time lat long velocity heading rpm fuel_lph", lines[lines.indexOf("[column names]") + 1])
+        val data = lines.subList(lines.indexOf("[data]") + 1, lines.size).filter { it.isNotEmpty() }
+        assertEquals("ponto sem GPS fica de fora", 2, data.size)
+        // Latitude ×60 (sul negativo), longitude ×−60 (oeste positivo), hora UTC hhmmss.ss, rumo para o sul (180°).
+        assertEquals("120000.25 -000600.00000 +001200.00000 030.500 180.00 +01500.000 +00001.980", data[0])
+        // A rotação que faltou repete a última.
+        assertEquals("120002.25 -000600.06000 +001200.00000 030.500 180.00 +01500.000 +00001.980", data[1])
+        assertTrue(vbo.endsWith("\r\n"))
+    }
+
+    @Test fun kmlHasStyledLineAndStartEndMarkers() {
+        val kml = TripExporter.kml(trip, listOf(fake(0, -10.0), fake(1, null), fake(2, -10.001), fake(100, -10.002)), ZoneId.of("America/Sao_Paulo"))
+        val doc = parse(kml)
+        assertEquals(TripExporter.KML_NS, doc.documentElement.namespaceURI)
+        assertEquals("Viagem 23/10/2025 09:00", doc.getElementsByTagName("name").item(0).textContent)
+        val desc = doc.getElementsByTagName("description").item(0).textContent
+        assertTrue(desc, desc.startsWith("Início: 23/10/2025 09:00 · Fim: 23/10/2025 09:01 · Duração: 1 min · Distância pelo GPS: 0,1 km"))
+        // Buraco de mais de 30 s: duas linhas dentro de um MultiGeometry; o ponto sem GPS fica de fora.
+        val lines = doc.getElementsByTagName("LineString")
+        assertEquals(2, lines.length)
+        assertEquals("-20,-10 -20,-10.001", (lines.item(0) as org.w3c.dom.Element).getElementsByTagName("coordinates").item(0).textContent)
+        val names = (0 until doc.getElementsByTagName("Placemark").length).map {
+            (doc.getElementsByTagName("Placemark").item(it) as org.w3c.dom.Element).getElementsByTagName("name").item(0).textContent
+        }
+        assertEquals(listOf("Percurso", "Início", "Fim"), names)
+        assertTrue(kml.contains("<coordinates>-20,-10.002</coordinates>"))
+        assertTrue(kml.contains("<color>ff407a0f</color>"))
+    }
+
+    @Test fun kmlSingleSegmentIsPlainLineString() {
+        val kml = TripExporter.kml(trip, listOf(fake(0, -10.0), fake(2, -10.001)), ZoneId.of("UTC"))
+        assertFalse(kml.contains("MultiGeometry"))
+        assertEquals(1, parse(kml).getElementsByTagName("LineString").length)
+    }
+
+    @Test fun fixedWidthNumbers() {
+        assertEquals("-000600.00000", TripExporter.fixed(-600.0, 6, 5, sign = true))
+        assertEquals("+000000.00000", TripExporter.fixed(-0.0, 6, 5, sign = true))
+        assertEquals("005.00", TripExporter.fixed(4.999, 3, 2))
+        assertEquals("235959.99", TripExporter.vboTime(86_399_999L))
+    }
 }
