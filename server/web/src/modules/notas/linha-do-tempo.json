@@ -4,6 +4,16 @@
   "date": null,
   "sections": [
    {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Servidor: contêineres com nome fixo",
+      "text": "Cada serviço do Docker Compose ganha container_name (<projeto>-<serviço>, como obd-telemetry-api, sem o -1) e hostname com o mesmo nome; os serviços continuam se achando pelo nome curto (db, api...). O nome vem do projeto, então a homologação (obd-homolog) usa o mesmo arquivo sem colidir."
+     }
+    ]
+   },
+   {
     "kind": "added",
     "title": "Adicionado",
     "items": [
