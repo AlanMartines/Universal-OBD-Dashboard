@@ -14,6 +14,7 @@ import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.BuildConfig
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.Vehicles
+import com.universal.obddashboard.obd.AlertLevel
 import com.universal.obddashboard.obd.BluetoothSerialManager
 import com.universal.obddashboard.obd.DashboardOverride
 import com.universal.obddashboard.obd.ProfileParser
@@ -23,6 +24,8 @@ import com.universal.obddashboard.telemetry.SensorTrims
 import com.universal.obddashboard.telemetry.TelemetryHub
 import com.universal.obddashboard.orNull
 import com.universal.obddashboard.remote.DashPrefs
+import com.universal.obddashboard.service.AlertSpeech
+import com.universal.obddashboard.service.AlertVoice
 import com.universal.obddashboard.service.ObdForegroundService
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -314,6 +317,7 @@ class AppBridge(private val activity: MainActivity) {
             .put("profileAdapterNames", p?.profile?.adapter?.deviceNames.orEmpty().joinToString(", "))
             .put("extraTriggers", AppSettings.extraTriggerDevices(ctx).joinToString(", "))
             .put("idleTimeoutMin", AppSettings.idleTimeoutMin(ctx))
+            .put("alertVoice", AppSettings.alertVoice(ctx))
             .put("resumeWindowMin", AppSettings.resumeWindowMin(ctx))
             .put("odometerKm", activity.totalKm.takeIf { AppSettings.odometerRef(ctx) != null }.orNull())
             .put("canAdapterNames", AppSettings.canAdapterNames(ctx).joinToString(", "))
@@ -410,6 +414,16 @@ class AppBridge(private val activity: MainActivity) {
     fun getAppInfo(): String = JSONObject()
         .put("versionName", BuildConfig.VERSION_NAME).put("versionCode", BuildConfig.VERSION_CODE).put("buildType", BuildConfig.BUILD_TYPE)
         .toString()
+
+    /** Avisos falados ao dirigir: "off", "critical" ou "all". Vale na hora, também com a captura rodando. */
+    @JavascriptInterface
+    fun setAlertVoice(mode: String) = AppSettings.setAlertVoice(activity, mode)
+
+    /** Ajustes → Ao dirigir → Ouvir um exemplo: fala um aviso de atenção do jeito que sai no carro. */
+    @JavascriptInterface
+    fun testAlertVoice() {
+        AlertVoice.speak(activity, AlertSpeech.text(AlertLevel.WARNING, "Exemplo de aviso falado: temperatura alta (104 °C)."))
+    }
 
     /** Vale a partir da próxima captura. 0 = nunca encerrar por inatividade. */
     @JavascriptInterface

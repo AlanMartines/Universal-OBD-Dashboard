@@ -203,6 +203,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         stopLocationUpdates()
         serial.close()
         releaseWakeLock()
+        AlertVoice.release()
         super.onDestroy()
     }
 
@@ -1560,6 +1561,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             if (last != null && now - last < ALERT_REPEAT_MS) return
             lastAlertNotifiedAt[alert.id] = now
         }
+        // Ao dirigir, o aviso também é falado (Ajustes → Painel e alertas → Ao dirigir), no mesmo ritmo da notificação
+        if (AlertSpeech.shouldSpeak(AppSettings.alertVoice(this), alert.level)) AlertVoice.speak(this, AlertSpeech.text(alert.level, alert.message))
         val title = if (alert.level == AlertLevel.CRITICAL) "⚠ Alerta crítico" else "Atenção"
         val notification = NotificationCompat.Builder(this, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_obd)

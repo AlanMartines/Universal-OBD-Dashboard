@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **App: avisos falados ao dirigir.** Com a captura rodando, os avisos que viram notificação (temperatura, óleo, carga, reserva, falha nova…) também são falados em português, com as unidades por extenso e o código de falha soletrado. O crítico fala a mensagem inteira; o de atenção, só a primeira frase. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele; o mesmo aviso fala no máximo uma vez por minuto. Em Ajustes → Painel e alertas → Ao dirigir: críticos e de atenção (padrão), só os críticos ou desligados, e "Ouvir um exemplo".
+- **App: telas travadas com o carro andando.** A partir de 10 km/h (velocidade do carro ou, sem ela, a do GPS), só o Painel e os Detalhes ficam abertos; as outras abas dão lugar a um cartão com botões grandes, "Ir para o Painel" e "Sou passageiro" (libera até o fim da viagem). Voltam quando o carro fica 10 s parado. O roteiro de captura aberto não trava. Pode ser desligado em Ajustes → Painel e alertas → Ao dirigir.
+
 ## [0.9.120] - 2026-12-12
 
 ### Alterado

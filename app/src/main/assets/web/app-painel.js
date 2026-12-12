@@ -345,6 +345,7 @@ function onTelemetry(s) {
   if (s.running && s.tripId) endedTripId = s.tripId;
   if (wasRunning && !s.running && endedTripId) { scheduleTripSummary(endedTripId); endedTripId = null; }
   lastState = s;
+  updateDriveState(s);
   // Ajustes: com a captura rodando, o nível acompanha a estimativa (exceto enquanto é editado).
   const fl = $('fuel-level');
   if (s.running && s.derived && s.derived.fuelRemainingL != null && document.activeElement !== fl) fl.value = s.derived.fuelRemainingL.toFixed(1);
