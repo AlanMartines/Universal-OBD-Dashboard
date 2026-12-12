@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.123] - 2026-12-12
+
 ### Adicionado
 - **Firmware 2.7 e app: senha do Bluetooth da escuta CAN.** Logo que o celular conecta, o ESP32 pede a senha e não manda nada (rede CAN, sensores, saúde, atualização) até recebê-la; senha errada, ou nenhuma em 10 s, derruba a conexão, e 5 erradas seguidas fazem o ESP32 recusar por um tempo que dobra (de 1 minuto até 1 hora). O app manda a senha sozinho, só depois de o ESP32 pedir (nada vai ao ELM327). A de fábrica é 1234: o app avisa até ela ser trocada, em Ajustes, no cartão da escuta CAN ("Trocar a senha"), e tem o campo "Senha que o app usa" para outro celular ou depois de restaurar. A senha fica no ESP32 e no celular, fora do backup; esquecida, volta à de fábrica pelo cabo USB (`SENHA-PADRAO`). O pareamento do Android continua sem PIN.
 - **Painel: senha do Bluetooth.** Na aba Saúde, "Adaptador (ESP32) e app" mostra se a senha ainda é a de fábrica (com o aviso para trocar no app) ou uma própria; a senha nunca sai do celular.
