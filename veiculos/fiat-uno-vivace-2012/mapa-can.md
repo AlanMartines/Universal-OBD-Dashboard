@@ -18,8 +18,8 @@ Os exemplos são fictícios.
 
 | Situação | Bits |
 |---|---|
-| Confirmado | 125 |
-| Pendente de validação | 26 |
+| Confirmado | 126 |
+| Pendente de validação | 25 |
 | Não verificado | 44 |
 | Constante | 549 |
 
@@ -89,7 +89,7 @@ Não verificado: b7 bit 2 (4× em 2).
 | b2 bit 6 | Ignição ligada | 1 com a chave na posição de marcha | `b2 40 ligada, 18 desligada` | **Confirmado** (04/12/2026) | Em 20 desligamentos, apaga no mesmo instante em que a injeção para de mandar o 0x281, e volta junto com ela. Igual ao Citroën Jumper (0x40/0x48 ligada, 0x18 desligada) e ao painel do Punto 188. |  |
 | b2 bit 4 | Ignição desligada | 1 com a chave desligada, até a rede dormir | `b2 18` | **Confirmado** (04/12/2026) | O contrário do bit 6 em todos os 20 desligamentos; no Citroën Jumper o 0x18 é a ignição desligada. |  |
 | b2 bit 3 | Luz da carga A | 1 com a luz acesa | `b2 48 acesa, 40 apagada` | **Confirmado** (05/12/2026) | Teste do conector do sensor do óleo na troca de óleo (05/12/2026, chave ligada, motor parado): com o conector solto, o b1 passa de 81 a 01 por 0,3 s e logo a C1 (bit 7 e bit 6 ligados), e a luz do óleo do painel fica piscando; com o conector de volta, o b1 volta a 81. As luzes A (0x380 b2 bit 3) e B (0x3C0 b0 bit 6) não mudam; nenhum código de falha gravado. Fica acesa com a chave ligada e apaga na partida junto com a outra: as duas são da carga (o painel lê o D+ do alternador pelo fio). Roteiro (Luzes de aviso) e 18 partidas: acesa com a chave ligada, apaga de 0,2 a 2,3 s depois de o motor pegar e volta uns 3 s depois de ele parar. Muda no mesmo quadro que a B, também na partida, em que o painel apaga a da bateria um pouco antes. Falta saber se é a do óleo ou a da carga: teste do conector do óleo na troca de óleo. Provável luz da carga (bateria): no Panda e no Grande Punto o 0x380 b2 indica o alternador, e no Ducato X250 este bit acende só com o motor parado. Em 04/12/2026: numa partida, apagou 0,37 s antes do 0x281 b1 bit 7 (luz do óleo pedida pela injeção), então não é cópia dele; no painel do Punto 188, testado na bancada, este bit é a luz do alternador. No fórum Fiat, quem montou um painel de Bravo 2009 na bancada conta que o 0x380 tem um valor que avisa o painel de que o alternador está carregando e outro de boia do tanque com defeito. Em 10 partidas de 01 a 04/12, apagou antes do 0x281 b1 bit 7 em 7 (de 0,05 a 0,50 s), junto com a B; como o 0x281 passa 18 vezes por segundo e o 0x380 só 3,7, a diferença não vem da amostragem. Pela apostila da Fiat, o painel lê direto pelo fio o D+ do alternador: a A e a B devem ser as duas da carga, e a luz do óleo deve vir do 0x281 b1 bit 7. Pela apostila da Fiat da arquitetura G1 do Palio (de onde o 327 deriva), o painel lê o D+ do alternador pelo fio, no pino 15 ("entrada de comando da luz do alternador"), e a injeção não manda nada do alternador pela rede. No Bravo e no Punto, o eLearn da Fiat (citado no fiatforum) manda conferir que a luz acende com o D+ abaixo de 5,5 V e apaga acima disso; lá quem lê o D+ é o body computer, no Uno é o painel. No Fiat Panda 169 (fruba.pl), este bit é "Alternator malfunction/not charging warning". | `can_warn_a` |
-| b4 bit 1 | Aviso de reserva (FUEL) | 1 com o aviso aceso; quem pisca é o painel | `b4 02` | **Pendente de validação** (28/11/2026) | Visto uma vez, 2,5 min depois de o nível chegar a 14 %. Falta ver junto com a luz do carro na próxima reserva. No Fiat Panda 169 (fruba.pl, mesma família e mesmos IDs), este bit é o "Low fuel level indicator", e o bit 0 do mesmo byte é "sem combustível ou falha do sensor do tanque" (nunca visto no Uno). | `can_fuel_reserve` |
+| b4 bit 1 | Aviso de reserva (FUEL) | 1 com o aviso aceso; quem pisca é o painel | `b4 02` | **Confirmado** (06/12/2026) | Na reserva de 06/12/2026, acendeu às 21:31:55, no mesmo minuto em que o carro acendeu a luz da reserva com a mensagem FUEL (anotado no carro: 21:31); o nível pela rede (b5) estava em 14 % (~6,7 L), o mesmo da primeira vez (28/11). Com 15 % (~7,2 L, às 21:24) o marcador mostrava 2 palitos da reserva e o bit seguia apagado. Fica em 1 sem piscar enquanto a chave está ligada; com a chave desligada o painel zera o b4 e o b5, e ao religar o bit volta em 3 s (2 vezes). Antes: visto uma vez, 2,5 min depois de o nível chegar a 14 %. No Fiat Panda 169 (fruba.pl, mesma família e mesmos IDs), este bit é o "Low fuel level indicator", e o bit 0 do mesmo byte é "sem combustível ou falha do sensor do tanque" (nunca visto no Uno). | `can_fuel_reserve` |
 | b5 | Nível do tanque | % do tanque de 48 L | `32 = 50 % ≈ 24 L` | **Confirmado** (03/11/2026) | Abastecimento de 7,47 L subiu 16 pontos; bate com o marcador do painel. | `fuel_level_pct` |
 
 Não verificado: b6 bit 2 (2× em 1).
@@ -171,7 +171,6 @@ Não verificado: b1 bit 2 (4× em 2), bit 1 (4× em 2).
 
 ## A testar
 
-- Aviso de reserva junto com a luz do carro
 - Ré e limpadores
 - Setas, pisca-alerta e freio de mão pelo Roteiro
 - 0x2C1 b1 (consumo instantâneo por distância, provável): com o carro parado e o motor ligado, ver se o computador de bordo mostra "----" no consumo instantâneo enquanto o valor fica em 200; andando em velocidade constante, anotar o consumo instantâneo da tela para achar a escala; no passo do indicador de economia do roteiro, anotar a faixa (vermelha, neutra, verde) para cruzar com o valor do 0x2C1
@@ -235,7 +234,7 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 | Bússola | GY-273 × rumo do GPS | **Em andamento** (01/12/2026) | Calibração aprendendo pelo GPS: 94 %. | Acompanhar até 100 % e conferir o rumo. |
 | Luz da injeção | CAN × painel | **Certo** (02/12/2026) | Apaga antes das luzes do óleo e da carga, como no painel. |  |
 | Luzes do óleo e da carga | CAN × painel | **Em andamento** (01/12/2026) | As duas (A e B) acompanham o painel, mas mudam juntas. | Na troca de óleo, o teste do conector do óleo separa qual é qual. |
-| Aviso de reserva (FUEL) | CAN × painel | **Em andamento** (28/11/2026) | Visto uma vez. | Na próxima reserva, ver se acende junto com o do carro. |
+| Aviso de reserva (FUEL) | CAN × painel | **Certo** (06/12/2026) | Acendeu às 21:31:55, junto com a luz e a mensagem FUEL do carro (21:31), com o tanque em 14 % (~6,7 L). |  |
 | Pré-diagnóstico, fase 2 | Avisos do app × o carro | **Em andamento** (01/12/2026) | Saúde do carro normal nas viagens conferidas. | Acompanhar mistura, escape, temperaturas e embreagem. |
 | Escuta CAN pelo Bluetooth | Saúde do ESP32 × app | **Certo** (04/12/2026) | Firmware 2.2: 16–18 engasgos/min, nenhuma falha nem linha perdida. |  |
 

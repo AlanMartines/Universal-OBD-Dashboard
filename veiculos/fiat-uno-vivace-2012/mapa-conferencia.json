@@ -240,9 +240,9 @@
       "nome": "Aviso de reserva (FUEL)",
       "formula": "1 com o aviso aceso; quem pisca é o painel",
       "exemplo": "b4 02",
-      "situacao": "pendente",
-      "data": "2026-11-28",
-      "prova": "Visto uma vez, 2,5 min depois de o nível chegar a 14 %. Falta ver junto com a luz do carro na próxima reserva. No Fiat Panda 169 (fruba.pl, mesma família e mesmos IDs), este bit é o \"Low fuel level indicator\", e o bit 0 do mesmo byte é \"sem combustível ou falha do sensor do tanque\" (nunca visto no Uno).",
+      "situacao": "confirmado",
+      "data": "2026-12-06",
+      "prova": "Na reserva de 06/12/2026, acendeu às 21:31:55, no mesmo minuto em que o carro acendeu a luz da reserva com a mensagem FUEL (anotado no carro: 21:31); o nível pela rede (b5) estava em 14 % (~6,7 L), o mesmo da primeira vez (28/11). Com 15 % (~7,2 L, às 21:24) o marcador mostrava 2 palitos da reserva e o bit seguia apagado. Fica em 1 sem piscar enquanto a chave está ligada; com a chave desligada o painel zera o b4 e o b5, e ao religar o bit volta em 3 s (2 vezes). Antes: visto uma vez, 2,5 min depois de o nível chegar a 14 %. No Fiat Panda 169 (fruba.pl, mesma família e mesmos IDs), este bit é o \"Low fuel level indicator\", e o bit 0 do mesmo byte é \"sem combustível ou falha do sensor do tanque\" (nunca visto no Uno).",
       "app": "can_fuel_reserve"
      },
      {
@@ -442,7 +442,6 @@
    }
   ],
   "a_testar": [
-   "Aviso de reserva junto com a luz do carro",
    "Ré e limpadores",
    "Setas, pisca-alerta e freio de mão pelo Roteiro",
    "0x2C1 b1 (consumo instantâneo por distância, provável): com o carro parado e o motor ligado, ver se o computador de bordo mostra \"----\" no consumo instantâneo enquanto o valor fica em 200; andando em velocidade constante, anotar o consumo instantâneo da tela para achar a escala; no passo do indicador de economia do roteiro, anotar a faixa (vermelha, neutra, verde) para cruzar com o valor do 0x2C1"
@@ -564,10 +563,10 @@
   {
    "nome": "Aviso de reserva (FUEL)",
    "compara": "CAN × painel",
-   "situacao": "andamento",
-   "data": "2026-11-28",
-   "resultado": "Visto uma vez.",
-   "proximo": "Na próxima reserva, ver se acende junto com o do carro."
+   "situacao": "certo",
+   "data": "2026-12-06",
+   "resultado": "Acendeu às 21:31:55, junto com a luz e a mensagem FUEL do carro (21:31), com o tanque em 14 % (~6,7 L).",
+   "proximo": ""
   },
   {
    "nome": "Pré-diagnóstico, fase 2",

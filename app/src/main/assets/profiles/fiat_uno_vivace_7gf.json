@@ -304,7 +304,7 @@
       {"id": "can_ac", "name": "Ar-condicionado ligado (painel)", "frame": "281", "start": 2, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
       {"id": "can_lights", "name": "Luzes acesas (painel)", "frame": "380", "start": 0, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
       {"id": "can_defog", "name": "Desembaçador ligado (painel)", "frame": "180", "start": 2, "length": 1, "formula": "(A >> 4) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
-      {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "provavel"},
+      {"id": "can_fuel_reserve", "name": "Aviso de reserva (painel)", "frame": "380", "start": 4, "length": 1, "formula": "(A >> 1) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
       {"id": "can_warn_a", "name": "Luz da carga A (painel)", "frame": "380", "start": 2, "length": 1, "formula": "(A >> 3) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
       {"id": "can_warn_b", "name": "Luz da carga B (painel)", "frame": "3C0", "start": 0, "length": 1, "formula": "(A >> 6) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
       {"id": "can_oil_light", "name": "Luz do óleo (painel)", "frame": "281", "start": 1, "length": 1, "formula": "(A >> 7) & 1", "unit": "", "decimals": 0, "min": 0, "max": 1, "status": "confirmado"},
