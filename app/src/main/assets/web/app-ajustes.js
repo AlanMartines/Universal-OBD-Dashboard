@@ -201,6 +201,7 @@ function loadSettings() {
   $('adapter-names').placeholder = s.profileAdapterNames || 'OBDII';
   $('extra-triggers').value = s.extraTriggers || '';
   $('idle-timeout').value = String(s.idleTimeoutMin != null ? s.idleTimeoutMin : 15);
+  $('alert-voice').value = s.alertVoice || 'all';
   $('resume-window').value = String(s.resumeWindowMin != null ? s.resumeWindowMin : 60);
   $('odometer').value = s.odometerKm != null ? String(Math.round(s.odometerKm)) : '';
   renderReadiness();

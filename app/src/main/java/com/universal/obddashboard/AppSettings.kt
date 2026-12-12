@@ -39,6 +39,7 @@ object AppSettings {
     private const val KEY_FUEL_LEVEL_MANUAL_AT = "fuel_level_manual_at"
     private const val KEY_DIAGNOSTICS = "diagnostic_recording"
     private const val KEY_IDLE_TIMEOUT_MIN = "idle_timeout_min"
+private const val KEY_ALERT_VOICE = "alert_voice"
     private const val KEY_RESUME_WINDOW_MIN = "resume_window_min"
     private const val KEY_LAST_SCAN_PREFIX = "last_scan_at_"
     private const val KEY_DIAG_TRIP_ID = "diag_trip_id"
@@ -364,6 +365,13 @@ object AppSettings {
 
     fun setDiagnosticRecording(context: Context, enabled: Boolean) =
         prefs(context).edit { putBoolean(KEY_DIAGNOSTICS, enabled) }
+
+    /** Avisos falados ao dirigir: [AlertSpeech.OFF], [AlertSpeech.CRITICAL] ou [AlertSpeech.ALL] (padrão). */
+    fun alertVoice(context: Context): String =
+        com.universal.obddashboard.service.AlertSpeech.normalizeMode(prefs(context).getString(KEY_ALERT_VOICE, null))
+
+    fun setAlertVoice(context: Context, mode: String) =
+        prefs(context).edit { putString(KEY_ALERT_VOICE, com.universal.obddashboard.service.AlertSpeech.normalizeMode(mode)) }
 
     /** Minutos parado até perguntar se encerra a captura; 0 = nunca. */
     fun idleTimeoutMin(context: Context): Int = prefs(context).getInt(KEY_IDLE_TIMEOUT_MIN, 15)

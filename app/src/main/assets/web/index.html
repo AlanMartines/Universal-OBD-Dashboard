@@ -25,6 +25,16 @@
 
 
   <main>
+    <!-- Com o carro andando, as telas com formulários e listas dão lugar a este cartão (app-direcao.js) -->
+    <section id="drive-lock" class="drive-lock" hidden>
+      <div class="card drive-lock-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10.2 11.2 3.6 9.8M13.8 11.2l6.6-1.4"/></svg>
+        <h2>Com o carro andando, esta tela fica travada</h2>
+        <p class="muted">Ela volta sozinha quando o carro fica parado por alguns segundos. Os avisos continuam no Painel e falados.</p>
+        <button id="drive-lock-dash" class="btn btn-primary drive-lock-btn">Ir para o Painel</button>
+        <button id="drive-lock-passenger" class="btn drive-lock-btn">Sou passageiro</button>
+      </div>
+    </section>
     <div id="notices">
       <div id="mt-aviso" class="card notice mt-aviso" role="status" hidden>
         <div class="row-between"><b id="mt-aviso-titulo"></b><button id="mt-aviso-fechar" class="btn btn-small" type="button" aria-label="Fechar aviso">✕</button></div>
@@ -770,6 +780,20 @@
               <p id="alarm-status" class="small"></p>
               <p id="alarm-result" class="small"></p>
             </div>
+            <div class="card form" id="drive-card">
+              <span class="label">Ao dirigir</span>
+              <label>Avisos falados
+                <select id="alert-voice">
+                  <option value="all">Críticos e de atenção</option>
+                  <option value="critical">Só os críticos</option>
+                  <option value="off">Desligados</option>
+                </select>
+              </label>
+              <div class="row"><button id="alert-voice-test" class="btn">Ouvir um exemplo</button></div>
+              <p class="muted small">Com a captura rodando, os avisos que viram notificação também são falados. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele. O mesmo aviso fala no máximo uma vez por minuto.</p>
+              <label class="check"><input id="drive-lock-on" type="checkbox" checked> Travar as telas com o carro andando</label>
+              <p class="muted small">A partir de 10 km/h, só o Painel e os Detalhes ficam abertos. As outras telas voltam quando o carro fica 10 s parado. Quem não está dirigindo libera com "Sou passageiro", até o fim da viagem.</p>
+            </div>
             <div class="card form" id="timers-card">
               <span class="label">Desempenho</span>
               <div id="timer-list"></div>
@@ -1195,6 +1219,7 @@
   <script src="app-boasvindas.js"></script>
   <script src="app-roteiro.js"></script>
   <script src="app-computador.js"></script>
+  <script src="app-direcao.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

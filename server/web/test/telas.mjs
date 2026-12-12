@@ -317,6 +317,44 @@ for (const escuro of [false, true]) {
       await esperar(300);
     });
   }
+  // Ajustes → Painel e alertas, com o cartão "Ao dirigir" (avisos falados e telas travadas)
+  await conferir(`app-${tema}-ajustes-painel`, async () => {
+    await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+    await aba.avaliar(`document.querySelector('[data-tab=settings]').click(), document.querySelector('.settings-item[data-sub=painel]').click(), true`);
+    await esperar(300);
+    await aba.avaliar(`document.getElementById('drive-card').scrollIntoView(), true`);
+    if (!(await aba.avaliar(`document.getElementById('drive-card').offsetHeight > 0`))) throw new Error('o cartão Ao dirigir não apareceu');
+  });
+  // Em duas colunas, as colunas terminam na mesma linha (cards alinhados)
+  for (const largura of [840, 1280]) {
+    await conferir(`app-${tema}-ajustes-painel-${largura}`, async () => {
+      await aba.ir(appUrl, { escuro, largura, altura: 900 });
+      await aba.avaliar(FECHA_ROTEIRO);
+      await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+      await aba.avaliar(`document.querySelector('[data-tab=settings]').click(), document.querySelector('.settings-item[data-sub=painel]').click(), true`);
+      await esperar(300);
+      const fundos = await aba.avaliar(`[...document.querySelectorAll('#sub-painel .sub-body > .col')].map((c) => Math.round(c.lastElementChild.getBoundingClientRect().bottom))`);
+      if (fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
+    });
+  }
+  // Carro andando com a aba Abastecer aberta: a tela dá lugar ao cartão "travada"; parado 10 s, volta
+  await conferir(`app-${tema}-travada-andando`, async () => {
+    await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+    await aba.avaliar(`document.querySelector('[data-tab=fuel]').click(), true`);
+    await aba.avaliar(`window.onTelemetry({ ...lastState, running: true, tripId: 7, readings: { speed: 52 } }), true`);
+    await esperar(200);
+    if (await aba.avaliar(`document.getElementById('drive-lock').hidden`)) throw new Error('a tela não travou com o carro andando');
+    await aba.capturar(`app-${tema}-travada-andando-cartao`);
+    await aba.avaliar(`updateDriveState({ ...lastState, readings: { speed: 0 } }, Date.now()), updateDriveState({ ...lastState, readings: { speed: 0 } }, Date.now() + 10000), true`);
+    if (!(await aba.avaliar(`document.getElementById('drive-lock').hidden`))) throw new Error('a tela não voltou com o carro parado');
+    await aba.avaliar(`window.onTelemetry({ ...lastState, running: true, tripId: 7, readings: { speed: 52 } }), document.getElementById('drive-lock-passenger').click(), true`);
+    if (!(await aba.avaliar(`document.getElementById('drive-lock').hidden`))) throw new Error('"Sou passageiro" não liberou a tela');
+    await aba.avaliar(`window.onTelemetry({ ...lastState, running: false, readings: {} }), true`);
+  });
   for (const look of LOOKS) {
     await conferir(`app-${tema}-mostrador-${look}`, async () => {
       await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
