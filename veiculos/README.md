@@ -18,7 +18,7 @@ Sem escuta CAN, o carro funciona normalmente pelo ELM327. Para isso basta o perf
 ## Como adicionar um veículo
 
 1. Copie [`_modelo/`](_modelo/) para uma pasta `marca-modelo-ano`, em minúsculas e sem acentos.
-2. Coloque o perfil em `app/src/main/assets/profiles/` e aponte para ele no `README.md` da pasta. O perfil fica lá porque vai dentro do APK.
+2. Coloque o perfil em `app/src/main/assets/profiles/` e aponte para ele no `README.md` da pasta. O perfil fica lá porque vai dentro do APK. Ele segue o [formato oficial](../docs/criar-perfil.md#formato-oficial): confira com `node server/web/scripts/validar-perfis.mjs` e regrave a galeria do painel com `node server/web/scripts/galeria-perfis.mjs`.
 3. Só se fizer escuta CAN, preencha `ligacao-can.md`. Sem escuta, apague esse arquivo.
 4. Acrescente uma linha na tabela acima e abra um pull request.
 

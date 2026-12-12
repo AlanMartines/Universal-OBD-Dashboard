@@ -90,6 +90,8 @@ async function loadHistory() {
       <div class="actions"><button class="btn btn-small" data-summary="${t.id}">Resumo</button>
       <button class="btn btn-small" data-export="csv" data-trip="${t.id}">Exportar (.csv)</button>
       <button class="btn btn-small" data-export="gpx" data-trip="${t.id}">Exportar (.gpx)</button>
+      <button class="btn btn-small" data-export="vbo" data-trip="${t.id}">Exportar (.vbo)</button>
+      <button class="btn btn-small" data-export="kml" data-trip="${t.id}">Exportar (.kml)</button>
       <button class="btn btn-small btn-danger-outline" data-delete-trip="${t.id}">Apagar</button></div>`;
     if (aiReady() && t.distanceKm >= 0.5) {
       const b = document.createElement('button');

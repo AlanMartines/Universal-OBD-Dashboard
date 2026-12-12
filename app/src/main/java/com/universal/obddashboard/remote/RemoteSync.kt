@@ -1,6 +1,7 @@
 package com.universal.obddashboard.remote
 
 import android.content.Context
+import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.Vehicles
 import android.util.Log
 import com.universal.obddashboard.db.AppDatabase
@@ -178,6 +179,7 @@ object RemoteSync {
                 set(value) = RemoteSettings.setCursor(c, value, v)
             override val sendGps: Boolean get() = RemoteSettings.sendGps(c, v)
             override fun currentDtcs(): List<String> = if (current) TelemetryHub.state.value.confirmedDtcs else emptyList()
+            override val privacyZones = AppSettings.privacyZones(c)
         }
         val result = RemoteUploader(source) { body -> client.upload(token, body) }.drain()
         if (result.outcome != RemoteUploader.Outcome.REVOKED) {

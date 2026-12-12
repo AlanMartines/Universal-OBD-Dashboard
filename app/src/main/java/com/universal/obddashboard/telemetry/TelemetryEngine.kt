@@ -33,7 +33,7 @@ class TelemetryEngine(
     private val lastFuelUpAt: Long? = null,
     /** Pista do % de etanol na primeira viagem depois de um abastecimento (null fora dela). */
     val ethanolHint: EthanolHint? = null,
-    /** Correção escolhida em Mostradores: os cronômetros usam a mesma velocidade que a tela mostra. */
+    /** Correção escolhida em Mostradores: os cronômetros usam a velocidade que a tela mostra até o fator do GPS ficar pronto. */
     speedCorrectionPct: Double = 0.0,
     /** Orientação aprendida do sensor de movimento do ESP32 (LSM6DS3), salva entre as capturas. */
     imuCalibration: ImuMotion.Calibration? = null,
@@ -53,6 +53,10 @@ class TelemetryEngine(
     gasolineEthanolPct: Double? = null,
     /** Reaprendizado da mistura pela central depois do último abastecimento (null sem abastecimento a acompanhar). */
     private val relearn: RefuelRelearn? = null,
+    /** Jeito de dirigir aprendido (limiares dos eventos bruscos), deste veículo. */
+    drivingStyle: DrivingStyle.State? = null,
+    /** Mediana do km/l das viagens recentes deste veículo, para a nota de direção econômica. */
+    medianKmPerL: Double? = null,
 ) {
     private val roles = profile.profile.roles
     private val fuelCalc = profile.profile.fuel?.let { FuelCalculator(it, gasolineEthanolPct) }
@@ -66,6 +70,14 @@ class TelemetryEngine(
     private val alertEngine = AlertEngine(profile.alerts + userAlerts)
     private val estimatedLoad = EstimatedLoad(atmosphericKpa)
     private val timers = PerformanceTimers()
+    // Eventos de direção e nota de direção econômica
+    private val style = DrivingStyle(drivingStyle)
+    private val driveEvents = DrivingEventDetector(style)
+    private val highRpm = (profile.profile.shiftIndicator?.upshiftRpmHint ?: 2500.0) + DriveScore.HIGH_RPM_MARGIN
+    private val medianKmPerL = medianKmPerL
+    var driveScore = DriveScore(medianKmPerL, highRpm); private set
+    private var savedStyle = 0
+    private var lastStyleSaveAt = 0L
     private val speedFactor = 1 + speedCorrectionPct / 100
     private var lastSpeedAt = 0L
     private var lastCarSpeedAt = 0L
@@ -137,6 +149,7 @@ class TelemetryEngine(
 
     fun restoreStats(logs: List<com.universal.obddashboard.db.TelemetryLogEntity>) {
         stats = TripStats.fromLogs(logs, ecoMid)
+        driveScore = DriveScore.fromLogs(logs, medianKmPerL, highRpm)
     }
 
     class Result(
@@ -157,6 +170,12 @@ class TelemetryEngine(
         val speedCalibration: SpeedCalibrator.State? = null,
         /** GPS voltou depois de um trecho estimado: acertar os pontos gravados nele. */
         val positionCorrection: DeadReckoning.Correction? = null,
+        /** Eventos de direção bruscos que acabaram de terminar. */
+        val driveEvents: List<DriveEvent> = emptyList(),
+        /** Nota de direção econômica até aqui (drive.*), vazia antes de 1 km. */
+        val driveMetrics: Map<String, Double?> = emptyMap(),
+        /** Jeito de dirigir aprendido para salvar (no máximo a cada 30 s), ou null. */
+        val drivingStyle: DrivingStyle.State? = null,
     )
 
     /** Ajuste à mão pedido na tela (Zerar nível, Calibrar frente, esquecer calibrações). [TRIMS] vem por [setTrims]. */
@@ -251,13 +270,6 @@ class TelemetryEngine(
         // Pressão do sensor ambiente do ESP32 (hPa → kPa), quando houver: carga ao vivo, vácuo e desvio do MAP
         val loadPct = estimatedLoad.update(rpm, v(roles.map), v(Slcan.CABIN_PRESSURE)?.div(10.0))
         val fuelUsed = trip?.fuelUsedL ?: 0.0
-        val speedReading = state.readings[roles.speed]
-        val timedRuns = if (speedReading != null && speedReading.timestamp != lastSpeedAt) {
-            lastSpeedAt = speedReading.timestamp
-            timers.onSpeed(speedReading.timestamp, speedReading.value * speedFactor)
-        } else {
-            emptyList()
-        }
         // Sensor de movimento: a velocidade de verdade (com o fator aprendido), da melhor fonte; a aceleração sai dela
         if (carReading != null && carReading.timestamp != lastCarSpeedAt) {
             if (fromCan != lastCarFromCan) { imu.onSpeedSourceChanged(); phoneImu.onSpeedSourceChanged() }
@@ -305,6 +317,18 @@ class TelemetryEngine(
         val manual = imu.manualChanges != savedManual
         val imuSave = imu.calibration?.takeIf { manual || now - lastImuSaveAt >= IMU_SAVE_MS }?.also { lastImuSaveAt = now; savedManual = imu.manualChanges }
         val seenImu = lastImuAt != 0L || lastPhoneImuAt != 0L
+        // Orientação pronta: a aceleração na frente (já sem a rampa) e a de lado valem para eventos e cronômetros
+        val motionReady = motionFresh && motion.stage == 2
+        // Cronômetros de desempenho: a velocidade mais rápida do carro (rede CAN quando chega, senão OBD), com o fator
+        // aprendido pelo GPS; sem ele, a do OBD com a correção de Mostradores (a que a tela mostra)
+        timers.onImu(now, motion.accelG.takeIf { motionReady })
+        val timedRuns = if (carReading != null && carReading.timestamp != lastSpeedAt) {
+            lastSpeedAt = carReading.timestamp
+            val f = speedCalibrator.factorFor(fromCan) ?: if (fromCan) profileSpeedFactor else speedFactor
+            timers.onSpeed(carReading.timestamp, carReading.value * f, fromCan, motion.slopePct.takeIf { motionReady })
+        } else {
+            emptyList()
+        }
         // Rumo: GPS andando; magnetômetro do ESP32 parado ou sem sinal (calibrado pelo próprio GPS)
         val gps = state.gps
         if (gps != null && gps.timestamp != lastGpsAt) {
@@ -386,6 +410,19 @@ class TelemetryEngine(
         val espVolts = state.value(Slcan.ESP_BATT_V, now)
         val carVolts = state.value(PhoneSensors.CAN_VOLTAGE, now) ?: v(roles.batteryVolts)
         val engine = EngineVote.decide(rpmAny, listOfNotNull(carVolts, v(roles.batteryVolts), espVolts), vibrationG)
+
+        // Eventos bruscos (limiares aprendidos deste motorista) e a nota de direção econômica
+        val driveSpeed = carSpeed?.times(prevFactor) ?: speed
+        val newEvents = if (motionReady) {
+            driveEvents.update(now, driveSpeed, motion.accelG, motion.lateralG)
+        } else {
+            driveEvents.reset()
+            emptyList()
+        }
+        newEvents.forEach { _ -> driveScore.onEvent() }
+        driveScore.add(now, dtS, driveSpeed, rpmAny, engine.on)
+        val styleSave = style.takeIf { it.changes != savedStyle && now - lastStyleSaveAt >= IMU_SAVE_MS }
+            ?.also { savedStyle = it.changes; lastStyleSaveAt = now }?.state
 
         // Inclinação conferida pela subida medida na pressão
         slopeCheck.update(dtS, carSpeed?.times(factor) ?: gpsNow?.takeIf { now - it.timestamp < 3000 }?.speedKmh,
@@ -540,6 +577,9 @@ class TelemetryEngine(
         return Result(
             derived, alerts, raised, timedRuns, estimatedLoad.atmosphericKpa, imuSave, veTable = veSave, compassCalibration = compassSave,
             phoneImuCalibration = phoneImuSave, speedCalibration = speedCalSave, positionCorrection = correction,
+            driveEvents = newEvents,
+            driveMetrics = driveScore.result(tripKmL, fuelUsed)?.metrics().orEmpty(),
+            drivingStyle = styleSave,
         )
     }
 

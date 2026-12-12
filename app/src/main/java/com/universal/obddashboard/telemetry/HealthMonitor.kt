@@ -434,18 +434,31 @@ class HealthMonitor(
 /**
  * Histórico de saúde de um veículo: as últimas viagens de cada checagem e o último estado da central. Decide o estado de
  * cada subsistema. Guardado em texto JSON nas preferências (vai no backup).
+ *
+ * As regras de decisão (janela, repetição, normal do carro, mediana, grupos e limites) também estão em
+ * `assets/health-rules.json`, que o painel web usa para decidir o mesmo estado com as viagens mandadas pelo app; um teste
+ * falha se as constantes daqui e o arquivo divergirem.
  */
 class HealthHistory(
     private val trips: MutableMap<String, MutableList<Entry>> = mutableMapOf(),
     var central: Central? = null,
-    /** Normal do próprio carro, aprendido nas primeiras viagens (por checagem). */
-    private val baselines: MutableMap<String, Double> = mutableMapOf(),
+    /** Quando cada parte foi zerada (ms): vai ao painel, que passa a ignorar as viagens de antes. */
+    private val resets: MutableMap<String, Long> = mutableMapOf(),
 ) {
     @kotlinx.serialization.Serializable
     data class Entry(val tripId: Long, val at: Long, val value: Double, val flagged: Boolean, val severe: Boolean)
 
+    /**
+     * [baselines] é do formato antigo (normal fixo, aprendido nas 5 primeiras viagens): continua sendo lido de versões
+     * antigas e de backups, mas não é mais usado nem gravado; o normal agora acompanha as viagens ([baseline]).
+     */
     @kotlinx.serialization.Serializable
-    private data class Saved(val trips: Map<String, List<Entry>> = emptyMap(), val central: Central? = null, val baselines: Map<String, Double> = emptyMap())
+    private data class Saved(
+        val trips: Map<String, List<Entry>> = emptyMap(),
+        val central: Central? = null,
+        val baselines: Map<String, Double> = emptyMap(),
+        val resets: Map<String, Long> = emptyMap(),
+    )
 
     /** Luz de injeção, códigos e monitores da própria central, como estavam na última leitura. */
     @kotlinx.serialization.Serializable
@@ -464,24 +477,32 @@ class HealthHistory(
             list += Entry(tripId, at, o.value, o.flagged, o.severe)
             list.sortBy { it.at }
             while (list.size > KEEP) list.removeAt(0)
-            // Normal do carro: mediana das primeiras viagens (fica guardado; "Recomeçar" apaga)
-            if (id in BASELINE_CHECKS && id !in baselines && list.size >= BASELINE_TRIPS) {
-                baselines[id] = HealthMonitor.median(list.take(BASELINE_TRIPS).map { it.value })
-            }
         }
     }
 
-    fun baseline(id: String): Double? = baselines[id]
+    /**
+     * Normal do próprio carro numa checagem com [BASELINE_RULES]: a mediana das viagens guardadas antes das
+     * [REPEAT_WINDOW] mais recentes (que são as julgadas), com pelo menos [BASELINE_TRIPS] delas. Assim o normal acompanha
+     * o carro (estação do ano, bateria nova…) e uma mudança recente ainda aparece. Enquanto não há viagens antigas
+     * bastantes, vale a mediana das [BASELINE_TRIPS] primeiras; com menos que isso, ainda está aprendendo (null).
+     * O desgaste lento, que esse normal móvel acompanha, é comparado no painel web (últimos 30 dias × 60 a 180 dias atrás).
+     */
+    fun baseline(id: String): Double? = movingBaseline(trips[id].orEmpty())
 
     /**
-     * Zera uma parte só (as viagens e o normal aprendido das checagens dela); as outras continuam. A Elétrica leva junto
-     * a conferência da bateria do ESP32 com a rede. Falso se a parte não existir (a Central vem da própria central).
+     * Zera uma parte só (as viagens das checagens dela); as outras continuam. A Elétrica leva junto a conferência da
+     * bateria do ESP32 com a rede. Falso se a parte não existir (a Central vem da própria central). A hora fica guardada
+     * para o painel deixar de contar as viagens de antes.
      */
-    fun clearSubsystem(id: String): Boolean {
+    fun clearSubsystem(id: String, at: Long = System.currentTimeMillis()): Boolean {
         val ids = GROUPS.firstOrNull { it.first == id }?.second ?: return false
-        (if (id == ELECTRIC) ids + HealthMonitor.ESP_BATT else ids).forEach { trips.remove(it); baselines.remove(it) }
+        (if (id == ELECTRIC) ids + HealthMonitor.ESP_BATT else ids).forEach { trips.remove(it) }
+        resets[id] = at
         return true
     }
+
+    /** Hora em que cada parte foi zerada (ms). */
+    fun resets(): Map<String, Long> = resets.toMap()
 
     /** Viagens guardadas de uma checagem, da mais antiga para a mais nova. */
     fun entries(id: String): List<Entry> = trips[id].orEmpty()
@@ -489,7 +510,7 @@ class HealthHistory(
     fun check(id: String): CheckState {
         val list = trips[id].orEmpty()
         if (list.isEmpty()) return CheckState(id, Level.NO_DATA, null, 0, 0)
-        val base = baselines[id]
+        val base = movingBaseline(list)
         // Com linha de base, fora do normal é o limite fixo ou se afastar demais do normal do próprio carro
         val rule = BASELINE_RULES[id]
         val eff = if (rule != null && base != null) list.map { e -> e.copy(flagged = e.flagged || rule.away(e.value, base)) } else list
@@ -524,10 +545,11 @@ class HealthHistory(
         }
     }
 
-    fun encode(): String = JSON.encodeToString(Saved.serializer(), Saved(trips, central, baselines))
+    fun encode(): String = JSON.encodeToString(Saved.serializer(), Saved(trips, central, resets = resets))
 
     companion object {
-        const val KEEP = 10
+        /** Viagens guardadas por checagem: as [REPEAT_WINDOW] julgadas e as de antes, de onde sai o normal do carro. */
+        const val KEEP = 25
         const val REPEAT_WINDOW = 5
         const val REPEAT_MIN = 3
         /** Quanto uma medida pode se afastar do normal do carro; [bothWays] vale para cima e para baixo. */
@@ -538,7 +560,7 @@ class HealthHistory(
                 else -> value > base + margin
             }
         }
-        /** Checagens comparadas com o normal do próprio carro, aprendido nas [BASELINE_TRIPS] primeiras viagens. */
+        /** Checagens comparadas com o normal do próprio carro ([baseline]). */
         val BASELINE_RULES = mapOf(
             // MAP em marcha lenta (fração da pressão do ar): subir ≈ 7 kPa acima do normal
             HealthMonitor.IDLE_VACUUM to BaselineRule(0.07),
@@ -559,6 +581,38 @@ class HealthHistory(
         val ROLLING_RULES = mapOf(HealthMonitor.STFT_IDLE to 15.0, HealthMonitor.STFT_CRUISE to 15.0)
         val BASELINE_CHECKS = BASELINE_RULES.keys
         const val BASELINE_TRIPS = 5
+
+        /** Normal móvel de uma lista de viagens (ver [baseline]). */
+        fun movingBaseline(list: List<Entry>): Double? {
+            val older = list.dropLast(REPEAT_WINDOW)
+            return when {
+                older.size >= BASELINE_TRIPS -> HealthMonitor.median(older.map { it.value })
+                list.size >= BASELINE_TRIPS -> HealthMonitor.median(list.take(BASELINE_TRIPS).map { it.value })
+                else -> null
+            }
+        }
+
+        /**
+         * Observações de uma viagem no formato das métricas do painel (números com nome): `ht.trip` e `ht.at` (ms),
+         * `hv.<checagem>` com o valor e `hf.<checagem>` só fora do normal (1 marcada, 2 grave), mais `hr.<parte>` com a
+         * hora em que cada parte foi zerada. Vai numa amostra só depois de cada gravação do histórico, não em todas.
+         */
+        fun panelMetrics(tripId: Long, at: Long, obs: Map<String, HealthMonitor.Observation>, resets: Map<String, Long>): Map<String, Double> =
+            buildMap {
+                if (obs.isEmpty() && resets.isEmpty()) return@buildMap
+                put("ht.trip", tripId.toDouble())
+                put("ht.at", at.toDouble())
+                for ((id, o) in obs) {
+                    if (!o.value.isFinite()) continue
+                    put("hv.$id", o.value)
+                    if (o.severe) put("hf.$id", 2.0) else if (o.flagged) put("hf.$id", 1.0)
+                }
+                for ((id, t) in resets) put("hr.$id", t.toDouble())
+            }
+
+        /** Histórico vazio, com todas as partes marcadas como zeradas agora ("Recomeçar" o pré-diagnóstico). */
+        fun restarted(at: Long = System.currentTimeMillis()): HealthHistory =
+            HealthHistory().apply { GROUPS.forEach { (id, _) -> clearSubsystem(id, at) } }
 
         const val CENTRAL = "central"
         const val COOLING = "cooling"
@@ -584,7 +638,7 @@ class HealthHistory(
 
         fun decode(text: String?): HealthHistory = runCatching {
             val saved = JSON.decodeFromString(Saved.serializer(), text!!)
-            HealthHistory(saved.trips.mapValues { it.value.toMutableList() }.toMutableMap(), saved.central, saved.baselines.toMutableMap())
+            HealthHistory(saved.trips.mapValues { it.value.sortedBy { e -> e.at }.takeLast(KEEP).toMutableList() }.toMutableMap(), saved.central, saved.resets.toMutableMap())
         }.getOrElse { HealthHistory() }
     }
 }

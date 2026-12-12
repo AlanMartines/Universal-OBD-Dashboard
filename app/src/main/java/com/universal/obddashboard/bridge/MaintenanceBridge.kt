@@ -81,7 +81,8 @@ class MaintenanceBridge(private val activity: MainActivity) {
     /** Recomeça o pré-diagnóstico deste veículo (por exemplo, depois de um conserto). */
     @JavascriptInterface
     fun clearHealth(): String {
-        AppSettings.clearHealth(activity, vehicle())
+        // Histórico vazio com a hora do recomeço: o painel também deixa de contar as viagens de antes
+        AppSettings.setHealth(activity, vehicle(), com.universal.obddashboard.telemetry.HealthHistory.restarted())
         return "ok"
     }
 

@@ -17,6 +17,17 @@
   white-space: nowrap;
 }
 
+/* Celular: os botões do menu (só ícones) cabem ao lado do logo */
+@media (max-width: 575.98px) {
+  .auth-header {
+    padding: 0 0.75rem;
+  }
+
+  .public-nav .btn {
+    padding-inline: 0.4rem;
+  }
+}
+
 .projeto-hero .lead {
   max-width: 52rem;
 }
@@ -128,4 +139,15 @@
   font-size: 0.72rem;
   color: var(--bs-secondary-color);
   max-width: 22rem;
+}
+
+/* Galeria de perfis (/projeto/perfis) */
+.perfis-tabela td {
+  min-width: 6rem;
+}
+
+.perfis-luzes {
+  min-width: 12rem;
+  padding-left: 1rem;
+  font-size: 0.85rem;
 }

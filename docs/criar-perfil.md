@@ -2,9 +2,40 @@
 
 O app não tem nada de um carro específico no código. Tudo o que muda de um veículo para outro fica num **perfil JSON**: o que pedir à ECU, como converter as respostas, a capacidade do tanque, as faixas de temperatura e os alertas.
 
-Os perfis que vêm com o app ficam em [`app/src/main/assets/profiles/`](../app/src/main/assets/profiles/). Para um perfil novo:
+Os perfis que vêm com o app ficam em [`app/src/main/assets/profiles/`](../app/src/main/assets/profiles/), e a galeria do painel (página **Perfis**, em `/projeto/perfis`) mostra cada um: carro, ano, central, protocolo, PIDs, sinais da rede CAN e luzes, com o download do JSON. Para um perfil novo:
 - importe-o em *Ajustes → Importar perfil JSON*;
+- mande pelo formulário [Contribuir com um perfil](https://github.com/AlanMartines/Universal-OBD-Dashboard/issues/new?template=novo-perfil.yml);
 - ou abra um pull request com o arquivo nessa pasta.
+
+## Formato oficial
+
+O formato do perfil é o JSON Schema [`perfil.schema.json`](perfil.schema.json) (draft 2020-12). Ele descreve cada campo, o tipo, a faixa e os valores aceitos, e segue o que o app aceita ao importar, um pouco mais estrito para pegar erros de digitação:
+- **Chave desconhecida é erro**, menos as que começam com `_`, que são comentários (`"_comment": "..."`).
+- **Ids** (`id` dos PIDs, das saídas, dos sinais e dos alertas) em minúsculas, números e `_`: eles viram variáveis nas condições dos alertas, e as maiúsculas `A`, `B`, `C`… são os bytes da resposta.
+- **Comandos** só `AT` ou hexadecimal com número par de dígitos, nos modos de consulta `01`, `02`, `03`, `07`, `09` e `0A`. O modo `04` (apagar falhas) e qualquer outro serviço são recusados, como no app.
+- **`schema_version`** é `1`: a versão do formato.
+
+Comece o arquivo com a linha `"$schema"` apontando para o schema. Os editores que entendem JSON Schema (o VS Code, por exemplo) completam os campos e marcam os erros enquanto você escreve:
+
+```json
+{
+  "$schema": "../../../../../docs/perfil.schema.json",
+  "schema_version": 1,
+  "profile_id": "marca_modelo_central",
+  ...
+}
+```
+
+### Validação
+
+Todo perfil do repositório é conferido contra o schema no teste do painel, que roda no CI a cada pull request: um perfil fora do formato derruba o teste. A conferência também cobre o que um schema não expressa e o app recusa: PID numa esteira que não está em `lanes`, saída com id repetido (contando os sinais da rede CAN), sinal CAN que passa dos 8 bytes do quadro e o nome do arquivo diferente do `profile_id`. Para conferir antes de mandar, depois do `npm ci` em `server/web`:
+
+```sh
+node server/web/scripts/validar-perfis.mjs              # todos os perfis do repositório
+node server/web/scripts/validar-perfis.mjs meu.json     # um arquivo
+```
+
+Ao incluir ou mudar um perfil no repositório, regrave a galeria do painel com `node server/web/scripts/galeria-perfis.mjs`: o teste falha se a cópia ficar desatualizada.
 
 ## 1. Comece pelo genérico
 
@@ -13,7 +44,7 @@ Copie o [`generic_obd2.json`](../app/src/main/assets/profiles/generic_obd2.json)
 - busca automática de protocolo (`ATSP0`).
 
 Na primeira conexão, o app consulta quais PIDs a ECU suporta (`0100`, `0120`, `0140`) e desativa os outros sozinho. Troque:
-- `profile_id`: só letras minúsculas, números e `_`;
+- `profile_id`: só letras minúsculas, números e `_`; o arquivo se chama `<profile_id>.json`;
 - `vehicle_name`, `ecu_model` e `engine`.
 
 ## 2. Descubra o protocolo real
@@ -98,3 +129,9 @@ O app foi feito para **ler**. O perfil deve conter apenas pedidos de consulta:
 - comandos `AT` do próprio adaptador.
 
 Não coloque comandos que escrevam na ECU, acionem componentes ou apaguem códigos.
+
+O schema e o app recusam qualquer outro modo, então um perfil com o `04` nem chega a ser carregado.
+
+## 9. Contribuir
+
+Com o perfil conferido no carro, mande pelo formulário [Contribuir com um perfil](https://github.com/AlanMartines/Universal-OBD-Dashboard/issues/new?template=novo-perfil.yml). Ele pede o carro, o ano, o motor, a central, o protocolo, o JSON e o que você conferiu em cada leitura. A issue é pública: **não cole VIN (chassi), placa, hodômetro nem localização**, nem no texto nem no JSON.

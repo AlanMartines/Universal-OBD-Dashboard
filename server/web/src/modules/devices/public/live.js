@@ -432,6 +432,10 @@
     if (sample.gps) {
       document.getElementById('gps-box').classList.remove('d-none');
       document.getElementById('gps-text').textContent = sample.gps.lat.toFixed(5) + ', ' + sample.gps.lon.toFixed(5);
+    } else if (sample.gpsHidden) {
+      // Dentro da zona de privacidade: a última posição mostrada também sai da tela
+      document.getElementById('gps-box').classList.add('d-none');
+      document.getElementById('gps-text').textContent = '';
     }
   }
 

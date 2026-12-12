@@ -1,5 +1,9 @@
+import { pipeline, Readable } from 'node:stream';
+import { createGzip } from 'node:zlib';
 import sharp from 'sharp';
+import { exportUserData } from '../data-export.js';
 import { audit } from '../db.js';
+import { MAX_ZONES, MAX_RADIUS_M, MIN_RADIUS_M, normalizeZones, zoneSchema, zonesSchema } from '../privacy-zones.js';
 import { fail } from '../errors.js';
 import { passwordField } from '../schemas.js';
 import { VEHICLE_ALERT_IDS, VEHICLE_ALERT_KINDS } from '../vehicle-alerts.js';
@@ -10,6 +14,8 @@ const EMAIL_RESEND_SECONDS = 60;
 const AVATAR_SIZE = 256;
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 const MAIL_READY_MINUTES = 15;
+/** "Baixar meus dados": quantas vezes por dia (contadas na auditoria, valem mesmo depois de reiniciar a API). */
+const EXPORTS_PER_DAY = 3;
 
 /** Regrava a imagem: aceita só formatos reais e elimina metadados, como o GPS de fotos de celular. */
 export async function processAvatar(input) {
@@ -31,6 +37,7 @@ export default function accountRoutes(app, {
   app.get('/internal/account', { preValidation: requireSession }, async (request) => {
     const { rows } = await pool.query(
       `SELECT u.username, u.display_name, u.email, u.role, u.disabled, u.avatar_updated_at, u.totp_enabled_at, u.vehicle_alerts_off,
+              u.privacy_zones, u.account_id,
               (SELECT count(*)::int FROM recovery_codes r WHERE r.user_id = u.id) AS recovery_left,
               c.new_email AS pending_email
          FROM users u LEFT JOIN email_changes c ON c.user_id = u.id AND c.expires_at > now()
@@ -49,7 +56,100 @@ export default function accountRoutes(app, {
       avatarVersion: u.avatar_updated_at ? u.avatar_updated_at.getTime() : null,
       // Avisos do carro por e-mail: todos ligados, menos os que a pessoa desligou
       vehicleAlerts: VEHICLE_ALERT_KINDS.map(([id, label]) => ({ id, label, on: !(u.vehicle_alerts_off ?? []).includes(id) })),
+      // Zona de privacidade: só o dono dos veículos (conta própria) define; vale para todos os veículos dele
+      privacyZones: normalizeZones(u.privacy_zones),
+      canSetPrivacyZones: zonesOwner(u),
+      privacyZoneLimits: { max: MAX_ZONES, minRadiusM: MIN_RADIUS_M, maxRadiusM: MAX_RADIUS_M },
     };
+  });
+
+  // ---------- Zona de privacidade ----------
+
+  const zonesOwner = (u) => !u.account_id && u.role !== 'mechanic';
+  async function saveZones(request, zones) {
+    const { user } = request.session;
+    const { rows } = await pool.query('SELECT role, account_id FROM users WHERE id = $1', [user.id]);
+    if (!zonesOwner(rows[0])) throw fail(403, 'forbidden');
+    const clean = normalizeZones(zones);
+    await pool.query('UPDATE users SET privacy_zones = $2::jsonb WHERE id = $1', [user.id, JSON.stringify(clean)]);
+    // Sem o lugar na auditoria: só quantas zonas ficaram
+    await audit(pool, { actor: user.username, action: 'zona_privacidade_alterada', target: `${clean.length} zona(s)`, ip: request.clientIp });
+    return clean;
+  }
+
+  app.post('/internal/account/privacy-zones', {
+    ...limit(30, '1 hour', perUser),
+    preValidation: requireOwnReady,
+    schema: { body: { type: 'object', required: ['zones'], additionalProperties: false, properties: { zones: zonesSchema } } },
+  }, async (request) => ({ ok: true, zones: await saveZones(request, request.body.zones) }));
+
+  // Centro sem digitar coordenadas: o ponto de início de uma viagem de um veículo da própria pessoa
+  app.post('/internal/account/privacy-zones/from-trip', {
+    ...limit(30, '1 hour', perUser),
+    preValidation: requireOwnReady,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['deviceId', 'tripId', 'name', 'radiusM'],
+        additionalProperties: false,
+        properties: {
+          deviceId: { type: 'string', format: 'uuid' },
+          tripId: { type: 'string', pattern: '^[0-9]{1,15}$' },
+          name: zoneSchema.properties.name,
+          radiusM: zoneSchema.properties.radiusM,
+        },
+      },
+    },
+  }, async (request) => {
+    const { user } = request.session;
+    const { deviceId, tripId, name, radiusM } = request.body;
+    const { rows: [current] } = await pool.query('SELECT privacy_zones FROM users WHERE id = $1', [user.id]);
+    const zones = normalizeZones(current.privacy_zones);
+    if (zones.length >= MAX_ZONES) throw fail(400, 'privacy_zone_limit');
+    const { rows: [first] } = await pool.query(
+      `SELECT s.latitude AS lat, s.longitude AS lon FROM telemetry_samples s JOIN devices d ON d.id = s.device_id
+        WHERE d.id = $1 AND d.user_id = $2 AND s.trip_id = $3::bigint AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
+        ORDER BY s.ts LIMIT 1`,
+      [deviceId, user.id, tripId],
+    );
+    let start = first;
+    if (!start) {
+      // Viagem cujas leituras a limpeza já apagou: o primeiro ponto do percurso guardado
+      const { rows: [kept] } = await pool.query(
+        `SELECT t.route->0 AS p FROM trips t JOIN devices d ON d.id = t.device_id
+          WHERE d.id = $1 AND d.user_id = $2 AND t.trip_id = $3::bigint`,
+        [deviceId, user.id, tripId],
+      );
+      if (Array.isArray(kept?.p)) start = { lon: kept.p[0], lat: kept.p[1] };
+    }
+    if (!start) throw fail(400, 'trip_no_position');
+    const saved = await saveZones(request, [...zones, { name: name.trim(), lat: start.lat, lon: start.lon, radiusM }]);
+    return { ok: true, zones: saved };
+  });
+
+  // ---------- Baixar meus dados ----------
+
+  // Só a própria pessoa: nunca no "acessar como" (suporte) nem pelo link da oficina (requireOwnReady).
+  app.get('/internal/account/export', {
+    ...limit(EXPORTS_PER_DAY, '1 hour', perUser),
+    preValidation: requireOwnReady,
+  }, async (request, reply) => {
+    const { user } = request.session;
+    const { rows: [{ n }] } = await pool.query(
+      `SELECT count(*)::int AS n FROM audit_log WHERE action = 'dados_baixados' AND actor = $1 AND at > now() - interval '24 hours'`,
+      [user.username],
+    );
+    if (n >= EXPORTS_PER_DAY) throw fail(429, 'export_limit');
+    await audit(pool, { actor: user.username, action: 'dados_baixados', target: user.username, ip: request.clientIp });
+    const day = new Date().toISOString().slice(0, 10);
+    const gzip = createGzip();
+    pipeline(Readable.from(exportUserData(pool, user.id)), gzip, (error) => {
+      if (error) request.log.warn({ err: error }, 'exportação dos dados interrompida');
+    });
+    return reply
+      .type('application/gzip')
+      .header('content-disposition', `attachment; filename="meus-dados-${user.username}-${day}.json.gz"`)
+      .send(gzip);
   });
 
   app.post('/internal/account/vehicle-alerts', {

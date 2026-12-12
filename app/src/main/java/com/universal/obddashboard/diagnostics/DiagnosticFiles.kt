@@ -45,6 +45,22 @@ object DiagnosticFiles {
         return out
     }
 
+    /**
+     * Ajustes → Gravação de diagnóstico → Exportar rede CAN (.log): os quadros CAN da gravação no formato do candump, em
+     * cache/exports. Lê linha por linha (a gravação pode ter centenas de MB).
+     */
+    fun exportCandump(context: Context, name: String): File {
+        if (!name.endsWith(".${DiagnosticRecorder.EXTENSION}")) throw DiagnosticFileException("Só as gravações (.jsonl) têm quadros da rede CAN")
+        val src = resolve(context, name)
+        val out = File(TripExportFiles.exportDir(context), CandumpExport.fileName(name))
+        val frames = out.bufferedWriter().use { w -> src.bufferedReader().useLines { CandumpExport.convert(it, w) } }
+        if (frames == 0) {
+            out.delete()
+            throw DiagnosticFileException("Esta gravação não tem quadros da rede CAN")
+        }
+        return out
+    }
+
     fun delete(context: Context, name: String) {
         if (name == ObdForegroundService.activeDiagnosticFile || name == ConsoleSession.activeFile) {
             throw DiagnosticFileException("Arquivo em gravação: encerre a captura ou a escuta antes de apagar")

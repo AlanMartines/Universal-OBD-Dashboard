@@ -13,6 +13,7 @@ import com.universal.obddashboard.service.ObdForegroundService
 import com.universal.obddashboard.telemetry.Leg
 import com.universal.obddashboard.telemetry.SpeedCalibration
 import com.universal.obddashboard.telemetry.TripComputer
+import com.universal.obddashboard.telemetry.TripDriving
 import com.universal.obddashboard.telemetry.TripImuSummary
 import com.universal.obddashboard.telemetry.TripStats
 import org.json.JSONArray
@@ -73,10 +74,21 @@ class HistoryBridge(private val activity: MainActivity) {
                 JSONObject().put("maxBrakeG", m.maxBrakeG).put("maxAccelG", m.maxAccelG)
                     .put("maxLateralG", m.maxLateralG).put("bumps", m.bumps)
             } ?: JSONObject.NULL)
+            .put("driving", drivingJson(TripDriving.fromLogs(logs)))
             .toString()
     }
 
-    /** Gera o CSV/GPX da viagem e abre o menu de compartilhamento. Retorna "ok" ou a mensagem de erro. */
+    /** Nota de direção econômica (drive.*), eventos bruscos e corridas medidas na viagem: os mesmos do painel web. */
+    private fun drivingJson(d: TripDriving.Summary): JSONObject = JSONObject()
+        .put("score", d.score?.let { m -> JSONObject().apply { m.forEach { (k, v) -> put(k.removePrefix("drive."), v) } } } ?: JSONObject.NULL)
+        .put("events", JSONArray().apply {
+            d.events.forEach { e -> put(JSONObject().put("at", e.at).put("type", e.type.code).put("g", e.g).put("kmh", e.speedKmh.orNull())) }
+        })
+        .put("runs", JSONArray().apply {
+            d.runs.forEach { r -> put(JSONObject().put("at", r.at).put("band", r.band).put("s", r.seconds).put("m", r.distanceM.orNull())) }
+        })
+
+    /** Gera o CSV, GPX, VBO ou KML da viagem e abre o menu de compartilhamento. Retorna "ok" ou a mensagem de erro. */
     @JavascriptInterface
     fun exportTrip(requestId: String, tripId: Long, format: String) = activity.answerAsync(requestId) {
         try {

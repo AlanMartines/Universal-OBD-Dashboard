@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../../docs/perfil.schema.json",
   "schema_version": 1,
   "profile_id": "generic_obd2",
   "vehicle_name": "Veículo OBD-II Genérico",

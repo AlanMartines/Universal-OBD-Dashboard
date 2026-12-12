@@ -167,7 +167,7 @@ object TripDigest {
     private fun f(v: Double?, d: Int = 0) = v?.let { String.format(Locale("pt", "BR"), "%.${d}f", it) } ?: "--"
 
     fun text(d: Digest, profile: VehicleProfile, ethanolPct: Double): String = buildString {
-        appendLine("Veículo: ${profile.vehicleName}${profile.modelYear?.let { " ($it)" } ?: ""}")
+        appendLine("Veículo: ${profile.vehicleName}${profile.yearLabel?.let { " ($it)" } ?: ""}")
         if (profile.engine.isNotBlank()) appendLine("Motor: ${profile.engine}")
         profile.fuel?.let { appendLine("Tanque: ${f(it.tankCapacityL)} L; combustível configurado no app hoje: ${f(ethanolPct)}% etanol (0% = gasolina C)") }
         if (profile.shiftIndicator?.gearKmhPer1000Rpm?.isNotEmpty() == true) {

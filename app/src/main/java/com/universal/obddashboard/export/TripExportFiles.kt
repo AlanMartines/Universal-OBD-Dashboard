@@ -3,7 +3,9 @@ package com.universal.obddashboard.export
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.db.AppDatabase
+import com.universal.obddashboard.privacy.PrivacyZones
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -15,6 +17,8 @@ object TripExportFiles {
     enum class Format(val extension: String, val mimeType: String) {
         CSV("csv", "text/csv"),
         GPX("gpx", "application/gpx+xml"),
+        VBO("vbo", "text/plain"),
+        KML("kml", "application/vnd.google-earth.kml+xml"),
     }
 
     class ExportException(message: String) : Exception(message)
@@ -28,14 +32,22 @@ object TripExportFiles {
     suspend fun write(context: Context, tripId: Long, format: Format): File {
         val dao = AppDatabase.get(context).tripDao()
         val trip = dao.getTrip(tripId) ?: throw ExportException("Viagem $tripId não encontrada")
-        val samples = dao.telemetryForTrip(tripId)
-        if (samples.isEmpty()) throw ExportException("Viagem sem amostras gravadas")
+        val all = dao.telemetryForTrip(tripId)
+        if (all.isEmpty()) throw ExportException("Viagem sem amostras gravadas")
+        // Zona de privacidade: o arquivo que sai do celular não leva a posição de dentro dela (o histórico fica completo)
+        val zones = AppSettings.privacyZones(context)
+        val samples = PrivacyZones.hideSamples(all, zones)
+        val breaks = PrivacyZones.breaks(all, zones)
 
         val content = when (format) {
             Format.CSV -> TripExporter.csv(samples)
-            Format.GPX -> {
+            Format.GPX, Format.VBO, Format.KML -> {
                 if (!TripExporter.hasGps(samples)) throw ExportException("Viagem sem pontos de GPS")
-                TripExporter.gpx(trip, samples, dao.dtcsForTrip(tripId))
+                when (format) {
+                    Format.VBO -> TripExporter.vbo(trip, samples)
+                    Format.KML -> TripExporter.kml(trip, samples, breakBefore = breaks)
+                    else -> TripExporter.gpx(trip, samples, PrivacyZones.hideDtcs(dao.dtcsForTrip(tripId), zones), breakBefore = breaks)
+                }
             }
         }
 
@@ -52,13 +64,19 @@ object TripExportFiles {
         val trips = dao.recentTrips(Int.MAX_VALUE, vehicleId)
         if (trips.isEmpty()) throw ExportException("Nenhuma viagem gravada neste veículo")
         val out = File(exportDir(context), "historico_${stamp(zone)}.zip")
+        val zones = AppSettings.privacyZones(context)
         val written = ZipExport.write(out) { zip ->
             for (trip in trips.asReversed()) {   // da mais antiga para a mais nova
-                val samples = dao.telemetryForTrip(trip.id)
-                if (samples.isEmpty()) continue
+                val all = dao.telemetryForTrip(trip.id)
+                if (all.isEmpty()) continue
+                val samples = PrivacyZones.hideSamples(all, zones)
                 zip.add(TripExporter.fileName(trip, Format.CSV.extension, zone), TripExporter.csv(samples).toByteArray())
                 if (TripExporter.hasGps(samples)) {
-                    zip.add(TripExporter.fileName(trip, Format.GPX.extension, zone), TripExporter.gpx(trip, samples, dao.dtcsForTrip(trip.id)).toByteArray())
+                    val dtcs = PrivacyZones.hideDtcs(dao.dtcsForTrip(trip.id), zones)
+                    zip.add(
+                        TripExporter.fileName(trip, Format.GPX.extension, zone),
+                        TripExporter.gpx(trip, samples, dtcs, zone, PrivacyZones.breaks(all, zones)).toByteArray(),
+                    )
                 }
             }
             zip.count

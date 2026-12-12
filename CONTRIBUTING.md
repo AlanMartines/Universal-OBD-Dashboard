@@ -23,7 +23,7 @@ Em testes e documentação, use valores fictícios para coordenadas, postos, dat
 ## Issues
 
 - **Problema (bug):** o que aconteceu, o que era esperado, a versão do app, o celular e o adaptador. *Ajustes → Console da rede → Identificar adaptador* mostra se o ELM327 é clone.
-- **Perfil de veículo novo:** marca, modelo, ano, motor, ECU e o protocolo encontrado (`ATDPN`). O guia [docs/criar-perfil.md](docs/criar-perfil.md) mostra como montar o perfil.
+- **Perfil de veículo novo:** marca, modelo, ano, motor, ECU e o protocolo encontrado (`ATDPN`). O guia [docs/criar-perfil.md](docs/criar-perfil.md) mostra como montar o perfil no formato oficial ([`docs/perfil.schema.json`](docs/perfil.schema.json)). Com o JSON pronto, use o formulário "Contribuir com um perfil"; para pedir o perfil de um carro, o "Pedir o perfil de um carro".
 - **Sugestão:** o problema que a ideia resolve vale mais que a solução pronta.
 
 ## Pull requests

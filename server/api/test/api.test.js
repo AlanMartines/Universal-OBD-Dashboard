@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { loadConfig } from '../src/config.js';
 import { bootstrap, purgeExpired, rollupHealth } from '../src/db.js';
+import { rollupHealthTrips } from '../src/health-trips.js';
 import sharp from 'sharp';
 import { resetPassword } from '../bin/user-reset-password.js';
 import { base32Encode, codeForStep, generateRecoveryCodes, stepAt } from '../src/totp.js';
 import { setMailReady, sendPending, mailConfig, parseTimeout } from '../src/mailer.js';
 import { processAvatar } from '../src/routes/account.js';
+import { tripExportPoints } from '../src/trips.js';
 import { isValidEmail } from '../src/security.js';
 import { passwordProblem, sha256 } from '../src/security.js';
 import {
@@ -1280,6 +1282,13 @@ describe('API', () => {
       const semPosicao = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips/1/export`, { token: superTok })).json();
       assert.equal(semPosicao.locationAllowed, false);
       assert.ok(!('lat' in semPosicao.samples[0]));
+      // Consulta central das exportações: sem permissão, as posições nem saem do banco; resume em até `max` leituras.
+      const pontos = await tripExportPoints(pool, dev.id, '1', { withPosition: false, max: 5 });
+      assert.equal(pontos.total, 20);
+      assert.equal(pontos.step, 4);
+      assert.ok(pontos.rows.every((r) => r.latitude === null && r.longitude === null));
+      assert.equal(pontos.rows.at(-1).metrics.speed, 20, 'a última leitura sempre entra');
+      assert.equal((await tripExportPoints(pool, dev.id, '999', { withPosition: true, max: 5 })).total, 0);
     });
 
     test('super admin não vê localização de outra conta, em nenhum caminho', async () => {
@@ -1341,6 +1350,70 @@ describe('API', () => {
       assert.equal(simplifyRoute(reta, 300).length, 2);
       const comLacuna = reta.map((p, k) => (k >= 500 ? [p[0], p[1], p[2] + 600, p[3], p[4]] : p));
       assert.equal(simplifyRoute(comLacuna, 300).length, 4);
+    });
+  });
+
+  describe('direção da viagem e desempenho', () => {
+    let dono; let dev;
+    before(async () => {
+      dono = await userToken(app, admin, 'donodirecao');
+      dev = await pairDevice(app, dono, 'dbdbdbdb-1111-4111-8111-dbdbdbdbdbdb');
+      const now = Date.now();
+      const at = (i) => now - (60 - i) * 1000;
+      const gps = (i) => ({ lat: -10 - i / 1000, lon: -20 });
+      await send(app, dev.deviceToken, [
+        sample(1, { ts: at(1), tripId: 3, metrics: { speed: 40, coolant_temp: 88 }, gps: gps(1) }),
+        sample(2, { ts: at(2), tripId: 3, metrics: { speed: 50, 'event.type': 1, 'event.g': 0.46, 'event.kmh': 52, 'drive.score': 90, 'drive.p.events': 5 }, gps: gps(2) }),
+        sample(3, { ts: at(3), tripId: 3, metrics: { speed: 60, 'perf.0-100': 15.2, 'perf.100-0': 3.6, 'perf.100-0.m': 46 }, gps: gps(3) }),
+        sample(4, { ts: at(4), tripId: 3, metrics: { speed: 30, 'event.type': 3, 'event.g': 0.4, 'drive.score': 84, 'drive.rpa': 0.2, 'drive.p.rpa': 11.1, 'drive.p.events': 5 }, gps: gps(4) }),
+        sample(5, { ts: at(5), tripId: 4, metrics: { speed: 20, 'perf.0-100': 14.1, 'perf.100-0': 3.4, 'perf.100-0.m': 48 } }),
+      ]);
+    });
+
+    test('página da viagem: nota (a última), eventos sem posição e corridas; mapa com os eventos', async () => {
+      const uma = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=3`, { token: dono })).json();
+      assert.equal(uma.driving.score.score, 84);
+      assert.equal(uma.driving.score.rpa, 0.2);
+      assert.equal(uma.driving.score.penalties.rpa, 11.1);
+      assert.equal(uma.driving.score.penalties.kml, 0);
+      assert.deepEqual(uma.driving.events.map((e) => [e.type, e.g, e.kmh]), [[1, 0.46, 52], [3, 0.4, null]]);
+      assert.ok(!('lat' in uma.driving.events[0]), 'a posição só vai pelo percurso');
+      assert.deepEqual(uma.driving.runs.map((r) => [r.band, r.s, r.m]), [['0-100', 15.2, null], ['100-0', 3.6, 46]]);
+      const mapa = (await internal(app, 'GET', `/internal/devices/${dev.id}/route?minutes=1440&tripId=3`, { token: dono })).json();
+      assert.equal(mapa.events.length, 2);
+      assert.equal(mapa.events[0].lat, -10.002);
+      assert.equal(mapa.points[0].coolant, 88);
+      const sem = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=4`, { token: dono })).json();
+      assert.equal(sem.driving.score, null);
+      const superTok = await adminLogin(app);
+      assert.equal((await internal(app, 'GET', `/internal/devices/${dev.id}/route?minutes=1440&tripId=3`, { token: superTok })).statusCode, 403);
+    });
+
+    test('quadro Desempenho: melhor e última de cada faixa; a frenagem pela menor distância; fica depois da limpeza', async () => {
+      const ver = async () => (await internal(app, 'GET', `/internal/devices/${dev.id}/performance`, { token: dono })).json();
+      const p = await ver();
+      const b = Object.fromEntries(p.bands.map((x) => [x.band, x]));
+      assert.equal(b['0-100'].best.s, 14.1);
+      assert.equal(b['0-100'].best.tripId, 4);
+      assert.equal(b['0-100'].count, 2);
+      assert.equal(b['100-0'].best.m, 46, 'frenagem: a menor distância, não o menor tempo');
+      assert.equal(b['100-0'].last.m, 48);
+      assert.equal(b['60-100'].best, null);
+      const { rollupTrips } = await import('../src/trips.js');
+      await rollupTrips(pool, 3);
+      await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1 AND trip_id = 3', [dev.id]);
+      const depois = Object.fromEntries((await ver()).bands.map((x) => [x.band, x]));
+      assert.equal(depois['100-0'].best.m, 46);
+      assert.equal(depois['0-100'].count, 2);
+      const guardada = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=3`, { token: dono })).json();
+      assert.equal(guardada.trips[0].stored, true);
+      assert.equal(guardada.driving.score.score, 84);
+      assert.ok(!('lat' in guardada.driving.events[0]));
+      const mapa = (await internal(app, 'GET', `/internal/devices/${dev.id}/route?minutes=1440&tripId=3`, { token: dono })).json();
+      assert.equal(mapa.stored, true);
+      assert.equal(mapa.events[1].lat, -10.004);
+      const outro = await userToken(app, admin, 'outrodirecao');
+      assert.equal((await internal(app, 'GET', `/internal/devices/${dev.id}/performance`, { token: outro })).statusCode, 404);
     });
   });
 
@@ -1551,6 +1624,45 @@ describe('API', () => {
       const outro = await userToken(app, admin, 'saudeoutro');
       assert.equal((await internal(app, 'GET', `/internal/devices/${d.id}/health`, { token: outro })).statusCode, 404);
       assert.equal((await internal(app, 'GET', `/internal/devices/${d.id}/health?days=2`, { token: dono })).statusCode, 400);
+    });
+  });
+
+  describe('pré-diagnóstico por viagem', () => {
+    test('fecha as observações da amostra mais nova de cada viagem, guarda as partes zeradas e sobrevive à limpeza', async () => {
+      const dono = await userToken(app, admin, 'saudeviagem');
+      const d = await pairDevice(app, dono, 'dddddddd-3333-4333-8333-dddddddddddd');
+      const t0 = Date.now() - 3600_000;
+      const res = await send(app, d.deviceToken, [
+        // viagem 7: primeira gravação (vai ser trocada pela mais nova)
+        sample(1, { ts: t0, tripId: 7, metrics: { rpm: 900, 'ht.trip': 7, 'ht.at': t0, 'hv.charging': 13.0, 'hf.charging': 1 } }),
+        // mais nova da viagem 7, levada pela primeira amostra da viagem 8 (o fim da viagem segue na próxima)
+        sample(2, { ts: t0 + 120_000, tripId: 8, metrics: { rpm: 900, 'ht.trip': 7, 'ht.at': t0 + 60_000, 'hv.charging': 14.1,
+          'hv.overheat': 107, 'hf.overheat': 2, 'hv.crank_v': 9.4, 'hf.crank_v': 1, 'hr.electric': t0 - 1000, 'hv.Nome-Ruim': 1 } }),
+        // amostra comum: nada de pré-diagnóstico
+        sample(3, { ts: t0 + 125_000, tripId: 8, metrics: { rpm: 900 } }),
+      ]);
+      assert.equal(res.statusCode, 200, res.body);
+      assert.equal(await rollupHealthTrips(pool, 5), 3);
+      // de novo: idempotente
+      await rollupHealthTrips(pool, 5);
+      const h = (await internal(app, 'GET', `/internal/devices/${d.id}/health`, { token: dono })).json();
+      const by = Object.fromEntries(h.trips.map((t) => [t.check, t]));
+      assert.deepEqual(Object.keys(by).sort(), ['charging', 'crank_v', 'overheat']);
+      assert.deepEqual([by.charging.trip, by.charging.at, by.charging.value, by.charging.flagged], [7, t0 + 60_000, 14.1, false]);
+      assert.deepEqual([by.overheat.flagged, by.overheat.severe], [true, true]);
+      assert.deepEqual([by.crank_v.flagged, by.crank_v.severe], [true, false]);
+      assert.deepEqual(h.resets, { electric: t0 - 1000 });
+      assert.equal(h.wear.length, 3);
+      assert.equal(h.wear.find((w) => w.check === 'charging').median, 14.1);
+      // Uma gravação mais velha que chegue atrasada não troca a guardada
+      await send(app, d.deviceToken, [sample(4, { ts: t0 + 130_000, tripId: 8, metrics: { 'ht.trip': 7, 'ht.at': t0 + 1000, 'hv.charging': 12 } })]);
+      await rollupHealthTrips(pool, 5);
+      // A limpeza das amostras não apaga o pré-diagnóstico
+      await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1', [d.id]);
+      const depois = (await internal(app, 'GET', `/internal/devices/${d.id}/health`, { token: dono })).json();
+      assert.equal(depois.trips.find((t) => t.check === 'charging').value, 14.1);
+      const outro = await userToken(app, admin, 'saudeviagemoutro');
+      assert.equal((await internal(app, 'GET', `/internal/devices/${d.id}/health`, { token: outro })).statusCode, 404);
     });
   });
 
@@ -1822,6 +1934,14 @@ describe('API', () => {
       assert.equal(depois.fault.pc, '0x400d1234');
       assert.equal(depois.appExits[0].reason, 'LOW_MEMORY');
       assert.ok(depois.updatedAt);
+      // Anos do cadastro do veículo no app
+      const anos = await app.inject({ method: 'POST', url, headers, payload: { ...body, vehicle: { manufactureYear: 2012, modelYear: 2013 } } });
+      assert.equal(anos.statusCode, 200, anos.body);
+      assert.deepEqual((await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json().vehicle, { manufactureYear: 2012, modelYear: 2013 });
+      const placa = await app.inject({ method: 'POST', url, headers, payload: { vehicle: { modelYear: 2013, plate: 'ABC1D23' } } });
+      assert.equal(placa.statusCode, 400);
+      const anoRuim = await app.inject({ method: 'POST', url, headers, payload: { vehicle: { modelYear: 1800 } } });
+      assert.equal(anoRuim.statusCode, 400);
       const ruim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.5', comando: 'x' } } });
       assert.equal(ruim.statusCode, 400);
       const html = await app.inject({ method: 'POST', url, headers, payload: { fault: { pc: '<script>' } } });

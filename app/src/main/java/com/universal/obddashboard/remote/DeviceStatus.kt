@@ -83,8 +83,9 @@ object DeviceStatus {
         val adapter = p.getString(KEY_ADAPTER + vehicleId, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         val fault = lastFault(c, vehicleId)
         val exits = appExits(c)
-        if (adapter == null && fault == null && exits.length() == 0) return null
-        return build(adapter, fault, exits, appVersion)
+        val vehicle = com.universal.obddashboard.Vehicles.get(c, vehicleId)?.let { vehicleJson(it.manufactureYear, it.modelYear) }
+        if (adapter == null && fault == null && exits.length() == 0 && vehicle == null) return null
+        return build(adapter, fault, exits, appVersion, vehicle)
     }
 
     /** Manda se o estado firme mudou desde o último envio, ou a cada [SEND_EVERY_MS]. */
@@ -98,12 +99,18 @@ object DeviceStatus {
 
     // --- Partes puras (testadas sem Android) ---
 
-    internal fun build(adapter: JSONObject?, fault: JSONObject?, exits: JSONArray, appVersion: String): JSONObject =
+    internal fun build(adapter: JSONObject?, fault: JSONObject?, exits: JSONArray, appVersion: String, vehicle: JSONObject? = null): JSONObject =
         JSONObject()
             .put("appVersion", appVersion.filter { it.isLetterOrDigit() || it in "._+-" }.take(32))
             .put("adapter", adapter ?: JSONObject.NULL)
             .put("fault", fault ?: JSONObject.NULL)
             .put("appExits", exits)
+            .apply { if (vehicle != null) put("vehicle", vehicle) }
+
+    /** Ano de fabricação e do modelo do cadastro do veículo (a placa não vai ao painel); null sem nenhum. */
+    internal fun vehicleJson(manufactureYear: Int?, modelYear: Int?): JSONObject? =
+        if (manufactureYear == null && modelYear == null) null
+        else JSONObject().put("manufactureYear", manufactureYear ?: JSONObject.NULL).put("modelYear", modelYear ?: JSONObject.NULL)
 
     /** O que muda devagar: o envio só sai na hora se isto mudar (os contadores sobem a cada 10 s). */
     internal fun hashOf(body: JSONObject): String {

@@ -4,6 +4,7 @@ import android.webkit.JavascriptInterface
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.service.ObdForegroundService
+import com.universal.obddashboard.can.CanDbc
 import com.universal.obddashboard.can.CanListenLink
 import com.universal.obddashboard.backup.BackupManager
 import com.universal.obddashboard.diagnostics.CanListener
@@ -16,6 +17,7 @@ import com.universal.obddashboard.export.TripExportFiles
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /**
  * Ponte JavaScript "AndroidDiag": gravação de diagnóstico, console da rede e backup completo.
@@ -26,6 +28,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun getDiagnostics(): String = JSONObject()
         .put("enabled", AppSettings.diagnosticRecording(activity))
+        .put("canSignals", runCatching { activity.currentProfile().canSignals.size }.getOrDefault(0))
         .put(
             "files",
             JSONArray().apply {
@@ -118,6 +121,40 @@ class DiagnosticsBridge(private val activity: MainActivity) {
         "ok"
     } catch (e: DiagnosticFiles.DiagnosticFileException) {
         e.message ?: "erro"
+    } catch (e: Exception) {
+        "Falha ao exportar: ${e.message}"
+    }
+
+    /** Ajustes → Gravação de diagnóstico → Exportar rede CAN (.log): os quadros CAN da gravação no formato do candump. */
+    @JavascriptInterface
+    fun exportCandump(requestId: String, name: String) = activity.answerAsync(requestId) {
+        try {
+            val file = DiagnosticFiles.exportCandump(activity, name)
+            activity.runOnUiThread { activity.startActivity(TripExportFiles.shareIntent(activity, file, "text/plain")) }
+            "ok"
+        } catch (e: DiagnosticFiles.DiagnosticFileException) {
+            e.message ?: "erro"
+        } catch (e: Exception) {
+            "Falha ao exportar: ${e.message}"
+        }
+    }
+
+    /**
+     * Ajustes → Gravação de diagnóstico → Exportar sinais da rede CAN (.dbc): os sinais do perfil do veículo num arquivo
+     * DBC (Windows-1252, a codificação que as ferramentas esperam).
+     */
+    @JavascriptInterface
+    fun exportCanDbc(): String = try {
+        val loaded = activity.currentProfile()
+        if (loaded.canSignals.isEmpty()) {
+            "O perfil deste veículo não tem sinais CAN mapeados."
+        } else {
+            val text = CanDbc.generate(loaded.id, loaded.profile.vehicleName, loaded.canSignals)
+            val file = File(TripExportFiles.exportDir(activity), CanDbc.fileName(loaded.id))
+            file.writeBytes(text.toByteArray(charset("windows-1252")))
+            activity.runOnUiThread { activity.startActivity(TripExportFiles.shareIntent(activity, file, "text/plain")) }
+            "ok"
+        }
     } catch (e: Exception) {
         "Falha ao exportar: ${e.message}"
     }

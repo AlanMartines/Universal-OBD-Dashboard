@@ -32,6 +32,8 @@ data class VehicleProfile(
     @SerialName("schema_version") val schemaVersion: Int = 1,
     @SerialName("profile_id") val profileId: String,
     @SerialName("vehicle_name") val vehicleName: String,
+    /** Ano de fabricação, quando difere do ano do modelo (ex.: 2012/2013). */
+    @SerialName("manufacture_year") val manufactureYear: Int? = null,
     @SerialName("model_year") val modelYear: Int? = null,
     @SerialName("ecu_model") val ecuModel: String = "",
     val engine: String = "",
@@ -64,6 +66,14 @@ data class VehicleProfile(
 ) {
     /** Descrição do código (sem diferenciar maiúsculas), ou null se o perfil não a define. */
     fun describeDtc(code: String): String? = dtcDescriptions[code.uppercase()] ?: dtcDescriptions[code]
+
+    /** Ano como no documento do carro: "2012/2013" quando a fabricação difere do modelo; só o modelo, se não. */
+    val yearLabel: String?
+        get() = when {
+            modelYear == null -> manufactureYear?.toString()
+            manufactureYear != null && manufactureYear != modelYear -> "$manufactureYear/$modelYear"
+            else -> modelYear.toString()
+        }
 
     companion object {
         val DEFAULT_LANES = mapOf(

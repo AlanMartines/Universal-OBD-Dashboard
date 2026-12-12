@@ -61,7 +61,7 @@ object DtcPrompt {
         "Termine lembrando que o diagnóstico deve ser confirmado por um mecânico."
 
     fun userText(r: Request, profile: VehicleProfile): String = buildString {
-        appendLine("Veículo: ${profile.vehicleName}${profile.modelYear?.let { " ($it)" } ?: ""}")
+        appendLine("Veículo: ${profile.vehicleName}${profile.yearLabel?.let { " ($it)" } ?: ""}")
         if (profile.engine.isNotBlank()) appendLine("Motor: ${profile.engine}")
         if (profile.ecuModel.isNotBlank()) appendLine("Injeção/ECU: ${profile.ecuModel}")
         appendLine("Código de falha: ${r.code} (${if (r.pending) "pendente" else "confirmado"})")

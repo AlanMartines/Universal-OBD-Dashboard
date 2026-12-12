@@ -1,0 +1,80 @@
+<section class="projeto-hero mb-3">
+  <h1 class="h2 mb-2">Perfis de carro</h1>
+  <p class="lead mb-0">Tudo o que muda de um carro para outro fica num perfil JSON: o que pedir à central, como converter as respostas, os sinais da rede CAN, as luzes e os alertas. Estes são os perfis que vêm com o app, no formato oficial e conferidos a cada mudança.</p>
+</section>
+
+<ul class="notas-stats mb-3" aria-label="Resumo">
+  <li><b class="font-telemetry">{{perfis.length}}</b><span>perfis no app</span></li>
+  <li><b class="font-telemetry">{{totalPids}}</b><span>PIDs somados</span></li>
+  <li><b class="font-telemetry">{{comCan}}</b><span>com a rede CAN mapeada</span></li>
+</ul>
+
+<section class="card mb-3">
+  <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-car me-2" aria-hidden="true"></i>Galeria</h2></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover align-top mb-0 perfis-tabela">
+        <thead class="table-dark"><tr><th scope="col">Carro</th><th scope="col">Ano</th><th scope="col">Central</th><th scope="col">Protocolo</th><th scope="col">PIDs</th><th scope="col">Rede CAN</th><th scope="col">Luzes</th><th scope="col">Perfil</th></tr></thead>
+        <tbody>
+          {{#each perfis}}
+          <tr id="perfil-{{id}}">
+            <td>
+              <span class="fw-semibold">{{carro}}</span>
+              {{#if motor}}<br><span class="small text-body-secondary">{{motor}}</span>{{/if}}
+              <br><code class="small">{{id}}</code>
+              {{#if pastaUrl}}<br><a class="small" href="{{pastaUrl}}" target="_blank" rel="noopener">Notas do carro</a>{{/if}}
+            </td>
+            <td>{{#if ano}}<span class="font-telemetry">{{ano}}</span>{{else}}<span class="text-body-secondary">Qualquer</span>{{/if}}</td>
+            <td>{{#if central}}{{central}}{{else}}<span class="text-body-secondary">Não informada</span>{{/if}}</td>
+            <td>{{protocolo.nome}}{{#if protocolo.comando}}<br><code class="small">{{protocolo.comando}}</code>{{/if}}</td>
+            <td><span class="font-telemetry">{{pids}}</span><br><span class="small text-body-secondary"><span class="font-telemetry">{{saidas}}</span> leituras</span></td>
+            <td class="text-nowrap">
+              {{#if can}}
+              <span class="badge text-bg-success"><span class="font-telemetry">{{can.confirmados}}</span> confirmados</span>
+              {{#if can.provaveis}}<br><span class="badge text-bg-warning mt-1"><span class="font-telemetry">{{can.provaveis}}</span> prováveis</span>{{/if}}
+              {{#if can.kbps}}<br><span class="small text-body-secondary"><span class="font-telemetry">{{can.kbps}}</span> <small>kbit/s</small></span>{{/if}}
+              {{#if mapaCanUrl}}<br><a class="small" href="{{mapaCanUrl}}" target="_blank" rel="noopener">Mapa da rede</a>{{/if}}
+              {{else}}
+              <span class="text-body-secondary">Sem escuta</span>
+              {{/if}}
+            </td>
+            <td>
+              <ul class="perfis-luzes mb-0">
+                {{#each luzes}}<li>{{nome}} <span class="text-body-secondary">({{fonte}})</span></li>{{/each}}
+              </ul>
+            </td>
+            <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{download}}" download="{{arquivo}}"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>JSON</a></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-body-secondary mt-2 mb-0">No perfil só entram os sinais da rede CAN confirmados no carro; os prováveis (vistos, falta a prova) ficam no mapa da rede até a conferência. A fonte de cada luz: OBD (consulta à central pelo ELM327), CAN (escuta do painel pelo ESP32) ou cálculo do app.</p>
+  </div>
+</section>
+
+<div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+  <div class="col d-flex">
+    <section class="card w-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-code me-2" aria-hidden="true"></i>Formato oficial</h2></div>
+      <div class="card-body">
+        <p>O formato do perfil é um JSON Schema (draft 2020-12): cada campo, o tipo, a faixa e os valores aceitos. Com a primeira linha <code>"$schema"</code> apontando para ele, o editor completa e confere o perfil enquanto você escreve.</p>
+        <p class="mb-3">Todo perfil do repositório é conferido contra o schema a cada mudança, e o pedido de alteração não passa se algum sair do formato. O schema recusa comandos fora dos modos de consulta (o modo 04, que apaga as falhas, inclusive), como o app.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="/modules/projeto/perfis/perfil.schema.json" download="perfil.schema.json"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Schema</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{guiaUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Como criar o perfil</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="col d-flex">
+    <section class="card w-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-hand-holding-heart me-2" aria-hidden="true"></i>Contribuir com um perfil</h2></div>
+      <div class="card-body">
+        <p>Fez o perfil do seu carro? Mande pelo formulário: carro, ano, motor, central, protocolo, o JSON e o que você conferiu no carro.</p>
+        <p class="mb-3"><i class="fa-solid fa-triangle-exclamation me-1 text-warning" aria-hidden="true"></i>O formulário é público: não cole VIN (chassi), placa, hodômetro nem localização.</p>
+        <a class="btn btn-sm btn-primary" href="{{formUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Enviar um perfil</a>
+      </div>
+    </section>
+  </div>
+</div>

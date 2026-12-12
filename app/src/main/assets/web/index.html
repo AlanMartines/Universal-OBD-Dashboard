@@ -512,6 +512,14 @@
                   <input id="vehicle-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
                 </label>
               </div>
+              <div class="row">
+                <label class="grow">Ano de fabricação (opcional)
+                  <input id="vehicle-manufacture-year" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 2012" autocomplete="off">
+                </label>
+                <label class="grow">Ano do modelo (opcional)
+                  <input id="vehicle-model-year" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 2013" autocomplete="off">
+                </label>
+              </div>
               <label>Perfil do modelo
                 <select id="profile-select"></select>
               </label>
@@ -531,6 +539,14 @@
                 <label>Placa (opcional)
                   <input id="vehicle-new-plate" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
                 </label>
+                <div class="row">
+                  <label class="grow">Ano de fabricação (opcional)
+                    <input id="vehicle-new-manufacture-year" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 2012" autocomplete="off">
+                  </label>
+                  <label class="grow">Ano do modelo (opcional)
+                    <input id="vehicle-new-model-year" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 2013" autocomplete="off">
+                  </label>
+                </div>
                 <div class="row"><button id="vehicle-new-add" class="btn btn-primary">Adicionar e usar</button></div>
               </div>
               <p class="muted small">Hodômetro, tanque, etanol, adaptador, gatilhos, mostradores, alarmes, tempos, calibração, viagens, abastecimentos, falhas e telemetria remota ficam separados por veículo. Ao conectar o adaptador cadastrado em outro veículo, o app troca sozinho antes da captura.</p>
@@ -639,6 +655,26 @@
               <p class="muted small">ID desta instalação: <span id="remote-install"></span></p>
               <p id="remote-result" class="small"></p>
             </div>
+            <div class="card form" id="privacy-card">
+              <span class="label">Zona de privacidade</span>
+              <p class="muted small">Em volta de lugares como sua casa ou o trabalho, o percurso não sai do celular: o que vai ao painel e o que você exporta ou compartilha perde a posição dentro da zona, e a viagem parece começar e terminar na borda. O histórico do app fica completo, e distância e combustível não mudam. Até 3 zonas, de 100 a 2000 m, para todos os veículos. O painel tem o mesmo ajuste em Meus Dados.</p>
+              <div id="privacy-list"></div>
+              <div id="privacy-form">
+                <label>Nome <input id="privacy-name" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Casa"></label>
+                <label>Centro (latitude, longitude) <input id="privacy-center" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="60" placeholder="-10.12345, -20.12345"></label>
+                <label>Raio
+                  <select id="privacy-radius">
+                    <option value="100">100 m</option><option value="200">200 m</option><option value="300" selected>300 m</option>
+                    <option value="500">500 m</option><option value="1000">1000 m</option><option value="2000">2000 m</option>
+                  </select>
+                </label>
+                <div class="row">
+                  <button id="privacy-here" class="btn">Usar minha posição atual</button>
+                  <button id="privacy-add" class="btn btn-primary">Adicionar zona</button>
+                </div>
+              </div>
+              <p id="privacy-result" class="small"></p>
+            </div>
             <div class="card form">
               <span class="label">Permissões</span>
               <div id="permissions" class="small"></div>
@@ -737,7 +773,7 @@
             <div class="card form" id="timers-card">
               <span class="label">Desempenho</span>
               <div id="timer-list"></div>
-              <p class="muted small">Os tempos são medidos sozinhos durante a captura, pela velocidade do mostrador. São aproximados. Acelere só onde for seguro e permitido.</p>
+              <p class="muted small">Os tempos são medidos sozinhos durante a captura: arrancadas, retomadas e a frenagem de 100 a 0 km/h (tempo e distância). Usa a velocidade da rede CAN quando ela chega (mais rápida que a do OBD) e o sensor de movimento para acertar a saída e a parada. Só valem corridas limpas: sem falha de leitura, sem troca de fonte no meio e em lugar quase plano. São aproximados. Acelere e freie forte só onde for seguro e permitido.</p>
               <div class="row"><button id="timer-clear" class="btn">Zerar tempos</button></div>
             </div>
           </div>
@@ -835,6 +871,10 @@
               <p class="muted small">Vale a partir da próxima captura. Cerca de 5–10 MB por hora; arquivos com mais de 30 dias são apagados. Exporte cada arquivo em .gz ou todos de uma vez em .zip.</p>
               <div id="diag-files" class="list"></div>
               <div class="row" id="diag-clear-row" hidden><button id="diag-export-all" class="btn btn-small">Exportar tudo (.zip)</button><button id="diag-clear" class="btn btn-small btn-danger-outline">Apagar todas as gravações</button></div>
+              <div id="diag-can-row" hidden>
+                <p class="muted small">Rede CAN em formatos abertos: <b>Exportar rede CAN (.log)</b> tira os quadros de uma gravação no formato do candump, que o SavvyCAN e o can-utils abrem; o arquivo .dbc descreve os sinais do perfil deste veículo (bytes, fórmula e se cada um está confirmado ou é provável).</p>
+                <div class="row"><button id="diag-export-dbc" class="btn btn-small">Exportar sinais da rede CAN (.dbc)</button></div>
+              </div>
               <div id="script-entry" hidden>
                 <p class="muted small">Roteiro de captura: passos guiados por voz (portas, luzes, pedais, ventilação…) que marcam no arquivo de diagnóstico o instante exato de cada ação, para mapear a rede do carro. Só marca e lê: nada é enviado ao carro.</p>
                 <button id="script-open" class="btn">Abrir roteiro de captura</button>

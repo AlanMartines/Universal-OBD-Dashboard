@@ -53,7 +53,10 @@ function meters(a, b) {
 /** Tira posições imprecisas e saltos impossíveis. */
 export function cleanPoints(points) {
   const out = [];
+  // Corte da zona de privacidade (breakBefore) num ponto descartado passa para o próximo que fica
+  let pendingBreak = false;
   for (const p of points) {
+    pendingBreak = pendingBreak || Boolean(p.breakBefore);
     if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
     if (!p.estimated && p.accuracy != null && p.accuracy > MAX_ACCURACY_M) continue;
     const prev = out[out.length - 1];
@@ -62,18 +65,22 @@ export function cleanPoints(points) {
       if (dt <= 0) continue;
       if ((meters(prev, p) / dt) * 3.6 > MAX_JUMP_KMH) continue;
     }
-    out.push(p);
+    out.push(pendingBreak && !p.breakBefore ? { ...p, breakBefore: true } : p);
+    pendingBreak = false;
   }
   return out;
 }
 
-/** Corta em trechos sem buraco de tempo e em pedaços de até CHUNK posições, repetindo a emenda. */
+/**
+ * Corta em trechos sem buraco de tempo e em pedaços de até CHUNK posições, repetindo a emenda. O corte da zona de
+ * privacidade (breakBefore) também separa: o encaixe não pode atravessar a zona.
+ */
 export function splitRuns(points, gapMs) {
   const runs = [];
   let run = [];
   for (const p of points) {
     const prev = run[run.length - 1];
-    if (prev && new Date(p.t) - new Date(prev.t) > gapMs) {
+    if (prev && (p.breakBefore || new Date(p.t) - new Date(prev.t) > gapMs)) {
       runs.push(run);
       run = [];
     }

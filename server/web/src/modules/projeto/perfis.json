@@ -1,0 +1,96 @@
+[
+ {
+  "arquivo": "fiat_uno_vivace_7gf.json",
+  "id": "fiat_uno_vivace_7gf",
+  "carro": "Fiat Uno Vivace 1.0 Flex",
+  "ano": "2012/2013",
+  "motor": "Fire EVO 1.0 8V Flex (999 cm³)",
+  "central": "Magneti Marelli IAW 7GF",
+  "protocolo": {
+   "nome": "ISO 14230-4 KWP FAST",
+   "comando": "ATSP5"
+  },
+  "pids": 14,
+  "saidas": 16,
+  "alertas": 17,
+  "tanqueL": 48,
+  "can": {
+   "kbps": 50,
+   "confirmados": 17,
+   "provaveis": 5
+  },
+  "luzes": [
+   {
+    "nome": "Injeção (MIL)",
+    "fonte": "OBD ou CAN"
+   },
+   {
+    "nome": "Temperatura do motor",
+    "fonte": "OBD"
+   },
+   {
+    "nome": "Carga da bateria",
+    "fonte": "OBD ou CAN"
+   },
+   {
+    "nome": "Pressão do óleo",
+    "fonte": "CAN"
+   },
+   {
+    "nome": "Reserva",
+    "fonte": "CAN ou cálculo"
+   },
+   {
+    "nome": "Eletroventilador ligado",
+    "fonte": "OBD"
+   },
+   {
+    "nome": "Farol ou lanterna acesos",
+    "fonte": "CAN"
+   },
+   {
+    "nome": "Ar-condicionado ligado",
+    "fonte": "CAN"
+   },
+   {
+    "nome": "Desembaçador traseiro ligado",
+    "fonte": "CAN"
+   }
+  ],
+  "pasta": "fiat-uno-vivace-2012",
+  "mapaCan": "veiculos/fiat-uno-vivace-2012/mapa-can.md"
+ },
+ {
+  "arquivo": "generic_obd2.json",
+  "id": "generic_obd2",
+  "carro": "Veículo OBD-II Genérico",
+  "ano": null,
+  "motor": null,
+  "central": "SAE J1979",
+  "protocolo": {
+   "nome": "Busca automática",
+   "comando": "ATSP0"
+  },
+  "pids": 16,
+  "saidas": 18,
+  "alertas": 3,
+  "tanqueL": 50,
+  "can": null,
+  "luzes": [
+   {
+    "nome": "Injeção (MIL)",
+    "fonte": "OBD"
+   },
+   {
+    "nome": "Carga da bateria",
+    "fonte": "OBD"
+   },
+   {
+    "nome": "Reserva",
+    "fonte": "cálculo"
+   }
+  ],
+  "pasta": null,
+  "mapaCan": null
+ }
+]

@@ -1,3 +1,5 @@
+import { tripDriving } from './driving.js';
+
 // Viagens: as contas a partir das amostras (as mesmas da aba Viagens) e o resumo guardado em `trips`, que fica
 // depois que a limpeza apaga as amostras.
 
@@ -18,6 +20,31 @@ export const TRIP_AGGREGATE = (scope) => `
          sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END) AS km,
          sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters
     FROM s GROUP BY trip_id`;
+
+/**
+ * Leituras de uma viagem para os arquivos exportados pelo painel (CSV, GPX, VBO e KML): todas as exportações passam
+ * por aqui, então um filtro de posição (como uma zona de privacidade) entra num lugar só. Viagem longa é resumida em
+ * até `max` leituras, sempre com a primeira e a última. Sem `withPosition`, as posições nem saem do banco. Devolve
+ * `{ total, step, rows }`; `total` 0 quando a viagem não tem leituras.
+ */
+export async function tripExportPoints(pool, deviceId, tripId, { withPosition, max }) {
+  const { rows: [{ total }] } = await pool.query(
+    'SELECT count(*)::int AS total FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint',
+    [deviceId, tripId],
+  );
+  if (!total) return { total: 0, step: 1, rows: [] };
+  const step = Math.max(1, Math.ceil(total / max));
+  const position = withPosition ? 'latitude, longitude' : 'NULL::float AS latitude, NULL::float AS longitude';
+  const { rows } = await pool.query(
+    `SELECT ts, metrics, dtcs, gps_speed, gps_accuracy, latitude, longitude FROM (
+       SELECT ts, metrics, coalesce(dtcs, '{}') AS dtcs, gps_speed, gps_accuracy, ${position},
+              row_number() OVER (ORDER BY ts) AS n, count(*) OVER () AS c
+         FROM telemetry_samples WHERE device_id = $1 AND trip_id = $2::bigint
+     ) t WHERE n % $3 = 1 OR $3 = 1 OR n = c ORDER BY ts`,
+    [deviceId, tripId, step],
+  );
+  return { total, step, rows };
+}
 
 /** Distância aproximada em metros entre dois pontos [lon, lat] (equiretangular; basta para trechos curtos). */
 function project(points) {
@@ -119,16 +146,18 @@ export async function rollupTrips(pool, days) {
            FROM telemetry_samples, unnest(dtcs) AS code WHERE device_id = $1 AND trip_id = $2`,
         [deviceId, t.trip_id],
       );
+      // Nota de direção, eventos bruscos (com a posição) e corridas medidas, para depois da limpeza
+      const driving = await tripDriving(pool, deviceId, t.trip_id);
       await pool.query(
-        `INSERT INTO trips AS x (device_id, trip_id, started, ended, samples, km, liters, max_speed, max_coolant, dtcs, route, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
+        `INSERT INTO trips AS x (device_id, trip_id, started, ended, samples, km, liters, max_speed, max_coolant, dtcs, route, driving, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
          ON CONFLICT (device_id, trip_id) DO UPDATE SET
            started = EXCLUDED.started, ended = EXCLUDED.ended, samples = EXCLUDED.samples, km = EXCLUDED.km,
            liters = EXCLUDED.liters, max_speed = EXCLUDED.max_speed, max_coolant = EXCLUDED.max_coolant,
-           dtcs = EXCLUDED.dtcs, route = EXCLUDED.route, updated_at = now()
+           dtcs = EXCLUDED.dtcs, route = EXCLUDED.route, driving = EXCLUDED.driving, updated_at = now()
          WHERE EXCLUDED.samples >= x.samples`,
         [deviceId, t.trip_id, t.started, t.ended, t.samples, t.km, t.liters, t.max_speed, t.max_coolant, dtcs,
-          route.length ? JSON.stringify(route) : null],
+          route.length ? JSON.stringify(route) : null, driving ? JSON.stringify(driving) : null],
       );
       saved += 1;
     }

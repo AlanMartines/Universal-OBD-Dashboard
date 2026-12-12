@@ -31,6 +31,8 @@ data class CanSignalDefinition(
     val decimals: Int = 0,
     val min: Double? = null,
     val max: Double? = null,
+    /** Situação do mapeamento: "confirmado" ou "provavel" (vai para os comentários do DBC); null = não informada. */
+    val status: String? = null,
 )
 
 class CompiledCanSignal(val def: CanSignalDefinition, val frameId: Int, val expr: Expr)

@@ -11,7 +11,22 @@ import java.util.UUID
 
 /** Carro da pessoa. O perfil descreve o modelo; dois carros iguais são dois veículos com o mesmo perfil. */
 @Serializable
-data class Vehicle(val id: String, val name: String, val profileId: String, val plate: String? = null)
+data class Vehicle(
+    val id: String,
+    val name: String,
+    val profileId: String,
+    val plate: String? = null,
+    /** Ano de fabricação e ano do modelo, como no documento do carro (ex.: 2012/2013); null = não informado. */
+    val manufactureYear: Int? = null,
+    val modelYear: Int? = null,
+) {
+    /** "2012/2013", ou só o ano informado; null sem nenhum. */
+    val yearLabel: String?
+        get() = when {
+            manufactureYear != null && modelYear != null && manufactureYear != modelYear -> "$manufactureYear/$modelYear"
+            else -> modelYear?.toString() ?: manufactureYear?.toString()
+        }
+}
 
 /**
  * Veículos cadastrados e o selecionado. Hodômetro, tanque, etanol, adaptador, gatilhos, mostradores,
@@ -22,6 +37,7 @@ object Vehicles {
     const val FIRST_ID = "v1"
     const val MAX_NAME = 40
     const val MAX_PLATE = 10
+    const val MIN_YEAR = 1950
 
     private const val FILE = "obd_dashboard_settings"
     private const val REMOTE_FILE = "remote_telemetry"
@@ -97,6 +113,26 @@ object Vehicles {
         val fixed = v.copy(name = clean(v.name, MAX_NAME), plate = v.plate?.let { clean(it, MAX_PLATE) }?.ifBlank { null })
         save(c, all(c).map { if (it.id == v.id) fixed else it })
         if (selectedId(c) == v.id) prefs(c).edit { putString(KEY_PROFILE, fixed.profileId) }
+    }
+
+    /**
+     * Confere os anos digitados ("" = não informado). Devolve o par ou a mensagem do erro: de [MIN_YEAR] até o ano que
+     * vem, e o modelo igual ao da fabricação ou um a mais (como no documento do carro).
+     */
+    fun parseYears(manufacture: String, model: String, thisYear: Int = java.time.Year.now().value): Result<Pair<Int?, Int?>> {
+        fun year(text: String, label: String): Int? {
+            val t = text.trim()
+            if (t.isEmpty()) return null
+            val y = t.toIntOrNull() ?: throw IllegalArgumentException("$label: use quatro dígitos, como 2012.")
+            require(y in MIN_YEAR..thisYear + 1) { "$label: informe um ano entre $MIN_YEAR e ${thisYear + 1}." }
+            return y
+        }
+        return runCatching {
+            val fab = year(manufacture, "Ano de fabricação")
+            val mod = year(model, "Ano do modelo")
+            if (fab != null && mod != null) require(mod == fab || mod == fab + 1) { "O ano do modelo é o mesmo da fabricação ou o seguinte." }
+            fab to mod
+        }
     }
 
     /** Remove o cadastro e os ajustes dele. Os dados do banco são apagados por quem chama. */

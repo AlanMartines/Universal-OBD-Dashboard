@@ -1,0 +1,76 @@
+name: Contribuir com um perfil
+description: Enviar o perfil JSON de um carro, com o que foi conferido nele
+title: "[Perfil] "
+labels: [perfil]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por contribuir! O perfil segue o [formato oficial](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/docs/perfil.schema.json), explicado no guia [Como criar o perfil do seu carro](https://github.com/AlanMartines/Universal-OBD-Dashboard/blob/master/docs/criar-perfil.md). Os perfis aceitos aparecem na galeria de perfis do painel (página Perfis).
+
+        > **Atenção: esta issue é pública.** Não cole VIN (chassi), placa, hodômetro, localização, endereço (MAC) do Bluetooth nem gravações reais. Se o JSON tiver algum desses dados, troque por um valor fictício antes de enviar.
+  - type: input
+    id: vehicle
+    attributes:
+      label: Marca e modelo
+      placeholder: "Fiat Uno Vivace"
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Ano de fabricação e do modelo
+      placeholder: "2012/2013"
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Motor e combustível
+      placeholder: "1.0 Fire Flex"
+    validations:
+      required: true
+  - type: input
+    id: ecu
+    attributes:
+      label: Central de injeção (ECU)
+      description: Fica na etiqueta da central ou no manual de serviço. Se não souber, escreva "não sei".
+      placeholder: "Magneti Marelli IAW 7GF"
+    validations:
+      required: true
+  - type: input
+    id: protocol
+    attributes:
+      label: Protocolo encontrado
+      description: Resposta do `ATDPN` na gravação de diagnóstico, ou o que o app mostrou ao conectar.
+      placeholder: "A5 (ISO 14230-4 KWP FAST)"
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: Perfil JSON
+      description: O arquivo inteiro. Confira antes com `node server/web/scripts/validar-perfis.mjs seu-perfil.json` (na pasta do repositório, depois do `npm ci` em `server/web`), ou abra num editor que entenda o `"$schema"`.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: checked
+    attributes:
+      label: O que foi conferido no carro
+      description: Para cada leitura, como você conferiu (painel do carro, scanner, manual, outra ferramenta) e o resultado. Marque o que ainda é provável. Sinais da rede CAN só entram no perfil depois de confirmados.
+      placeholder: |
+        - Rotação: bate com o conta-giros em marcha lenta e a 3.000 rpm.
+        - Temperatura: 90 °C com o motor quente, igual ao scanner.
+        - Nível do tanque (CAN): provável; falta conferir com o tanque cheio.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Regras
+      options:
+        - label: O perfil só tem pedidos de consulta (modos 01, 02, 03, 07, 09 e 0A) e comandos AT; nada que apague falhas (modo 04), escreva na central ou acione componentes.
+          required: true
+        - label: Tirei do texto e do JSON o VIN, a placa, o hodômetro e qualquer localização.
+          required: true

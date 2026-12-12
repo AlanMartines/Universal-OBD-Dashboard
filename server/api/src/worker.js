@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { createPool, purgeExpired, rollupHealth } from './db.js';
 import { rollupTrips } from './trips.js';
+import { rollupHealthTrips } from './health-trips.js';
 import { checkVehicleAlerts } from './vehicle-alerts.js';
 
 const HEARTBEAT = '/tmp/worker-alive';
@@ -18,6 +19,8 @@ async function tick() {
     await rollupHealth(pool, rollupDays);
     // As viagens também: o resumo e o percurso simplificado ficam em `trips` depois da limpeza.
     await rollupTrips(pool, rollupDays);
+    // E o pré-diagnóstico de cada viagem (health_trips), que o painel compara com as mesmas regras do app.
+    await rollupHealthTrips(pool, rollupDays);
     rollupDays = 3;
     await purgeExpired(pool, retentionDays);
     writeFileSync(HEARTBEAT, String(Date.now()));

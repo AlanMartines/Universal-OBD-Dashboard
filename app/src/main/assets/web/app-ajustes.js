@@ -15,13 +15,15 @@ function loadVehicles(profiles) {
   vehicles.list.forEach((v) => {
     const o = document.createElement('option');
     o.value = v.id;
-    o.textContent = v.plate ? `${v.name} · ${v.plate}` : v.name;
+    o.textContent = [v.name, v.yearLabel, v.plate].filter(Boolean).join(' · ');
     o.selected = v.id === vehicles.selected;
     sel.appendChild(o);
   });
   const cur = vehicles.list.find((v) => v.id === vehicles.selected) || {};
   $('vehicle-name').value = cur.name || '';
   $('vehicle-plate').value = cur.plate || '';
+  $('vehicle-manufacture-year').value = cur.manufactureYear ?? '';
+  $('vehicle-model-year').value = cur.modelYear ?? '';
   $('vehicle-delete').disabled = vehicles.list.length < 2;
   const np = $('vehicle-new-profile');
   np.replaceChildren();
@@ -55,6 +57,9 @@ $('vehicle-select').addEventListener('change', (e) => {
   vehicleChanged('Veículo trocado.');
 });
 $('vehicle-save').addEventListener('click', () => {
+  // Os anos primeiro: com um ano inválido, nada é salvo
+  const years = bridge.setVehicleYears($('vehicle-manufacture-year').value, $('vehicle-model-year').value);
+  if (years !== 'ok') { vehicleMessage(years, true); return; }
   const res = bridge.renameVehicle($('vehicle-name').value, $('vehicle-plate').value);
   if (res !== 'ok') { vehicleMessage(res, true); return; }
   loadSettings();
@@ -67,9 +72,14 @@ $('vehicle-new').addEventListener('click', () => {
 $('vehicle-new-add').addEventListener('click', () => {
   const res = bridge.addVehicle($('vehicle-new-name').value, $('vehicle-new-profile').value, $('vehicle-new-plate').value);
   if (res !== 'ok') { vehicleMessage(res, true); return; }
+  // O novo veículo já está em uso: os anos vão para ele (com ano inválido, o veículo fica sem ano e o aviso aparece)
+  const years = bridge.setVehicleYears($('vehicle-new-manufacture-year').value, $('vehicle-new-model-year').value);
   $('vehicle-new-form').hidden = true;
   $('vehicle-new-name').value = '';
   $('vehicle-new-plate').value = '';
+  $('vehicle-new-manufacture-year').value = '';
+  $('vehicle-new-model-year').value = '';
+  if (years !== 'ok') { vehicleChanged('Veículo adicionado e em uso. ' + years + ' Corrija os anos abaixo e salve.'); return; }
   vehicleChanged('Veículo adicionado e em uso. Informe o hodômetro, o nível do tanque e o adaptador dele abaixo.');
 });
 $('vehicle-delete').addEventListener('click', async () => {
@@ -279,6 +289,9 @@ function renderAlarmStatus(s) {
   $('alarm-status').textContent = text;
 }
 
+/** Faixa de uma corrida medida ("0-100" → "0 a 100 km/h"); a mesma no Resumo da viagem e no painel web. */
+function runLabel(band) { return `${String(band).replace('-', ' a ')} km/h`; }
+
 function loadTimers() {
   const box = $('timer-list');
   box.replaceChildren();
@@ -286,9 +299,11 @@ function loadTimers() {
     const row = document.createElement('div');
     row.className = 'kv';
     const band = document.createElement('span');
-    band.textContent = `${r.band.replace('-', ' a ')} km/h`;
+    band.textContent = runLabel(r.band);
     const time = document.createElement('span');
-    time.textContent = r.best != null ? `melhor ${fmt(r.best, 1)} s · último ${fmt(r.last, 1)} s` : 'sem medição';
+    // Frenagem: tempo e distância até parar
+    const m = (v) => (v != null ? ` (${fmt(v)} m)` : '');
+    time.textContent = r.best != null ? `melhor ${fmt(r.best, 1)} s${m(r.bestM)} · último ${fmt(r.last, 1)} s${m(r.lastM)}` : 'sem medição';
     row.append(band, time);
     box.appendChild(row);
   });
@@ -481,6 +496,8 @@ function renderDiagnostics() {
   // Exportar tudo vale com qualquer gravação; apagar todas, só se houver alguma parada.
   $('diag-clear-row').hidden = !d.files.length;
   $('diag-clear').hidden = !d.files.some((f) => !f.active);
+  // Rede CAN em formatos abertos (candump e DBC): só para perfis com sinais da escuta CAN.
+  $('diag-can-row').hidden = !(d.canSignals > 0);
   d.files.forEach((f) => {
     const el = document.createElement('div');
     el.className = 'item';
@@ -494,6 +511,7 @@ function renderDiagnostics() {
     const actions = document.createElement('div');
     actions.className = 'actions';
     actions.innerHTML = html`<button class="btn btn-small" data-diag-export>Exportar (.gz)</button>${
+      d.canSignals > 0 && f.name.endsWith('.jsonl') ? html`<button class="btn btn-small" data-diag-candump>Exportar rede CAN (.log)</button>` : ''}${
       f.active ? '' : html`<button class="btn btn-small btn-danger-outline" data-diag-delete>Apagar</button>`}`;
     actions.querySelectorAll('button').forEach((b) => { b.dataset.name = f.name; });
     el.appendChild(actions);
@@ -524,7 +542,21 @@ $('diag-clear').addEventListener('click', () => {
   renderDiagnostics();
 });
 $('diag-enabled').addEventListener('change', (e) => { bridge.setDiagnosticRecording(e.target.checked); $('script-entry').hidden = !e.target.checked; });
-$('diag-files').addEventListener('click', (e) => {
+$('diag-export-dbc').addEventListener('click', () => {
+  const res = bridge.exportCanDbc();
+  if (res !== 'ok') alert(res);
+});
+$('diag-files').addEventListener('click', async (e) => {
+  const dump = e.target.closest('[data-diag-candump]');
+  if (dump) {
+    dump.disabled = true;
+    dump.textContent = 'Gerando…';
+    const res = await nativeAsync((id) => bridge.exportCandump(id, dump.dataset.name)).catch((err) => err.message);
+    dump.disabled = false;
+    dump.textContent = 'Exportar rede CAN (.log)';
+    if (res !== 'ok') alert(res);
+    return;
+  }
   const exp = e.target.closest('[data-diag-export]');
   const del = e.target.closest('[data-diag-delete]');
   if (exp) {
@@ -536,3 +568,76 @@ $('diag-files').addEventListener('click', (e) => {
     renderDiagnostics();
   }
 });
+
+/* ---------------------------------------------------------------- Zona de privacidade */
+/* Mesmo ajuste do painel (Meus Dados): dentro das zonas, o que sai do celular vai sem a posição. */
+let privacy = { zones: [], max: 3, here: null };
+
+function privacyMessage(text, isError) {
+  $('privacy-result').textContent = text;
+  $('privacy-result').style.color = isError ? 'var(--danger, #e5484d)' : '';
+}
+
+function loadPrivacyZones() {
+  privacy = parse(bridge.getPrivacyZones(), { zones: [], max: 3, here: null });
+  const box = $('privacy-list');
+  box.replaceChildren();
+  privacy.zones.forEach((z, i) => {
+    const row = document.createElement('div');
+    row.className = 'item';
+    const text = document.createElement('span');
+    const name = document.createElement('b');
+    name.textContent = z.name;
+    const nums = document.createElement('span');
+    nums.textContent = ` ${fmt(z.lat, 5)}, ${fmt(z.lon, 5)} · raio ${fmt(z.radiusM)} m`;
+    markNums(nums);
+    text.append(name, nums);
+    const del = document.createElement('button');
+    del.className = 'btn btn-small btn-danger-outline';
+    del.textContent = 'Remover';
+    del.addEventListener('click', () => {
+      if (!confirm(`Remover a zona "${z.name}"? O percurso volta a sair nesse lugar.`)) return;
+      savePrivacyZones(privacy.zones.filter((_, j) => j !== i), 'Zona de privacidade atualizada.');
+    });
+    row.append(text, del);
+    box.appendChild(row);
+  });
+  $('privacy-form').hidden = privacy.zones.length >= privacy.max;
+  if (privacy.zones.length >= privacy.max) privacyMessage('Limite de 3 zonas. Remova uma para adicionar outra.', false);
+}
+
+function savePrivacyZones(zones, okText) {
+  const res = bridge.setPrivacyZones(JSON.stringify(zones));
+  privacyMessage(res === 'ok' ? okText : res, res !== 'ok');
+  okOrToast(res, okText);
+  loadPrivacyZones();
+  return res === 'ok';
+}
+
+/** "-10.12345, -20.12345" (como os mapas copiam) → { lat, lon }, ou null. */
+function parseCenter(text) {
+  const m = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(String(text || ''));
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lon = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+$('privacy-here').addEventListener('click', () => {
+  loadPrivacyZones();
+  if (!privacy.here) { privacyMessage('Sem posição do GPS agora. Comece uma captura com a localização ligada, ou digite o centro.', true); return; }
+  $('privacy-center').value = `${privacy.here.lat.toFixed(5)}, ${privacy.here.lon.toFixed(5)}`;
+  privacyMessage('Posição atual no centro. Dê um nome e toque em Adicionar zona.', false);
+});
+$('privacy-add').addEventListener('click', () => {
+  const center = parseCenter($('privacy-center').value);
+  if (!center) { privacyMessage('Informe o centro como latitude e longitude separadas por vírgula, com ponto nos decimais (ex.: -10.12345, -20.12345).', true); return; }
+  const name = $('privacy-name').value.trim();
+  if (!name) { privacyMessage('Dê um nome à zona.', true); return; }
+  const zone = { name, lat: center.lat, lon: center.lon, radiusM: Number($('privacy-radius').value) };
+  if (savePrivacyZones(privacy.zones.concat([zone]), 'Zona de privacidade atualizada.')) {
+    $('privacy-name').value = '';
+    $('privacy-center').value = '';
+  }
+});
+loadPrivacyZones();

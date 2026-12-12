@@ -46,7 +46,7 @@ object HistoryContext {
         fun date(ms: Long) = day.format(Instant.ofEpochMilli(ms))
 
         appendLine("## Veículo")
-        appendLine("${profile.vehicleName}${profile.modelYear?.let { " ($it)" } ?: ""}${if (profile.engine.isNotBlank()) " · ${profile.engine}" else ""}")
+        appendLine("${profile.vehicleName}${profile.yearLabel?.let { " ($it)" } ?: ""}${if (profile.engine.isNotBlank()) " · ${profile.engine}" else ""}")
         profile.fuel?.let { appendLine("Tanque de ${f(it.tankCapacityL)} L; nível estimado agora ${f(fuelLevelL, 1)} L; combustível no tanque ${f(ethanolPct)}% etanol (0% = gasolina C)") }
         odometerKm?.let { appendLine("Hodômetro estimado: ${f(it)} km") }
 

@@ -1,11 +1,12 @@
 import { ago } from '../account/user-agent.js';
-import { buildAdapterStatus } from './adapter-status.js';
-import { appHealth, buildHealth } from './health.js';
+import { buildAdapterStatus, vehicleYearLabel } from './adapter-status.js';
+import { appHealth, buildHealth, stateSummary } from './health.js';
 import { buildResumo } from './resumo.js';
+import { buildDriving, buildPerformance } from './driving.js';
 import { Readable } from 'node:stream';
 import { ApiError, message } from '../../shared/errors.js';
 import { pageParam, pagerFor } from '../../shared/pagination.js';
-import { tripCsv, tripFileName, tripGpx } from './trip-export.js';
+import { tripCsv, tripFileName, tripGpx, tripKml, tripVbo } from './trip-export.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -220,13 +221,17 @@ export default function devicesRoutes(app, {
     // O Resumo é um extra: se a API ainda não o tiver (atualização em andamento), a página abre sem ele.
     const summary = await api(request, 'GET', `/internal/devices/${data.device.id}/summary`).catch(() => null);
     // Saúde do adaptador e do app: extra; sem ela (API antiga ou app sem enviar), o cartão não aparece.
-    const adapter = buildAdapterStatus(await api(request, 'GET', `/internal/devices/${data.device.id}/status`).catch(() => null));
+    const status = await api(request, 'GET', `/internal/devices/${data.device.id}/status`).catch(() => null);
+    const adapter = buildAdapterStatus(status);
+    const vehicleYear = vehicleYearLabel(status);
     const maintenance = await api(request, 'GET', `/internal/devices/${data.device.id}/maintenance`)
       .catch(() => ({ items: [], totalCost: 0, due: 0, soon: 0, odometerKm: null }));
     // Links da oficina: só o dono do veículo (a API recusa os demais; aí o cartão não aparece).
     const shares = ['user', 'mechanic'].includes(request.user.role) ? null
       : await api(request, 'GET', `/internal/devices/${data.device.id}/shares`).then((r) => r.links).catch(() => null);
-    const health = buildHealth(healthData.days);
+    // Quadro Desempenho (corridas medidas pelo app): extra; sem ele, a página abre sem o quadro.
+    const performance = buildPerformance(await api(request, 'GET', `/internal/devices/${data.device.id}/performance`).catch(() => null));
+    const health = buildHealth(healthData.days, { ...healthData, limits: data.device.dashLimits, metrics: data.latest?.metrics });
     const months = Object.entries(fuel.summary.costByMonth);
     const lastMonth = months.length ? months[months.length - 1] : null;
     const firstPage = tripsPagination?.page > 1
@@ -255,13 +260,15 @@ export default function devicesRoutes(app, {
       trips: tripsShown,
       tripsPager,
       tripsTotal: tripsPagination?.total ?? trips.length,
+      performance,
       report,
       reportJson: JSON.stringify(report.chart),
       resumo: buildResumo(summary),
       health,
       healthJson: JSON.stringify(health.chart),
-      appHealth: appHealth(data.latest?.metrics),
+      appHealth: health.state ? [] : appHealth(data.latest?.metrics),
       adapter,
+      vehicleYear,
       maintenance: buildMaintenance(maintenance),
       faults,
       faultsActive: faults.filter((f) => f.active).length,
@@ -377,8 +384,11 @@ export default function devicesRoutes(app, {
       faults,
       faultsActive: faults.filter((f) => f.active),
       faultsOld: faults.filter((f) => !f.active),
-      appHealth: appHealth(data.latest?.metrics),
-      health: buildHealth(healthData.days),
+      ...(() => {
+        // Pré-diagnóstico decidido aqui com as regras do app; sem viagens guardadas, o nível mandado pelo app
+        const health = buildHealth(healthData.days, { ...healthData, limits: data.device.dashLimits, metrics: data.latest?.metrics });
+        return { health, appHealth: health.state ? stateSummary(health.state) : appHealth(data.latest?.metrics) };
+      })(),
       readings,
       maintenance: maint,
       maintenanceAttention: maint.items.filter((i) => i.tone === 'bad' || i.tone === 'warn'),
@@ -417,7 +427,10 @@ export default function devicesRoutes(app, {
         cost: price && trip.liters > 0 ? trip.liters * price : null,
       },
       dtcs: found.dtcs ?? [],
+      driving: buildDriving(found.driving),
       locationAllowed: allowed,
+      // Zona de privacidade a partir do início da viagem: só o dono do veículo, na própria sessão
+      zoneFromTrip: allowed && !request.user.impersonatedBy && data.device.owner === request.user.username,
       hasMap: hasMapData(),
       mapFile: mapFileName(),
       mapVersion: mapVersion(),
@@ -427,17 +440,25 @@ export default function devicesRoutes(app, {
     }));
   });
 
-  // Arquivos da viagem, no formato do app. O GPX só existe para quem pode ver a localização.
+  // Arquivos da viagem, no formato do app. GPX, VBO e KML só existem para quem pode ver a localização.
+  // Os pontos vêm todos da mesma consulta da API (/internal/devices/:id/trips/:tripId/export).
+  const TRIP_FILES = {
+    csv: { type: 'text/csv; charset=utf-8', build: (d) => tripCsv(d.samples) },
+    gpx: { type: 'application/gpx+xml; charset=utf-8', position: true, build: (d) => tripGpx(d.trip, d.samples) },
+    vbo: { type: 'text/plain; charset=utf-8', position: true, build: (d) => tripVbo(d.trip, d.samples) },
+    kml: { type: 'application/vnd.google-earth.kml+xml; charset=utf-8', position: true, build: (d) => tripKml(d.trip, d.samples) },
+  };
   app.get('/dispositivos/:id/viagens/:viagem/:formato', { preHandler: requireUser }, async (request, reply) => {
     const id = requireUuid(request);
     const tripId = tripParam(request);
     const formato = String(request.params.formato);
-    if (!['csv', 'gpx'].includes(formato)) throw new ApiError(404, 'not_found');
+    const file = Object.hasOwn(TRIP_FILES, formato) ? TRIP_FILES[formato] : null;
+    if (!file) throw new ApiError(404, 'not_found');
     const data = await api(request, 'GET', `/internal/devices/${id}/trips/${tripId}/export`);
-    if (formato === 'gpx' && !data.locationAllowed) throw new ApiError(404, 'not_found');
-    const body = formato === 'csv' ? tripCsv(data.samples) : tripGpx(data.trip, data.samples);
+    if (file.position && !data.locationAllowed) throw new ApiError(404, 'not_found');
+    const body = file.build(data);
     return reply
-      .header('content-type', formato === 'csv' ? 'text/csv; charset=utf-8' : 'application/gpx+xml; charset=utf-8')
+      .header('content-type', file.type)
       .header('content-disposition', `attachment; filename="${tripFileName(data.trip, formato)}"`)
       .header('cache-control', 'private, no-store')
       .send(body);

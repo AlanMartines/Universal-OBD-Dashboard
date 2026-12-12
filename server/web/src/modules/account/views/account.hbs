@@ -98,6 +98,69 @@
   </div>
 </div>
 
+{{#if account.canSetPrivacyZones}}{{#unless user.impersonatedBy}}
+<div class="card mb-4" id="zona-privacidade">
+  <div class="card-header fw-semibold"><i class="fa-solid fa-eye-slash me-2" aria-hidden="true"></i>Zona de privacidade</div>
+  <div class="card-body">
+    <p class="small text-body-secondary">Em volta de lugares como sua casa ou o trabalho, o painel não mostra o percurso: os pontos dentro da zona somem, e a viagem parece começar e terminar na borda. Vale para o mapa das viagens, a posição ao vivo, as exportações e para todos que veem seus veículos. Distância e combustível não mudam. Até 3 zonas, de 100 a 2000 m. O app tem o mesmo ajuste para o que ele envia e exporta.</p>
+    {{#if account.privacyZones.length}}
+    <div class="table-responsive mb-3">
+      <table class="table table-sm table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr><th scope="col">Nome</th><th scope="col">Centro</th><th scope="col">Raio</th><th scope="col" class="text-end"><span class="visually-hidden">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          {{#each account.privacyZones}}
+          <tr>
+            <td class="fw-semibold text-break">{{name}}</td>
+            <td><span class="font-telemetry">{{lat}}, {{lon}}</span></td>
+            <td><span class="font-telemetry">{{radiusM}}</span> <small class="text-body-secondary">m</small></td>
+            <td class="text-end">
+              <form method="post" action="/meus-dados/zona-de-privacidade/{{@index}}/remover" data-confirm="Remover a zona &quot;{{name}}&quot;? O percurso volta a aparecer nesse lugar." data-confirm-label="Remover" data-confirm-tone="warning">
+                <input type="hidden" name="_csrf" value="{{../csrf}}">
+                <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Remover a zona {{name}}"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Remover</button>
+              </form>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+    {{#unless account.privacyZonesFull}}
+    <form method="post" action="/meus-dados/zona-de-privacidade" class="row g-3" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold required-mark" for="zoneName">Nome</label>
+        <input class="form-control" id="zoneName" name="name" maxlength="40" placeholder="Ex.: Casa" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label fw-semibold required-mark" for="zoneCenter">Centro (latitude, longitude)</label>
+        <input class="form-control font-telemetry" id="zoneCenter" name="center" inputmode="decimal" autocomplete="off" maxlength="60" placeholder="-10.12345, -20.12345" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold required-mark" for="zoneRadius">Raio</label>
+        <select class="form-select" id="zoneRadius" name="radiusM" required>
+          <option value="100">100 m</option>
+          <option value="200">200 m</option>
+          <option value="300" selected>300 m</option>
+          <option value="500">500 m</option>
+          <option value="1000">1000 m</option>
+          <option value="2000">2000 m</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+        <span class="form-text me-auto">Sem digitar: na página de uma viagem, use "Usar o início desta viagem". Ou copie as coordenadas de um mapa (no Google Maps, toque e segure no lugar).</span>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar zona</button>
+      </div>
+    </form>
+    {{else}}
+    <p class="small text-body-secondary mb-0">Limite de 3 zonas. Remova uma para adicionar outra.</p>
+    {{/unless}}
+  </div>
+</div>
+{{/unless}}{{/if}}
+
 <div class="card mb-4">
   <div class="card-header fw-semibold"><i class="fa-solid fa-lock me-2" aria-hidden="true"></i>Trocar senha</div>
   <div class="card-body">
@@ -269,6 +332,18 @@
   </div>
 </div>
 {{/if}}
+
+<div class="card mb-4" id="baixar-dados">
+  <div class="card-header fw-semibold"><i class="fa-solid fa-file-arrow-down me-2" aria-hidden="true"></i>Baixar meus dados</div>
+  <div class="card-body">
+    <p>Um arquivo com tudo o que o painel guarda de você: cadastro, veículos, leituras, viagens, abastecimentos, manutenção, saúde do carro, estado do adaptador, avisos enviados, sessões e acessos. Senha, verificação em duas etapas, códigos de recuperação e chaves de acesso ficam de fora.</p>
+    <p class="small text-body-secondary">O arquivo é JSON comprimido (.json.gz): descompacte e abra em qualquer editor de texto ou planilha que leia JSON. Ele vem completo, com as posições inclusive dentro da zona de privacidade: guarde-o em lugar seguro. Até 3 vezes por dia, e cada pedido fica registrado nos acessos.</p>
+    <form method="post" action="/meus-dados/baixar">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <button class="btn btn-primary" type="submit"><i class="fa-solid fa-file-arrow-down me-1" aria-hidden="true"></i>Baixar meus dados</button>
+    </form>
+  </div>
+</div>
 
 {{#if (eq account.role "admin")}}
 <div class="card border-danger-subtle mb-4">

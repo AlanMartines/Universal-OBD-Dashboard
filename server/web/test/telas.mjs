@@ -142,7 +142,14 @@ async function subirPainel() {
   const agora = Date.now();
   const amostras = Array.from({ length: 40 }, (_, i) => ({
     seq: i + 1, ts: agora - (45 - i) * 5000, tripId: 1,
-    metrics: { rpm: 900 + i * 50, speed: 10 + i, coolant_temp: 88, battery_volts: 14.1, 'derived.instantKmPerL': 12 },
+    metrics: {
+      rpm: 900 + i * 50, speed: 10 + i, coolant_temp: 88, battery_volts: 14.1, 'derived.instantKmPerL': 12,
+      // Direção da viagem: um evento, uma corrida medida e a nota (página da viagem e quadro Desempenho)
+      ...(i === 10 ? { 'event.type': 1, 'event.g': 0.46, 'event.kmh': 20 } : {}),
+      ...(i === 20 ? { 'event.type': 3, 'event.g': 0.41, 'event.kmh': 30 } : {}),
+      ...(i === 25 ? { 'perf.0-100': 15.2, 'perf.100-0': 3.6, 'perf.100-0.m': 46 } : {}),
+      ...(i === 39 ? { 'drive.score': 78, 'drive.rpa': 0.19, 'drive.p.rpa': 9.4, 'drive.events': 2, 'drive.p.events': 10, 'drive.idlePct': 18, 'drive.p.idle': 0.9 } : {}),
+    },
     gps: { lat: -10 - i / 2000, lon: -20 - i / 2000, speedKmh: 10 + i, accuracyM: 5 },
   }));
   await send(api.app, dev.deviceToken, amostras);
@@ -225,12 +232,18 @@ for (const escuro of [false, true]) {
     const ok = await aba.avaliar(`!document.getElementById('route-map').hidden && !document.getElementById('route-profile').hidden`);
     if (!ok) throw new Error('mapa ou gráfico do trajeto não apareceu');
   });
-  for (const [nome, largura, altura] of [['viagem', 1280, 900], ['celular-viagem', 390, 844]]) {
+  for (const [nome, largura, altura] of [['viagem', 1280, 900], ['celular-viagem', 390, 844], ['tablet-viagem', 840, 1000], ['largo-viagem', 1920, 1080]]) {
     await conferir(`${tema}-${nome}`, async () => {
       await aba.ir(u(`/dispositivos/${painel.dev.id}/viagens/1`), { escuro, largura, altura, ...dono });
       await esperar(1500);
       const ok = await aba.avaliar(`!document.getElementById('route-map').hidden && !document.getElementById('route-profile').hidden`);
       if (!ok) throw new Error('mapa ou gráfico da viagem não apareceu');
+      // Eventos de direção no mapa (com a legenda) e a cor do traço trocada pelo seletor
+      const eventos = await aba.avaliar(`!document.getElementById('route-events-legend').hidden`);
+      if (!eventos) throw new Error('os eventos de direção não apareceram no mapa');
+      const legenda = await aba.avaliar(`(() => { const s = document.getElementById('route-color'); s.value = 'rpm'; s.dispatchEvent(new Event('change')); return document.getElementById('route-legend').innerText; })()`);
+      if (!/rpm/.test(legenda)) throw new Error('a legenda não acompanhou a cor escolhida');
+      await aba.avaliar(`(() => { const s = document.getElementById('route-color'); s.value = 'speed'; s.dispatchEvent(new Event('change')); return true; })()`);
     });
   }
   await conferir(`${tema}-ficha`, () => aba.ir(u(`/dispositivos/${painel.dev.id}/ficha`), { escuro, ...dono }));

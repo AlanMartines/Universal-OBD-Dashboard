@@ -15,7 +15,25 @@ if (card) {
   const summary = document.getElementById('route-summary');
   const notice = document.getElementById('route-notice');
   const box = document.getElementById('route-map');
-  const SPEED_COLORS = [[30, '#198754'], [60, '#0d6efd'], [90, '#fd7e14'], [Infinity, '#dc3545']];
+  // Cor do traço: velocidade (padrão), consumo instantâneo, rotação ou temperatura do motor. Cada faixa:
+  // [limite, cor, classe da legenda, texto]. Sem leitura do valor escolhido, cinza.
+  const COLOR_SCALES = {
+    speed: [[30, '#198754', 'route-slow', 'até 30 km/h'], [60, '#0d6efd', 'route-mid', 'até 60'], [90, '#fd7e14', 'route-fast', 'até 90'], [Infinity, '#dc3545', 'route-top', 'acima de 90']],
+    kmpl: [[8, '#dc3545', 'route-top', 'abaixo de 8 km/l'], [12, '#fd7e14', 'route-fast', '8 a 12'], [16, '#0d6efd', 'route-mid', '12 a 16'], [Infinity, '#198754', 'route-slow', 'acima de 16']],
+    rpm: [[2000, '#198754', 'route-slow', 'até 2.000 rpm'], [3000, '#0d6efd', 'route-mid', 'até 3.000'], [4000, '#fd7e14', 'route-fast', 'até 4.000'], [Infinity, '#dc3545', 'route-top', 'acima de 4.000']],
+    coolant: [[70, '#0dcaf0', 'route-cold', 'abaixo de 70 °C'], [95, '#198754', 'route-slow', '70 a 95'], [105, '#fd7e14', 'route-fast', '95 a 105'], [Infinity, '#dc3545', 'route-top', 'acima de 105']],
+  };
+  const NO_VALUE = '#adb5bd';
+  // Eventos de direção (1 frenagem, 2 aceleração, 3 curva): as mesmas cores da lista da página
+  const EVENT_COLORS = { 1: '#dc3545', 2: '#fd7e14', 3: '#6f42c1' };
+  const EVENT_LABELS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca' };
+  const colorSelect = document.getElementById('route-color');
+  const legend = document.getElementById('route-legend');
+  const eventsLegend = document.getElementById('route-events-legend');
+  const COLOR_KEY = 'obd-route-color';
+  let colorMode = 'speed';
+  try { if (COLOR_SCALES[localStorage.getItem(COLOR_KEY)] && colorSelect) colorMode = localStorage.getItem(COLOR_KEY); } catch { /* sem armazenamento: velocidade */ }
+  let eventsData = { type: 'FeatureCollection', features: [] };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   let map = null;
   let minutes = 1440;
@@ -30,6 +48,7 @@ if (card) {
   const RECENT_MS = 10 * 60 * 1000;
   const SVG = 'http://www.w3.org/2000/svg';
   let points = [];
+  let liveBreak = false;
   let liveLastAt = 0;
   let car = null;
   let carAt = null;
@@ -66,6 +85,8 @@ if (card) {
     map.addSource('route-ends', { type: 'geojson', data: endsData });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
     map.addLayer({ id: 'route-points', type: 'circle', source: 'route-ends', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    map.addSource('route-events', { type: 'geojson', data: eventsData });
+    map.addLayer({ id: 'route-events', type: 'circle', source: 'route-events', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
   }
 
   document.addEventListener('app-theme', () => {
@@ -98,18 +119,63 @@ if (card) {
     };
   }
 
-  const colorFor = (speed) => SPEED_COLORS.find(([limit]) => (speed ?? 0) < limit)[1];
+  /** Cor de um ponto (ou perna do encaixe) no modo escolhido; a velocidade sem leitura conta como parado. */
+  function colorFor(p) {
+    let v = p ? p[colorMode] : null;
+    if (colorMode === 'speed') v = v ?? 0;
+    if (!Number.isFinite(v)) return NO_VALUE;
+    return COLOR_SCALES[colorMode].find(([limit]) => v < limit)[1];
+  }
+
+  /** Legenda do modo escolhido, montada sem HTML embutido. */
+  function drawLegend() {
+    if (!legend || !colorSelect) return;
+    const parts = [];
+    COLOR_SCALES[colorMode].forEach(([, , cls, text]) => {
+      const dot = document.createElement('span');
+      dot.className = `route-dot ${cls}`;
+      parts.push(dot, document.createTextNode(`${text} `));
+    });
+    if (colorMode !== 'speed') {
+      const dot = document.createElement('span');
+      dot.className = 'route-dot route-none';
+      parts.push(dot, document.createTextNode('sem leitura'));
+    }
+    legend.replaceChildren(...parts);
+  }
+
+  /** Perna do encaixe nas ruas: o valor do ponto gravado mais perto no tempo (a velocidade já vem nela). */
+  function legValue(leg) {
+    if (colorMode === 'speed') return leg;
+    const at = new Date(leg.t).getTime();
+    let lo = 0;
+    let hi = points.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (new Date(points[mid].t).getTime() < at) lo = mid + 1; else hi = mid;
+    }
+    return points[lo];
+  }
+
+  function eventFeatures(events) {
+    return {
+      type: 'FeatureCollection',
+      features: (events || []).filter((e) => EVENT_COLORS[e.type]).map((e) => ({
+        type: 'Feature', properties: { color: EVENT_COLORS[e.type], type: e.type, g: e.g, kmh: e.kmh }, geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
+      })),
+    };
+  }
 
   function toFeatures(points) {
     const features = [];
     for (let i = 1; i < points.length; i += 1) {
       const a = points[i - 1];
       const b = points[i];
-      // Salto longo no tempo não é trajeto: não liga os dois pontos.
-      if (new Date(b.t) - new Date(a.t) <= points.gapMs) {
+      // Salto longo no tempo não é trajeto: não liga os dois pontos. Nem o corte da zona de privacidade (breakBefore).
+      if (!b.breakBefore && new Date(b.t) - new Date(a.t) <= points.gapMs) {
         features.push({
           type: 'Feature',
-          properties: { color: colorFor(b.speed) },
+          properties: { color: colorFor(b) },
           geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] },
         });
       }
@@ -154,6 +220,12 @@ if (card) {
       map.on('click', (e) => {
         const i = nearestPoint(e.point);
         if (i >= 0) showCursor(i, 'map'); else hideCursor();
+        // Toque num evento de direção: o que foi, a força e a velocidade
+        const hit = map.getLayer('route-events') ? map.queryRenderedFeatures(e.point, { layers: ['route-events'] })[0] : null;
+        if (hit && cursorText) {
+          const { type, g, kmh } = hit.properties;
+          cursorText.textContent = `${EVENT_LABELS[type] || 'Evento'}: ${nf(Number(g), 2)} g${Number.isFinite(Number(kmh)) && kmh !== null ? ` a ${nf(Number(kmh))} km/h` : ''}`;
+        }
       });
       map.getCanvas().addEventListener('mouseleave', () => { if (cursorFrom === 'map') hideCursor(); });
     });
@@ -181,6 +253,9 @@ if (card) {
       return;
     }
     if (loading) loading.hidden = true;
+    // Eventos de direção da viagem (só na página da viagem, que tem a legenda deles)
+    eventsData = eventFeatures(fixedTrip && eventsLegend ? data.events : []);
+    if (eventsLegend) eventsLegend.hidden = !eventsData.features.length;
     if (!fixedTrip) {
       const selected = tripSelect.value;
       tripSelect.replaceChildren(new Option('Todas as viagens do período', ''));
@@ -252,7 +327,7 @@ if (card) {
   /** Linha pelas ruas (pernas do OSRM) e, depois da última perna, o traço bruto que ainda não foi encaixado. */
   function snappedFeatures() {
     const features = snapped.map((leg) => ({
-      type: 'Feature', properties: { color: colorFor(leg.speed) }, geometry: { type: 'LineString', coordinates: leg.coords },
+      type: 'Feature', properties: { color: colorFor(legValue(leg)) }, geometry: { type: 'LineString', coordinates: leg.coords },
     }));
     const tail = points.filter((p) => new Date(p.t).getTime() >= snappedUntil);
     if (tail.length > 1) {
@@ -269,6 +344,7 @@ if (card) {
     if (isLive() && car) endsData = { type: 'FeatureCollection', features: endsData.features.slice(0, 1) };
     map.getSource('route')?.setData(routeData);
     map.getSource('route-ends')?.setData(endsData);
+    map.getSource('route-events')?.setData(eventsData);
   }
 
   /* ---------------------------------------------------------------- Gráfico do trajeto, ligado ao mapa */
@@ -517,14 +593,19 @@ if (card) {
   document.addEventListener('live-sample', async (event) => {
     const sample = event.detail;
     const gps = sample && sample.gps;
+    // Posição escondida pela zona de privacidade: o próximo ponto começa outro traço
+    if (sample && sample.gpsHidden) liveBreak = true;
     if (!gps || !Number.isFinite(gps.lat) || !Number.isFinite(gps.lon) || !started || !isLive()) return;
     const at = new Date(sample.ts).getTime();
     const p = {
       t: sample.ts, lat: gps.lat, lon: gps.lon, speed: sample.metrics?.speed ?? gps.speedKmh ?? null,
       rpm: sample.metrics?.rpm ?? null, kmpl: sample.metrics?.['derived.instantKmPerL'] ?? null,
+      coolant: sample.metrics?.coolant_temp ?? null,
+      ...(liveBreak ? { breakBefore: true } : {}),
     };
     const prev = points[points.length - 1];
     if (prev && at <= new Date(prev.t).getTime()) return;
+    liveBreak = false;
     // Sinal voltou depois de um buraco: as posições gravadas no meio chegam pelos lotes do app
     // em alguns segundos; recarrega o trecho sem mexer na câmera.
     if (liveLastAt && at - liveLastAt > LIVE_STALE_MS) {
@@ -562,6 +643,16 @@ if (card) {
     load();
   });
   tripSelect.addEventListener('change', () => load());
+  if (colorSelect) {
+    colorSelect.value = colorMode;
+    drawLegend();
+    colorSelect.addEventListener('change', () => {
+      colorMode = COLOR_SCALES[colorSelect.value] ? colorSelect.value : 'speed';
+      try { localStorage.setItem(COLOR_KEY, colorMode); } catch { /* sem armazenamento */ }
+      drawLegend();
+      if (map && points.length) draw();
+    });
+  }
 
   // Na aba Percurso o mapa só existe de verdade quando ela aparece: antes disso não tem tamanho.
   const tab = document.querySelector('[data-bs-target="#pane-route"]');

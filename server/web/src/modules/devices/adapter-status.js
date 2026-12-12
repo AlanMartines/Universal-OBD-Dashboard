@@ -40,6 +40,14 @@ export const APP_EXIT = {
 
 const SENSOR = { ok: 'ok', ausente: 'não encontrado', 'sem resposta': 'sem resposta' };
 
+/** Ano do veículo cadastrado no app, como no documento do carro: "2012/2013", ou só o ano informado; null sem nenhum. */
+export function vehicleYearLabel(status) {
+  const fab = status?.vehicle?.manufactureYear ?? null;
+  const mod = status?.vehicle?.modelYear ?? null;
+  if (fab && mod && fab !== mod) return `${fab}/${mod}`;
+  return (mod ?? fab) ? String(mod ?? fab) : null;
+}
+
 /** Monta o cartão; null se o app ainda não mandou nada. */
 export function buildAdapterStatus(status) {
   if (!status?.updatedAt) return null;
