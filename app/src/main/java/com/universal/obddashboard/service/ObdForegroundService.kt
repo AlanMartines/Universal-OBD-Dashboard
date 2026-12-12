@@ -677,7 +677,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             },
             // Com a gravação de diagnóstico ligada, os quadros brutos do ESP32 vão ao mesmo arquivo do ELM327,
             // no mesmo relógio: dá para comparar as duas fontes depois.
+            // Só as linhas recebidas: o que o app manda ao ESP32 (a senha do Bluetooth) nunca vai à gravação.
             onRaw = recorder?.let { rec -> { line -> rec.event("esp32") { put("l", line) } } },
+            vehicleId = vehicleId,
         )
         canListen = link
         try {

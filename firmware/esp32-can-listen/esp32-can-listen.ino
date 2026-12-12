@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.6.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.7.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -13,9 +13,9 @@
  * Linhas começadas por '#' são mensagens de estado. As linhas são as mesmas da 1.7 (o app lê todas
  * igual); a 2.0 só acrescenta "# saude ...", que o app ignora e as gravações de diagnóstico guardam.
  *
- * Pelo Bluetooth, o programa só aceita um comando: a atualização do próprio firmware pelo app (2.6, abaixo), e só
- * com uma imagem assinada pela chave do projeto. O resto que chega pela USB ou pelo Bluetooth é ignorado. Nenhum
- * comando chega à rede CAN.
+ * Pelo Bluetooth, o programa só aceita três comandos: a senha da conexão (2.7), a troca dela e a atualização do
+ * próprio firmware pelo app (2.6), esta só com uma imagem assinada pela chave do projeto. Pela USB, só a volta da
+ * senha à de fábrica. O resto que chega é ignorado. Nenhum comando chega à rede CAN.
  *
  * O que muda da 1.7 (a 1.7 fica em firmware/esp32-can-listen-1_7, para voltar se precisar):
  * - Cada função na sua tarefa (FreeRTOS), e uma não atrasa a outra:
@@ -102,6 +102,20 @@
  *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
  *   gravação volta a ser só pelo cabo.
  *
+ * O que muda da 2.6 (senha do Bluetooth; com a senha certa, as linhas são as mesmas):
+ * - O pareamento do Android continua sem PIN (o pacote esp32 vem com o pareamento seguro, SSP, que já cifra o
+ *   enlace). A senha é pedida na própria conexão: logo que ela abre, sai "# senha pedida v=2.7", e nada mais sai pelo
+ *   Bluetooth (quadros, sensores, saúde, atualização) até chegar "SENHA <senha>" certa ("# senha ok senha=padrao" ou
+ *   "senha=propria", para o app avisar da de fábrica sem esperar a "# saude").
+ * - Senha errada: "# senha errada" e a conexão cai. Sem senha certa em SENHA_PRAZO_MS, a conexão cai (ninguém fica
+ *   ocupando a vaga do app). A cada SENHA_TENTATIVAS erradas seguidas, recusa por um tempo que dobra (de 1 min até
+ *   1 h): "# senha espera s=<segundos>".
+ * - Com a senha aceita, "SENHA-NOVA <nova>" troca a senha (gravada na flash, área NVS): "# senha trocada senha=propria"
+ *   (ou padrao, se a nova for a de fábrica) ou "# senha erro motivo=formato". A nova vale já para a próxima conexão. Senha: 4 a 16 letras ou números; a de fábrica é SENHA_PADRAO.
+ * - Esqueceu a senha: pela USB, "SENHA-PADRAO" volta para a de fábrica ("# senha padrao", só na USB).
+ * - Na "# saude": senha=padrao ou senha=propria (nunca a senha).
+ * - A USB continua mandando tudo, sem senha (quem chega ao cabo já tem o ESP32 na mão).
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -121,14 +135,17 @@
  *   # saude v=2.5 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
- *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0
+ *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0 senha=padrao
  * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
  *   # ota erro motivo=sha / # ota confirmada
+ * Senha do Bluetooth (2.7): # senha pedida v=2.7 / # senha ok senha=padrao / # senha errada / # senha espera s=60 /
+ *   # senha trocada senha=propria / # senha erro motivo=formato
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
  * Placa: "ESP32 Dev Module", partição Minimal SPIFFS (1.9MB APP with OTA), no pacote esp32 3.x da Espressif. Guia: README.md.
  */
 #include <BluetoothSerial.h>
+#include <Preferences.h>
 #include <Wire.h>
 #include <atomic>
 #include "driver/gpio.h"
@@ -154,7 +171,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "2.6"
+#define VERSAO "2.7"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -255,6 +272,11 @@ std::atomic<uint32_t> alertasErro{0}, alertasPassivo{0}, alertasFilaCheia{0}, re
 std::atomic<uint32_t> i2cRecuperacoes{0};
 volatile size_t bufferMaximo = 0;
 std::atomic<bool> otaAtiva{false};   // gravando a versão nova: só as linhas "# ota" saem
+// Senha do Bluetooth (2.7): a conexão atual já mandou a senha certa. Sem ela, a tarefa de saída não escreve no
+// Bluetooth (a USB segue igual) e só o supervisor fala com o app, direto, para pedir e responder a senha.
+std::atomic<bool> btAutorizado{false};
+std::atomic<bool> btAbriu{false};        // conexão nova: o supervisor pede a senha
+std::atomic<uint32_t> btAbertoEm{0};
 
 // ---------------------------------------------------------------- Saída: buffer único, uma tarefa escreve
 // Põe linhas inteiras no buffer (nunca corta uma no meio). prioridade = estado e sensores (podem usar a reserva).
@@ -306,7 +328,7 @@ void tarefaSaida(void *) {
         n += xStreamBufferReceive(saidaBuf, bloco + n, sizeof(bloco) - n, 0);
       }
       Serial.write(bloco, n);
-      if (bt.hasClient()) {
+      if (bt.hasClient() && btAutorizado) {
         uint32_t t0 = millis();
         // Só espera com a fila da biblioteca cheia; cheia por 1 s, ela recusa o bloco (devolve 0)
         if (bt.write(bloco, n) != n) btFalhas += n;
@@ -1185,14 +1207,19 @@ const size_t FALHA_TAM = 256;              // "# falha" + tarefa + pc + 16 ender
 RTC_NOINIT_ATTR uint32_t falhaMark;
 RTC_NOINIT_ATTR uint32_t falhaRestantes;
 RTC_NOINIT_ATTR char falhaLinha[FALHA_TAM];
-std::atomic<bool> falhaPedida{false};      // o app conectou: o supervisor manda a linha de novo
+std::atomic<bool> falhaPedida{false};      // o app entrou (senha certa): o supervisor manda a linha de novo
 
 // Eventos do Bluetooth (SPP): roda na tarefa do Bluetooth, só conta (e pede a "# falha" ao supervisor).
 void btEvento(esp_spp_cb_event_t ev, esp_spp_cb_param_t *p) {
   if (ev == ESP_SPP_SRV_OPEN_EVT) {
     btConexoes++;
-    falhaPedida = true;
-  } else if (ev == ESP_SPP_CLOSE_EVT) btQuedas++;
+    btAutorizado = false;
+    btAbertoEm = millis();
+    btAbriu = true;   // a "# falha" guardada sai depois da senha certa (senhaConfere)
+  } else if (ev == ESP_SPP_CLOSE_EVT) {
+    btQuedas++;
+    btAutorizado = false;
+  }
   else if (ev == ESP_SPP_CONG_EVT && p && p->cong.cong) btEngasgos++;
 }
 
@@ -1463,9 +1490,154 @@ void otaExecuta(char *cab) {
   ESP.restart();
 }
 
-// Supervisor: junta o que chega pelo Bluetooth numa linha; só "OTA ..." faz alguma coisa. Uma linha longa demais é
-// descartada inteira.
-void otaEntrada() {
+// ---------------------------------------------------------------- Senha do Bluetooth (2.7)
+const char SENHA_PADRAO[] = "1234";
+const size_t SENHA_MIN = 4, SENHA_MAX = 16;
+const uint32_t SENHA_PRAZO_MS = 10000;      // conexão sem a senha certa nesse tempo cai
+const uint32_t SENHA_DERRUBA_MS = 300;      // senha errada: tempo para a resposta sair antes de derrubar
+const uint8_t SENHA_TENTATIVAS = 5;         // erradas seguidas antes de recusar por um tempo
+const uint32_t SENHA_ESPERA_MS = 60000;     // primeira recusa; dobra a cada vez, até SENHA_ESPERA_MAX_MS
+const uint32_t SENHA_ESPERA_MAX_MS = 3600000;
+
+Preferences senhaNvs;
+char senhaAtual[SENHA_MAX + 1];
+bool senhaPropria = false;
+uint8_t senhaErros = 0;                     // erradas seguidas (zera com a certa)
+uint8_t senhaRecusas = 0;                   // quantas vezes já recusou por tempo (o tempo dobra)
+uint32_t senhaRecusaAte = 0;
+uint32_t senhaDerrubaEm = 0;                // 0 = nada marcado
+
+bool senhaFormatoOk(const char *s) {
+  size_t n = strlen(s);
+  if (n < SENHA_MIN || n > SENHA_MAX) return false;
+  for (size_t i = 0; i < n; i++)
+    if (!isalnum((unsigned char)s[i])) return false;
+  return true;
+}
+
+// Compara sem sair no primeiro caractere diferente (o tempo da resposta não entrega o começo da senha).
+bool senhaIgual(const char *a, const char *b) {
+  size_t na = strlen(a), nb = strlen(b);
+  uint8_t dif = na != nb;
+  for (size_t i = 0; i < SENHA_MAX; i++) dif |= (uint8_t)((i < na ? a[i] : 0) ^ (i < nb ? b[i] : 0));
+  return dif == 0;
+}
+
+void senhaInicio() {
+  strcpy(senhaAtual, SENHA_PADRAO);
+  senhaPropria = false;
+  if (!senhaNvs.begin("escuta", true)) return;   // primeira vez: a área ainda não existe; vale a de fábrica
+  char lida[SENHA_MAX + 2] = {0};
+  if (senhaNvs.getString("senha", lida, sizeof(lida)) > 0 && senhaFormatoOk(lida)) {
+    strcpy(senhaAtual, lida);
+    senhaPropria = strcmp(lida, SENHA_PADRAO) != 0;
+  }
+  senhaNvs.end();
+}
+
+bool senhaGrava(const char *nova) {
+  if (!senhaNvs.begin("escuta", false)) return false;
+  bool ok = senhaNvs.putString("senha", nova) == strlen(nova);
+  senhaNvs.end();
+  if (ok) {
+    strcpy(senhaAtual, nova);
+    senhaPropria = strcmp(nova, SENHA_PADRAO) != 0;
+  }
+  return ok;
+}
+
+// Resposta direto ao app, antes da senha certa (a tarefa de saída não escreve no Bluetooth nesse tempo).
+void senhaDireta(const char *line) {
+  char buf[64];
+  int n = snprintf(buf, sizeof(buf), "%s\r\n", line);
+  if (n > 0 && n < (int)sizeof(buf) && bt.hasClient()) bt.write((const uint8_t *)buf, n);
+}
+
+void senhaConfere(const char *dada) {
+  uint32_t now = millis();
+  if (senhaRecusaAte && (int32_t)(senhaRecusaAte - now) > 0) {
+    char line[40];
+    snprintf(line, sizeof(line), "# senha espera s=%lu", (unsigned long)((senhaRecusaAte - now + 999) / 1000));
+    senhaDireta(line);
+    senhaDerrubaEm = now + SENHA_DERRUBA_MS;
+    return;
+  }
+  if (senhaIgual(dada, senhaAtual)) {
+    senhaErros = 0;
+    senhaRecusas = 0;
+    senhaRecusaAte = 0;
+    senhaDireta(senhaPropria ? "# senha ok senha=propria" : "# senha ok senha=padrao");
+    btAutorizado = true;
+    falhaPedida = true;   // a "# falha" guardada sai agora, como saía ao conectar
+    return;
+  }
+  senhaDireta("# senha errada");
+  senhaDerrubaEm = now + SENHA_DERRUBA_MS;
+  if (++senhaErros >= SENHA_TENTATIVAS) {
+    senhaErros = 0;
+    uint32_t espera = SENHA_ESPERA_MS;
+    for (uint8_t i = 0; i < senhaRecusas && espera < SENHA_ESPERA_MAX_MS; i++) espera *= 2;
+    if (espera > SENHA_ESPERA_MAX_MS) espera = SENHA_ESPERA_MAX_MS;
+    if (senhaRecusas < 255) senhaRecusas++;
+    senhaRecusaAte = (now + espera) | 1;   // nunca 0 (0 = sem recusa)
+  }
+}
+
+void senhaTroca(const char *nova) {
+  if (!senhaFormatoOk(nova)) {
+    sendLine("# senha erro motivo=formato");
+    return;
+  }
+  if (!senhaGrava(nova)) {
+    sendLine("# senha erro motivo=gravacao");
+    return;
+  }
+  sendLine(senhaPropria ? "# senha trocada senha=propria" : "# senha trocada senha=padrao");
+}
+
+// Supervisor: pede a senha a cada conexão nova e derruba quem não entrou a tempo ou errou.
+void senhaVigia() {
+  if (btAbriu.exchange(false)) {
+    senhaDerrubaEm = 0;
+    delay(200);   // dá tempo de a conexão assentar
+    senhaDireta("# senha pedida v=" VERSAO);
+  }
+  if (!bt.hasClient() || btAutorizado) {
+    senhaDerrubaEm = 0;
+    return;
+  }
+  uint32_t now = millis();
+  if ((senhaDerrubaEm && (int32_t)(now - senhaDerrubaEm) >= 0) || now - btAbertoEm.load() > SENHA_PRAZO_MS) {
+    senhaDerrubaEm = 0;
+    bt.disconnect();
+  }
+}
+
+// Pela USB (quem tem o cabo tem o ESP32 na mão): "SENHA-PADRAO" volta para a senha de fábrica.
+void usbEntrada() {
+  static char linha[24];
+  static size_t n = 0;
+  static bool descarta = false;
+  while (Serial.available() > 0) {
+    int c = Serial.read();
+    if (c < 0) break;
+    if (c == '\n' || c == '\r') {
+      linha[n] = 0;
+      if (!descarta && strcmp(linha, "SENHA-PADRAO") == 0)
+        sendLine(senhaGrava(SENHA_PADRAO) ? "# senha padrao" : "# senha erro motivo=gravacao");
+      n = 0;
+      descarta = false;
+    } else if (n < sizeof(linha) - 1) {
+      linha[n++] = (char)c;
+    } else {
+      descarta = true;
+    }
+  }
+}
+
+// Supervisor: junta o que chega pelo Bluetooth numa linha. Antes da senha certa, só "SENHA <senha>" vale; depois,
+// "SENHA-NOVA <nova>" e "OTA ...". Uma linha longa demais é descartada inteira.
+void btEntrada() {
   static char linha[OTA_LINHA_TAM];
   static size_t n = 0;
   static bool descarta = false;
@@ -1475,11 +1647,16 @@ void otaEntrada() {
     if (c == '\n' || c == '\r') {
       if (!descarta && n >= 4) {
         linha[n] = 0;
-        if (strncmp(linha, "OTA ", 4) == 0) {
-          n = 0;
+        n = 0;
+        if (!btAutorizado) {
+          if (strncmp(linha, "SENHA ", 6) == 0) senhaConfere(linha + 6);
+        } else if (strncmp(linha, "SENHA-NOVA ", 11) == 0) {
+          senhaTroca(linha + 11);
+        } else if (strncmp(linha, "OTA ", 4) == 0) {
           otaExecuta(linha);
           return;
         }
+        memset(linha, 0, sizeof(linha));   // a senha não fica na memória
       }
       n = 0;
       descarta = false;
@@ -1538,6 +1715,7 @@ void setup() {
   }
   falhaInicio();   // "# falha", logo depois da "# inicio", se a flash guardar um travamento
   otaInicio();
+  senhaInicio();
   if (!batOk) sendLine("# bateria ausente");
 
   i2cComeca();   // BMP180, LSM6DS3 e magnetômetro dividem o mesmo I2C
@@ -1556,12 +1734,14 @@ void setup() {
 
 void loop() {
   esp_task_wdt_reset();
+  senhaVigia();
   falhaReenvia();
-  otaEntrada();
+  btEntrada();
+  usbEntrada();
   otaConfirma();
   uint32_t now = millis();
   uint32_t ultimo = ultimoQuadro;
-  leds(!bt.hasClient() ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
+  leds(!(bt.hasClient() && btAutorizado) ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
   // Só dorme com a linha em repouso; se o RX estiver preso em nível baixo, acordaria na hora.
   if (REST_ENABLED && now - ultimo >= IDLE_MS && gpio_get_level(RX_PIN) == 1) rest();
 
@@ -1579,7 +1759,7 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1589,7 +1769,7 @@ void loop() {
              (unsigned long)btEsperaTotalMs.exchange(0), (unsigned long)btEnvios.exchange(0),
              (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
              (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
-             otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0);
+             otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao");
     sendLine(line);
   }
   delay(10);

@@ -419,6 +419,8 @@ export default function deviceRoutes(app, { pool, live, limit }) {
               resting: { type: 'boolean' }, error: safeText(120), seenAt: count,
               ota: { type: 'boolean' }, particao: word(8), otaEstado: { type: 'string', enum: ['ok', 'pendente'] },
               otaVoltou: { type: 'boolean' },
+              // Senha do Bluetooth da escuta (firmware 2.7): só se ainda é a de fábrica; a senha nunca vem
+              senhaPadrao: { type: 'boolean' },
             },
           },
           fault: {

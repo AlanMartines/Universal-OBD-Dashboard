@@ -25,7 +25,8 @@ import java.util.zip.ZipOutputStream
 /**
  * Backup completo (Ajustes → Dados e backup → Backup completo): um .zip com manifesto, banco (viagens, telemetria, falhas,
  * abastecimentos, respostas da IA), ajustes do app, perfis importados, configuração da IA e endereço do
- * painel. A chave de API da IA e o pareamento com o painel não entram: ficam só no Keystore do aparelho.
+ * painel. A chave de API da IA e o pareamento com o painel não entram: ficam só no Keystore do aparelho. A senha do
+ * Bluetooth da escuta CAN também não entra (fica no aparelho).
  */
 object BackupArchive {
 
@@ -71,6 +72,13 @@ object BackupArchive {
         /** [AI_SETTINGS] e [REMOTE_SETTINGS], quando o backup os tem (backups antigos não têm). */
         val extras: Map<String, String> = emptyMap(),
     )
+
+    /** Ajustes do app que vão para o backup: tudo menos as chaves (a senha do Bluetooth da escuta, por veículo). */
+    fun settingsPrefsForBackup(all: Map<String, *>): Map<String, *> =
+        all.filterKeys { k -> com.universal.obddashboard.AppSettings.BACKUP_EXCLUDED_PREFIXES.none { k.startsWith(it) } }
+
+    /** Ajustes deste aparelho que a restauração mantém (as chaves, que o backup não leva). */
+    fun settingsPrefsKeptOnRestore(all: Map<String, *>): Map<String, *> = all - settingsPrefsForBackup(all).keys
 
     /** Configuração da IA que vai para o backup: tudo menos a chave. */
     fun aiPrefsForBackup(all: Map<String, *>): Map<String, *> = all.filterKeys { it != AI_SECRET_KEY }

@@ -3,7 +3,7 @@ package com.universal.obddashboard.can
 /**
  * Estado do adaptador de escuta (firmware esp32-can-listen), montado das linhas "# ..." que ele manda:
  * versão, velocidade da rede, sensores, contadores (a cada 10 s, acumulados desde que ligou), descanso e erro.
- * Só lê o que chega; nada é enviado ao ESP32.
+ * Só lê o que chega; quem manda a senha do Bluetooth ao ESP32 (firmware 2.7) é o [CanListenLink], com o [EscutaSenha].
  */
 data class Esp32Info(
     val firmware: String? = null,
@@ -70,6 +70,15 @@ data class Esp32Info(
     val otaEstado: String? = null,
     /** A última versão gravada pelo app não subiu e o ESP32 voltou sozinho para a anterior (`ota_voltou=1`). */
     val otaVoltou: Boolean? = null,
+    /** Senha do Bluetooth (linha "# saude", firmware 2.7): true = ainda a de fábrica; false = própria; null = não informado. */
+    val senhaPadrao: Boolean? = null,
+    /**
+     * Senha desta conexão, pelas respostas "# senha ...": "pedida" (o ESP32 pediu e o app mandou), "aceita", "recusada"
+     * ou "espera" (muitas tentativas erradas); null = o ESP32 não pediu senha (firmware até 2.6) ou ainda não falou.
+     */
+    val senhaEstado: String? = null,
+    /** Segundos de espera dados pelo ESP32 em "# senha espera s=...". */
+    val senhaEsperaS: Int? = null,
 ) {
     /** Junta a janela medida pelo celular. */
     fun withLink(w: LinkMeter.Window): Esp32Info =
@@ -156,6 +165,7 @@ data class Esp32Info(
                     particao = word(f["particao"]),
                     otaEstado = word(f["ota_estado"]),
                     otaVoltou = f["ota_voltou"]?.let { it == "1" },
+                    senhaPadrao = when (f["senha"]) { "padrao" -> true; "propria" -> false; else -> null },
                 )
             }
             if (l.startsWith("# inicio ")) {
@@ -165,6 +175,20 @@ data class Esp32Info(
                     elf = f["elf"]?.takeIf { it.matches(Regex("^[0-9a-f]{1,16}$")) } ?: cur.elf,
                     idf = word(f["idf"]) ?: cur.idf, core = word(f["core"]) ?: cur.core,
                 )
+            }
+            EscutaSenha.interpreta(l)?.let { r ->
+                // "# senha ok" e "# senha trocada" dizem se a senha é a de fábrica (senha=padrao|propria), sem esperar a "# saude"
+                val padrao = when (Regex("\\bsenha=(padrao|propria)\\b").find(l)?.groupValues?.get(1)) {
+                    "padrao" -> true; "propria" -> false; else -> null
+                }
+                return when (r) {
+                    is EscutaSenha.Resposta.Pedida -> cur.copy(senhaEstado = "pedida", senhaEsperaS = null)
+                    EscutaSenha.Resposta.Ok -> cur.copy(senhaEstado = "aceita", senhaEsperaS = null, senhaPadrao = padrao ?: cur.senhaPadrao)
+                    EscutaSenha.Resposta.Errada -> cur.copy(senhaEstado = "recusada", senhaEsperaS = null)
+                    is EscutaSenha.Resposta.Espera -> cur.copy(senhaEstado = "espera", senhaEsperaS = r.segundos)
+                    EscutaSenha.Resposta.Trocada -> cur.copy(senhaPadrao = padrao ?: false)
+                    is EscutaSenha.Resposta.Erro -> cur
+                }
             }
             // O ESP32 marcou a versão nova como boa (firmware 2.6); as outras linhas "# ota" são do envio
             if (l == "# ota confirmada") return cur.copy(otaEstado = "ok")

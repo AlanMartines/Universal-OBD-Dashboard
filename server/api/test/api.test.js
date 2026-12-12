@@ -1925,13 +1925,14 @@ describe('API', () => {
         appVersion: '0.9.119',
         adapter: { firmware: '2.5', bootReason: 'energia', elf: '1a2b3c4d', idf: 'v5.1.4', core: '3.0.7', uptimeS: 3600,
           restarts: 0, abnormalRestarts: 1, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente', batt: 'ok', resting: false, seenAt: Date.now(),
-          ota: true, particao: 'app0', otaEstado: 'ok', otaVoltou: false },
+          ota: true, particao: 'app0', otaEstado: 'ok', otaVoltou: false, senhaPadrao: true },
         fault: { task: 'can', pc: '0x400d1234', backtrace: ['0x400d1234', '0x400d5678'], elf: '1a2b3c4d', receivedAt: Date.now() },
         appExits: [{ at: Date.now(), reason: 'LOW_MEMORY', description: 'pouca memória', importance: 125 }],
       };
       const ok = await app.inject({ method: 'POST', url, headers, payload: body }); assert.equal(ok.statusCode, 200, ok.body);
       const depois = (await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json();
       assert.equal(depois.adapter.firmware, '2.5');
+      assert.equal(depois.adapter.senhaPadrao, true);
       assert.equal(depois.fault.pc, '0x400d1234');
       assert.equal(depois.appExits[0].reason, 'LOW_MEMORY');
       assert.ok(depois.updatedAt);
@@ -1946,6 +1947,11 @@ describe('API', () => {
       const ruim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.5', comando: 'x' } } });
       const estadoRuim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.6', otaEstado: 'talvez' } } });
       assert.equal(estadoRuim.statusCode, 400, 'estado da atualização fora da lista');
+      // Só o booleano: a senha em si nunca é aceita
+      const senha = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.7', senha: '1234' } } });
+      assert.equal(senha.statusCode, 400, 'a senha não entra');
+      const senhaTexto = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.7', senhaPadrao: 'sim' } } });
+      assert.equal(senhaTexto.statusCode, 400, 'senhaPadrao só booleano');
       assert.equal(ruim.statusCode, 400);
       const html = await app.inject({ method: 'POST', url, headers, payload: { fault: { pc: '<script>' } } });
       assert.equal(html.statusCode, 400);

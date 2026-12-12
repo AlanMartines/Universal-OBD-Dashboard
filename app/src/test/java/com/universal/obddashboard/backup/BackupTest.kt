@@ -92,6 +92,23 @@ class BackupTest {
         assertTrue(web, web.contains("\"dash.look\":\"hud\"") && web.contains("app-theme") && !web.contains("lixo"))
     }
 
+    @Test fun senhaDaEscutaNaoVaiNoBackupENaoSeApagaAoRestaurar() {
+        AppDatabase.get(context)
+        prefs.edit().putString("esp32_senha@v1", "SenhaDaEscuta9").putString("esp32_senha_vista@v1", "propria").commit()
+        val zip = BackupManager.export(context)
+        val text = java.util.zip.ZipFile(zip).use { z -> z.entries().toList().filter { it.name.endsWith(".json") }.joinToString { z.getInputStream(it).readBytes().decodeToString() } }
+        assertFalse("senha da escuta não vai", text.contains("SenhaDaEscuta9") || text.contains("esp32_senha@"))
+        assertTrue("a situação (padrão ou própria) vai", text.contains("esp32_senha_vista@v1"))
+
+        // Restaurar neste aparelho mantém a senha que ele já usa
+        AppDatabase.closeForRestore()
+        prefs.edit().putString("esp32_senha@v1", "OutraSenha1").commit()
+        runBlocking { BackupManager.restore(context, Uri.fromFile(zip)) }
+        assertEquals("OutraSenha1", prefs.getString("esp32_senha@v1", null))
+        assertEquals("propria", prefs.getString("esp32_senha_vista@v1", null))
+        assertEquals(mapOf("esp32_senha@v1" to "x"), BackupArchive.settingsPrefsKeptOnRestore(mapOf("esp32_senha@v1" to "x", "fuel_level_l@v1" to 3f)))
+    }
+
     private fun zipOf(vararg entries: Pair<String, ByteArray>): File {
         val f = File.createTempFile("bkp", ".zip")
         ZipOutputStream(f.outputStream()).use { z -> entries.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b); z.closeEntry() } }

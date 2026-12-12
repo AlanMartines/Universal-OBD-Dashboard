@@ -171,6 +171,8 @@ function loadCanCard(s) {
   if (lastState && lastState.running && lastState.canStatus) $('can-result').textContent = 'Nesta captura: ' + lastState.canStatus + '.';
   // Firmware do ESP32 (app-firmware.js, carregado depois deste arquivo)
   if (typeof renderFirmwareCard === 'function') renderFirmwareCard();
+  // Senha do Bluetooth da escuta (app-senha.js)
+  if (typeof renderSenhaCard === 'function') renderSenhaCard();
 }
 
 $('can-save').addEventListener('click', () => {

@@ -189,4 +189,27 @@ class Esp32InfoTest {
         assertEquals("2.6", feed(0L to "# esp32-can-listen 2.6", 1L to "# saude v=lixo! ota=1").firmware)
         assertNull(feed(0L to "# saude v=lixo! ota=1").firmware)
     }
+
+    @Test fun senhaDoBluetooth() {
+        // Firmware até 2.6: nada sobre a senha
+        val antigo = feed(0L to "# saude v=2.6 ota=1")
+        assertNull(antigo.senhaPadrao)
+        assertNull(antigo.senhaEstado)
+        val i = feed(0L to "# senha pedida v=2.7", 1L to "# senha ok", 2L to "# saude v=2.7 ota=1 senha=padrao")
+        assertEquals("aceita", i.senhaEstado)
+        assertEquals(true, i.senhaPadrao)
+        assertEquals("2.7", i.firmware)
+        assertEquals(0, i.restarts)
+        assertEquals(false, Esp32Info.apply(i, "# senha trocada", 3L, 0)!!.senhaPadrao)
+        assertEquals(false, feed(0L to "# saude v=2.7 senha=propria").senhaPadrao)
+        assertEquals("recusada", feed(0L to "# senha pedida", 1L to "# senha errada").senhaEstado)
+        // 2.7: o "# senha ok" e o "# senha trocada" já dizem se é a de fábrica
+        assertEquals(true, feed(0L to "# senha pedida v=2.7", 1L to "# senha ok senha=padrao").senhaPadrao)
+        assertEquals("aceita", feed(0L to "# senha pedida v=2.7", 1L to "# senha ok senha=propria").senhaEstado)
+        assertEquals(true, Esp32Info.apply(i, "# senha trocada senha=padrao", 3L, 0)!!.senhaPadrao)
+        val e = feed(0L to "# senha espera s=120")
+        assertEquals("espera", e.senhaEstado)
+        assertEquals(120, e.senhaEsperaS)
+        assertEquals("pedida", feed(0L to "# senha pedida v=2.7").senhaEstado)
+    }
 }

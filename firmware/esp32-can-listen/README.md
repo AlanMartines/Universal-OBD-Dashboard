@@ -4,6 +4,33 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.7: senha do Bluetooth
+
+O pareamento do Android continua sem PIN: o pacote esp32 vem com o pareamento seguro (SSP), que já cifra o enlace, e
+não deixa pedir um PIN fixo. A senha é pedida na própria conexão. Logo que ela abre, o ESP32 manda só
+`# senha pedida v=2.7`; quadros, sensores, saúde e a atualização pelo app só saem depois da senha certa.
+
+```text
+# senha pedida v=2.7        (ESP32, ao conectar)
+SENHA 1234                  (app)
+# senha ok senha=padrao     (daí em diante, as linhas de sempre)
+SENHA-NOVA minhaSenha9      (app, só com a senha aceita)
+# senha trocada senha=propria
+# saude v=2.7 ... ota_voltou=0 senha=propria
+```
+
+- **Senha:** de 4 a 16 letras ou números. A de fábrica é `1234`; o app avisa enquanto ela não for trocada (em Ajustes,
+  no cartão da escuta CAN) e o painel mostra se é a de fábrica ou uma própria (nunca a senha).
+- **Senha errada:** `# senha errada` e a conexão cai. Sem a senha certa em 10 s, a conexão também cai, para ninguém
+  ocupar a vaga do app. A cada 5 erradas seguidas, o ESP32 recusa por um tempo que dobra (1 min, 2 min... até 1 h):
+  `# senha espera s=<segundos>`.
+- **Esqueceu a senha:** pelo cabo USB, num monitor serial a 500000 baud, mande `SENHA-PADRAO` (com Enter). O ESP32
+  responde `# senha padrao` e volta a aceitar `1234`. A USB não pede senha: quem chega ao cabo já tem o ESP32 na mão.
+- **Terminal no celular** (Serial Bluetooth Terminal e parecidos): mande `SENHA <senha>` logo depois de conectar.
+- O app só manda a senha depois de ver `# senha pedida` na mesma conexão; o ELM327 nunca manda essa linha, então nada
+  vai a ele. Com firmware até a 2.6, a linha não vem e o app não manda nada.
+- A senha fica na flash do ESP32 (área NVS): a atualização pelo app e a gravação pelo cabo não a apagam (só a opção "Erase All Flash Before Sketch Upload" do IDE, que volta tudo para a de fábrica).
+
 ## Versão 2.6: atualização pelo app
 
 A 2.6 pode ser gravada pelo app, pelo Bluetooth, sem tirar a placa do carro. As linhas que já existiam não mudam; a `# saude` ganha campos no fim.
@@ -208,7 +235,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.6` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.7` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 

@@ -153,6 +153,8 @@ object DeviceStatus {
         i.particao?.takeIf { it.matches(Regex("[A-Za-z0-9_]{1,8}")) }?.let { put("particao", it) }
         i.otaEstado?.takeIf { it == "ok" || it == "pendente" }?.let { put("otaEstado", it) }
         i.otaVoltou?.let { put("otaVoltou", it) }
+        // Senha do Bluetooth (firmware 2.7): só se ainda é a de fábrica; a senha nunca sai do aparelho
+        i.senhaPadrao?.let { put("senhaPadrao", it) }
         put("seenAt", now)
     }
 
