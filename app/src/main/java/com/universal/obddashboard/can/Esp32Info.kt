@@ -59,6 +59,17 @@ data class Esp32Info(
     val abnormalRestarts: Long? = null,
     /** Última falha gravada pelo ESP32 (core dump; linha "# falha", firmware 2.5). */
     val fault: Esp32Fault? = null,
+    /**
+     * Atualização pelo app (linha "# saude", firmware 2.6): true = aceita gravar pelo Bluetooth; false = a linha veio sem
+     * `ota=1` (só pelo cabo USB); null = nenhuma "# saude" ainda nesta conexão.
+     */
+    val ota: Boolean? = null,
+    /** Partição em uso ("app0" ou "app1"). */
+    val particao: String? = null,
+    /** "ok" ou "pendente" (acabou de ser gravado pelo app e ainda não se confirmou; vira "ok" depois de 30 s rodando). */
+    val otaEstado: String? = null,
+    /** A última versão gravada pelo app não subiu e o ESP32 voltou sozinho para a anterior (`ota_voltou=1`). */
+    val otaVoltou: Boolean? = null,
 ) {
     /** Junta a janela medida pelo celular. */
     fun withLink(w: LinkMeter.Window): Esp32Info =
@@ -73,6 +84,8 @@ data class Esp32Info(
         private val ERROR = Regex("^# ERRO (.+)$")
         private val WORD = Regex("^[A-Za-z0-9._+-]{1,32}$")
         private fun word(v: String?): String? = v?.takeIf { WORD.matches(it) }
+        private val VERSION_TEXT = Regex("^\\d{1,3}(?:\\.\\d{1,3}){0,3}$")
+        private fun version(v: String?): String? = v?.takeIf { VERSION_TEXT.matches(it) }
         private val FIELD = Regex("(\\w+)=(\\S+)")
         private val UNIT = Regex("^(-?\\d+(?:\\.\\d+)?)(?:ms|s|%)$")
 
@@ -137,6 +150,12 @@ data class Esp32Info(
                     uptimeS = f["ligado"]?.toLongOrNull() ?: cur.uptimeS,
                     abnormalRestarts = f["reinicios_anormais"]?.toLongOrNull() ?: cur.abnormalRestarts,
                     bootReason = cur.bootReason ?: word(f["motivo"]),
+                    // Conectando com o ESP32 já ligado, a linha da versão não vem: vale a da "# saude" (v=)
+                    firmware = cur.firmware ?: version(f["v"]),
+                    ota = f["ota"] == "1",
+                    particao = word(f["particao"]),
+                    otaEstado = word(f["ota_estado"]),
+                    otaVoltou = f["ota_voltou"]?.let { it == "1" },
                 )
             }
             if (l.startsWith("# inicio ")) {
@@ -147,6 +166,8 @@ data class Esp32Info(
                     idf = word(f["idf"]) ?: cur.idf, core = word(f["core"]) ?: cur.core,
                 )
             }
+            // O ESP32 marcou a versão nova como boa (firmware 2.6); as outras linhas "# ota" são do envio
+            if (l == "# ota confirmada") return cur.copy(otaEstado = "ok")
             if (l.startsWith("# falha")) return cur.copy(fault = Esp32Fault.parse(l, now, cur.firmware) ?: cur.fault)
             if (l == "# bateria ausente") return cur.copy(batt = "ausente")
             if (l.startsWith("# descanso")) return cur.copy(resting = true, framesPerSec = null)

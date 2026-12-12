@@ -56,6 +56,10 @@ export function buildAdapterStatus(status) {
   if (a) {
     const build = [a.core && `core ${a.core}`, a.idf && `IDF ${a.idf}`, a.elf && `build ${a.elf}`].filter(Boolean).join(' · ');
     rows.push(['Firmware', [a.firmware ?? '?', build].filter(Boolean).join(' · ')]);
+    // Atualização pelo app (firmware 2.6): os mesmos textos do cartão do app
+    if (a.otaVoltou) rows.push(['Atualização pelo app', 'A última atualização não subiu; o ESP32 voltou para a versão anterior.', true]);
+    else if (a.ota === true) rows.push(['Atualização pelo app', a.otaEstado === 'pendente' ? 'Versão nova gravada, esperando se confirmar.' : `Aceita${a.particao ? ` (área ${a.particao})` : ''}.`]);
+    else if (a.ota === false) rows.push(['Atualização pelo app', 'Gravação só pelo cabo USB: este firmware não aceita atualização pelo app.']);
     if (a.bootReason) rows.push(['Último início', BOOT_REASON[a.bootReason] ?? a.bootReason, BOOT_ABNORMAL.has(a.bootReason)]);
     if (a.uptimeS != null) rows.push(['Ligado há', duration(a.uptimeS)]);
     if (a.abnormalRestarts) rows.push(['Reinícios anormais (desde a energia)', String(a.abnormalRestarts), true]);

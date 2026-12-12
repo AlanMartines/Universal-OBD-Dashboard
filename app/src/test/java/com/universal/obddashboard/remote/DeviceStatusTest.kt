@@ -31,6 +31,17 @@ class DeviceStatusTest {
         assertEquals(5L, a.getLong("seenAt"))
     }
 
+    @Test fun adapterJsonCarriesTheAppUpdateState() {
+        val a = DeviceStatus.adapterJson(info.copy(firmware = "2.6", ota = true, particao = "app1", otaEstado = "pendente", otaVoltou = false), 5L)
+        assertEquals(true, a.getBoolean("ota"))
+        assertEquals("app1", a.getString("particao"))
+        assertEquals("pendente", a.getString("otaEstado"))
+        assertEquals(false, a.getBoolean("otaVoltou"))
+        // Firmware sem os campos (2.5): nada sai; valor estranho também não
+        assertFalse(DeviceStatus.adapterJson(info, 5L).has("ota"))
+        assertFalse(DeviceStatus.adapterJson(info.copy(otaEstado = "outro", particao = "a b"), 5L).has("otaEstado"))
+    }
+
     @Test fun countersDoNotForceAnUploadButFirmwareChangesDo() {
         val body = { i: Esp32Info, now: Long -> DeviceStatus.build(DeviceStatus.adapterJson(i, now), null, JSONArray(), "0.9.119") }
         val a = body(info, 1L)

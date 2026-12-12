@@ -148,6 +148,11 @@ object DeviceStatus {
         i.batt?.let { put("batt", it) }
         put("resting", i.resting)
         i.error?.let { e -> put("error", e.filter { it >= ' ' && it != '<' && it != '>' }.take(120)) }
+        // Atualização pelo app (firmware 2.6): aceita, área em uso, versão nova ainda pendente, última que não subiu
+        i.ota?.let { put("ota", it) }
+        i.particao?.takeIf { it.matches(Regex("[A-Za-z0-9_]{1,8}")) }?.let { put("particao", it) }
+        i.otaEstado?.takeIf { it == "ok" || it == "pendente" }?.let { put("otaEstado", it) }
+        i.otaVoltou?.let { put("otaVoltou", it) }
         put("seenAt", now)
     }
 

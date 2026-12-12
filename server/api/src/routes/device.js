@@ -417,6 +417,8 @@ export default function deviceRoutes(app, { pool, live, limit }) {
               frames: count, lost: count, busErrors: count, rxMissed: count, rxOverrun: count,
               bmp: sensor, lsm: sensor, mag: sensor, magChip: word(16), batt: sensor,
               resting: { type: 'boolean' }, error: safeText(120), seenAt: count,
+              ota: { type: 'boolean' }, particao: word(8), otaEstado: { type: 'string', enum: ['ok', 'pendente'] },
+              otaVoltou: { type: 'boolean' },
             },
           },
           fault: {

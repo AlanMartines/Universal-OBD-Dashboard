@@ -1611,6 +1611,14 @@ describe('saúde do adaptador e do app', () => {
     assert.deepEqual(c.exits.map((e) => e.kind), ['system', 'bug', 'system']);
     assert.equal(c.exits[2].label, 'NOVO');
     assert.equal(c.exitsBug, 1);
+    assert.equal(c.rows.find((r) => r.label === 'Atualização pelo app'), undefined, 'firmware 2.5 não diz nada da atualização');
+    const linha = (adapter) => buildAdapterStatus({ updatedAt: '2026-12-12T12:00:00Z', adapter }).rows.find((r) => r.label === 'Atualização pelo app');
+    assert.equal(linha({ firmware: '2.6', ota: true, particao: 'app1', otaEstado: 'ok' }).value, 'Aceita (área app1).');
+    assert.equal(linha({ firmware: '2.6', ota: true, otaEstado: 'pendente' }).value, 'Versão nova gravada, esperando se confirmar.');
+    const voltou = linha({ firmware: '2.6', ota: true, otaVoltou: true });
+    assert.match(voltou.value, /não subiu/);
+    assert.equal(voltou.warn, true);
+    assert.match(linha({ firmware: '2.5', ota: false }).value, /só pelo cabo USB/);
   });
 });
 

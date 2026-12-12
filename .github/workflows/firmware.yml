@@ -1,6 +1,7 @@
 name: Firmware
 
-# Compila os firmwares do ESP32 com o pacote fixado no sketch.yaml de cada um (esp32 3.0.7, partição Huge APP)
+# Compila os firmwares do ESP32 com o pacote fixado no sketch.yaml de cada um (esp32 3.0.7; a escuta na partição
+# Minimal SPIFFS, com as duas áreas da atualização pelo app)
 # e passa o cppcheck em todos os .ino. Só roda quando algo em firmware/ (ou este arquivo) muda.
 on:
   push:

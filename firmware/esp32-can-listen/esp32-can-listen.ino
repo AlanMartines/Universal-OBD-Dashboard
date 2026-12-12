@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.5.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.6.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -13,7 +13,9 @@
  * Linhas começadas por '#' são mensagens de estado. As linhas são as mesmas da 1.7 (o app lê todas
  * igual); a 2.0 só acrescenta "# saude ...", que o app ignora e as gravações de diagnóstico guardam.
  *
- * O que chega pela USB ou pelo Bluetooth é ignorado: o programa não recebe comandos.
+ * Pelo Bluetooth, o programa só aceita um comando: a atualização do próprio firmware pelo app (2.6, abaixo), e só
+ * com uma imagem assinada pela chave do projeto. O resto que chega pela USB ou pelo Bluetooth é ignorado. Nenhum
+ * comando chega à rede CAN.
  *
  * O que muda da 1.7 (a 1.7 fica em firmware/esp32-can-listen-1_7, para voltar se precisar):
  * - Cada função na sua tarefa (FreeRTOS), e uma não atrasa a outra:
@@ -85,6 +87,21 @@
  *   No início o Bluetooth ainda não tem o app ligado, então a linha também fica guardada na memória RTC (sobrevive ao
  *   descanso e aos reinícios, só não à falta de energia) e sai de novo nas 3 conexões seguintes do app.
  *
+ * O que muda da 2.5 (atualização pelo app; as linhas antigas não mudam):
+ * - Partição "Minimal SPIFFS (1.9MB APP with OTA)": duas áreas de programa, para gravar a versão nova sem apagar a que
+ *   está rodando. Trocar de partição exige uma última gravação pelo cabo; a área de configurações (NVS) e a do core
+ *   dump ficam no mesmo lugar.
+ * - O app manda "OTA <tamanho> <sha256> <assinatura>" e a imagem em blocos de 4 KB; o ESP32 responde "# ota pronto",
+ *   "# ota recebido=<bytes>" a cada bloco e, no fim, "# ota verificado" e "# ota reiniciando" (ou "# ota erro
+ *   motivo=..."). Durante a gravação, quadros e sensores não saem. A imagem só vale se o SHA-256 conferir e a
+ *   assinatura (ECDSA P-256) for da chave do projeto, cuja parte pública está em OTA_CHAVE_PUBLICA.
+ * - Volta automática: a versão nova começa "pendente" e só é marcada como boa depois de OTA_VALIDA_MS rodando (linha
+ *   "# ota confirmada"). Se ela reiniciar antes disso (travamento, cão de guarda, escuta que não inicia), o bootloader
+ *   volta sozinho para a anterior, que passa a dizer ota_voltou=1 na "# saude".
+ * - Na "# saude": ota=1 (aceita a atualização pelo app), particao (app0 ou app1), ota_estado (ok ou pendente) e
+ *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
+ *   gravação volta a ser só pelo cabo.
+ *
  * Modo descanso: o pino 16 do OBD tem 12 V o tempo todo. Sem quadros na rede por IDLE_MS (o carro
  * desligado faz a rede dormir), o programa desliga o Bluetooth e o TWAI e põe o ESP32 em sono leve.
  * Atividade na rede (chave, porta, alarme) acorda o ESP32, que reinicia do zero e volta a escutar em
@@ -104,10 +121,12 @@
  *   # saude v=2.5 ligado=123s heap_min=150000 buffer_max=3% descartados=0 bt=1 alertas_erro=0 passivo=0
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
- *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0
+ *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0
+ * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
+ *   # ota erro motivo=sha / # ota confirmada
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
- * Placa: "ESP32 Dev Module", partição Huge APP, no pacote esp32 da Espressif (2.x ou 3.x). Guia: README.md.
+ * Placa: "ESP32 Dev Module", partição Minimal SPIFFS (1.9MB APP with OTA), no pacote esp32 3.x da Espressif. Guia: README.md.
  */
 #include <BluetoothSerial.h>
 #include <Wire.h>
@@ -131,8 +150,11 @@
 #endif
 #include "esp_core_dump.h"
 #include "esp_idf_version.h"
+#include "esp_ota_ops.h"
+#include "mbedtls/pk.h"
+#include "mbedtls/sha256.h"
 
-#define VERSAO "2.5"
+#define VERSAO "2.6"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -232,10 +254,12 @@ std::atomic<uint32_t> estadoDescartado{0};   // linhas de estado que não couber
 std::atomic<uint32_t> alertasErro{0}, alertasPassivo{0}, alertasFilaCheia{0}, reiniciosCan{0};
 std::atomic<uint32_t> i2cRecuperacoes{0};
 volatile size_t bufferMaximo = 0;
+std::atomic<bool> otaAtiva{false};   // gravando a versão nova: só as linhas "# ota" saem
 
 // ---------------------------------------------------------------- Saída: buffer único, uma tarefa escreve
 // Põe linhas inteiras no buffer (nunca corta uma no meio). prioridade = estado e sensores (podem usar a reserva).
-bool saida(const char *s, size_t n, bool prioridade) {
+bool saida(const char *s, size_t n, bool prioridade, bool ota = false) {
+  if (otaAtiva && !ota) return true;   // durante a atualização, quadros e sensores ficam de fora (de propósito)
   bool ok = false;
   xSemaphoreTake(saidaMutex, portMAX_DELAY);
   size_t livre = xStreamBufferSpacesAvailable(saidaBuf);
@@ -257,6 +281,13 @@ void sendLine(const char *line) {
     buf[n - 1] = '\n';
   }
   if (!saida(buf, n, true)) estadoDescartado++;
+}
+
+// Resposta da atualização pelo app: sai mesmo com a saída silenciada.
+void sendOta(const char *line) {
+  char buf[96];
+  int n = snprintf(buf, sizeof(buf), "%s\r\n", line);
+  if (n > 0 && n < (int)sizeof(buf)) saida(buf, n, true, true);
 }
 
 // Envio pelo Bluetooth nos últimos 10 s (zerados a cada "# saude"): só a tarefa de saída soma.
@@ -1264,6 +1295,202 @@ void falhaReenvia() {
   falhaRestantes = falhaRestantes - 1;
 }
 
+// ---------------------------------------------------------------- Atualização pelo app (2.6)
+// Chave pública do projeto (ECDSA P-256). A privada fica fora do repositório; o release assina cada firmware com ela.
+const char OTA_CHAVE_PUBLICA[] =
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETbY12kz+DralvTbYs4kMYG9zDWO5\n"
+    "OZOoDFgx9gfYphaHiJZt6MAEcftv/samQXM3mDpiwONt0TkHOPd58YVZsg==\n"
+    "-----END PUBLIC KEY-----\n";
+const size_t OTA_BLOCO = 4096;
+const uint32_t OTA_ESPERA_MS = 15000;    // sem bytes por 15 s, desiste (a versão atual continua)
+const uint32_t OTA_VALIDA_MS = 30000;    // versão nova rodando 30 s sem reiniciar: marcada como boa
+const size_t OTA_LINHA_TAM = 320;        // "OTA" + tamanho + 64 do SHA + até 144 da assinatura
+const size_t OTA_ASSINATURA_MAX = 80;    // DER de uma assinatura P-256: até 72 bytes
+
+bool otaPendente = false;   // esta versão acabou de ser gravada pelo app e ainda não se confirmou
+bool otaVoltou = false;     // a última gravada pelo app não subiu e o bootloader voltou para esta
+
+// O Arduino marca a versão nova como boa logo no início; aqui quem marca é otaConfirma, depois de OTA_VALIDA_MS.
+extern "C" bool verifyRollbackLater() { return true; }
+
+void otaInicio() {
+  esp_ota_img_states_t estado;
+  const esp_partition_t *atual = esp_ota_get_running_partition();
+  otaPendente = atual && esp_ota_get_state_partition(atual, &estado) == ESP_OK && estado == ESP_OTA_IMG_PENDING_VERIFY;
+  otaVoltou = esp_ota_get_last_invalid_partition() != nullptr;
+}
+
+void otaConfirma() {
+  if (!otaPendente || millis() < OTA_VALIDA_MS) return;
+  if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+    otaPendente = false;
+    sendLine("# ota confirmada");
+  }
+}
+
+const char *otaParticao() {
+  const esp_partition_t *atual = esp_ota_get_running_partition();
+  return atual ? atual->label : "?";
+}
+
+void otaErro(const char *motivo) {
+  char line[64];
+  snprintf(line, sizeof(line), "# ota erro motivo=%s", motivo);
+  otaAtiva = false;
+  sendOta(line);
+}
+
+// Hex → bytes; false se tiver caractere que não é hex ou não couber.
+bool otaHex(const char *hex, size_t hexLen, uint8_t *out, size_t max, size_t *n) {
+  if (hexLen % 2 || hexLen / 2 > max) return false;
+  for (size_t i = 0; i < hexLen; i += 2) {
+    char par[3] = {hex[i], hex[i + 1], 0};
+    char *fim;
+    long v = strtol(par, &fim, 16);
+    if (*fim || !isxdigit((unsigned char)par[0]) || !isxdigit((unsigned char)par[1])) return false;
+    out[i / 2] = (uint8_t)v;
+  }
+  *n = hexLen / 2;
+  return true;
+}
+
+bool otaAssinaturaOk(const uint8_t *hash, const uint8_t *assinatura, size_t n) {
+  mbedtls_pk_context pk;
+  mbedtls_pk_init(&pk);
+  bool ok = mbedtls_pk_parse_public_key(&pk, (const unsigned char *)OTA_CHAVE_PUBLICA, sizeof(OTA_CHAVE_PUBLICA)) == 0 &&
+            mbedtls_pk_can_do(&pk, MBEDTLS_PK_ECKEY) &&
+            mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, hash, 32, assinatura, n) == 0;
+  mbedtls_pk_free(&pk);
+  return ok;
+}
+
+// Recebe a imagem e grava na outra área de programa. Roda no supervisor (o loop), que fica nela até acabar.
+void otaExecuta(char *cab) {
+  char *p = cab + 3;
+  while (*p == ' ') p++;
+  char *fim;
+  unsigned long tam = strtoul(p, &fim, 10);
+  char *sha = fim;
+  while (*sha == ' ') sha++;
+  char *ass = strchr(sha, ' ');
+  uint8_t shaEsperado[32], assinatura[OTA_ASSINATURA_MAX];
+  size_t nSha = 0, nAss = 0;
+  if (fim == p || !ass || !otaHex(sha, ass - sha, shaEsperado, sizeof(shaEsperado), &nSha) || nSha != 32) {
+    otaErro("cabecalho");
+    return;
+  }
+  while (*ass == ' ') ass++;
+  size_t assLen = strcspn(ass, " \r\n");
+  if (!otaHex(ass, assLen, assinatura, sizeof(assinatura), &nAss) || nAss < 8) {
+    otaErro("cabecalho");
+    return;
+  }
+  const esp_partition_t *destino = esp_ota_get_next_update_partition(nullptr);
+  if (!destino || destino == esp_ota_get_running_partition()) {
+    otaErro("particao");
+    return;
+  }
+  if (tam == 0 || tam > destino->size) {
+    otaErro("tamanho");
+    return;
+  }
+  otaAtiva = true;
+  esp_ota_handle_t h;
+  // Apaga a área aos poucos, um setor por bloco (apagar tudo de uma vez pararia o loop por segundos)
+  if (esp_ota_begin(destino, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) {
+    otaErro("gravacao");
+    return;
+  }
+  mbedtls_sha256_context ctx;
+  mbedtls_sha256_init(&ctx);
+  mbedtls_sha256_starts(&ctx, 0);
+  static uint8_t bloco[OTA_BLOCO];
+  sendOta("# ota pronto bloco=4096");
+  size_t recebido = 0;
+  const char *falha = nullptr;
+  while (recebido < tam && !falha) {
+    size_t quer = tam - recebido < OTA_BLOCO ? tam - recebido : OTA_BLOCO;
+    size_t n = 0;
+    uint32_t t0 = millis();
+    while (n < quer) {
+      esp_task_wdt_reset();
+      int disp = bt.available();
+      if (disp > 0) {
+        size_t pega = (size_t)disp < quer - n ? (size_t)disp : quer - n;
+        n += bt.readBytes(bloco + n, pega);
+        t0 = millis();
+      } else if (millis() - t0 > OTA_ESPERA_MS || !bt.hasClient()) {
+        falha = "tempo";
+        break;
+      } else {
+        delay(2);
+      }
+    }
+    if (falha) break;
+    if (esp_ota_write(h, bloco, n) != ESP_OK) {
+      falha = "gravacao";
+      break;
+    }
+    mbedtls_sha256_update(&ctx, bloco, n);
+    recebido += n;
+    char line[48];
+    snprintf(line, sizeof(line), "# ota recebido=%lu", (unsigned long)recebido);
+    sendOta(line);
+  }
+  uint8_t calculado[32];
+  mbedtls_sha256_finish(&ctx, calculado);
+  mbedtls_sha256_free(&ctx);
+  if (!falha && memcmp(calculado, shaEsperado, 32) != 0) falha = "sha";
+  if (!falha && !otaAssinaturaOk(calculado, assinatura, nAss)) falha = "assinatura";
+  if (falha) {
+    esp_ota_abort(h);
+    otaErro(falha);
+    return;
+  }
+  if (esp_ota_end(h) != ESP_OK) {   // confere o formato da imagem (cabeçalho e checksum do ESP-IDF)
+    otaErro("imagem");
+    return;
+  }
+  if (esp_ota_set_boot_partition(destino) != ESP_OK) {
+    otaErro("particao");
+    return;
+  }
+  sendOta("# ota verificado");
+  sendOta("# ota reiniciando");
+  esperaSaida(1000);
+  delay(500);
+  ESP.restart();
+}
+
+// Supervisor: junta o que chega pelo Bluetooth numa linha; só "OTA ..." faz alguma coisa. Uma linha longa demais é
+// descartada inteira.
+void otaEntrada() {
+  static char linha[OTA_LINHA_TAM];
+  static size_t n = 0;
+  static bool descarta = false;
+  while (bt.available() > 0) {
+    int c = bt.read();
+    if (c < 0) break;
+    if (c == '\n' || c == '\r') {
+      if (!descarta && n >= 4) {
+        linha[n] = 0;
+        if (strncmp(linha, "OTA ", 4) == 0) {
+          n = 0;
+          otaExecuta(linha);
+          return;
+        }
+      }
+      n = 0;
+      descarta = false;
+    } else if (n < OTA_LINHA_TAM - 1) {
+      linha[n++] = (char)c;
+    } else {
+      descarta = true;
+    }
+  }
+}
+
 void setup() {
   bool woke = restMark == REST_MAGIC;
   restMark = 0;
@@ -1310,6 +1537,7 @@ void setup() {
     sendLine(line);
   }
   falhaInicio();   // "# falha", logo depois da "# inicio", se a flash guardar um travamento
+  otaInicio();
   if (!batOk) sendLine("# bateria ausente");
 
   i2cComeca();   // BMP180, LSM6DS3 e magnetômetro dividem o mesmo I2C
@@ -1329,6 +1557,8 @@ void setup() {
 void loop() {
   esp_task_wdt_reset();
   falhaReenvia();
+  otaEntrada();
+  otaConfirma();
   uint32_t now = millis();
   uint32_t ultimo = ultimoQuadro;
   leds(!bt.hasClient() ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
@@ -1349,7 +1579,7 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1358,7 +1588,8 @@ void loop() {
              (unsigned long)btEngasgos.load(), (unsigned long)btEsperaMaxMs.exchange(0),
              (unsigned long)btEsperaTotalMs.exchange(0), (unsigned long)btEnvios.exchange(0),
              (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
-             (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter);
+             (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
+             otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0);
     sendLine(line);
   }
   delay(10);

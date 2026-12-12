@@ -12,6 +12,9 @@ permissions: {}
 # ANDROID_SIGNING_CERT_SHA256 do repositório, se existir, vale no lugar desta.
 env:
   SIGNING_CERT_SHA256: a89c023dc37b4d1dd74f5bbb9f49a11503820eb8bb0cef65e1191ef2024b11e7
+  # arduino-cli do firmware que vai dentro do APK (o mesmo de firmware.yml, conferido pelo SHA-256 oficial).
+  ARDUINO_CLI_VERSAO: "1.1.1"
+  ARDUINO_CLI_SHA256: "2b807add5c3a518861bfd4d3e78de9e02b0a2723df3d90386df2200a767349c4"
 
 jobs:
   release:
@@ -100,6 +103,35 @@ jobs:
           # Sem cache no release: um cache envenenado por outro fluxo entraria no APK atestado (zizmor cache-poisoning)
           cache-disabled: true
 
+      - name: Instalar o arduino-cli
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arduino-cli"
+          cd "$RUNNER_TEMP/arduino-cli"
+          curl -fsSL -o cli.tgz \
+            "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSAO}/arduino-cli_${ARDUINO_CLI_VERSAO}_Linux_64bit.tar.gz"
+          echo "${ARDUINO_CLI_SHA256}  cli.tgz" | sha256sum -c -
+          tar xzf cli.tgz arduino-cli
+          echo "$RUNNER_TEMP/arduino-cli" >> "$GITHUB_PATH"
+
+      # Firmware do ESP32 compilado, assinado (chave do segredo FIRMWARE_SIGNING_KEY, ECDSA P-256 em PEM) e posto em
+      # app/src/main/assets/firmware/, para o app oferecer a atualização pelo Bluetooth. O empacotar.sh confere a
+      # assinatura com a chave pública do próprio firmware antes de seguir.
+      - name: Firmware assinado para o APK
+        env:
+          FIRMWARE_SIGNING_KEY: ${{ secrets.FIRMWARE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIRMWARE_SIGNING_KEY" ]; then
+            echo "::error::Secret FIRMWARE_SIGNING_KEY não configurado (ver firmware/esp32-can-listen/README.md, Atualização pelo app)"
+            exit 1
+          fi
+          arduino-cli compile --profile esp32 --warnings all --output-dir "$RUNNER_TEMP/fw" firmware/esp32-can-listen
+          umask 077
+          printf '%s\n' "$FIRMWARE_SIGNING_KEY" > "$RUNNER_TEMP/fw-chave.pem"
+          firmware/esp32-can-listen/empacotar.sh "$RUNNER_TEMP/fw/esp32-can-listen.ino.bin" "$RUNNER_TEMP/fw-chave.pem" app/src/main/assets/firmware
+          rm -f "$RUNNER_TEMP/fw-chave.pem"
+
       - name: Testes, análise e APK de release
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -126,15 +158,20 @@ jobs:
             exit 1
           fi
 
-      - name: Arquivos do release (APK, .sha256 e SBOM)
+      - name: Arquivos do release (APK, .sha256, SBOM e firmware)
         run: |
           APK="universal-obd-dashboard-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
           cp app/build/reports/cyclonedx-direct/bom.json "universal-obd-dashboard-${GITHUB_REF_NAME}.cdx.json"
+          # Firmware do ESP32 que foi dentro do APK (para gravar pelo cabo, se precisar) e o manifesto assinado
+          cp app/src/main/assets/firmware/esp32-can-listen.bin "esp32-can-listen-${GITHUB_REF_NAME}.bin"
+          cp app/src/main/assets/firmware/esp32-can-listen.json "esp32-can-listen-${GITHUB_REF_NAME}.json"
           {
             echo "APK=$APK"
             echo "SBOM=universal-obd-dashboard-${GITHUB_REF_NAME}.cdx.json"
+            echo "FW_BIN=esp32-can-listen-${GITHUB_REF_NAME}.bin"
+            echo "FW_JSON=esp32-can-listen-${GITHUB_REF_NAME}.json"
           } >> "$GITHUB_ENV"
 
       # Origem do APK (SLSA v1): liga o arquivo ao commit, à tag e a este fluxo. Quem baixa confere com
@@ -157,7 +194,7 @@ jobs:
         run: |
           PRE=""
           case "$GITHUB_REF_NAME" in v0.*|*-*) PRE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" "$SBOM" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" "$SBOM" "$FW_BIN" "$FW_JSON" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRE
 
       - name: Remove a chave do runner
         if: always()

@@ -1924,7 +1924,8 @@ describe('API', () => {
       const body = {
         appVersion: '0.9.119',
         adapter: { firmware: '2.5', bootReason: 'energia', elf: '1a2b3c4d', idf: 'v5.1.4', core: '3.0.7', uptimeS: 3600,
-          restarts: 0, abnormalRestarts: 1, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente', batt: 'ok', resting: false, seenAt: Date.now() },
+          restarts: 0, abnormalRestarts: 1, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente', batt: 'ok', resting: false, seenAt: Date.now(),
+          ota: true, particao: 'app0', otaEstado: 'ok', otaVoltou: false },
         fault: { task: 'can', pc: '0x400d1234', backtrace: ['0x400d1234', '0x400d5678'], elf: '1a2b3c4d', receivedAt: Date.now() },
         appExits: [{ at: Date.now(), reason: 'LOW_MEMORY', description: 'pouca memória', importance: 125 }],
       };
@@ -1943,6 +1944,8 @@ describe('API', () => {
       const anoRuim = await app.inject({ method: 'POST', url, headers, payload: { vehicle: { modelYear: 1800 } } });
       assert.equal(anoRuim.statusCode, 400);
       const ruim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.5', comando: 'x' } } });
+      const estadoRuim = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.6', otaEstado: 'talvez' } } });
+      assert.equal(estadoRuim.statusCode, 400, 'estado da atualização fora da lista');
       assert.equal(ruim.statusCode, 400);
       const html = await app.inject({ method: 'POST', url, headers, payload: { fault: { pc: '<script>' } } });
       assert.equal(html.statusCode, 400);
