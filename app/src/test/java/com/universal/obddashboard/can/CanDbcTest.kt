@@ -49,7 +49,7 @@ class CanDbcTest {
 
     @Test fun commentsCarryStatusAndFormula() {
         val reserve = dbc.lines().single { it.startsWith("CM_ SG_ 896 can_fuel_reserve ") }
-        assertTrue(reserve, reserve.contains("Situação: provável"))
+        assertTrue(reserve, reserve.contains("Situação: confirmado"))
         assertTrue(reserve, reserve.contains("Fórmula do perfil: (A >> 1) & 1"))
         val speed = dbc.lines().single { it.startsWith("CM_ SG_ 672 can_speed ") }
         assertTrue(speed, speed.contains("Situação: confirmado"))
