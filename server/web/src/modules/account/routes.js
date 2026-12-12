@@ -107,7 +107,9 @@ export default function accountRoutes(app, {
 
   /** "-10.12345, -20.12345" (como o Google Maps e outros copiam) → { lat, lon }, ou null. */
   const parseCenter = (text) => {
-    const m = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(String(text ?? ''));
+    // Tamanho limitado e espaços das pontas tirados antes: a expressão fica linear (sem \s* dos dois lados de um \s)
+    const t = String(text ?? '').slice(0, 64).trim();
+    const m = /^(-?\d{1,3}(?:\.\d+)?)(?:\s*[,;]\s*|\s+)(-?\d{1,3}(?:\.\d+)?)$/.exec(t);
     if (!m) return null;
     const lat = Number(m[1]);
     const lon = Number(m[2]);

@@ -1033,7 +1033,7 @@ describe('fluxo pelo navegador', () => {
     assert.match(pagina.body, /46 m/);
     assert.match(pagina.body, /id="route-color"/);
     assert.match(pagina.body, /id="route-events-legend"/);
-    assert.ok(!/<script>/.test(pagina.body) && !/style="/.test(pagina.body), 'sem script nem estilo embutido');
+    assert.ok(!/<script>/i.test(pagina.body) && !/style="/i.test(pagina.body), 'sem script nem estilo embutido');
     const veiculo = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}`, headers: { cookie: dono } });
     assert.match(veiculo.body, /id="performance-title"/);
     assert.match(veiculo.body, /0 a 100 km\/h<\/td><td data-label="Melhor" class="text-end">15,2 s/);
@@ -1144,7 +1144,8 @@ describe('fluxo pelo navegador', () => {
     const feito = await post('/admin/usuarios', { _csrf: await csrfOf(adminCookie), username: 'donozona', role: 'admin' }, adminCookie);
     const inicial = senhaDe(feito.body);
     const dono = cookieOf(await signIn('donozona', inicial));
-    const nova = 'uma frase longa para a conta da zona';
+    // Gerada no teste (nada de senha fixa no código)
+    const nova = `frase de teste ${globalThis.crypto.randomUUID()}`;
     await post('/meus-dados/senha', { _csrf: await csrfOf(dono, '/meus-dados/senha'), currentPassword: inicial, newPassword: nova, confirm: nova }, dono);
     const carro = await pairDevice(apiCtx.app, dono.slice(dono.indexOf('=') + 1), 'abababab-3333-4333-8333-abababababab');
     const agora = Date.now();
