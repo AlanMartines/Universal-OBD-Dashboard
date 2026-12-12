@@ -101,3 +101,5 @@ mtConferirAvisos('abrir').catch(() => {});
 window.onTelemetry = onTelemetry;
 // O app só envia o estado quando ele muda; com a captura parada, pede o atual ao abrir.
 try { onTelemetry(JSON.parse(bridge.getState())); } catch (e) { /* pré-visualização sem estado */ }
+// Firmware novo para a escuta CAN: pergunta uma vez ao abrir o app parado (espera outro aviso aberto fechar)
+fwMaybeAsk();

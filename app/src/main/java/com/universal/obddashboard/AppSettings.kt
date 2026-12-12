@@ -69,6 +69,8 @@ private const val KEY_ALERT_VOICE = "alert_voice"
     private const val KEY_HEALTH = "health_"
     private const val KEY_COMPASS_CALIBRATION = "compass_calibration"
     private const val KEY_CAN_ADAPTER = "can_adapter_names"
+    /** Firmware do ESP32 do veículo (versão vista, atualização pelo app e a última tentativa), em JSON. */
+    private const val KEY_ESP32_FIRMWARE = "esp32_firmware"
     private const val KEY_SENSOR_TRIMS = "sensor_trims"
     private const val KEY_DASH_PREFS = "dash_prefs"
     /** Zonas de privacidade (JSON), da pessoa e não do veículo: valem para todos. */
@@ -240,6 +242,13 @@ private const val KEY_ALERT_VOICE = "alert_voice"
 
     fun setCanAdapterNames(context: Context, csv: String) =
         prefs(context).edit { putString(sk(context, KEY_CAN_ADAPTER), csv.trim()) }
+
+    /** O que o app lembra do firmware do ESP32 do veículo; vai no backup. */
+    fun esp32Firmware(context: Context, vehicleId: String = vid(context)): com.universal.obddashboard.can.ota.OtaMemory =
+        com.universal.obddashboard.can.ota.OtaMemory.decode(prefs(context).getString(Vehicles.scopedKey(KEY_ESP32_FIRMWARE, vehicleId), null))
+
+    fun setEsp32Firmware(context: Context, vehicleId: String, m: com.universal.obddashboard.can.ota.OtaMemory) =
+        prefs(context).edit { putString(Vehicles.scopedKey(KEY_ESP32_FIRMWARE, vehicleId), m.encode()) }
 
     fun selectedProfileId(context: Context): String =
         prefs(context).getString(KEY_PROFILE, null) ?: ProfileParser.DEFAULT_PROFILE_ID

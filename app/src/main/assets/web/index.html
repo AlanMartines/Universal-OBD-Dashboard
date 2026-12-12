@@ -641,6 +641,18 @@
                 <button id="can-test" class="btn">Testar (15 s)</button>
               </div>
               <div id="can-result" class="list small"></div>
+              <div id="fw-box" class="fw-box" hidden>
+                <span class="label">Firmware do ESP32</span>
+                <p class="small">Firmware no ESP32: <b id="fw-esp" class="num">--</b> · no app: <b id="fw-app" class="num">--</b></p>
+                <p id="fw-situacao" class="small"></p>
+                <p id="fw-aviso" class="muted small">Com o carro parado e a chave ligada. Leva de 1 a 2 minutos. Se falhar, a versão atual continua.</p>
+                <p id="fw-captura" class="muted small" hidden>A captura em andamento será encerrada antes de gravar.</p>
+                <div class="row" id="fw-row">
+                  <button id="fw-update" class="btn btn-primary" type="button">Atualizar o firmware</button>
+                </div>
+                <progress id="fw-progress" class="fw-progress" max="100" value="0" hidden></progress>
+                <p id="fw-msg" class="small" aria-live="polite"></p>
+              </div>
             </div>
           </div>
           <div class="col">
@@ -1199,6 +1211,15 @@
     <p id="can-dialog-count" class="muted small dialog-count" aria-live="polite"></p>
     <div class="dialog-bar" aria-hidden="true"></div>
   </dialog>
+  <dialog id="fw-dialog" class="app-dialog" aria-labelledby="fw-dialog-title">
+    <h3 id="fw-dialog-title">Escuta CAN (ESP32)</h3>
+    <p id="fw-dialog-text"></p>
+    <p class="muted small">Com o carro parado e a chave ligada. Leva de 1 a 2 minutos. Se falhar, a versão atual continua.</p>
+    <div class="dialog-actions">
+      <button id="fw-dialog-later" class="btn" type="button">Depois</button>
+      <button id="fw-dialog-go" class="btn btn-primary" type="button">Atualizar agora</button>
+    </div>
+  </dialog>
   <script src="hold.js"></script>
   <script src="dash.js"></script>
   <!-- Ordem importa: app-core primeiro (ponte e utilitários), app-main por último (inicialização). -->
@@ -1220,6 +1241,7 @@
   <script src="app-roteiro.js"></script>
   <script src="app-computador.js"></script>
   <script src="app-direcao.js"></script>
+  <script src="app-firmware.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

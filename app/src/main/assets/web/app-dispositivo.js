@@ -169,6 +169,8 @@ function loadCanCard(s) {
     sel.value = current;
   }
   if (lastState && lastState.running && lastState.canStatus) $('can-result').textContent = 'Nesta captura: ' + lastState.canStatus + '.';
+  // Firmware do ESP32 (app-firmware.js, carregado depois deste arquivo)
+  if (typeof renderFirmwareCard === 'function') renderFirmwareCard();
 }
 
 $('can-save').addEventListener('click', () => {

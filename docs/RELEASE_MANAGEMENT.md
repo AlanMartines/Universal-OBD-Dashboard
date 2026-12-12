@@ -44,6 +44,7 @@ O job roda no environment `android-release`. A configuração fica em **Settings
    | `RELEASE_STORE_PASSWORD` | senha do keystore |
    | `RELEASE_KEY_PASSWORD` | senha da chave (no PKCS12, a mesma do keystore) |
    | `RELEASE_KEY_ALIAS` | alias da chave: `universal-obd` |
+   | `FIRMWARE_SIGNING_KEY` | chave privada ECDSA P-256 do firmware do ESP32, em PEM (o arquivo inteiro, de `-----BEGIN` a `-----END`). Assina o firmware que vai dentro do APK; a parte pública está no `.ino` (ver `firmware/esp32-can-listen/README.md`, "A chave de assinatura") |
 
 4. **Environment variable (opcional):** `ANDROID_SIGNING_CERT_SHA256`, a impressão digital SHA-256 do certificado (pública), com ou sem `:`. Sem ela, vale a que está no próprio `release.yml`:
 
@@ -102,5 +103,7 @@ Tags publicadas não são reescritas nem movidas. Se uma versão saiu com proble
 | "não confere com versionName" | ajustar o `versionName` ou a tag |
 | "Seção '## [X.Y.Z]' não encontrada" | mover as notas no CHANGELOG |
 | "Secret RELEASE_KEYSTORE_BASE64 não configurado" | conferir os secrets do environment (e se a regra de tag deixa a `vX.Y.Z` passar) |
+| "Secret FIRMWARE_SIGNING_KEY não configurado" | cadastrar o secret no environment `android-release` |
+| "a assinatura não confere com a chave pública do firmware" | o secret tem outra chave: voltar a do firmware, ou trocar a `OTA_CHAVE_PUBLICA` (e gravar essa versão no ESP32 pelo cabo) |
 | "assinado com outro certificado" | os secrets apontam para outra chave: voltar os da chave de distribuição |
 | "APK de release com debuggable=true" | conferir o `buildTypes.release` em `app/build.gradle.kts` |

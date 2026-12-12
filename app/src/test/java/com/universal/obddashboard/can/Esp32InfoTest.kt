@@ -160,4 +160,33 @@ class Esp32InfoTest {
         assertNull(again.uptimeS)
         assertEquals(f, again.fault)
     }
+
+    @Test fun otaFieldsFromSaude() {
+        val i = feed(0L to "# saude v=2.6 ligado=40s ota=1 particao=app1 ota_estado=pendente ota_voltou=0")
+        assertEquals(true, i.ota)
+        assertEquals("app1", i.particao)
+        assertEquals("pendente", i.otaEstado)
+        assertEquals(false, i.otaVoltou)
+        // Conectando com o ESP32 já ligado, a versão vem da "# saude"
+        assertEquals("2.6", i.firmware)
+        // "# ota confirmada": a versão nova se marcou como boa
+        assertEquals("ok", feed(0L to "# saude v=2.6 ota=1 ota_estado=pendente", 1L to "# ota confirmada").otaEstado)
+        assertEquals(true, feed(0L to "# saude v=2.5 ota=1 ota_voltou=1").otaVoltou)
+    }
+
+    @Test fun otaAbsentInOldFirmware() {
+        val i = feed(0L to "# esp32-can-listen 2.5", 1L to "# saude v=2.5 ligado=10s bt_engasgos=0")
+        assertEquals(false, i.ota)
+        assertNull(i.otaEstado)
+        assertNull(i.otaVoltou)
+        assertEquals("2.5", i.firmware)
+        assertEquals(0, i.restarts)
+        // Antes da primeira "# saude", não se sabe
+        assertNull(feed(0L to "# esp32-can-listen 2.6").ota)
+        // As outras linhas do envio não são de estado
+        assertNull(Esp32Info.apply(Esp32Info(), "# ota recebido=4096", 0L, 0L))
+        // Versão da linha de início prevalece; a da "# saude" só preenche quando falta
+        assertEquals("2.6", feed(0L to "# esp32-can-listen 2.6", 1L to "# saude v=lixo! ota=1").firmware)
+        assertNull(feed(0L to "# saude v=lixo! ota=1").firmware)
+    }
 }

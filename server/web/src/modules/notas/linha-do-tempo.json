@@ -1,5 +1,33 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "App: firmware do ESP32 atualizado pelo próprio app, por Bluetooth",
+      "text": "O APK traz o firmware mais novo da escuta CAN, assinado. Quando o ESP32 do veículo está numa versão mais antiga, o app pergunta uma vez por abertura, com o carro parado e sem captura: \"Atualizar agora\" ou \"Depois\" (volta a perguntar em 24 horas). O cartão da escuta CAN em Ajustes mostra a versão do ESP32 e a do app, e o botão \"Atualizar o firmware\" (segurar 3 segundos). A gravação leva de 1 a 2 minutos; o app só grava depois de ver na linha de saúde que o outro lado é o ESP32 com a atualização (nada vai ao ELM327)."
+     },
+     {
+      "title": "Firmware 2.6: atualização segura",
+      "text": "Aceita só imagem assinada pela chave do projeto (ECDSA P-256, conferida junto com o SHA-256 antes de trocar). A versão nova só é aceita depois de 30 segundos rodando; se ela não subir, o ESP32 volta sozinho para a anterior e avisa na linha de saúde (ota_voltou=1). Partição \"Minimal SPIFFS\" (duas áreas de 1,9 MB); a primeira gravação da 2.6 é pelo cabo. Se um dia o firmware não couber em duas áreas, volta a ser só pelo cabo."
+     },
+     {
+      "title": "Painel: estado da atualização do ESP32",
+      "text": "Na aba Saúde, \"Adaptador (ESP32) e app\" ganha a linha \"Atualização pelo app\", com os mesmos textos do app (aceita, esperando se confirmar, voltou para a versão anterior ou só pelo cabo)."
+     },
+     {
+      "title": "Release com o firmware assinado",
+      "text": "O CI compila o firmware, assina com o segredo FIRMWARE_SIGNING_KEY, põe o pacote dentro do APK e anexa o .bin e o .json ao release."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.121",
   "date": "2026-12-12",
   "sections": [

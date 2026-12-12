@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.can.TankAnchor
 import com.universal.obddashboard.can.CanListenLink
+import com.universal.obddashboard.can.ota.FirmwareUpdate
 import com.universal.obddashboard.diagnostics.FaultScan
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -666,6 +667,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 TelemetryHub.update { it.copy(canInfo = info) }
                 runCatching { com.universal.obddashboard.remote.DeviceStatus.onAdapterInfo(this@ObdForegroundService, vehicleId, info) }
                     .onFailure { Log.w(TAG, "Falha ao guardar o estado do ESP32", it) }
+                // Versão do firmware e se ele aceita atualização pelo app: a tela oferece a versão nova sem conexão
+                runCatching { FirmwareUpdate.remember(this@ObdForegroundService, vehicleId, info) }
+                    .onFailure { Log.w(TAG, "Falha ao guardar a versão do ESP32", it) }
             },
             onStatus = { text ->
                 TelemetryHub.update { it.copy(canStatus = text) }
@@ -1724,8 +1728,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
          * @return false se o sistema bloqueou o início em segundo plano (Android 12+). Com o console
          * de diagnóstico em uso não inicia: o adaptador atende uma conexão por vez.
          */
-        fun start(context: Context, reason: String): Boolean = if (ConsoleSession.isActive || FaultScan.isActive) {
-            Log.i(TAG, "Captura não iniciada ($reason): adaptador em uso pelo console ou pela leitura de falhas")
+        fun start(context: Context, reason: String): Boolean = if (ConsoleSession.isActive || FaultScan.isActive || FirmwareUpdate.isActive) {
+            Log.i(TAG, "Captura não iniciada ($reason): adaptador em uso pelo console, pela leitura de falhas ou pela atualização do ESP32")
             true
         } else try {
             ContextCompat.startForegroundService(

@@ -339,6 +339,53 @@ for (const escuro of [false, true]) {
       if (fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
     });
   }
+  // Firmware do ESP32 pelo Bluetooth: a pergunta "Firmware novo…" e o cartão em Ajustes → Conexões → Escuta CAN,
+  // com a ponte simulada dizendo que o ESP32 tem a 2.5, aceita atualização e o app traz a 2.6
+  const FW_NOVO = `bridge.getSettings = () => JSON.stringify({ ethanolPct: 0, canSignals: 5, canAdapterNames: 'ESP32-CAN' }),
+    bridge.getFirmwareStatus = () => JSON.stringify({ noApp: '2.6', noEsp32: '2.5', aceitaOta: true, conhecido: true, podeAtualizar: true,
+      oferecer: true, invalida: null, voltouPara: null, voltou: false, emAndamento: false, configurado: true, capturando: false, problema: null }),
+    fwAsked = false, true`;
+  await conferir(`app-${tema}-firmware-aviso`, async () => {
+    await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+    await aba.avaliar(FW_NOVO);
+    await aba.avaliar('fwMaybeAsk(), true');
+    await esperar(200);
+    if (!(await aba.avaliar(`document.getElementById('fw-dialog').open`))) throw new Error('a pergunta do firmware novo não abriu');
+    const texto = await aba.avaliar(`document.getElementById('fw-dialog-text').textContent`);
+    if (!texto.includes('2.5 → 2.6')) throw new Error(`texto da pergunta: ${texto}`);
+  });
+  // Com o carro andando, a pergunta não aparece
+  await conferir(`app-${tema}-firmware-andando`, async () => {
+    await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(FW_NOVO);
+    await aba.avaliar(`window.onTelemetry({ ...lastState, running: true, tripId: 7, readings: { speed: 52 } }), fwMaybeAsk(), true`);
+    if (await aba.avaliar(`document.getElementById('fw-dialog').open`)) throw new Error('a pergunta abriu com o carro andando');
+    await aba.avaliar(`window.onTelemetry({ ...lastState, running: false, readings: {} }), true`);
+  });
+  for (const largura of [412, 840, 1280]) {
+    await conferir(`app-${tema}-firmware-cartao-${largura}`, async () => {
+      await aba.ir(appUrl, { escuro, largura, altura: 900 });
+      await aba.avaliar(FECHA_ROTEIRO);
+      await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+      await aba.avaliar(FW_NOVO);
+      // O mesmo caminho do "Atualizar agora" da pergunta
+      await aba.avaliar(`fwMaybeAsk(), document.getElementById('fw-dialog-go').click(), true`);
+      await esperar(600);
+      const r = await aba.avaliar(`({ altura: document.getElementById('fw-box').offsetHeight, aberta: document.getElementById('fw-dialog').open,
+        situacao: document.getElementById('fw-situacao').textContent, botao: document.getElementById('fw-update').textContent.trim(),
+        esp: document.getElementById('fw-esp').textContent, app: document.getElementById('fw-app').textContent,
+        dica: document.getElementById('fw-msg').textContent })`);
+      if (!r.altura || r.aberta || !r.situacao.includes('Versão nova disponível') || r.botao !== 'Atualizar o firmware'
+        || r.esp !== '2.5' || r.app !== '2.6' || !r.dica.includes('Segure')) throw new Error(`cartão do firmware: ${JSON.stringify(r)}`);
+      const fundos = await aba.avaliar(`[...document.querySelectorAll('#sub-conexoes .sub-body > .col')].map((c) => Math.round(c.lastElementChild.getBoundingClientRect().bottom))`);
+      if (largura >= 840 && fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
+      await aba.avaliar(`document.getElementById('fw-box').scrollIntoView({ block: 'center' }), true`);
+      await esperar(300);
+    });
+  }
   // Carro andando com a aba Abastecer aberta: a tela dá lugar ao cartão "travada"; parado 10 s, volta
   await conferir(`app-${tema}-travada-andando`, async () => {
     await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });

@@ -4,6 +4,46 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.6: atualização pelo app
+
+A 2.6 pode ser gravada pelo app, pelo Bluetooth, sem tirar a placa do carro. As linhas que já existiam não mudam; a `# saude` ganha campos no fim.
+
+- **Partição nova:** *Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)*, com duas áreas de programa de 1,875 MB. A versão nova é gravada na área livre, sem apagar a que está rodando. **A troca de partição exige uma última gravação pelo cabo** (ver [Gravar](#gravar)); depois, as próximas podem ir pelo app. A área de configurações (NVS) e a do core dump ficam no mesmo lugar.
+- **Só firmware assinado:** o app manda `OTA <tamanho> <sha256> <assinatura>` e a imagem em blocos de 4 KB. O ESP32 confere o SHA-256 e a assinatura ECDSA P-256 com a chave pública do projeto (`OTA_CHAVE_PUBLICA`, no `.ino`) antes de trocar de versão. Uma imagem de outra origem é recusada (`# ota erro motivo=assinatura`) e a versão atual continua.
+- **Volta automática:** a versão nova começa "pendente" e só é marcada como boa depois de 30 s rodando (linha `# ota confirmada`). Se ela travar, cair no cão de guarda ou a escuta não iniciar antes disso, o bootloader volta sozinho para a anterior, que passa a dizer `ota_voltou=1`. O cabo continua valendo como último recurso.
+- **Desempenho:** no uso normal nada muda; o supervisor só junta o que chega pelo Bluetooth e procura a linha `OTA`. Durante a gravação (cerca de 1 a 2 minutos), quadros e sensores não saem.
+- **Nada vai à rede CAN:** o comando só grava a flash do próprio ESP32; o TX do transceptor continua preso no nível recessivo.
+
+```
+# saude v=2.6 ... rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0
+# ota pronto bloco=4096
+# ota recebido=4096
+# ota verificado
+# ota reiniciando
+# ota erro motivo=sha
+# ota confirmada
+```
+
+Motivos de erro: `cabecalho`, `particao`, `tamanho`, `gravacao`, `tempo` (15 s sem bytes ou o app desconectou), `sha`, `assinatura` e `imagem`.
+
+### A chave de assinatura
+
+- A chave privada (ECDSA P-256, PEM) fica fora do repositório. No servidor do projeto, em `/etc/obd-firmware/assinatura-firmware.pem` (só o root lê). No GitHub, no segredo **`FIRMWARE_SIGNING_KEY`** do ambiente `android-release`, com o conteúdo do `.pem` inteiro (das linhas `-----BEGIN` a `-----END`).
+- O fluxo de release compila o firmware, roda `empacotar.sh` (assina e confere com a chave pública do `.ino`) e põe o `.bin` e o `.json` em `app/src/main/assets/firmware/`, dentro do APK. O release também publica os dois arquivos (`esp32-can-listen-vX.Y.Z.bin` e `.json`).
+- Sem o segredo, o release para com um erro. Uma chave trocada falha no `empacotar.sh`, antes de chegar ao ESP32.
+- Para trocar a chave: gere outra, troque `OTA_CHAVE_PUBLICA`, grave essa versão (pelo app, ainda assinada com a chave antiga, ou pelo cabo) e só então troque o segredo.
+
+Na bancada, para testar sem o release:
+
+```
+arduino-cli compile --profile esp32 --output-dir /tmp/fw firmware/esp32-can-listen
+firmware/esp32-can-listen/empacotar.sh /tmp/fw/esp32-can-listen.ino.bin /etc/obd-firmware/assinatura-firmware.pem app/src/main/assets/firmware
+```
+
+### Tamanho
+
+A 2.6 tem cerca de 1,27 MB (64 % da área). Se um dia o programa passar de 1,875 MB, o `empacotar.sh` e a compilação param com um erro. Aí a saída é voltar ao Huge APP: o firmware deixa de dizer `ota=1`, o app deixa de oferecer a atualização e a gravação volta a ser só pelo cabo.
+
 ## Versão 2.5
 
 A 2.5 ajuda a investigar travamentos. As linhas que já existiam não mudam (a `# inicio` só ganha campos no fim); a linha nova, `# falha`, só sai depois de um travamento.
@@ -166,9 +206,9 @@ Faça isto com a placa desligada do carro.
 
 1. Na Arduino IDE, instale o pacote **esp32**, da Espressif (*Ferramentas → Placa → Gerenciador de placas*).
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
-3. Em *Ferramentas → Partition Scheme*, escolha **Huge APP (3MB No OTA/1MB SPIFFS)** (veja abaixo).
+3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.5` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.6` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 
@@ -177,13 +217,13 @@ arduino-cli compile --profile esp32 --warnings all --export-binaries firmware/es
 arduino-cli upload --profile esp32 -p /dev/ttyUSB0 firmware/esp32-can-listen
 ```
 
-### Partição: Huge APP
+### Partição: Minimal SPIFFS
 
-O firmware é gravado só pelo cabo USB, sem atualização pelo Wi-Fi (OTA). Por isso não precisa das duas áreas de programa de 1,2 MB do esquema padrão: o Huge APP junta tudo numa área de 3 MB, e só a pilha do Bluetooth clássico ocupa perto de 1 MB.
+Desde a 2.6, a partição tem duas áreas de programa de 1,875 MB, para a atualização pelo app (ver [Versão 2.6](#versão-26-atualização-pelo-app)). A 2.5 e as anteriores usavam o Huge APP (uma área só, de 3 MB, sem atualização pelo app); passar de uma para a outra só pelo cabo.
 
-- A área de configurações (NVS) continua existindo, e sobra 1 MB de arquivos (SPIFFS), hoje sem uso.
-- Use sempre o mesmo esquema: trocar de esquema apaga a área de arquivos.
-- Se um dia o ESP32 guardar dados enquanto o celular estiver desconectado e 1 MB faltar, a opção é *No OTA (2MB APP/2MB SPIFFS)*.
+- A área de configurações (NVS) e a do core dump ficam no mesmo lugar nos dois esquemas.
+- A área de arquivos (SPIFFS) cai para 190 KB; hoje ela não é usada.
+- O firmware de diagnóstico da placa (`firmware/diagnostico-placa`) continua no Huge APP. Depois de usá-lo, grave a escuta de novo pelo cabo, com a partição Minimal SPIFFS.
 - As opções *8M* e *16M* só valem para placas com essa memória; a ESP32 Dev Module (WROOM-32) tem 4 MB.
 
 A velocidade é fixa em `TWAI_TIMING_CONFIG_50KBITS()`, a da rede do Uno Vivace. Em outro carro, ajuste esse valor e o aviso `# listen-only` logo abaixo.

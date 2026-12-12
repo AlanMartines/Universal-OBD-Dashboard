@@ -228,6 +228,24 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
         }
     }
 
+    /**
+     * Só para a atualização do firmware do ESP32 da escuta CAN ([com.universal.obddashboard.can.ota.BluetoothOtaLink]):
+     * bytes crus, sem o "\r" e sem passar pelo [ObdReadOnly], que é a barreira dos comandos do ELM327. Nunca usar com o
+     * adaptador OBD: quem chama só escreve depois de o ESP32 dizer, na própria conexão, que aceita a atualização.
+     */
+    suspend fun writeFirmwareBytes(data: ByteArray) {
+        val out = output ?: throw IOException("Bluetooth desconectado")
+        withContext(Dispatchers.IO) {
+            try {
+                out.write(data)
+                out.flush()
+            } catch (e: IOException) {
+                onLinkLost("Falha de escrita: ${e.message}")
+                throw e
+            }
+        }
+    }
+
     private suspend fun write(text: String) {
         val out = output ?: throw IOException("Bluetooth desconectado")
         withContext(Dispatchers.IO) {

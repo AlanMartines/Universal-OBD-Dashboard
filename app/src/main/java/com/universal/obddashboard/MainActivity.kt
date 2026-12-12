@@ -37,6 +37,7 @@ import com.universal.obddashboard.bridge.MaintenanceBridge
 import com.universal.obddashboard.bridge.RemoteBridge
 import com.universal.obddashboard.bridge.AppBridge
 import com.universal.obddashboard.bridge.DiagnosticsBridge
+import com.universal.obddashboard.bridge.FirmwareBridge
 import com.universal.obddashboard.bridge.FuelBridge
 import com.universal.obddashboard.bridge.HistoryBridge
 import com.universal.obddashboard.db.AppDatabase
@@ -203,6 +204,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(RemoteBridge(this@MainActivity), "AndroidRemote")
             addJavascriptInterface(CaptureBridge(this@MainActivity), "AndroidCapture")
             addJavascriptInterface(MaintenanceBridge(this@MainActivity), "AndroidMaintenance")
+            addJavascriptInterface(FirmwareBridge(this@MainActivity), "AndroidFirmware")
             loadUrl(APP_URL)
         }
 
@@ -514,6 +516,8 @@ class MainActivity : ComponentActivity() {
                     .put("bootReason", i.bootReason ?: JSONObject.NULL).put("elf", i.elf ?: JSONObject.NULL)
                     .put("idf", i.idf ?: JSONObject.NULL).put("core", i.core ?: JSONObject.NULL)
                     .put("uptimeS", i.uptimeS ?: JSONObject.NULL).put("abnormalRestarts", i.abnormalRestarts ?: JSONObject.NULL)
+                    .put("ota", i.ota ?: JSONObject.NULL).put("particao", i.particao ?: JSONObject.NULL)
+                    .put("otaEstado", i.otaEstado ?: JSONObject.NULL).put("otaVoltou", i.otaVoltou ?: JSONObject.NULL)
             } ?: JSONObject.NULL)
             // Última falha gravada pelo ESP32 (guardada no aparelho) e por que o Android fechou o app: aba Sensores
             .put("espFault", com.universal.obddashboard.remote.DeviceStatus.lastFault(this, Vehicles.selectedId(this)) ?: JSONObject.NULL)

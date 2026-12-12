@@ -78,6 +78,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
         val names = AppSettings.canAdapterNames(activity)
         when {
             ObdForegroundService.isRunning -> JSONObject().put("ok", false).put("error", "Durante a captura, veja os valores em Sensores.").toString()
+            com.universal.obddashboard.can.ota.FirmwareUpdate.isActive -> JSONObject().put("ok", false).put("error", "Atualização do firmware do ESP32 em andamento.").toString()
             loaded.canSignals.isEmpty() -> JSONObject().put("ok", false).put("error", "O perfil deste veículo não tem sinais CAN mapeados.").toString()
             names.isEmpty() -> JSONObject().put("ok", false).put("error", "Escolha o adaptador de escuta e salve.").toString()
             else -> {
