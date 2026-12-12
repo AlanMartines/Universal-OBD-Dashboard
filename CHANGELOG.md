@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.120] - 2026-12-12
+
 ### Alterado
 - **Perfil do Uno: aviso de reserva confirmado.** O sinal `can_fuel_reserve` (`0x380` byte 4 bit 1) passa de provável a confirmado: na reserva de 06/12/2026 acendeu no mesmo minuto que a luz da reserva e o "FUEL" do carro, com o tanque em 14 %. Mapa da rede CAN, mapa de conferência e galeria de perfis atualizados.
 - **App e painel: pré-diagnóstico com a mesma regra.** As regras (repetição em 3 das últimas 5 viagens, normal do carro, mediana da mistura, grupos e limites) ficam num arquivo só, `health-rules.json`, usado pelos dois. O app manda ao painel, de vez em quando, o valor e a marca de cada checagem da viagem; o painel guarda isso para sempre e decide o estado de cada parte com a mesma conta e os textos do app. O normal do carro passa a acompanhar as viagens: é a mediana das viagens anteriores às 5 mais recentes, e não mais só as 5 primeiras. No painel, o achado novo "Desgaste lento" compara os últimos 30 dias com os de 60 a 180 dias atrás (bateria em repouso, partida, carga do alternador, vácuo e marcha lenta), e os achados diários passam a usar os limites do app e a temperatura crítica do perfil, para nunca contradizer o estado.
