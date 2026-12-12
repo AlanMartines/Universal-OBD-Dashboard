@@ -246,6 +246,26 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
         }
     }
 
+    /**
+     * Só para a senha do Bluetooth do ESP32 da escuta CAN (firmware 2.7; [com.universal.obddashboard.can.EscutaSenha]):
+     * uma linha de controle (`SENHA ...` ou `SENHA-NOVA ...`), sem passar pelo [ObdReadOnly]. Nunca usar com o adaptador
+     * OBD: quem chama só escreve depois de o ESP32 pedir a senha na própria conexão (`# senha pedida`), linha que o
+     * ELM327 nunca manda. Bloqueia a thread que chama (a do leitor de linhas da escuta, ou uma de IO); a linha nunca vai
+     * ao log.
+     */
+    fun writeEscutaLine(line: String) {
+        val out = output ?: throw IOException("Bluetooth desconectado")
+        try {
+            synchronized(out) {
+                out.write(line.toByteArray(Charsets.US_ASCII))
+                out.flush()
+            }
+        } catch (e: IOException) {
+            onLinkLost("Falha de escrita: ${e.message}")
+            throw e
+        }
+    }
+
     private suspend fun write(text: String) {
         val out = output ?: throw IOException("Bluetooth desconectado")
         withContext(Dispatchers.IO) {

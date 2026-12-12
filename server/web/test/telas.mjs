@@ -386,6 +386,63 @@ for (const escuro of [false, true]) {
       await esperar(300);
     });
   }
+  // Senha do Bluetooth da escuta (firmware 2.7) no cartão da escuta CAN: ainda a de fábrica (conectada, dá para trocar),
+  // recusada pelo ESP32 (campo da senha em destaque, troca desabilitada) e o diálogo da troca com as senhas diferentes
+  const SENHAS = {
+    padrao: { estado: 'aceita', esperaS: null, padrao: true, pedeSenha: true, conectada: true, podeTrocar: true, appPadrao: true, configurado: true },
+    recusada: { estado: 'recusada', esperaS: null, padrao: true, pedeSenha: true, conectada: false, podeTrocar: false, appPadrao: true, configurado: true },
+  };
+  const senhaPonte = (st) => `bridge.getSettings = () => JSON.stringify({ ethanolPct: 0, canSignals: 5, canAdapterNames: 'ESP32-CAN' }),
+    bridge.getEscutaSenha = () => ${JSON.stringify(JSON.stringify(st))}, true`;
+  const abrirSenha = async (largura, st) => {
+    await aba.ir(appUrl, { escuro, largura, altura: 900 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+    await aba.avaliar(senhaPonte(st));
+    await aba.avaliar(`showInSettings(document.getElementById('senha-box')), true`);
+    await esperar(600);
+  };
+  const conferirColunas = async (largura) => {
+    const fundos = await aba.avaliar(`[...document.querySelectorAll('#sub-conexoes .sub-body > .col')].map((c) => Math.round(c.lastElementChild.getBoundingClientRect().bottom))`);
+    if (largura >= 840 && fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
+  };
+  for (const largura of [412, 1280]) {
+    for (const [nome, st] of Object.entries(SENHAS)) {
+      await conferir(`app-${tema}-senha-${nome}-${largura}`, async () => {
+        await abrirSenha(largura, st);
+        const r = await aba.avaliar(`({ altura: document.getElementById('senha-box').offsetHeight, situacao: document.getElementById('senha-situacao').textContent.trim(),
+          trocar: document.getElementById('senha-trocar').disabled, dica: !document.getElementById('senha-trocar-dica').hidden,
+          destaque: document.getElementById('senha-app').classList.contains('fw-attention'),
+          tipo: document.getElementById('senha-app').type, auto: document.getElementById('senha-app').getAttribute('autocomplete') })`);
+        const esperado = nome === 'padrao'
+          ? r.situacao === 'Troque a senha do Bluetooth: ainda é a de fábrica (1234).' && !r.trocar && !r.dica && !r.destaque
+          : r.situacao === 'O ESP32 recusou a senha. Digite a senha do Bluetooth da escuta.' && r.trocar && r.dica && r.destaque;
+        if (!r.altura || !esperado || r.tipo !== 'password' || r.auto !== 'off') throw new Error(`bloco da senha (${nome}): ${JSON.stringify(r)}`);
+        await conferirColunas(largura);
+        await aba.avaliar(`document.getElementById('senha-box').scrollIntoView({ block: 'center' }), true`);
+        await esperar(300);
+      });
+    }
+    await conferir(`app-${tema}-senha-dialogo-${largura}`, async () => {
+      await abrirSenha(largura, SENHAS.padrao);
+      await aba.avaliar(`document.getElementById('senha-trocar').click(), true`);
+      await esperar(200);
+      if (!(await aba.avaliar(`document.getElementById('senha-dialog').open`))) throw new Error('o diálogo da troca não abriu');
+      const msgs = await aba.avaliar(`(() => {
+        const nova = document.getElementById('senha-nova'), rep = document.getElementById('senha-repetir'), ok = document.getElementById('senha-dialog-ok');
+        const msg = () => document.getElementById('senha-dialog-msg').textContent;
+        nova.value = 'ab1'; rep.value = 'ab1'; ok.click(); const curta = msg();
+        nova.value = 'Nova 123'; rep.value = 'Nova 123'; ok.click(); const simbolo = msg();
+        nova.value = 'Nova1234'; rep.value = 'Nova1235'; ok.click(); const diferente = msg();
+        return { curta, simbolo, diferente, tipos: [nova.type, rep.type].join(','), auto: [nova, rep].map((i) => i.getAttribute('autocomplete')).join(',') };
+      })()`);
+      if (msgs.curta !== 'A senha precisa ter pelo menos 4 caracteres.' || !msgs.simbolo.startsWith('Use só letras')
+        || msgs.diferente !== 'As duas senhas não são iguais.' || msgs.tipos !== 'password,password' || msgs.auto !== 'off,off') {
+        throw new Error(`validação da troca: ${JSON.stringify(msgs)}`);
+      }
+      if (!(await aba.avaliar(`document.getElementById('senha-dialog').open`))) throw new Error('o diálogo fechou com a senha errada');
+    });
+  }
   // Carro andando com a aba Abastecer aberta: a tela dá lugar ao cartão "travada"; parado 10 s, volta
   await conferir(`app-${tema}-travada-andando`, async () => {
     await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });

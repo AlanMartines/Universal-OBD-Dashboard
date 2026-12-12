@@ -71,6 +71,12 @@ private const val KEY_ALERT_VOICE = "alert_voice"
     private const val KEY_CAN_ADAPTER = "can_adapter_names"
     /** Firmware do ESP32 do veículo (versão vista, atualização pelo app e a última tentativa), em JSON. */
     private const val KEY_ESP32_FIRMWARE = "esp32_firmware"
+    /** Senha do Bluetooth da escuta (firmware 2.7), por veículo. É uma chave: fica fora do backup ([BACKUP_EXCLUDED_PREFIXES]). */
+    private const val KEY_ESP32_SENHA = "esp32_senha"
+    /** Última situação da senha dita pelo ESP32 ("padrao" ou "propria"), por veículo; vai no backup (não é a senha). */
+    private const val KEY_ESP32_SENHA_VISTA = "esp32_senha_vista"
+    /** Ajustes que são chaves e não entram no backup completo (como a chave da IA). */
+    val BACKUP_EXCLUDED_PREFIXES = listOf("$KEY_ESP32_SENHA@")
     private const val KEY_SENSOR_TRIMS = "sensor_trims"
     private const val KEY_DASH_PREFS = "dash_prefs"
     /** Zonas de privacidade (JSON), da pessoa e não do veículo: valem para todos. */
@@ -249,6 +255,31 @@ private const val KEY_ALERT_VOICE = "alert_voice"
 
     fun setEsp32Firmware(context: Context, vehicleId: String, m: com.universal.obddashboard.can.ota.OtaMemory) =
         prefs(context).edit { putString(Vehicles.scopedKey(KEY_ESP32_FIRMWARE, vehicleId), m.encode()) }
+
+    /** Senha que o app manda ao ESP32 da escuta do veículo; a de fábrica ([EscutaSenha.PADRAO]) se nunca foi trocada. */
+    fun esp32Senha(context: Context, vehicleId: String = vid(context)): String =
+        prefs(context).getString(Vehicles.scopedKey(KEY_ESP32_SENHA, vehicleId), null)
+            ?.takeIf { com.universal.obddashboard.can.EscutaSenha.valida(it) } ?: com.universal.obddashboard.can.EscutaSenha.PADRAO
+
+    /** Grava a senha do veículo (gravação síncrona: logo depois da troca no ESP32, o app pode cair). */
+    fun setEsp32Senha(context: Context, vehicleId: String, senha: String) {
+        require(com.universal.obddashboard.can.EscutaSenha.valida(senha)) { "Senha fora do formato" }
+        prefs(context).edit(commit = true) { putString(Vehicles.scopedKey(KEY_ESP32_SENHA, vehicleId), senha) }
+    }
+
+    /** O ESP32 disse que a senha é a de fábrica (true), própria (false), ou ainda não disse (null). */
+    fun esp32SenhaPadraoVista(context: Context, vehicleId: String = vid(context)): Boolean? =
+        when (prefs(context).getString(Vehicles.scopedKey(KEY_ESP32_SENHA_VISTA, vehicleId), null)) {
+            "padrao" -> true
+            "propria" -> false
+            else -> null
+        }
+
+    fun setEsp32SenhaPadraoVista(context: Context, vehicleId: String, padrao: Boolean) {
+        val v = if (padrao) "padrao" else "propria"
+        val key = Vehicles.scopedKey(KEY_ESP32_SENHA_VISTA, vehicleId)
+        if (prefs(context).getString(key, null) != v) prefs(context).edit { putString(key, v) }
+    }
 
     fun selectedProfileId(context: Context): String =
         prefs(context).getString(KEY_PROFILE, null) ?: ProfileParser.DEFAULT_PROFILE_ID

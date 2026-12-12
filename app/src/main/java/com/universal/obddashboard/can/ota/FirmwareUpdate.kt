@@ -6,6 +6,7 @@ import android.util.Log
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.can.Esp32Info
+import com.universal.obddashboard.can.EscutaSenha
 import com.universal.obddashboard.obd.BluetoothSerialManager
 import com.universal.obddashboard.service.ObdForegroundService
 import kotlinx.coroutines.CancellationException
@@ -23,7 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Ajustes → Conexões → Escuta CAN:
  *
  * 1. confere o pacote do APK; encerra a captura, se houver (a pessoa já confirmou), e espera ela parar;
- * 2. conecta ao ESP32 escolhido para a escuta e espera a "# saude" (até 15 s): só segue com `ota=1` e versão não mais nova;
+ * 2. conecta ao ESP32 escolhido para a escuta (mandando a senha do Bluetooth do veículo, se o firmware 2.7 pedir) e
+ *    espera a "# saude" (até 15 s): só segue com `ota=1` e versão não mais nova;
  * 3. manda a imagem ([OtaProtocol]) mostrando o progresso;
  * 4. depois do reinício, reconecta (até 60 s) e espera a versão nova se confirmar (`ota_estado=ok` ou "# ota confirmada",
  *    até 90 s). A versão antiga ou `ota_voltou=1` = não subiu (o ESP32 voltou sozinho para a anterior).
@@ -134,7 +136,8 @@ object FirmwareUpdate {
         val device = serial.findBondedDevice(names) ?: fail("O ESP32 da escuta não está pareado neste celular.")
 
         set("conectando", null, "Conectando ao ESP32…")
-        val link = connect(serial, device, attempts = 3) ?: fail("Não deu para conectar ao ESP32. Confira se a chave está ligada e o celular perto do carro.")
+        val senha = { AppSettings.esp32Senha(c, vehicleId) }
+        val link = connect(serial, device, senha, attempts = 3) ?: fail("Não deu para conectar ao ESP32. Confira se a chave está ligada e o celular perto do carro.")
         val before: Esp32Info
         try {
             set("conferindo", null, "Esperando o ESP32 dizer a versão (até 15 s)…")
@@ -166,17 +169,19 @@ object FirmwareUpdate {
         }
 
         delay(RESTART_PAUSE_MS)
-        return confirm(c, vehicleId, serial, device, pkg.version, before.firmware)
+        return confirm(c, vehicleId, serial, device, senha, pkg.version, before.firmware)
     }
 
     /** Reconecta depois do reinício e espera a versão nova se confirmar. */
-    private suspend fun confirm(c: Context, vehicleId: String, serial: BluetoothSerialManager, device: BluetoothDevice, version: String, old: String?): Result {
+    private suspend fun confirm(
+        c: Context, vehicleId: String, serial: BluetoothSerialManager, device: BluetoothDevice, senha: () -> String, version: String, old: String?,
+    ): Result {
         set("reconectando", 100, "Reconectando ao ESP32 depois do reinício (até 1 min)…")
         val reconnectUntil = System.currentTimeMillis() + RECONNECT_WINDOW_MS
         var confirmUntil: Long? = null
         var sawPending = false
         while (System.currentTimeMillis() < (confirmUntil ?: reconnectUntil)) {
-            val link = connect(serial, device, attempts = 1)
+            val link = connect(serial, device, senha, attempts = 1)
             if (link == null) {
                 delay(RETRY_PAUSE_MS)
                 continue
@@ -189,6 +194,7 @@ object FirmwareUpdate {
                     val left = confirmUntil - System.currentTimeMillis()
                     if (left <= 0) break
                     val line = link.nextLine(left) ?: break
+                    senhaRecusada(link.senhaResposta)?.let { return Result(false, "$it O firmware $version já foi gravado; confira a versão quando a escuta conectar.") }
                     info = Esp32Info.apply(info, line, System.currentTimeMillis(), 0) ?: continue
                     if (line.startsWith("# saude ")) {
                         remember(c, vehicleId, info)
@@ -217,11 +223,11 @@ object FirmwareUpdate {
         }
     }
 
-    private suspend fun connect(serial: BluetoothSerialManager, device: BluetoothDevice, attempts: Int): BluetoothOtaLink? {
+    private suspend fun connect(serial: BluetoothSerialManager, device: BluetoothDevice, senha: () -> String, attempts: Int): BluetoothOtaLink? {
         repeat(attempts) { n ->
             try {
                 serial.connect(device)
-                return BluetoothOtaLink(serial).also { it.start(scope) }
+                return BluetoothOtaLink(serial, senha).also { it.start(scope) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -244,11 +250,20 @@ object FirmwareUpdate {
                 val left = until - System.currentTimeMillis()
                 if (left <= 0) return null
                 val line = link.nextLine(left) ?: return null
+                senhaRecusada(link.senhaResposta)?.let { fail("$it A versão atual continua.") }
                 info = Esp32Info.apply(info, line, System.currentTimeMillis(), 0) ?: continue
                 if (line.startsWith("# saude ")) return info
             }
         } catch (e: IOException) {
+            senhaRecusada(link.senhaResposta)?.let { fail("$it A versão atual continua.") }
             fail("A conexão com o ESP32 caiu antes de começar. A versão atual continua.")
         }
     }
+
+    /** Mensagem se o ESP32 recusou a senha do Bluetooth nesta conexão (firmware 2.7); null se não. */
+    internal fun senhaRecusada(r: EscutaSenha.Resposta?): String? = when (r) {
+        EscutaSenha.Resposta.Errada -> "o ESP32 recusou a senha do Bluetooth. Digite a senha em Ajustes → Escuta CAN → Senha do Bluetooth."
+        is EscutaSenha.Resposta.Espera -> "o ESP32 recusou a senha do Bluetooth (muitas tentativas erradas). Espere${r.segundos?.let { " $it s" }.orEmpty()} e confira a senha em Ajustes → Escuta CAN."
+        else -> null
+    }?.replaceFirstChar { it.uppercase() }
 }

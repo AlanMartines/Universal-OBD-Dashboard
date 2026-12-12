@@ -47,7 +47,7 @@ object BackupManager {
         val dir = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
         val out = File(dir, "backup_obd_$stamp.zip")
-        val prefs = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE).all
+        val prefs = BackupArchive.settingsPrefsForBackup(context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE).all)
         BackupArchive.write(
             out,
             BackupArchive.Manifest(BackupArchive.FORMAT, BuildConfig.VERSION_NAME, AppDatabase.VERSION, System.currentTimeMillis()),
@@ -86,9 +86,13 @@ object BackupManager {
 
             contents.settingsJson?.let { json ->
                 // Gravação síncrona: os ajustes precisam estar no disco antes de o app reabrir o banco
-                context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                val settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+                // As chaves deste aparelho (senha do Bluetooth da escuta) ficam; as que viessem no backup, não entram
+                val kept = BackupArchive.encodePrefs(BackupArchive.settingsPrefsKeptOnRestore(settings.all))
+                settings.edit(commit = true) {
                     clear()
-                    BackupArchive.decodePrefs(json).forEach { (k, v) -> putPref(k, v) }
+                    BackupArchive.settingsPrefsForBackup(BackupArchive.decodePrefs(json)).forEach { (k, v) -> putPref(k, v as BackupArchive.PrefValue) }
+                    BackupArchive.decodePrefs(kept).forEach { (k, v) -> putPref(k, v) }
                 }
             }
             // IA e servidor: só mistura o que veio (a chave da IA e o pareamento deste aparelho ficam como estão)

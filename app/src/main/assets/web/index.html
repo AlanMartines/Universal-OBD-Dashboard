@@ -632,7 +632,7 @@
             </div>
             <div class="card form" id="can-card" hidden>
               <span class="label">Escuta CAN (ESP32) deste veículo</span>
-              <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta: o app não envia nada ao adaptador. Os sinais vêm do perfil do veículo.</p>
+              <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta a rede do carro: ao adaptador, o app manda só a senha do Bluetooth (firmware 2.7 ou mais novo). Os sinais vêm do perfil do veículo.</p>
               <label>Adaptador de escuta
                 <select id="can-adapter"></select>
               </label>
@@ -652,6 +652,22 @@
                 </div>
                 <progress id="fw-progress" class="fw-progress" max="100" value="0" hidden></progress>
                 <p id="fw-msg" class="small" aria-live="polite"></p>
+              </div>
+              <div id="senha-box" class="fw-box">
+                <span class="label">Senha do Bluetooth</span>
+                <p id="senha-situacao" class="small"></p>
+                <p class="muted small">O ESP32 pede esta senha a cada conexão (o pareamento do Android continua sem PIN). De 4 a 16 letras sem acento ou números.</p>
+                <div class="row" id="senha-trocar-row">
+                  <button id="senha-trocar" class="btn btn-primary" type="button">Trocar a senha</button>
+                </div>
+                <p id="senha-trocar-dica" class="muted small" hidden>Para trocar, a escuta precisa estar conectada (durante uma captura) com a senha aceita.</p>
+                <label>Senha que o app usa
+                  <input id="senha-app" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="Só se a senha foi trocada por outro celular">
+                </label>
+                <div class="row">
+                  <button id="senha-app-salvar" class="btn" type="button">Salvar a senha</button>
+                </div>
+                <p id="senha-msg" class="small" aria-live="polite"></p>
               </div>
             </div>
           </div>
@@ -1220,6 +1236,21 @@
       <button id="fw-dialog-go" class="btn btn-primary" type="button">Atualizar agora</button>
     </div>
   </dialog>
+  <dialog id="senha-dialog" class="app-dialog form" aria-labelledby="senha-dialog-title">
+    <h3 id="senha-dialog-title">Trocar a senha do Bluetooth</h3>
+    <p class="muted small">A senha nova vale para o ESP32 da escuta e fica guardada neste celular. Outro celular vai precisar dela.</p>
+    <label>Senha nova
+      <input id="senha-nova" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16">
+    </label>
+    <label>Repita a senha nova
+      <input id="senha-repetir" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16">
+    </label>
+    <p id="senha-dialog-msg" class="small" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button id="senha-dialog-cancelar" class="btn" type="button">Cancelar</button>
+      <button id="senha-dialog-ok" class="btn btn-primary" type="button">Trocar</button>
+    </div>
+  </dialog>
   <script src="hold.js"></script>
   <script src="dash.js"></script>
   <!-- Ordem importa: app-core primeiro (ponte e utilitários), app-main por último (inicialização). -->
@@ -1242,6 +1273,7 @@
   <script src="app-computador.js"></script>
   <script src="app-direcao.js"></script>
   <script src="app-firmware.js"></script>
+  <script src="app-senha.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

@@ -3,6 +3,9 @@ package com.universal.obddashboard.bridge
 import android.webkit.JavascriptInterface
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.MainActivity
+import com.universal.obddashboard.Vehicles
+import com.universal.obddashboard.can.CanListenLink
+import com.universal.obddashboard.can.EscutaSenha
 import com.universal.obddashboard.can.ota.FirmwarePackage
 import com.universal.obddashboard.can.ota.FirmwareUpdate
 import com.universal.obddashboard.can.ota.OtaOffer
@@ -12,6 +15,7 @@ import org.json.JSONObject
 /**
  * Ponte JavaScript "AndroidFirmware": atualização do firmware do ESP32 da escuta CAN pelo Bluetooth (Ajustes →
  * Conexões → Escuta CAN). O firmware vai dentro do APK; a gravação é uma sessão avulsa ([FirmwareUpdate]).
+ * Também a senha do Bluetooth da escuta (firmware 2.7, [EscutaSenha]): a tela nunca recebe a senha guardada.
  */
 class FirmwareBridge(private val activity: MainActivity) {
 
@@ -55,5 +59,50 @@ class FirmwareBridge(private val activity: MainActivity) {
     fun startFirmwareUpdate(requestId: String, stopCapture: Boolean) = activity.answerAsync(requestId) {
         val r = FirmwareUpdate.run(activity, stopCapture)
         JSONObject().put("ok", r.ok).put("mensagem", r.message).toString()
+    }
+
+    /**
+     * Senha do Bluetooth da escuta do veículo selecionado, para o cartão (sem a senha):
+     * {estado ("pedida", "aceita", "recusada", "espera" ou null), esperaS, padrao (true, false ou null = o ESP32 ainda
+     * não disse), pedeSenha, conectada, podeTrocar, appPadrao (o app ainda usa a de fábrica), configurado}.
+     */
+    @JavascriptInterface
+    fun getEscutaSenha(): String {
+        val vid = Vehicles.selectedId(activity)
+        val visto = CanListenLink.ultimaSenha?.takeIf { it.vehicleId == vid }
+        val padrao = AppSettings.esp32SenhaPadraoVista(activity, vid)
+        val ativa = CanListenLink.ativa?.takeIf { it.vehicleId == vid }
+        val esperaS = visto?.esperaAte?.let { ((it - System.currentTimeMillis()) / 1000).coerceAtLeast(0) }
+        fun s(v: Any?): Any = v ?: JSONObject.NULL
+        return JSONObject()
+            .put("estado", s(visto?.estado)).put("esperaS", s(esperaS)).put("padrao", s(padrao))
+            .put("pedeSenha", visto != null || padrao != null)
+            .put("conectada", ativa != null).put("podeTrocar", ativa?.podeTrocarSenha() == true)
+            .put("appPadrao", AppSettings.esp32Senha(activity, vid) == EscutaSenha.PADRAO)
+            .put("configurado", AppSettings.canAdapterNames(activity).isNotEmpty())
+            .toString()
+    }
+
+    /** "Senha que o app usa": grava sem testar (a próxima conexão usa). {ok, mensagem}. */
+    @JavascriptInterface
+    fun setEscutaSenhaApp(senha: String): String {
+        EscutaSenha.problema(senha)?.let { return JSONObject().put("ok", false).put("mensagem", it).toString() }
+        val vid = Vehicles.selectedId(activity)
+        AppSettings.setEsp32Senha(activity, vid, senha)
+        CanListenLink.esquecerRecusa(vid)
+        return JSONObject().put("ok", true).put("mensagem", "Senha salva. O app usa esta senha na próxima conexão com a escuta.").toString()
+    }
+
+    /** Troca a senha no ESP32 pela conexão da escuta em andamento e responde no fim (window.onBridgeResult): {ok, mensagem}. */
+    @JavascriptInterface
+    fun trocarEscutaSenha(requestId: String, nova: String, repetida: String) = activity.answerAsync(requestId) {
+        val problema = EscutaSenha.problemaTroca(nova, repetida)
+        val link = CanListenLink.ativa?.takeIf { it.vehicleId == Vehicles.selectedId(activity) }
+        val (ok, mensagem) = when {
+            problema != null -> false to problema
+            link == null -> false to "Para trocar, a escuta precisa estar conectada com a senha aceita."
+            else -> link.trocarSenha(nova)
+        }
+        JSONObject().put("ok", ok).put("mensagem", mensagem).toString()
     }
 }

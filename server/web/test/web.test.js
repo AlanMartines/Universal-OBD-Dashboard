@@ -1619,6 +1619,14 @@ describe('saúde do adaptador e do app', () => {
     assert.match(voltou.value, /não subiu/);
     assert.equal(voltou.warn, true);
     assert.match(linha({ firmware: '2.5', ota: false }).value, /só pelo cabo USB/);
+    // Senha do Bluetooth (firmware 2.7): os mesmos textos do app; firmware antigo não diz nada
+    const senha = (adapter) => buildAdapterStatus({ updatedAt: '2026-12-12T12:00:00Z', adapter }).rows.find((r) => r.label === 'Senha do Bluetooth');
+    const padrao = senha({ firmware: '2.7', senhaPadrao: true });
+    assert.equal(padrao.value, 'Padrão de fábrica (1234): troque no app.');
+    assert.equal(padrao.warn, true);
+    assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).value, 'Própria.');
+    assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).warn, false);
+    assert.equal(senha({ firmware: '2.6' }), undefined);
   });
 });
 

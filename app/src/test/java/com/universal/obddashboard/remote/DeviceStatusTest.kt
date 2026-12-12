@@ -42,6 +42,15 @@ class DeviceStatusTest {
         assertFalse(DeviceStatus.adapterJson(info.copy(otaEstado = "outro", particao = "a b"), 5L).has("otaEstado"))
     }
 
+    @Test fun adapterJsonCarriesOnlyWhetherThePasswordIsTheFactoryOne() {
+        val a = DeviceStatus.adapterJson(info.copy(firmware = "2.7", senhaPadrao = true, senhaEstado = "aceita"), 5L)
+        assertEquals(true, a.getBoolean("senhaPadrao"))
+        assertFalse(a.has("senhaEstado"))
+        assertFalse("a senha nunca vai", a.toString().contains("1234"))
+        assertEquals(false, DeviceStatus.adapterJson(info.copy(senhaPadrao = false), 5L).getBoolean("senhaPadrao"))
+        assertFalse(DeviceStatus.adapterJson(info, 5L).has("senhaPadrao"))
+    }
+
     @Test fun countersDoNotForceAnUploadButFirmwareChangesDo() {
         val body = { i: Esp32Info, now: Long -> DeviceStatus.build(DeviceStatus.adapterJson(i, now), null, JSONArray(), "0.9.119") }
         val a = body(info, 1L)

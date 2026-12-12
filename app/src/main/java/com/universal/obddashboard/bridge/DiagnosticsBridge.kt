@@ -84,7 +84,7 @@ class DiagnosticsBridge(private val activity: MainActivity) {
             else -> {
                 val latest = java.util.concurrent.ConcurrentHashMap<String, Double>()
                 var status = ""
-                val link = CanListenLink(activity, loaded.canSignals, { v, _ -> latest.putAll(v) }, { status = it })
+                val link = CanListenLink(activity, loaded.canSignals, { v, _ -> latest.putAll(v) }, { status = it }, vehicleId = com.universal.obddashboard.Vehicles.selectedId(activity))
                 link.run(names, seconds.coerceIn(5, 60) * 1000L)
                 val values = JSONArray()
                 loaded.canSignals.forEach { s ->

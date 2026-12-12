@@ -518,6 +518,7 @@ class MainActivity : ComponentActivity() {
                     .put("uptimeS", i.uptimeS ?: JSONObject.NULL).put("abnormalRestarts", i.abnormalRestarts ?: JSONObject.NULL)
                     .put("ota", i.ota ?: JSONObject.NULL).put("particao", i.particao ?: JSONObject.NULL)
                     .put("otaEstado", i.otaEstado ?: JSONObject.NULL).put("otaVoltou", i.otaVoltou ?: JSONObject.NULL)
+                    .put("senhaPadrao", i.senhaPadrao ?: JSONObject.NULL).put("senhaEstado", i.senhaEstado ?: JSONObject.NULL)
             } ?: JSONObject.NULL)
             // Última falha gravada pelo ESP32 (guardada no aparelho) e por que o Android fechou o app: aba Sensores
             .put("espFault", com.universal.obddashboard.remote.DeviceStatus.lastFault(this, Vehicles.selectedId(this)) ?: JSONObject.NULL)

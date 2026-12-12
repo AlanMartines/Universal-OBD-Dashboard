@@ -60,6 +60,9 @@ export function buildAdapterStatus(status) {
     if (a.otaVoltou) rows.push(['Atualização pelo app', 'A última atualização não subiu; o ESP32 voltou para a versão anterior.', true]);
     else if (a.ota === true) rows.push(['Atualização pelo app', a.otaEstado === 'pendente' ? 'Versão nova gravada, esperando se confirmar.' : `Aceita${a.particao ? ` (área ${a.particao})` : ''}.`]);
     else if (a.ota === false) rows.push(['Atualização pelo app', 'Gravação só pelo cabo USB: este firmware não aceita atualização pelo app.']);
+    // Senha do Bluetooth da escuta (firmware 2.7): os mesmos textos do cartão do app; a senha nunca vem ao painel
+    if (a.senhaPadrao === true) rows.push(['Senha do Bluetooth', 'Padrão de fábrica (1234): troque no app.', true]);
+    else if (a.senhaPadrao === false) rows.push(['Senha do Bluetooth', 'Própria.']);
     if (a.bootReason) rows.push(['Último início', BOOT_REASON[a.bootReason] ?? a.bootReason, BOOT_ABNORMAL.has(a.bootReason)]);
     if (a.uptimeS != null) rows.push(['Ligado há', duration(a.uptimeS)]);
     if (a.abnormalRestarts) rows.push(['Reinícios anormais (desde a energia)', String(a.abnormalRestarts), true]);
