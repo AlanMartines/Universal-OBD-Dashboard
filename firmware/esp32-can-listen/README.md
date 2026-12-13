@@ -4,6 +4,17 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 2.9: atualização pelo app sem perder bytes
+
+Na primeira atualização pelo app num ESP32 de verdade (2.7 → 2.8), o envio parava no meio ("O ESP32 parou de responder durante a gravação"). A biblioteca BluetoothSerial do pacote esp32 guarda o que chega numa fila de 512 bytes e descarta o que não cabe, sem avisar; com blocos de 4 KB, às vezes parte de um bloco se perdia, e o ESP32 ficava esperando bytes que não vinham.
+
+- A 2.9 recebe os bytes direto da biblioteca (`bt.onData`) numa área própria de 8 KB, maior que um bloco inteiro. A atualização e os comandos (`SENHA`, `SENHA-NOVA`, `OTA`) leem dela.
+- Antes de `# ota pronto`, o ESP32 espera esvaziar o que já estava na saída (até 2 s), e, durante a atualização, a resposta que o Bluetooth recusar é tentada de novo.
+- A cada conexão nova, o que sobrou da anterior é descartado antes de pedir a senha.
+- A `# saude` ganha `bt_rx_perdidos=` (bytes que não couberam na área nova; o normal é 0).
+
+**Para sair da 2.7 ou da 2.8, grave a 2.9 pelo cabo** (passos em [Gravar](#gravar)): a recepção delas tem o defeito, e a atualização pelo app pode parar no meio. Da 2.9 em diante, as atualizações vão pelo app.
+
 ## Versão 2.8: correção do BMP180
 
 Da 2.3 à 2.7, o BMP180 às vezes mandava picos de temperatura (50 a 90 °C) e de pressão (980 a 1.080 hPa) no meio das leituras normais, e o app mostrava a altitude errada (até centenas de metros abaixo do nível do mar). A causa estava no prazo da conversão: ele contava do começo da volta da tarefa dos sensores, mas o pedido ao BMP180 só saía depois de esvaziar o FIFO do LSM6DS3 e de ler a bússola. Na volta seguinte, a leitura às vezes chegava antes do fim da conversão, e a temperatura saía com o registro ainda cheio da pressão anterior; compensada por essa temperatura, a pressão subia junto.
@@ -12,7 +23,7 @@ Da 2.3 à 2.7, o BMP180 às vezes mandava picos de temperatura (50 a 90 °C) e d
 - Medida fora da faixa do sensor (−40 a 85 °C, 300 a 1.100 hPa) não entra na média.
 - A `# saude` ganha `bmp_descartes=` (medidas descartadas desde que o ESP32 ligou; o normal é 0).
 
-As linhas são as mesmas da 2.7. Com a 2.7 no carro, a 2.8 vai pelo app (Ajustes, cartão da escuta CAN).
+As linhas são as mesmas da 2.7.
 
 ## Versão 2.7: senha do Bluetooth
 
@@ -245,7 +256,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.8` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.9` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 

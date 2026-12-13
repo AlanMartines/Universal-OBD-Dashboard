@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.8.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.9.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -102,6 +102,16 @@
  *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
  *   gravação volta a ser só pelo cabo.
  *
+ * O que muda da 2.8 (atualização pelo app que parava no meio; as linhas são as mesmas):
+ * - Até a 2.8, o que chegava pelo Bluetooth passava pela fila da BluetoothSerial, de 512 bytes, que descarta o que não
+ *   cabe sem avisar. Na primeira atualização real (2.7 → 2.8, 13/12), parte de um bloco de 4 KB se perdia e o ESP32
+ *   ficava esperando bytes que não vinham. Agora a biblioteca entrega os bytes direto (bt.onData) numa área própria de
+ *   ENTRADA_TAM (8 KB, mais que um bloco inteiro), e a atualização e os comandos leem dela. O que não couber (não deve
+ *   acontecer: o app manda um bloco e espera a resposta) conta em bt_rx_perdidos, na "# saude".
+ * - Antes de "# ota pronto", espera esvaziar o que já estava na saída (até 2 s), e durante a atualização a resposta
+ *   que o Bluetooth recusar (fila de envio cheia) é tentada de novo, em vez de se perder.
+ * - Da 2.9 em diante, as atualizações pelo app usam esse caminho. Para sair da 2.7 ou da 2.8, grave a 2.9 pelo cabo.
+ *
  * O que muda da 2.7 (correção do BMP180; as linhas são as mesmas):
  * - Da 2.3 à 2.7, o prazo da conversão do BMP180 contava do começo da volta da tarefa dos sensores, mas o pedido só saía
  *   depois de esvaziar o FIFO do LSM6DS3 e de ler a bússola. Na volta seguinte (sem o LSM6DS3), a leitura às vezes
@@ -145,7 +155,7 @@
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0 senha=padrao
- *     bmp_descartes=0 (2.8)
+ *     bmp_descartes=0 (2.8) bt_rx_perdidos=0 (2.9)
  * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
  *   # ota erro motivo=sha / # ota confirmada
  * Senha do Bluetooth (2.7): # senha pedida v=2.7 / # senha ok senha=padrao / # senha errada / # senha espera s=60 /
@@ -181,7 +191,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "2.8"
+#define VERSAO "2.9"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -341,7 +351,10 @@ void tarefaSaida(void *) {
       if (bt.hasClient() && btAutorizado) {
         uint32_t t0 = millis();
         // Só espera com a fila da biblioteca cheia; cheia por 1 s, ela recusa o bloco (devolve 0)
-        if (bt.write(bloco, n) != n) btFalhas += n;
+        size_t foi = bt.write(bloco, n);
+        // Durante a atualização, a resposta não pode se perder: tenta de novo o que a biblioteca recusou (2.9)
+        for (int i = 0; foi < n && otaAtiva && i < 4 && bt.hasClient(); i++) foi += bt.write(bloco + foi, n - foi);
+        if (foi != n) btFalhas += n - foi;
         uint32_t espera = millis() - t0;
         btEnvios++;
         btBytes += n;
@@ -1228,6 +1241,28 @@ uint32_t lastStats = 0;
 const char *motivoInicio = "desconhecido";
 std::atomic<uint32_t> btConexoes{0}, btQuedas{0}, btEngasgos{0};
 
+// Entrada do Bluetooth (2.9): a BluetoothSerial entrega os bytes direto aqui (bt.onData), sem a fila dela de 512 bytes,
+// que descarta o que não cabe. Um só escritor (a tarefa do Bluetooth) e um só leitor (o loop): o stream buffer do
+// FreeRTOS dispensa trava nesse caso.
+const size_t ENTRADA_TAM = 8192;
+StreamBufferHandle_t entradaBuf = nullptr;
+std::atomic<uint32_t> btEntradaPerdidos{0};
+bool btEntradaNova = false;   // conexão nova: a linha pela metade da conexão anterior não vale (só o loop usa)
+
+// Descarta o que sobrou na entrada (restos de uma atualização que falhou, por exemplo). Só o loop chama.
+void btEntradaLimpa() {
+  uint8_t lixo[64];
+  while (entradaBuf && xStreamBufferReceive(entradaBuf, lixo, sizeof(lixo), 0) > 0) {
+  }
+  btEntradaNova = true;
+}
+
+void btRecebe(const uint8_t *dados, size_t n) {
+  if (!entradaBuf || !n) return;
+  size_t ok = xStreamBufferSend(entradaBuf, dados, n, 0);
+  if (ok < n) btEntradaPerdidos += n - ok;
+}
+
 // Linha "# falha" do último travamento (2.5). Fica na memória RTC, e não só na RAM, porque o descanso termina num
 // reinício (ESP.restart): se o app não conectou antes de o carro dormir, a linha ainda sai na próxima conexão. Só a
 // falta de energia apaga (aí falhaMark não confere e tudo recomeça). O core dump da flash é apagado logo depois da
@@ -1464,6 +1499,7 @@ void otaExecuta(char *cab) {
   mbedtls_sha256_init(&ctx);
   mbedtls_sha256_starts(&ctx, 0);
   static uint8_t bloco[OTA_BLOCO];
+  esperaSaida(2000);   // o que já estava na fila de saída sai antes (2.9): as respostas da atualização não esperam atrás
   sendOta("# ota pronto bloco=4096");
   size_t recebido = 0;
   const char *falha = nullptr;
@@ -1473,16 +1509,13 @@ void otaExecuta(char *cab) {
     uint32_t t0 = millis();
     while (n < quer) {
       esp_task_wdt_reset();
-      int disp = bt.available();
-      if (disp > 0) {
-        size_t pega = (size_t)disp < quer - n ? (size_t)disp : quer - n;
-        n += bt.readBytes(bloco + n, pega);
+      size_t veio = xStreamBufferReceive(entradaBuf, bloco + n, quer - n, pdMS_TO_TICKS(20));
+      if (veio > 0) {
+        n += veio;
         t0 = millis();
       } else if (millis() - t0 > OTA_ESPERA_MS || !bt.hasClient()) {
         falha = "tempo";
         break;
-      } else {
-        delay(2);
       }
     }
     if (falha) break;
@@ -1631,6 +1664,7 @@ void senhaVigia() {
   if (btAbriu.exchange(false)) {
     senhaDerrubaEm = 0;
     delay(200);   // dá tempo de a conexão assentar
+    btEntradaLimpa();   // 2.9: nada da conexão anterior se mistura com a senha desta
     senhaDireta("# senha pedida v=" VERSAO);
   }
   if (!bt.hasClient() || btAutorizado) {
@@ -1672,9 +1706,15 @@ void btEntrada() {
   static char linha[OTA_LINHA_TAM];
   static size_t n = 0;
   static bool descarta = false;
-  while (bt.available() > 0) {
-    int c = bt.read();
-    if (c < 0) break;
+  if (btEntradaNova) {
+    btEntradaNova = false;
+    n = 0;
+    descarta = false;
+  }
+  uint8_t b;
+  // Um byte por vez: depois da linha "OTA ...", o resto fica na entrada para a própria atualização ler
+  while (entradaBuf && xStreamBufferReceive(entradaBuf, &b, 1, 0) == 1) {
+    char c = (char)b;
     if (c == '\n' || c == '\r') {
       if (!descarta && n >= 4) {
         linha[n] = 0;
@@ -1720,6 +1760,8 @@ void setup() {
   wdtConfigura();
   xTaskCreatePinnedToCore(tarefaSaida, "saida", 4096, nullptr, 3, &tarefaSaidaH, 0);
 
+  entradaBuf = xStreamBufferCreate(ENTRADA_TAM, 1);
+  bt.onData(btRecebe);   // 2.9: os bytes vêm direto para a entradaBuf, sem a fila de 512 bytes da biblioteca
   bt.register_callback(btEvento);
   if (!bt.begin(BT_NAME)) sendLine("# ERRO Bluetooth nao iniciou; seguindo so pela USB");
   if (BT_POTENCIA_REDUZIDA) esp_bredr_tx_power_set(ESP_PWR_LVL_N0, ESP_PWR_LVL_P3);
@@ -1790,7 +1832,7 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu bt_rx_perdidos=%lu",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1801,7 +1843,7 @@ void loop() {
              (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
              (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
              otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao",
-             (unsigned long)bmpDescartes);
+             (unsigned long)bmpDescartes, (unsigned long)btEntradaPerdidos.load());
     sendLine(line);
   }
   delay(10);
