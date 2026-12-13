@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.124] - 2026-12-12
+
 ### Corrigido
 - **Firmware 2.8: picos do BMP180.** Da 2.3 à 2.7, a temperatura às vezes era lida antes do fim da conversão e saía com 50 a 90 °C; compensada por ela, a pressão subia junto (980 a 1.080 hPa), e a altitude chegava a centenas de metros abaixo do nível do mar. O prazo da conversão agora conta do instante do pedido, e a leitura espera o próprio sensor avisar que terminou; medida fora da faixa do sensor não entra na média, e a saúde do ESP32 conta as descartadas (`bmp_descartes`). Com a 2.7 no carro, a 2.8 vai pelo app.
 - **App: saltos impossíveis da pressão e da temperatura do ESP32 ficam de fora.** Uma leitura só vale se ficar perto da anterior (um degrau verdadeiro passa a valer depois de três leituras que concordam), o que protege a altitude e a carga do motor com qualquer firmware. A linha crua continua na gravação de diagnóstico.
