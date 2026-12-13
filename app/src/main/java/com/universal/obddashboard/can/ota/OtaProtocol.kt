@@ -1,6 +1,7 @@
 package com.universal.obddashboard.can.ota
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import java.io.IOException
 
 /**
@@ -23,7 +24,11 @@ class OtaException(message: String, val espReason: String? = null) : Exception(m
  *
  * 1. o app manda `OTA <tamanho> <sha256> <assinatura>\n`;
  * 2. o ESP32 responde `# ota pronto bloco=4096`;
- * 3. o app manda blocos crus de min(bloco, restante) bytes e, depois de cada um, espera `# ota recebido=<total>`;
+ * 3. o app manda blocos crus de min(bloco, restante) bytes e, depois de cada um, espera `# ota recebido=<total>`. Cada
+ *    bloco sai em pedaços de [chunkBytes] com [chunkPauseMs] entre eles: a BluetoothSerial do pacote esp32 3.0.7 guarda
+ *    o que chega numa fila de 512 bytes e descarta o que não cabe, sem avisar. Com o bloco de 4 KB de uma vez, alguns
+ *    bytes se perdiam e o ESP32 ficava esperando o resto (a primeira atualização real, 2.7 → 2.8, parou no terceiro bloco);
+
  * 4. no fim, o ESP32 confere o SHA-256 e a assinatura: `# ota verificado` e `# ota reiniciando` (a conexão cai);
  * 5. qualquer falha vem como `# ota erro motivo=<...>`: a versão antiga continua intacta.
  *
@@ -34,6 +39,9 @@ class OtaProtocol(
     private val link: OtaLink,
     private val responseTimeoutMs: Long = RESPONSE_TIMEOUT_MS,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val chunkBytes: Int = CHUNK_BYTES,
+    private val chunkPauseMs: Long = CHUNK_PAUSE_MS,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     /** Etapas do envio, para a tela. */
     enum class Step { HEADER, SENDING, VERIFYING, RESTARTING }
@@ -54,8 +62,15 @@ class OtaProtocol(
         var sent = 0
         while (sent < total) {
             val n = minOf(block, total - sent)
-            io { link.send(pkg.bytes.copyOfRange(sent, sent + n)) }
-            sent += n
+            val end = sent + n
+            var off = sent
+            while (off < end) {
+                val m = minOf(chunkBytes, end - off)
+                io { link.send(pkg.bytes.copyOfRange(off, off + m)) }
+                off += m
+                if (off < end) pause(chunkPauseMs)
+            }
+            sent = end
             val ack = expect("recebido")
             val got = RECEIVED.find(ack)?.groupValues?.get(1)?.toLongOrNull()
             if (got != sent.toLong()) throw OtaException("O ESP32 recebeu um pedaço fora de ordem. Tente de novo; a versão atual continua.")
@@ -102,6 +117,10 @@ class OtaProtocol(
     companion object {
         const val RESPONSE_TIMEOUT_MS = 15_000L
         const val MAX_BLOCK = 4096
+
+        /** Pedaço de cada envio e a pausa entre eles: no máximo ~256 bytes na fila de 512 do ESP32 (~25 KB/s, ~1 min). */
+        const val CHUNK_BYTES = 256
+        const val CHUNK_PAUSE_MS = 10L
         private const val MIN_BLOCK = 256
         private const val PREFIX = "# ota "
         private val READY = Regex("\\bbloco=(\\d+)")

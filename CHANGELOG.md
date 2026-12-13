@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **App: atualização do firmware pelo app parava no começo.** A biblioteca de Bluetooth do ESP32 guarda o que chega numa fila de 512 bytes e descarta o que não cabe, sem avisar; o app mandava cada bloco de 4 KB de uma vez, e na primeira atualização real (2.7 → 2.8) o ESP32 ficou esperando bytes perdidos no terceiro bloco ("O ESP32 parou de responder durante a gravação"). Agora cada bloco sai em pedaços de 256 bytes, com 10 ms entre eles: a atualização leva cerca de 1 minuto e funciona com o firmware que já está no ESP32.
+
 ## [0.9.124] - 2026-12-12
 
 ### Corrigido

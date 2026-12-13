@@ -29,6 +29,7 @@ class OtaProtocolTest {
         val out = ArrayDeque<String>()
         var header: String? = null
         val data = ByteArrayOutputStream()
+        /** Tamanho de cada envio (pedaço) depois do cabeçalho. */
         val blocks = mutableListOf<Int>()
 
         init {
@@ -47,6 +48,7 @@ class OtaProtocolTest {
             blocks += data.size
             this.data.write(data)
             val total = this.data.size()
+            if (total % 4096 != 0 && total != 10_240) return   // como o firmware: responde só com o bloco inteiro
             if (errorAfterBytes != null && total >= errorAfterBytes) { out += "# ota erro motivo=$errorReason"; return }
             if (silentAfterBytes != null && total >= silentAfterBytes) return
             out += "# ota recebido=$total"
@@ -74,13 +76,23 @@ class OtaProtocolTest {
         val steps = mutableListOf<Pair<OtaProtocol.Step, Int>>()
         OtaProtocol(esp).send(pkg) { s, done, _ -> steps += s to done }
         assertEquals("OTA 10240 ${pkg.sha256} 3006020101020101\n", esp.header)
-        assertEquals(listOf(4096, 4096, 2048), esp.blocks)
+        assertEquals(List(40) { 256 }, esp.blocks)
         assertArrayEquals(bin, esp.data.toByteArray())
         assertEquals(
             listOf(OtaProtocol.Step.HEADER to 0, OtaProtocol.Step.SENDING to 4096, OtaProtocol.Step.SENDING to 8192,
                 OtaProtocol.Step.SENDING to 10_240, OtaProtocol.Step.VERIFYING to 10_240, OtaProtocol.Step.RESTARTING to 10_240),
             steps,
         )
+    }
+
+    @Test fun blocksGoInSmallPiecesWithPausesBetweenThem() = runBlocking {
+        val esp = FakeEsp32()
+        val pauses = mutableListOf<Long>()
+        OtaProtocol(esp, chunkBytes = 1000, chunkPauseMs = 7, pause = { pauses += it }).send(pkg)
+        // 4096 = 4 × 1000 + 96; o último bloco (2048) = 2 × 1000 + 48; sem pausa depois do fim de cada bloco
+        assertEquals(listOf(1000, 1000, 1000, 1000, 96, 1000, 1000, 1000, 1000, 96, 1000, 1000, 48), esp.blocks)
+        assertEquals(List(10) { 7L }, pauses)
+        assertArrayEquals(bin, esp.data.toByteArray())
     }
 
     @Test fun connectionDropAfterVerifiedIsTheRestart() = runBlocking {
@@ -93,7 +105,7 @@ class OtaProtocolTest {
         assertEquals("gravacao", e.espReason)
         assertTrue(e.message!!, e.message!!.startsWith("Falhou a gravação na memória do ESP32."))
         assertTrue(e.message!!.endsWith("A versão atual continua."))
-        assertEquals(listOf(4096, 4096), esp.blocks) // parou: não mandou o terceiro bloco
+        assertEquals(8192, esp.data.size()) // parou: não mandou o terceiro bloco
     }
 
     @Test fun signatureRefusedAtTheEnd() {
@@ -107,7 +119,7 @@ class OtaProtocolTest {
         val e = failure { OtaProtocol(esp).send(pkg) }
         assertEquals(null, e.espReason)
         assertTrue(e.message!!, e.message!!.contains("parou de responder"))
-        assertEquals(listOf(4096), esp.blocks)
+        assertEquals(4096, esp.data.size())
     }
 
     @Test fun timeoutWithoutReady() {
