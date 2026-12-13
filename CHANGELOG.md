@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.126] - 2026-12-13
+
 ### Corrigido
 - **Firmware 2.9: atualização pelo app sem perder bytes.** A biblioteca de Bluetooth do ESP32 guardava o que chega numa fila de 512 bytes e descartava o que não cabia, e a atualização pelo app parava no meio mesmo com o envio em pedaços. A 2.9 recebe os bytes direto numa área própria de 8 KB, maior que um bloco inteiro; antes de começar, espera esvaziar a saída, e a resposta que o Bluetooth recusar é tentada de novo. A saúde do ESP32 conta os bytes que não couberam (`bt_rx_perdidos`). Para sair da 2.7 ou da 2.8, a 2.9 precisa ser gravada uma vez pelo cabo; da 2.9 em diante, as atualizações vão pelo app.
 
