@@ -560,7 +560,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             result.drivingStyle?.let { AppSettings.setDrivingStyle(this, vehicleId, it) }
             sampleMarks.onResult(result.driveEvents, result.timedRuns, result.driveMetrics)
             result.driveEvents.forEach { e ->
-                recorder?.event("drive_event") { put("type", e.type.code); put("g", e.g); put("kmh", e.speedKmh) }
+                recorder?.event("drive_event") { put("kind", e.type.code); put("g", e.g); put("kmh", e.speedKmh) }
             }
             result.atmosphericKpa?.let { AppSettings.setAtmosphericKpa(this, it) }
             result.imuCalibration?.let { AppSettings.setImuCalibration(this, it, vehicleId) }

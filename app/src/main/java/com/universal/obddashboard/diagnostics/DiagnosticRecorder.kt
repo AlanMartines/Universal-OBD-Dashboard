@@ -44,6 +44,7 @@ class DiagnosticRecorder(
                 put("t", clock())
                 put("type", type)
                 fields()
+                put("type", type)   // um campo "type" do evento não troca o tipo do registro (a chave fica no lugar)
             }.toString()
         } catch (e: Exception) {
             buildJsonObject { put("t", clock()); put("type", "recorder_error"); put("error", e.toString()) }.toString()

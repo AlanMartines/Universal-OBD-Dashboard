@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.7.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.8.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -102,6 +102,15 @@
  *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
  *   gravação volta a ser só pelo cabo.
  *
+ * O que muda da 2.7 (correção do BMP180; as linhas são as mesmas):
+ * - Da 2.3 à 2.7, o prazo da conversão do BMP180 contava do começo da volta da tarefa dos sensores, mas o pedido só saía
+ *   depois de esvaziar o FIFO do LSM6DS3 e de ler a bússola. Na volta seguinte (sem o LSM6DS3), a leitura às vezes
+ *   chegava antes do fim da conversão: a temperatura saía com o registro ainda cheio da pressão anterior (50 a 90 °C) e,
+ *   compensada por ela, a pressão subia junto (980 a 1.080 hPa). Agora o prazo conta do instante do pedido, e a leitura
+ *   só acontece com o bit Sco (0xF4, bit 5) em 0, que o próprio sensor zera ao terminar a conversão.
+ * - Medida fora da faixa do sensor (-40 a 85 °C, 300 a 1.100 hPa) não entra na média.
+ * - Na "# saude": bmp_descartes (medidas descartadas desde que o ESP32 ligou).
+ *
  * O que muda da 2.6 (senha do Bluetooth; com a senha certa, as linhas são as mesmas):
  * - O pareamento do Android continua sem PIN (o pacote esp32 vem com o pareamento seguro, SSP, que já cifra o
  *   enlace). A senha é pedida na própria conexão: logo que ela abre, sai "# senha pedida v=2.7", e nada mais sai pelo
@@ -136,6 +145,7 @@
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0 senha=padrao
+ *     bmp_descartes=0 (2.8)
  * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
  *   # ota erro motivo=sha / # ota confirmada
  * Senha do Bluetooth (2.7): # senha pedida v=2.7 / # senha ok senha=padrao / # senha errada / # senha espera s=60 /
@@ -171,7 +181,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "2.7"
+#define VERSAO "2.8"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -606,6 +616,9 @@ void bmpCalcula(int32_t ut, int32_t up, float &tempC, int32_t &pa) {
 // Máquina de estados, sem esperar parado: a cada BMP_CICLO_MS pede a pressão (OSS 3: até 25,5 ms de conversão; volta
 // 30 ms depois). A cada BMP_TEMP_MS pede antes a temperatura (até 4,5 ms; volta 10 ms depois), que a compensação usa.
 // A cada BMP_ENVIA_MS manda a média das pressões e das temperaturas do último segundo (4 e 1 medidas).
+// O prazo conta de millis() no instante do pedido (o "agora" da volta é de antes do FIFO do LSM6DS3 e da bússola), e a
+// leitura espera o bit Sco (0xF4, bit 5) voltar a 0: o sensor o zera ao terminar a conversão (2.8). Sem isso, da 2.3 à
+// 2.7 a temperatura às vezes era lida no meio da conversão e saía com o resultado anterior (o da pressão).
 enum BmpFase { BMP_PARADO, BMP_TEMP, BMP_PRESSAO };
 BmpFase bmpFase = BMP_PARADO;
 uint32_t bmpPronto = 0, bmpUltimo = 0, bmpTempUltima = 0, bmpEnviou = 0;
@@ -613,6 +626,20 @@ int32_t bmpUt = 0;
 int32_t bmpSomaPa = 0;
 float bmpSomaTemp = 0;
 uint8_t bmpN = 0;
+uint32_t bmpDescartes = 0;            // medidas fora da faixa do sensor (na "# saude")
+const uint32_t BMP_DESISTE_MS = 100;  // Sco preso em 1 depois do prazo: desiste da medida e recomeça o ciclo
+
+// Pronto para ler: o prazo passou e o sensor terminou a conversão (Sco em 0). Falha no I2C ou Sco preso por
+// BMP_DESISTE_MS: volta a BMP_PARADO (o aviso de "sem resposta" continua com a tarefa dos sensores).
+bool bmpConversaoPronta(uint32_t agora) {
+  if ((int32_t)(agora - bmpPronto) < 0) return false;
+  uint8_t ctrl = 0;
+  if (!i2cRead(BMP_ADDR, 0xF4, &ctrl, 1) || ((ctrl & 0x20) && agora - bmpPronto > BMP_DESISTE_MS)) {
+    bmpFase = BMP_PARADO;
+    return false;
+  }
+  return !(ctrl & 0x20);
+}
 
 void bmpEnvia(uint32_t agora) {
   if (agora - bmpEnviou < BMP_ENVIA_MS) return;
@@ -633,26 +660,26 @@ void bmpPasso(uint32_t agora) {
       if (agora - bmpUltimo < BMP_CICLO_MS) break;
       bmpUltimo = agora;
       if (!bmpTemUt || agora - bmpTempUltima >= BMP_TEMP_MS) {
-        if (i2cWrite(BMP_ADDR, 0xF4, 0x2E)) { bmpFase = BMP_TEMP; bmpPronto = agora + 10; }
+        if (i2cWrite(BMP_ADDR, 0xF4, 0x2E)) { bmpFase = BMP_TEMP; bmpPronto = millis() + 10; }
       } else if (i2cWrite(BMP_ADDR, 0xF4, 0x34 + (BMP_OSS << 6))) {
         bmpFase = BMP_PRESSAO;
-        bmpPronto = agora + 30;
+        bmpPronto = millis() + 30;
       }
       break;
     case BMP_TEMP:
-      if ((int32_t)(agora - bmpPronto) < 0) break;
+      if (!bmpConversaoPronta(agora)) break;
       if (i2cRead(BMP_ADDR, 0xF6, b, 2) && i2cWrite(BMP_ADDR, 0xF4, 0x34 + (BMP_OSS << 6))) {
         bmpUt = (b[0] << 8) | b[1];
         bmpTemUt = true;
         bmpTempUltima = agora;
         bmpFase = BMP_PRESSAO;
-        bmpPronto = agora + 30;
+        bmpPronto = millis() + 30;
       } else {
         bmpFase = BMP_PARADO;
       }
       break;
     case BMP_PRESSAO: {
-      if ((int32_t)(agora - bmpPronto) < 0) break;
+      if (!bmpConversaoPronta(agora)) break;
       bmpFase = BMP_PARADO;
       if (!i2cRead(BMP_ADDR, 0xF6, b, 3)) break;
       int32_t up = (((int32_t)b[0] << 16) | ((int32_t)b[1] << 8) | b[2]) >> (8 - BMP_OSS);
@@ -660,6 +687,10 @@ void bmpPasso(uint32_t agora) {
       int32_t pa;
       bmpCalcula(bmpUt, up, tempC, pa);
       bmpRespondeu = agora;
+      if (tempC < -40 || tempC > 85 || pa < 30000 || pa > 110000) {   // fora da faixa do sensor: não entra na média
+        bmpDescartes++;
+        break;
+      }
       bmpSomaPa += pa;
       bmpSomaTemp += tempC;
       bmpN++;
@@ -1759,7 +1790,7 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1769,7 +1800,8 @@ void loop() {
              (unsigned long)btEsperaTotalMs.exchange(0), (unsigned long)btEnvios.exchange(0),
              (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
              (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
-             otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao");
+             otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao",
+             (unsigned long)bmpDescartes);
     sendLine(line);
   }
   delay(10);

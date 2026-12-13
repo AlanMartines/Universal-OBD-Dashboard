@@ -45,6 +45,9 @@ class CanListenLink(
 
     private val decoder = CanDecoder(signals)
 
+    /** Saltos impossíveis do BMP180 (firmware 2.3 a 2.7) ficam de fora; a linha crua continua na gravação. */
+    private val ambient = AmbientFilter()
+
     @Volatile var frames = 0L
         private set
     @Volatile var decoded = 0L
@@ -154,7 +157,7 @@ class CanListenLink(
             }
             return
         }
-        Slcan.parseAmbient(line)?.let { onValues(it, System.currentTimeMillis()); return }
+        Slcan.parseAmbient(line)?.let { ambient.accept(it, now)?.let { v -> onValues(v, now) }; return }
         Slcan.parseImu(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseImu2(line)?.let { onValues(it, System.currentTimeMillis()); return }
         Slcan.parseMag(line)?.let { onValues(it, System.currentTimeMillis()); return }

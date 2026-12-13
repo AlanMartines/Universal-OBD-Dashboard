@@ -91,6 +91,17 @@ class DiagnosticRecordingTest {
         assertTrue(e.str("stack")!!.contains("IllegalStateException"))
     }
 
+    @Test fun eventFieldNamedTypeDoesNotReplaceRecordType() {
+        val f = File(tmp.root, "diag_z.jsonl")
+        val rec = DiagnosticRecorder(f)
+        rec.event("drive_event") { put("type", 1); put("kind", 1); put("g", 0.35) }
+        rec.close()
+        val e = lines(f).single()
+        assertEquals("drive_event", e.str("type"))
+        assertEquals("1", e.str("kind"))
+        assertEquals(listOf("t", "type", "kind", "g"), e.keys.toList())
+    }
+
     @Test fun cleanupRemovesOnlyOldDiagnosticFiles() {
         val old = File(tmp.root, "diag_old.jsonl").apply { writeText("{}"); setLastModified(0) }
         val oldCrash = File(tmp.root, "crash_old.txt").apply { writeText("x"); setLastModified(0) }
