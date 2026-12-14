@@ -148,6 +148,8 @@ async function subirPainel() {
       ...(i === 10 ? { 'event.type': 1, 'event.g': 0.46, 'event.kmh': 20 } : {}),
       ...(i === 20 ? { 'event.type': 3, 'event.g': 0.41, 'event.kmh': 30 } : {}),
       ...(i === 25 ? { 'perf.0-100': 15.2, 'perf.100-0': 3.6, 'perf.100-0.m': 46 } : {}),
+      // Monitores de prontidão (0101): componentes e catalisador em teste
+      ...(i === 30 ? { readiness_b: 5 | 0x40, readiness_c: 97, readiness_d: 1 } : {}),
       ...(i === 39 ? { 'drive.score': 78, 'drive.rpa': 0.19, 'drive.p.rpa': 9.4, 'drive.events': 2, 'drive.p.events': 10, 'drive.idlePct': 18, 'drive.p.idle': 0.9 } : {}),
     },
     gps: { lat: -10 - i / 2000, lon: -20 - i / 2000, speedKmh: 10 + i, accuracyM: 5 },
@@ -243,6 +245,24 @@ for (const escuro of [false, true]) {
       if (!v.rola) throw new Error('o menu não rola numa tela baixa');
       if (!v.temaNaRolagem || !v.rodapeSoSair) throw new Error('o rodapé do menu tem mais que o Sair');
       if (!['Monitoramento', 'Projeto', 'Conta'].every((g) => v.grupos.includes(g))) throw new Error(`grupos do menu: ${v.grupos.join(', ')}`);
+    });
+  }
+  // Aba Falhas com os monitores de prontidão: a etiqueta e os monitores cabem sem rolar para o lado
+  for (const [nome, largura] of [['falhas-celular', 390], ['falhas-tablet', 840], ['falhas-computador', 1280], ['falhas-largo', 1920]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#falhas`), { escuro, largura, altura: 900, ...dono });
+      await esperar(300);
+      const r = await aba.avaliar(`(() => {
+        const sec = document.querySelector('[aria-labelledby="readiness-title"]');
+        if (!sec) return JSON.stringify({ falta: true });
+        const caixa = sec.getBoundingClientRect();
+        const fora = [...sec.querySelectorAll('.badge')].some((b) => b.getBoundingClientRect().right > caixa.right + 1);
+        return JSON.stringify({ fora, rola: document.documentElement.scrollWidth > innerWidth, etiqueta: sec.querySelector('h2 + .badge, .badge')?.textContent.trim(), monitores: sec.querySelectorAll('li').length });
+      })()`);
+      const v = JSON.parse(r);
+      if (v.falta) throw new Error('sem a seção dos monitores de prontidão');
+      if (v.fora || v.rola) throw new Error(`monitores saindo da caixa: ${r}`);
+      if (v.etiqueta !== '2 em teste' || v.monitores !== 5) throw new Error(`monitores: ${r}`);
     });
   }
   for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844]]) {

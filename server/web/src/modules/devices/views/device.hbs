@@ -565,6 +565,24 @@
     {{> emptyState icon="fa-circle-check" tone="ok" title="Nenhuma falha" text="Este veículo não enviou nenhum código de falha."}}
     {{/if}}
   </section>
+  <section class="stat-panel mb-3" aria-labelledby="readiness-title">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <h2 class="h6 mb-0" id="readiness-title"><i class="fa-solid fa-list-check me-1" aria-hidden="true"></i>Monitores de prontidão</h2>
+      {{#if readiness}}<span class="badge {{#if readiness.allComplete}}text-bg-success{{else}}text-bg-warning{{/if}}">{{readiness.label}}</span>{{/if}}
+    </div>
+    {{#if readiness}}
+    <p class="small text-body-secondary mb-2">Autodiagnósticos da central (0101), lidos em {{date readiness.at}}. "Em teste" é normal logo depois de apagar os códigos ou desligar a bateria: eles completam rodando.</p>
+    {{#if readiness.monitors.length}}
+    <ul class="list-inline mb-0">
+      {{#each readiness.monitors}}<li class="list-inline-item mb-1"><span class="badge {{#if complete}}text-bg-success{{else}}text-bg-secondary{{/if}}"><i class="fa-solid {{#if complete}}fa-check{{else}}fa-hourglass-half{{/if}} me-1" aria-hidden="true"></i>{{name}}<span class="visually-hidden">: {{#if complete}}completo{{else}}em teste{{/if}}</span></span></li>{{/each}}
+    </ul>
+    {{else}}
+    <p class="mb-0">A ECU não informa monitores.</p>
+    {{/if}}
+    {{else}}
+    <p class="small text-body-secondary mb-0">Aparecem depois da primeira leitura de diagnóstico do app com a telemetria remota ligada.</p>
+    {{/if}}
+  </section>
   </div>
   </div>
 </div>

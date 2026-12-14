@@ -140,6 +140,12 @@ const HL_EMPTY = {
 // Na mistura, a atenção vem da mediana das últimas viagens (não de uma viagem só): o texto segue o estado da checagem.
 const HL_ROLLING = new Set(['stft_idle', 'stft_cruise']);
 const hlFlagged = (c) => c.lastFlagged || (HL_ROLLING.has(c.id) && c.level === 'WATCH');
+/** Valor de cada checagem com CUSUM (mudança pequena e constante): [unidade, casas, multiplicador], como o painel. */
+const HL_DRIFT_UNIT = { rest_v: [' V', 2, 1], crank_v: [' V', 2, 1], crank_s: [' s', 1, 1], charging: [' V', 2, 1], idle_vacuum: ['%', 0, 100], idle_level: [' rpm', 0, 1] };
+function hlDriftText(id, d) {
+  const [unit, digits, mult] = HL_DRIFT_UNIT[id] || ['', 2, 1];
+  return ` Mudando aos poucos: o normal deste carro era ${fmt(d.from * mult, digits)}${unit} e as últimas viagens ficam em ${fmt(d.to * mult, digits)}${unit}.`;
+}
 /** Carga estimada pela tensão em repouso (tabela BCI; vale com a bateria parada há horas). */
 function hlSoc(v) {
   const t = [[11.89, 0], [12.06, 25], [12.24, 50], [12.45, 75], [12.65, 100]];
@@ -209,7 +215,9 @@ function renderHealth() {
       : sub.checks.map((c) => {
         if (c.value == null) return [HL_EMPTY[c.id] || 'Sem dados.', false];
         const txt = HL_CHECK[c.id] ? HL_CHECK[c.id](c.value, hlFlagged(c)) : String(c.value);
-        const rep = c.flagged ? ` Fora do normal em ${c.flagged} das últimas ${c.recent} viagens.` : c.level === 'LEARNING' ? ' Aprendendo o normal deste carro (5 viagens).' : '';
+        const rep = c.flagged ? ` Fora do normal em ${c.flagged} das últimas ${c.recent} viagens.`
+          : c.drift ? hlDriftText(c.id, c.drift)
+            : c.level === 'LEARNING' ? ' Aprendendo o normal deste carro (5 viagens).' : '';
         return [txt + rep, c.level === 'WATCH' || c.level === 'ALERT'];
       });
     const espLine = sub.id === 'electric' ? hlEspBattLine(hlData.espBatt) : null;

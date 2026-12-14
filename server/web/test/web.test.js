@@ -13,7 +13,7 @@ import { loadConfig } from '../src/config.js';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
 import { buildMaintenance, buildReport, fuelReference, TRIPS_LIMIT, vsReference } from '../src/modules/devices/routes.js';
 import { fixed, KML_NS, number, tripCsv, tripFileName, tripGpx, tripKml, tripVbo, vboTime } from '../src/modules/devices/trip-export.js';
-import { buildHealth, checkState, decideHealth, HEALTH_RULES, healthFindings, healthState, movingBaseline, stateSummary, wearFindings } from '../src/modules/devices/health.js';
+import { buildHealth, checkState, decideHealth, driftOf, HEALTH_RULES, healthFindings, healthState, movingBaseline, stateSummary, wearFindings } from '../src/modules/devices/health.js';
 import { rollupHealthTrips } from '../../api/src/health-trips.js';
 // A API real, com banco real: o teste atravessa a mesma fronteira da produção.
 import { ADMIN, KEY, pairDevice, sample, send, startApi } from '../../api/test/helpers.js';
@@ -201,7 +201,65 @@ describe('notas do projeto', () => {
   });
 });
 
+describe('monitores de prontidão', () => {
+  test('mesmos monitores e nomes do app (Readiness.kt)', async () => {
+    const { CONTINUOUS, SPARK, COMPRESSION } = await import('../src/modules/devices/readiness.js');
+    const kt = readFileSync(new URL('../../../app/src/main/java/com/universal/obddashboard/obd/Readiness.kt', import.meta.url), 'utf8');
+    const list = (name) => {
+      const start = kt.indexOf(`val ${name} = listOf(`);
+      const body = kt.slice(start, kt.indexOf('/**', start));
+      return [...body.matchAll(/"([a-z0-9_]+)" to "([^"]+)"/g)].map((m) => [m[1], m[2]]);
+    };
+    assert.deepEqual(CONTINUOUS, list('CONTINUOUS'));
+    assert.deepEqual(SPARK, list('SPARK'));
+    assert.deepEqual(COMPRESSION, list('COMPRESSION'));
+  });
+
+  test('decodifica os bytes B, C e D como o app', async () => {
+    const { decodeReadiness, readinessView } = await import('../src/modules/devices/readiness.js');
+    // Uno: B=5 (falha de ignição e componentes), C=97 (catalisador, sonda e aquecimento), D=0 (todos completos)
+    const uno = decodeReadiness(5, 97, 0);
+    assert.deepEqual(uno.monitors.map((m) => m.id), ['misfire', 'components', 'catalyst', 'o2_sensor', 'o2_heater']);
+    assert.equal(uno.allComplete, true);
+    assert.equal(uno.label, 'Todos completos');
+    // Depois de apagar os códigos: catalisador e sonda em teste, componentes também (bit 6 do B)
+    const apagado = decodeReadiness(5 | 0x40, 97, 0x21);
+    assert.equal(apagado.pending, 3);
+    assert.equal(apagado.label, '3 em teste');
+    assert.deepEqual(apagado.monitors.filter((m) => !m.complete).map((m) => m.id), ['components', 'catalyst', 'o2_sensor']);
+    // Diesel (bit 3 do B) usa a outra lista e pula os reservados
+    assert.deepEqual(decodeReadiness(0x08, 0x1f, 0).monitors.map((m) => m.id), ['nmhc_catalyst', 'nox_scr', 'boost']);
+    assert.equal(decodeReadiness(0, 0, 0).allComplete, false, 'sem monitores não é "todos completos"');
+    assert.equal(decodeReadiness(5, null, 0), null);
+    assert.equal(decodeReadiness(5, 300, 0), null);
+    assert.equal(readinessView(null), null);
+    assert.equal(readinessView({ b: 5, c: 97, d: 0, at: '2026-01-01T00:00:00Z' }).at, '2026-01-01T00:00:00Z');
+  });
+});
+
 describe('pré-diagnóstico do app', () => {
+  test('CUSUM como o app (HealthRulesTest, mesmas séries)', () => {
+    const series = (values) => values.map((value, i) => ({ value, at: i * 1000, flagged: false, severe: false }));
+    const rep = (a, n) => Array(n).fill(a);
+    // Repouso da bateria: 12,50 V nas 8 primeiras viagens, depois 12,42 V (0,08 V abaixo; a margem é 0,15)
+    const d = driftOf('rest_v', series([...rep(12.5, 8), ...rep(12.42, 6)]));
+    assert.equal(d.dir, -1);
+    assert.ok(Math.abs(d.from - 12.5) < 1e-9 && Math.abs(d.to - 12.42) < 1e-9);
+    assert.equal(driftOf('rest_v', series([...rep(12.5, 8), ...rep(12.42, 4)])), null, 'só 4 viagens depois do normal');
+    assert.equal(driftOf('rest_v', series([...rep(12.5, 8), ...rep(12.6, 6)])), null, 'subir não importa no repouso');
+    assert.equal(driftOf('rest_v', series([...rep(12.5, 8), ...Array.from({ length: 10 }, (_, i) => (i % 2 ? 12.48 : 12.52))])), null, 'ruído não soma');
+    assert.equal(driftOf('idle_level', series([...rep(848, 8), ...rep(880, 5)])).dir, 1);
+    assert.equal(driftOf('overheat', series([...rep(90, 8), ...rep(99, 8)])), null, 'sem regra de CUSUM');
+    // Na checagem: atenção sem nenhuma viagem marcada, e a frase igual à do app
+    const c = checkState('rest_v', series([...rep(12.5, 8), ...rep(12.42, 6)]));
+    assert.equal(c.level, 'WATCH');
+    assert.equal(c.flaggedRecent, 0);
+    const trips = [...rep(12.5, 8), ...rep(12.42, 6)].map((value, i) => ({ check: 'rest_v', at: 1000 + i * 1000, value, flagged: false, severe: false }));
+    const eletrica = healthState(trips, {}, 0).subsystems.find((x) => x.id === 'electric');
+    assert.equal(eletrica.level, 'WATCH');
+    assert.ok(eletrica.lines.some((l) => l.flag && l.text.endsWith(' Mudando aos poucos: o normal deste carro era 12,50 V e as últimas viagens ficam em 12,42 V.')), JSON.stringify(eletrica.lines));
+  });
+
   test('níveis por subsistema a partir da última amostra', async () => {
     const { appHealth } = await import('../src/modules/devices/health.js');
     assert.deepEqual(appHealth({ 'health.cooling': 0, 'health.electric': 1, 'health.central': 2, rpm: 900 }), [
@@ -1127,6 +1185,17 @@ describe('fluxo pelo navegador', () => {
     assert.match(ficha.body, /Rotação<\/td><td class="text-end">1\.5\d\d RPM/);
     assert.ok(!/route|latitude|-10\.00/.test(ficha.body.replace(/<script[^]*?<\/script>/g, '')), 'sem localização');
     assert.equal((await web.inject({ method: 'GET', url: '/modules/devices/ficha.js' })).statusCode, 200);
+    assert.match(ficha.body, /Ainda sem leitura dos monitores/);
+    // Monitores de prontidão (0101): os bytes da última leitura, decodificados com os nomes do app (Falhas e ficha)
+    await send(apiCtx.app, carro.deviceToken, [sample(9001, { ts: agora - 2000, tripId: 5,
+      metrics: { rpm: 900, readiness_b: 5 | 0x40, readiness_c: 97, readiness_d: 0x01 } })]);
+    const falhas = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}`, headers: { cookie: dono } });
+    assert.match(falhas.body, /Monitores de prontidão/);
+    assert.match(falhas.body, /<span class="badge text-bg-warning">2 em teste<\/span>/);
+    assert.match(falhas.body, /fa-hourglass-half me-1" aria-hidden="true"><\/i>Catalisador/);
+    assert.match(falhas.body, /fa-check me-1" aria-hidden="true"><\/i>Sonda lambda/);
+    const fichaProntidao = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}/ficha`, headers: { cookie: dono } });
+    assert.match(fichaProntidao.body, /Componentes: em teste · Catalisador: em teste · Sonda lambda: completo/);
     // Pré-diagnóstico: as observações da viagem, numa amostra só, decididas no painel com as regras do app
     await send(apiCtx.app, carro.deviceToken, [sample(6, { ts: agora - 1000, tripId: 5,
       metrics: { rpm: 900, 'ht.trip': 5, 'ht.at': agora - 1000, 'hv.overheat': 108, 'hf.overheat': 2, 'hv.charging': 14.1 } })]);
@@ -1486,11 +1555,14 @@ describe('saúde do carro', () => {
     assert.equal(checkState('overheat', [{ check: 'overheat', trip: 1, at: 1, value: 107, flagged: true, severe: true }]).level, 'ALERT');
   });
 
-  test('normal móvel: acompanha a piora lenta, pega a queda de repente', () => {
+  test('normal móvel: acompanha a piora lenta (o CUSUM pega), pega a queda de repente', () => {
     let v = 10.6;
     const vs = [...Array(9).fill(10.6), ...Array.from({ length: 21 }, () => (v -= 0.03))];
-    const lento = viagens('crank_v', vs).slice(-HEALTH_RULES.keep);
-    assert.equal(checkState('crank_v', lento).level, 'OK');
+    const lento = checkState('crank_v', viagens('crank_v', vs).slice(-HEALTH_RULES.keep));
+    // O normal móvel acompanha a piora e não marca nenhuma viagem; a soma dos desvios (CUSUM) dá atenção
+    assert.equal(lento.flaggedRecent, 0);
+    assert.equal(lento.drift?.dir, -1);
+    assert.equal(lento.level, 'WATCH');
     const queda = viagens('crank_v', [...vs, v - 0.6, v - 0.6, v - 0.6]).slice(-HEALTH_RULES.keep);
     assert.equal(checkState('crank_v', queda).level, 'WATCH');
   });

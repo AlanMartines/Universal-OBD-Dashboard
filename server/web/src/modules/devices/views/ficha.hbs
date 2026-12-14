@@ -30,6 +30,20 @@
     {{/if}}
   </section>
 
+  <section class="ficha-bloco mb-3" aria-labelledby="ficha-prontidao">
+    <h2 class="h6" id="ficha-prontidao">Monitores de prontidão{{#if readiness}} <span class="badge {{#if readiness.allComplete}}text-bg-success{{else}}text-bg-warning{{/if}}">{{readiness.label}}</span>{{/if}}</h2>
+    {{#if readiness}}
+    {{#if readiness.monitors.length}}
+    <p class="mb-1">{{#each readiness.monitors}}{{#unless @first}} · {{/unless}}{{name}}: {{#if complete}}completo{{else}}em teste{{/if}}{{/each}}</p>
+    {{else}}
+    <p class="mb-1">A ECU não informa monitores.</p>
+    {{/if}}
+    <p class="small text-body-secondary mb-0">Lidos (0101) em {{date readiness.at}}.</p>
+    {{else}}
+    <p class="mb-0">Ainda sem leitura dos monitores.</p>
+    {{/if}}
+  </section>
+
   <section class="ficha-bloco mb-3" aria-labelledby="ficha-saude">
     <h2 class="h6" id="ficha-saude">Saúde do carro</h2>
     {{#if appHealth.length}}

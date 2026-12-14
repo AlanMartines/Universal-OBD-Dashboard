@@ -420,7 +420,22 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     );
     const latest = (await pool.query('SELECT dtcs FROM telemetry_samples WHERE device_id = $1 ORDER BY ts DESC LIMIT 1', [device.id])).rows[0];
     const active = new Set(latest?.dtcs ?? []);
-    return { faults: rows.map((r) => ({ code: r.code, firstSeen: r.first_seen, lastSeen: r.last_seen, readings: r.readings, active: active.has(r.code) })) };
+    // Monitores de prontidão (0101, bytes B, C e D): a leitura mais recente que os trouxe (o app lê no ciclo de
+    // diagnóstico, não em toda amostra); o painel decodifica com os mesmos nomes do app
+    const ready = (await pool.query(
+      `SELECT ts, metrics->'readiness_b' AS b, metrics->'readiness_c' AS c, metrics->'readiness_d' AS d
+         FROM telemetry_samples WHERE device_id = $1 AND metrics ? 'readiness_b' AND metrics ? 'readiness_c' AND metrics ? 'readiness_d'
+        ORDER BY ts DESC LIMIT 1`,
+      [device.id],
+    )).rows[0];
+    const byte = (v) => (Number.isInteger(v) && v >= 0 && v <= 255 ? v : null);
+    const readiness = ready && [ready.b, ready.c, ready.d].every((v) => byte(v) != null)
+      ? { b: ready.b, c: ready.c, d: ready.d, at: ready.ts }
+      : null;
+    return {
+      faults: rows.map((r) => ({ code: r.code, firstSeen: r.first_seen, lastSeen: r.last_seen, readings: r.readings, active: active.has(r.code) })),
+      readiness,
+    };
   });
 
   app.get('/internal/devices/:id/fuel-ups', { preValidation: requireReady, schema: { params: uuidParam } }, async (request) => {
