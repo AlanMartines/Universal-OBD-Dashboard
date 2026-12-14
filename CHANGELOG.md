@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.128] - 2026-12-14
+
 ### Adicionado
 - **App: adaptadores OBD BLE.** Além dos adaptadores ELM327 de Bluetooth clássico, o app passa a usar os de Bluetooth de baixo consumo (BLE), os vendidos como "para iOS". Eles não aparecem entre os pareados: em Ajustes → Conexões, com a chave ligada, toque em Procurar adaptador BLE, escolha-o na lista e salve. O app reconhece os serviços seriais mais comuns (FFF0, FFE0, vLinker, Microchip e Nordic UART) e, se não achar nenhum, usa o primeiro par de características que notifica e aceita escrita. A captura, o console e a identificação do adaptador funcionam igual, com a mesma trava de só consultar o carro; a gravação de diagnóstico registra o transporte e o serviço usados.
 - **App: a atualização do firmware do ESP32 vai para a gravação de diagnóstico.** Cada tentativa vira uma gravação própria (`firmware-ota`), mesmo com a gravação da captura desligada: as fases da tela, as conexões, o pacote, cada linha do ESP32, o pedido enviado e o resultado. A senha do Bluetooth nunca é gravada, só o aviso de que foi enviada.
