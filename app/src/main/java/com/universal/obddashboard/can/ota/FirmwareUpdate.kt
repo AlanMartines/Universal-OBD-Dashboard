@@ -2,11 +2,14 @@ package com.universal.obddashboard.can.ota
 
 import android.bluetooth.BluetoothDevice
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.universal.obddashboard.AppSettings
+import com.universal.obddashboard.BuildConfig
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.can.Esp32Info
 import com.universal.obddashboard.can.EscutaSenha
+import com.universal.obddashboard.diagnostics.DiagnosticRecorder
 import com.universal.obddashboard.obd.BluetoothSerialManager
 import com.universal.obddashboard.service.ObdForegroundService
 import kotlinx.coroutines.CancellationException
@@ -16,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.put
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -33,6 +37,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  *    até 90 s). A versão antiga ou `ota_voltou=1` = não subiu (o ESP32 voltou sozinho para a anterior).
  *
  * Roda num escopo próprio: fechar a tela não interrompe a gravação. Uma por vez.
+ *
+ * Cada tentativa vira uma gravação de diagnóstico própria (`diag_<data>_firmware-ota.jsonl`, em Ajustes → Diagnóstico),
+ * mesmo com a gravação da captura desligada: as fases da tela (`ota_phase`), as conexões (`ota_connect`), o pacote
+ * (`ota_package`), cada linha do ESP32 e o que o app mandou ([BluetoothOtaLink]) e o resultado (`ota_result`).
  */
 object FirmwareUpdate {
     /** Fases para a tela: preparando, encerrando, conectando, conferindo, enviando, verificando, reiniciando, reconectando, confirmando, concluido, erro. */
@@ -55,6 +63,13 @@ object FirmwareUpdate {
 
     val isActive: Boolean get() = running.get()
 
+    /** Nome da gravação de diagnóstico desta atualização, enquanto ela roda (não pode ser apagada). */
+    @Volatile var activeFile: String? = null
+        private set
+
+    @Volatile private var recorder: DiagnosticRecorder? = null
+    const val FILE_TAG = "firmware-ota"
+
     private val running = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val TAG = "FirmwareUpdate"
@@ -75,6 +90,7 @@ object FirmwareUpdate {
         if (!running.compareAndSet(false, true)) return Result(false, "Já há uma atualização do firmware em andamento.")
         val c = context.applicationContext
         val job = scope.async {
+            val rec = openRecorder(c, stopCapture, overwrite)
             try {
                 val r = try {
                     session(c, stopCapture, overwrite)
@@ -84,13 +100,24 @@ object FirmwareUpdate {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Atualização do firmware", e)
+                    rec?.error("firmware_ota", e)
                     Result(false, "Falha inesperada: ${e.message ?: e.javaClass.simpleName}. A versão atual continua.")
                 }
                 val p = progress
                 if (r.sameVersion != null) set("mesma_versao", null, r.message, active = false)
                 else set(if (r.ok) "concluido" else "erro", if (r.ok) 100 else p.pct, r.message, p.sent, p.total, active = false, ok = r.ok)
+                rec?.event("ota_result") {
+                    put("ok", r.ok)
+                    put("message", r.message)
+                    r.sameVersion?.let { put("same_version", it) }
+                    put("sent", p.sent)
+                    put("total", p.total)
+                }
                 r
             } finally {
+                recorder = null
+                activeFile = null
+                rec?.close()
                 running.set(false)
             }
         }
@@ -114,7 +141,33 @@ object FirmwareUpdate {
     @Volatile private var lastRemembered: String? = null
 
     private fun set(phase: String, pct: Int?, message: String, sent: Int = 0, total: Int = 0, active: Boolean = true, ok: Boolean? = null) {
+        val before = progress
         progress = Progress(phase, pct, sent, total, message, active, ok, System.currentTimeMillis())
+        // Só as mudanças de fase ou de frase: o avanço de cada bloco já aparece nas linhas "# ota recebido=".
+        if (phase != before.phase || message != before.message) recorder?.event("ota_phase") {
+            put("phase", phase)
+            pct?.let { put("pct", it) }
+            put("message", message)
+        }
+    }
+
+    /** Abre a gravação de diagnóstico da tentativa; sem ela (disco, permissão), a atualização segue sem gravar. */
+    private fun openRecorder(c: Context, stopCapture: Boolean, overwrite: Boolean): DiagnosticRecorder? = try {
+        DiagnosticRecorder(DiagnosticRecorder.newFile(ObdForegroundService.diagnosticsDir(c), FILE_TAG)).also { rec ->
+            recorder = rec
+            activeFile = rec.file.name
+            rec.event("session") {
+                put("mode", "firmware_ota")
+                put("app_version", BuildConfig.VERSION_NAME)
+                put("app_build", BuildConfig.VERSION_CODE)
+                put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+                put("stop_capture", stopCapture)
+                put("overwrite", overwrite)
+            }
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Gravação de diagnóstico da atualização", e)
+        null
     }
 
     private fun fail(message: String): Nothing = throw Stop(message)
@@ -128,6 +181,11 @@ object FirmwareUpdate {
         set("preparando", null, "Conferindo o pacote do firmware…")
         val loaded = FirmwarePackage.fromAssets(c)
         val pkg = loaded.pkg ?: fail(loaded.problem ?: "Este app não traz firmware para o ESP32.")
+        recorder?.event("ota_package") {
+            put("version", pkg.version)
+            put("size", pkg.size)
+            put("sha256", pkg.sha256)
+        }
 
         if (ObdForegroundService.isRunning) {
             if (!stopCapture) fail("Encerre a captura antes de atualizar o firmware.")
@@ -238,11 +296,13 @@ object FirmwareUpdate {
         repeat(attempts) { n ->
             try {
                 serial.connect(device)
-                return BluetoothOtaLink(serial, senha).also { it.start(scope) }
+                recorder?.event("ota_connect") { put("attempt", n + 1); put("ok", true) }
+                return BluetoothOtaLink(serial, senha, recorder).also { it.start(scope) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
                 Log.i(TAG, "Conexão com o ESP32 (tentativa ${n + 1}): ${e.message}")
+                recorder?.event("ota_connect") { put("attempt", n + 1); put("ok", false); put("error", e.message ?: e.toString()) }
                 serial.close()
                 if (n < attempts - 1) delay(RETRY_PAUSE_MS)
             } catch (e: SecurityException) {

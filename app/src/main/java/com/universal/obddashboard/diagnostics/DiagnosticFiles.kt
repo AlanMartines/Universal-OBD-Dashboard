@@ -1,6 +1,7 @@
 package com.universal.obddashboard.diagnostics
 
 import android.content.Context
+import com.universal.obddashboard.can.ota.FirmwareUpdate
 import com.universal.obddashboard.export.TripExportFiles
 import com.universal.obddashboard.export.ZipExport
 import com.universal.obddashboard.service.ObdForegroundService
@@ -17,7 +18,7 @@ object DiagnosticFiles {
     private const val EXPORT_DIR = "exports" // mesmo diretório servido pelo FileProvider (file_paths.xml)
 
     fun list(context: Context): List<Entry> {
-        val active = setOfNotNull(ObdForegroundService.activeDiagnosticFile, ConsoleSession.activeFile)
+        val active = setOfNotNull(ObdForegroundService.activeDiagnosticFile, ConsoleSession.activeFile, FirmwareUpdate.activeFile)
         return ObdForegroundService.diagnosticsDir(context).listFiles().orEmpty()
             .filter { it.name.matches(DiagnosticRecorder.NAME_REGEX) }
             .sortedByDescending { it.lastModified() }
@@ -62,8 +63,8 @@ object DiagnosticFiles {
     }
 
     fun delete(context: Context, name: String) {
-        if (name == ObdForegroundService.activeDiagnosticFile || name == ConsoleSession.activeFile) {
-            throw DiagnosticFileException("Arquivo em gravação: encerre a captura ou a escuta antes de apagar")
+        if (name == ObdForegroundService.activeDiagnosticFile || name == ConsoleSession.activeFile || name == FirmwareUpdate.activeFile) {
+            throw DiagnosticFileException("Arquivo em gravação: encerre a captura, a escuta ou a atualização do firmware antes de apagar")
         }
         if (!resolve(context, name).delete()) throw DiagnosticFileException("Não foi possível apagar $name")
     }

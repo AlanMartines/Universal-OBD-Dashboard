@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **App: a atualização do firmware do ESP32 vai para a gravação de diagnóstico.** Cada tentativa vira uma gravação própria (`firmware-ota`), mesmo com a gravação da captura desligada: as fases da tela, as conexões, o pacote, cada linha do ESP32, o pedido enviado e o resultado. A senha do Bluetooth nunca é gravada, só o aviso de que foi enviada.
+
 ## [0.9.127] - 2026-12-13
 
 ### Adicionado

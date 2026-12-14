@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "App: a atualização do firmware do ESP32 vai para a gravação de diagnóstico",
+      "text": "Cada tentativa vira uma gravação própria (firmware-ota), mesmo com a gravação da captura desligada: as fases da tela, as conexões, o pacote, cada linha do ESP32, o pedido enviado e o resultado. A senha do Bluetooth nunca é gravada, só o aviso de que foi enviada."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.127",
   "date": "2026-12-13",
   "sections": [
