@@ -199,9 +199,6 @@ html {
   font-size: 0.5rem;
 }
 
-.sidebar-footer .sidebar-nav {
-  padding: 0.35rem 0 0;
-}
 .sidebar-footer .sidebar-logout,
 .sidebar-footer .sidebar-logout:hover {
   color: var(--bs-danger);
@@ -232,6 +229,7 @@ html {
 }
 
 .sidebar-nav a,
+.sidebar-button,
 .sidebar-footer button {
   transition: background-color var(--app-dur) var(--app-ease), color var(--app-dur) var(--app-ease);
   display: flex;
@@ -250,12 +248,14 @@ html {
 }
 
 .sidebar-nav a .fa-solid,
+.sidebar-button .fa-solid,
 .sidebar-footer button .fa-solid {
   flex: none;
   font-size: 1.15rem;
 }
 
 .sidebar-nav a:hover,
+.sidebar-button:hover,
 .sidebar-footer button:hover {
   background: var(--bs-tertiary-bg);
 }
@@ -266,8 +266,10 @@ html {
   border-left-color: var(--bs-primary);
 }
 
+/* Só o Sair fica fixo embaixo; o resto do menu rola junto, por grupos. */
 .sidebar-footer {
   flex: none;
+  padding: 0.35rem 0;
   border-top: 1px solid var(--bs-border-color);
 }
 
@@ -330,6 +332,7 @@ html {
     border-bottom: 1px solid var(--bs-border-color);
   }
   .sidebar-collapsed .sidebar-nav a,
+  .sidebar-collapsed .sidebar-button,
   .sidebar-collapsed .sidebar-footer button {
     justify-content: center;
     padding-right: 0;

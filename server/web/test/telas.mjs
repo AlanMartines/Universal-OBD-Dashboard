@@ -218,6 +218,33 @@ for (const escuro of [false, true]) {
   for (const [nome, caminho] of [['painel', '/painel'], ['dispositivo', `/dispositivos/${painel.dev.id}`], ['meus-dados', '/meus-dados']]) {
     await conferir(`${tema}-${nome}`, () => aba.ir(u(caminho), { escuro, ...dono }));
   }
+  // Menu lateral numa tela baixa: tudo rola junto, por grupos, e só o Sair fica fixo e visível embaixo
+  for (const [nome, largura, altura] of [['menu-celular', 390, 600], ['menu-tablet', 840, 600], ['menu-computador', 1280, 600], ['menu-largo', 1920, 640]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u('/painel'), { escuro, largura, altura, ...dono });
+      if (largura < 992) {
+        await aba.avaliar(`(() => { const b = [...document.querySelectorAll('[data-sidebar-toggle]')].find((x) => x.offsetParent && !x.closest('#app-sidebar')); if (b) b.click(); return true; })()`);
+        await esperar(500);
+      }
+      const r = await aba.avaliar(`(() => {
+        const rolagem = document.querySelector('#app-sidebar .sidebar-scroll');
+        const sair = document.querySelector('#app-sidebar .sidebar-logout').getBoundingClientRect();
+        const grupos = [...rolagem.querySelectorAll('.sidebar-group')].map((g) => g.textContent.trim());
+        return JSON.stringify({
+          sairVisivel: sair.height > 0 && sair.bottom <= innerHeight + 1 && sair.top >= 0,
+          rola: rolagem.scrollHeight > rolagem.clientHeight,
+          temaNaRolagem: !!rolagem.querySelector('[data-theme-toggle]'),
+          rodapeSoSair: document.querySelectorAll('#app-sidebar .sidebar-footer a, #app-sidebar .sidebar-footer button').length === 1,
+          grupos,
+        });
+      })()`);
+      const v = JSON.parse(r);
+      if (!v.sairVisivel) throw new Error('o Sair não ficou visível embaixo');
+      if (!v.rola) throw new Error('o menu não rola numa tela baixa');
+      if (!v.temaNaRolagem || !v.rodapeSoSair) throw new Error('o rodapé do menu tem mais que o Sair');
+      if (!['Monitoramento', 'Projeto', 'Conta'].every((g) => v.grupos.includes(g))) throw new Error(`grupos do menu: ${v.grupos.join(', ')}`);
+    });
+  }
   for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844]]) {
     await conferir(`${tema}-${nome}`, async () => {
       await aba.ir(u(`/dispositivos/${painel.dev.id}#resumo`), { escuro, largura, altura, ...dono });
