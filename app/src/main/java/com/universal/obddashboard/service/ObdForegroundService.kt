@@ -57,7 +57,10 @@ import com.universal.obddashboard.diagnostics.DiagnosticRecorder
 import com.universal.obddashboard.diagnostics.DiagnosticScan
 import com.universal.obddashboard.diagnostics.LoggingTransport
 import com.universal.obddashboard.obd.AlertLevel
+import com.universal.obddashboard.obd.BleSerialManager
 import com.universal.obddashboard.obd.BluetoothSerialManager
+import com.universal.obddashboard.obd.ObdAdapters
+import com.universal.obddashboard.obd.ObdLink
 import com.universal.obddashboard.obd.CommandQueue
 import com.universal.obddashboard.obd.ConnectRetryPolicy
 import com.universal.obddashboard.obd.DtcKind
@@ -124,6 +127,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
     private var stopJob: Job? = null
 
     private lateinit var serial: BluetoothSerialManager
+    /** Adaptador OBD BLE (quando o escolhido em Ajustes é "ble:<MAC>"). */
+    private lateinit var ble: BleSerialManager
     @Volatile private var queue: CommandQueue? = null
     @Volatile private var engine: TelemetryEngine? = null
     @Volatile private var trip: TripAccumulator? = null
@@ -169,6 +174,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         super.onCreate()
         isRunning = true
         serial = BluetoothSerialManager(this)
+        ble = BleSerialManager(this)
         createChannels(this)
         installCrashHandler(this)
     }
@@ -187,7 +193,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 if (intent.action == ACTION_KEEP_ALIVE) keepAlive()
                 else {
                     Log.i(TAG, "ACL_DISCONNECTED do adaptador recebido")
-                    serial.close() // a CommandQueue recebe IOException e o laço de conexão decide
+                    closeObdLinks() // a CommandQueue recebe IOException e o laço de conexão decide
                 }
             }
             else -> startSession(intent?.getStringExtra(EXTRA_REASON) ?: "sticky_restart")
@@ -202,7 +208,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         closeRecorder()
         scope.cancel()
         stopLocationUpdates()
-        serial.close()
+        closeObdLinks()
         releaseWakeLock()
         AlertVoice.release()
         super.onDestroy()
@@ -322,6 +328,12 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         requestStop(reason)
     }
 
+    /** Fecha o adaptador OBD, clássico ou BLE (só um está aberto; fechar o outro não faz nada). */
+    private fun closeObdLinks() {
+        serial.close()
+        ble.close()
+    }
+
     /** Última leitura decodificada da escuta CAN (relógio de [SystemClock.elapsedRealtime]). */
     @Volatile private var lastCanValuesAt = 0L
     private fun canBusAlive() = lastCanValuesAt > 0 && SystemClock.elapsedRealtime() - lastCanValuesAt < CAN_ALIVE_MS
@@ -334,15 +346,22 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             var decision: ConnectRetryPolicy.Decision? = null
             if (!serial.hasConnectPermission()) return REASON_BT_PERMISSION
             val names = AppSettings.adapterNames(this, loaded.profile.adapter.deviceNames)
-            val device = serial.findBondedDevice(names) ?: return REASON_NOT_PAIRED
+            val choice = ObdAdapters.choose(serial, names)
+            if (choice is ObdAdapters.Choice.NotPaired) return REASON_NOT_PAIRED
 
             try {
-                setStatus(if (policy.everStreamed) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING, "Conectando a ${names.first()}…")
-                serial.connect(device)
+                setStatus(if (policy.everStreamed) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING, "Conectando a ${ObdAdapters.displayName(names)}…")
+                val link: ObdLink
+                val address: String
+                when (choice) {
+                    is ObdAdapters.Choice.Ble -> { ble.connect(choice.address); link = ble; address = choice.address }
+                    is ObdAdapters.Choice.Classic -> { serial.connect(choice.device); link = serial; address = choice.device.address }
+                    ObdAdapters.Choice.NotPaired -> return REASON_NOT_PAIRED
+                }
                 setStatus(ConnectionStatus.INITIALIZING, "Inicializando ELM327 (${loaded.profile.protocol})…")
 
                 val rec = recorder
-                val transport: ElmTransport = rec?.let { LoggingTransport(serial, it) } ?: serial
+                val transport: ElmTransport = rec?.let { LoggingTransport(link, it) } ?: link
                 val q = CommandQueue(transport, loaded, this)
                 queue = q
                 val info = q.initialize()
@@ -350,7 +369,12 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                     it.copy(adapterVersion = info.version, disabledPids = info.disabledPids)
                 }
                 rec?.event("adapter") {
-                    put("device", device.address)
+                    put("device", address)
+                    put("transport", if (link === ble) "ble" else "classic")
+                    if (link === ble) {
+                        put("ble_service", ble.serviceLabel ?: "")
+                        put("ble_payload", ble.payloadBytes)
+                    }
                     put("version", info.version)
                     putJsonArray("supported_pids") { info.supportedPids?.sorted()?.forEach { add(JsonPrimitive("%02X".format(it))) } }
                     putJsonArray("disabled_pids") { info.disabledPids.forEach { add(JsonPrimitive(it)) } }
@@ -389,7 +413,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 decision = policy.onLinkFailure()
             } finally {
                 queue = null
-                serial.close()
+                closeObdLinks()
             }
 
             when (val d = decision ?: policy.onLinkFailure()) { // run() só termina por exceção
@@ -1215,7 +1239,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 job.cancel()
                 // Fecha os dois links já: destrava leituras e conexões Bluetooth que não respondem ao cancelamento.
                 withContext(Dispatchers.IO) {
-                    serial.close()
+                    closeObdLinks()
                     canListen?.close()
                 }
                 // Uma tarefa presa (por exemplo, um envio pela internet do celular) não segura o encerramento.
@@ -1231,7 +1255,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             }
             withContext(Dispatchers.Main) {
                 stopLocationUpdates()
-                serial.close()
+                closeObdLinks()
                 releaseWakeLock()
                 NotificationManagerCompat.from(this@ObdForegroundService).cancel(NOTIF_IDLE)
                 TelemetryHub.update {

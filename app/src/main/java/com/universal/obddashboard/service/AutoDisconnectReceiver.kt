@@ -19,6 +19,7 @@ import com.universal.obddashboard.IntentGuard
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.R
+import com.universal.obddashboard.obd.BleUartPicker
 import com.universal.obddashboard.obd.ProfileParser
 
 /**
@@ -76,7 +77,8 @@ class AutoDisconnectReceiver : BroadcastReceiver() {
     }
 
     private fun matches(candidates: List<String>, name: String?, address: String) =
-        candidates.any { it.equals(address, ignoreCase = true) || (name != null && it.equals(name, ignoreCase = true)) }
+        candidates.map { BleUartPicker.address(it) ?: it } // adaptador BLE: "ble:<MAC>"
+            .any { it.equals(address, ignoreCase = true) || (name != null && it.equals(name, ignoreCase = true)) }
 
     @SuppressLint("MissingPermission")
     private fun deviceName(context: Context, device: BluetoothDevice): String? {

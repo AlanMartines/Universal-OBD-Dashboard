@@ -29,3 +29,11 @@ interface ElmMonitorTransport : ElmTransport {
      */
     suspend fun monitor(command: String, durationMs: Long, onLine: (String) -> Unit)
 }
+
+/** Link com o adaptador OBD que a captura e o console abrem e fecham: Bluetooth clássico ([BluetoothSerialManager]) ou BLE ([BleSerialManager]). */
+interface ObdLink : ElmMonitorTransport {
+    fun isConnected(): Boolean
+
+    /** Fecha o link; o comando em voo termina com IOException. Pode ser chamado mais de uma vez. */
+    fun close()
+}

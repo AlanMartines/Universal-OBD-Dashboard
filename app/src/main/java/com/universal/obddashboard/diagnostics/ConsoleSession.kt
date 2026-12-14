@@ -4,7 +4,10 @@ import android.content.Context
 import android.os.Build
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.BuildConfig
+import com.universal.obddashboard.obd.BleSerialManager
 import com.universal.obddashboard.obd.BluetoothSerialManager
+import com.universal.obddashboard.obd.ObdAdapters
+import com.universal.obddashboard.obd.ObdLink
 import com.universal.obddashboard.obd.ProfileParser
 import com.universal.obddashboard.service.ObdForegroundService
 import kotlinx.coroutines.CancellationException
@@ -79,6 +82,7 @@ object ConsoleSession {
 
     private suspend fun run(context: Context, baud: CanListener.Baud?, mode: Mode) {
         val serial = BluetoothSerialManager(context)
+        val ble = BleSerialManager(context)
         var recorder: DiagnosticRecorder? = null
         try {
             if (!serial.hasConnectPermission()) {
@@ -87,10 +91,15 @@ object ConsoleSession {
             }
             val defaults = runCatching { ProfileParser.loadSelected(context).profile.adapter.deviceNames }.getOrDefault(emptyList())
             val names = AppSettings.adapterNames(context, defaults)
-            val device = serial.findBondedDevice(names)
-            if (device == null) {
+            val choice = ObdAdapters.choose(serial, names)
+            if (choice is ObdAdapters.Choice.NotPaired) {
                 out("! Adaptador não pareado (${names.joinToString()})")
                 return
+            }
+            val address = when (choice) {
+                is ObdAdapters.Choice.Ble -> choice.address
+                is ObdAdapters.Choice.Classic -> choice.device.address
+                ObdAdapters.Choice.NotPaired -> return
             }
             val dir = ObdForegroundService.diagnosticsDir(context)
             val rec = DiagnosticRecorder(DiagnosticRecorder.newFile(dir, if (mode == Mode.IDENTIFY) FILE_TAG_IDENTIFY else FILE_TAG))
@@ -102,16 +111,22 @@ object ConsoleSession {
                 put("app_version", BuildConfig.VERSION_NAME)
                 put("app_build", BuildConfig.VERSION_CODE)
                 put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
-                put("adapter", device.address)
+                put("adapter", address)
+                put("transport", if (choice is ObdAdapters.Choice.Ble) "ble" else "classic")
             }
-            out("# Conectando a ${names.first()}…")
-            serial.connect(device)
+            out("# Conectando a ${ObdAdapters.displayName(names)}…")
+            val link: ObdLink = when (choice) {
+                is ObdAdapters.Choice.Ble -> ble.also { it.connect(choice.address) }
+                is ObdAdapters.Choice.Classic -> serial.also { it.connect(choice.device) }
+                ObdAdapters.Choice.NotPaired -> return
+            }
+            if (link === ble) rec.event("adapter_ble") { put("service", ble.serviceLabel ?: ""); put("payload", ble.payloadBytes) }
             if (mode == Mode.IDENTIFY) {
                 out("# Conectado. Só comandos internos do adaptador: nada é enviado ao carro.")
-                AdapterIdentify(serial, rec, ::out).run()
+                AdapterIdentify(link, rec, ::out).run()
             } else {
                 out("# Conectado. Modo somente escuta: nada é enviado ao carro.")
-                CanListener(serial, rec, ::out).run(baud)
+                CanListener(link, rec, ::out).run(baud)
             }
             out("# Fim. Gravado em ${rec.file.name}")
         } catch (e: CancellationException) {
@@ -125,6 +140,7 @@ object ConsoleSession {
             recorder?.error("console", e)
         } finally {
             serial.close()
+            ble.close()
             recorder?.close()
             activeFile = null
             isActive = false

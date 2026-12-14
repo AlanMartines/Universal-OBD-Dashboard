@@ -61,6 +61,10 @@ $('save-odometer').addEventListener('click', () => {
 const csvList = (v) => String(v || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean);
 const sameDevice = (entry, d) => entry.toLowerCase() === d.address.toLowerCase() || (d.name && entry.toLowerCase() === d.name.toLowerCase());
 let bonded = [];
+/** Adaptadores BLE da última busca; ficam na lista como "ble:<MAC>" (não precisam de pareamento). */
+let bleFound = [];
+const BLE_PREFIX = 'ble:';
+const isBle = (v) => String(v || '').toLowerCase().startsWith(BLE_PREFIX);
 
 function loadBluetooth(s) {
   const data = parse(bridge.getBondedDevices(), { permission: false, devices: [] });
@@ -77,10 +81,26 @@ function loadBluetooth(s) {
     o.textContent = `${d.name || 'Sem nome'} — ${d.address}`;
     sel.appendChild(o);
   });
+  bleFound.forEach((d) => {
+    const o = document.createElement('option');
+    o.value = BLE_PREFIX + d.address;
+    o.textContent = `${d.name} — ${d.address} (BLE)`;
+    sel.appendChild(o);
+  });
   const current = csvList($('adapter-names').value);
   const match = current.length === 1 ? bonded.find((d) => sameDevice(current[0], d)) : null;
+  const bleCurrent = current.length === 1 && isBle(current[0]) ? current[0] : null;
   if (match) sel.value = match.address;
-  else if (current.length) {
+  else if (bleCurrent) {
+    let o = [...sel.options].find((x) => x.value.toLowerCase() === bleCurrent.toLowerCase());
+    if (!o) {
+      o = document.createElement('option');
+      o.value = bleCurrent;
+      o.textContent = `Adaptador BLE — ${bleCurrent.slice(BLE_PREFIX.length)}`;
+      sel.appendChild(o);
+    }
+    sel.value = o.value;
+  } else if (current.length) {
     const o = document.createElement('option');
     o.value = '__manual';
     o.textContent = `Digitado: ${current.join(', ')}`;
@@ -135,6 +155,23 @@ $('adapter-select').addEventListener('change', (e) => {
   renderTriggers();
 });
 $('refresh-bt').addEventListener('click', () => loadBluetooth(parse(bridge.getSettings(), {})));
+$('scan-ble').addEventListener('click', async () => {
+  const btn = $('scan-ble');
+  btn.disabled = true;
+  $('bt-result').textContent = 'Procurando adaptadores BLE por perto (8 s)…';
+  try {
+    const r = parse(await nativeAsync((id) => bridge.scanBleAdapters(id)), { devices: [] });
+    bleFound = r.devices || [];
+    loadBluetooth(parse(bridge.getSettings(), {}));
+    $('bt-result').textContent = bleFound.length
+      ? `${bleFound.length === 1 ? '1 aparelho BLE encontrado' : `${bleFound.length} aparelhos BLE encontrados`}. Escolha o adaptador na lista e salve.`
+      : 'Nenhum aparelho BLE por perto. Ligue a chave do carro, deixe o celular perto do adaptador e tente de novo.';
+  } catch (e) {
+    $('bt-result').textContent = e.message || 'Não deu para buscar adaptadores BLE.';
+  } finally {
+    btn.disabled = false;
+  }
+});
 $('save-bt').addEventListener('click', () => {
   bridge.setAdapterNames($('adapter-names').value);
   bridge.setExtraTriggers($('extra-triggers').value);
