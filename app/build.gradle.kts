@@ -18,8 +18,8 @@ android {
         applicationId = "br.com.eletroinfotecnologia.universalobd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 149
-        versionName = "0.9.126"
+        versionCode = 150
+        versionName = "0.9.127"
     }
 
     signingConfigs {
