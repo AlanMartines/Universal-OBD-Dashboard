@@ -17,6 +17,8 @@ import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.obd.AlertLevel
 import com.universal.obddashboard.obd.BluetoothSerialManager
 import com.universal.obddashboard.obd.DashboardOverride
+import com.universal.obddashboard.obd.BleScanner
+import com.universal.obddashboard.obd.ObdAdapters
 import com.universal.obddashboard.obd.ProfileParser
 import com.universal.obddashboard.obd.UserAlarm
 import com.universal.obddashboard.telemetry.PerformanceTimers
@@ -456,12 +458,14 @@ class AppBridge(private val activity: MainActivity) {
         val pm = activity.getSystemService(android.os.PowerManager::class.java)
         val p = runCatching { activity.currentProfile() }.getOrNull()
         val serial = BluetoothSerialManager(ctx)
-        val adapterFound = serial.findBondedDevice(AppSettings.adapterNames(ctx, p?.profile?.adapter?.deviceNames.orEmpty())) != null
+        val names = AppSettings.adapterNames(ctx, p?.profile?.adapter?.deviceNames.orEmpty())
+        // BLE ("ble:<MAC>", achado pela busca): não precisa de pareamento
+        val adapterFound = ObdAdapters.bleAddress(names) != null || serial.findBondedDevice(names) != null
         fun item(id: String, label: String, ok: Boolean, hint: String) =
             JSONObject().put("id", id).put("label", label).put("ok", ok).put("hint", hint)
         return JSONArray()
             .put(item("bluetooth", "Permissão de Bluetooth", activity.hasBluetoothPermission(), "Necessária para falar com o adaptador OBD."))
-            .put(item("adapter", "Adaptador OBD pareado e escolhido", adapterFound, "Pareie o adaptador no Android e escolha-o em Bluetooth, abaixo."))
+            .put(item("adapter", "Adaptador OBD pareado e escolhido", adapterFound, "Pareie o adaptador no Android (ou, se for BLE, procure-o em Conexões) e escolha-o em Bluetooth, abaixo."))
             .put(item("notifications", "Notificações", activity.notificationsEnabled(), "Mostram que a captura está rodando e os alertas do motor."))
             .put(item("location", "Localização (GPS)", activity.granted(Manifest.permission.ACCESS_FINE_LOCATION), "Trajeto, distância e velocidade pelo GPS."))
             .put(item("bgLocation", "Localização \"o tempo todo\"", activity.hasBackgroundLocation(), "Mantém o GPS quando a captura começa sozinha."))
@@ -487,6 +491,24 @@ class AppBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun setAdapterNames(csv: String) = AppSettings.setAdapterNames(activity, csv)
+
+    /**
+     * Ajustes → Conexões → Procurar adaptador BLE: responde no fim (window.onBridgeResult) com
+     * {devices: [{name, address, rssi}]}, os mais fortes primeiro. Sem a permissão, pede e responde com o erro.
+     */
+    @JavascriptInterface
+    fun scanBleAdapters(requestId: String) = activity.answerAsync(requestId) {
+        val scanner = BleScanner(activity)
+        scanner.missingPermission()?.let { p ->
+            activity.runOnUiThread { activity.requestPermission(p) }
+            throw java.io.IOException("Permita \"Aparelhos por perto\" e toque em Procurar de novo.")
+        }
+        val list = scanner.scan()
+        JSONObject().put(
+            "devices",
+            JSONArray().apply { list.forEach { put(JSONObject().put("name", it.name).put("address", it.address).put("rssi", it.rssi)) } },
+        ).toString()
+    }
 
     /** Ajustes → Conexões → Escuta CAN: adaptador ESP32 deste veículo. Vale a partir da próxima captura. */
     @JavascriptInterface

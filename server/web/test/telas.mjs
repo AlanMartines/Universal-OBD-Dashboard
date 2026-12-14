@@ -441,6 +441,25 @@ for (const escuro of [false, true]) {
       if (depois.aberta || JSON.stringify(depois.chamadas) !== JSON.stringify([...antes, true])) throw new Error(`gravar de novo: ${JSON.stringify(depois)}`);
     });
   }
+  // Busca de adaptadores BLE em Conexões: o achado entra na lista como "ble:<MAC>" e é o que se salva
+  await conferir(`app-${tema}-busca-ble`, async () => {
+    await aba.ir(appUrl, { escuro, largura: 412, altura: 900 });
+    await aba.avaliar(FECHA_ROTEIRO);
+    await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+    await aba.avaliar(`window.salvoBle = null, bridge.setAdapterNames = (v) => { window.salvoBle = v; },
+      bridge.scanBleAdapters = () => JSON.stringify({ devices: [{ name: 'OBDII BLE', address: '00:11:22:33:44:55', rssi: -58 }] }), true`);
+    await aba.avaliar(`document.querySelector('[data-tab=settings]').click(), document.querySelector('.settings-item[data-sub=conexoes]').click(), true`);
+    await aba.avaliar(`document.getElementById('scan-ble').click(), true`);
+    await esperar(300);
+    const r = await aba.avaliar(`(() => {
+      const sel = document.getElementById('adapter-select');
+      const o = [...sel.options].find((x) => x.value === 'ble:00:11:22:33:44:55');
+      if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change')); }
+      document.getElementById('save-bt').click();
+      return { opcao: o ? o.textContent : null, salvo: window.salvoBle, aviso: document.getElementById('bt-result').textContent };
+    })()`);
+    if (!r.opcao || !/BLE/.test(r.opcao) || r.salvo !== 'ble:00:11:22:33:44:55') throw new Error(`busca BLE: ${JSON.stringify(r)}`);
+  });
   // Senha do Bluetooth da escuta (firmware 2.7) no cartão da escuta CAN: ainda a de fábrica (conectada, dá para trocar),
   // recusada pelo ESP32 (campo da senha em destaque, troca desabilitada) e o diálogo da troca com as senhas diferentes
   const SENHAS = {

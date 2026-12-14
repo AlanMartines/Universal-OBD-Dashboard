@@ -33,7 +33,7 @@ import java.util.concurrent.LinkedBlockingQueue
  * Garante um único comando em voo: cada [sendRaw] escreve "<cmd>\r" e aguarda o prompt '>'.
  * Isso é o que impede o overflow do buffer do ELM327 — nunca há escrita antes do '>' anterior.
  */
-class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport {
+class BluetoothSerialManager(private val context: Context) : ObdLink {
 
     sealed interface LinkState {
         data object Disconnected : LinkState
@@ -279,9 +279,9 @@ class BluetoothSerialManager(private val context: Context) : ElmMonitorTransport
         }
     }
 
-    fun isConnected() = _state.value is LinkState.Connected
+    override fun isConnected() = _state.value is LinkState.Connected
 
-    fun close() {
+    override fun close() {
         closing = true
         readerThread?.interrupt()
         readerThread = null

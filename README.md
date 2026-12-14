@@ -94,6 +94,8 @@ Um ELM327 via SPP responde tipicamente 10–25 requisições/s. Com 4 PIDs a cad
 
 > **Adaptadores ELM327 são passivos**: o evento `ACL_CONNECTED` só ocorre quando o telefone abre o socket. Para início 100% automático, cadastre em *Ajustes → Conexões → Dispositivos-gatilho* o nome Bluetooth da multimídia do carro ou use o Android Auto. No Android 12+ o sistema pode bloquear o início a partir de segundo plano; nesse caso aparece uma notificação "Toque para iniciar".
 
+> **Adaptadores BLE** (Bluetooth de baixo consumo, os vendidos como "para iOS") também servem. Eles não aparecem entre os pareados do Android: em *Ajustes → Conexões*, com a chave ligada, toque em *Procurar adaptador BLE*, escolha-o na lista e salve (fica gravado como `ble:<MAC>`). O app reconhece os serviços seriais FFF0, FFE0, vLinker, Microchip e Nordic UART e, se o serviço for próprio, usa o primeiro par de características que notifica e aceita escrita.
+
 ### Exportação de viagens
 
 Na aba *Histórico*, cada viagem tem os botões **CSV** e **GPX**, que abrem o menu de compartilhamento do Android (Drive, e-mail, WhatsApp...).

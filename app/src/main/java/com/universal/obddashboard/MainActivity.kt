@@ -339,6 +339,9 @@ class MainActivity : ComponentActivity() {
     internal fun hasBluetoothPermission() =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || granted(Manifest.permission.BLUETOOTH_CONNECT)
 
+    /** Uma permissão avulsa (a busca BLE pede "Aparelhos por perto" só quando a pessoa usa). */
+    internal fun requestPermission(p: String) = permissionLauncher.launch(arrayOf(p))
+
     internal fun requestMissingPermissions(): Boolean {
         val missing = requiredPermissions().filterNot(::granted)
         if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
