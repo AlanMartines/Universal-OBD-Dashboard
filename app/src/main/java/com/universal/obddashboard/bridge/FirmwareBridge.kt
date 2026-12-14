@@ -52,13 +52,14 @@ class FirmwareBridge(private val activity: MainActivity) {
     }
 
     /**
-     * Começa a gravação e responde no fim (window.onBridgeResult): {ok, mensagem}. [stopCapture]: a pessoa confirmou
-     * que a captura em andamento pode ser encerrada.
+     * Começa a gravação e responde no fim (window.onBridgeResult): {ok, mensagem, mesmaVersao}. [stopCapture]: a pessoa
+     * confirmou que a captura em andamento pode ser encerrada. [overwrite]: confirmou gravar de novo a mesma versão;
+     * sem isso, com o ESP32 já nela, nada é enviado e vem `mesmaVersao` (a versão) para a tela perguntar.
      */
     @JavascriptInterface
-    fun startFirmwareUpdate(requestId: String, stopCapture: Boolean) = activity.answerAsync(requestId) {
-        val r = FirmwareUpdate.run(activity, stopCapture)
-        JSONObject().put("ok", r.ok).put("mensagem", r.message).toString()
+    fun startFirmwareUpdate(requestId: String, stopCapture: Boolean, overwrite: Boolean) = activity.answerAsync(requestId) {
+        val r = FirmwareUpdate.run(activity, stopCapture, overwrite)
+        JSONObject().put("ok", r.ok).put("mensagem", r.message).put("mesmaVersao", r.sameVersion ?: JSONObject.NULL).toString()
     }
 
     /**

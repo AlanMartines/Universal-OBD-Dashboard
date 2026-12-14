@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 2.9.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.0.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -102,6 +102,15 @@
  *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
  *   gravação volta a ser só pelo cabo.
  *
+ * O que muda da 2.9 (LEDs da atualização pelo app; as linhas são as mesmas):
+ * - Enquanto recebe e grava a versão nova, o tricolor alterna azul e verde a cada OTA_LED_MS (o azul da placa acende
+ *   junto com o azul), em vez de ficar no estado de "sem app".
+ * - Se a atualização falhar ("# ota erro"), o vermelho fica aceso por OTA_VERMELHO_MS (o azul da placa junto) e depois
+ *   os LEDs voltam ao estado normal; a versão que estava rodando continua. O vermelho piscando rápido segue sendo o da
+ *   escuta que não inicia.
+ * - Se a versão gravada pelo app não subir e o bootloader voltar para a anterior, o mesmo vermelho acende por
+ *   OTA_VERMELHO_MS logo ao ligar, uma vez só (fica marcado na NVS, área "escuta", chave "voltou_av").
+ *
  * O que muda da 2.8 (atualização pelo app que parava no meio; as linhas são as mesmas):
  * - Até a 2.8, o que chegava pelo Bluetooth passava pela fila da BluetoothSerial, de 512 bytes, que descarta o que não
  *   cabe sem avisar. Na primeira atualização real (2.7 → 2.8, 13/12), parte de um bloco de 4 KB se perdia e o ESP32
@@ -162,6 +171,7 @@
  *   # senha trocada senha=propria / # senha erro motivo=formato
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
+ * Atualização pelo app (3.0): azul e verde alternando enquanto grava; vermelho aceso por 5 s se ela falhar.
  * Placa: "ESP32 Dev Module", partição Minimal SPIFFS (1.9MB APP with OTA), no pacote esp32 3.x da Espressif. Guia: README.md.
  */
 #include <BluetoothSerial.h>
@@ -191,7 +201,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "2.9"
+#define VERSAO "3.0"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -270,6 +280,9 @@ const int LED_COMUM = 18;
 const int LED_R = 17, LED_G = 16, LED_B = 4;
 const unsigned long CAPTURA_MS = 1000;  // quadro mais recente que isso conta como "capturando"
 const unsigned long PISCA_MS = 80;      // tempo aceso de cada piscada
+const unsigned long OTA_LED_MS = 500;   // atualização pelo app: tempo de cada cor (azul, depois verde)
+const unsigned long OTA_VERMELHO_MS = 5000;   // atualização que falhou (ou que não subiu): vermelho aceso
+uint32_t vermelhoAte = 0;               // 0 = nada; só o supervisor mexe
 
 enum Estado { SEM_APP, SEM_REDE, CAPTURANDO, ERRO };
 const bool COR[][3] = {{false, false, true}, {false, true, false}, {false, true, false}, {true, false, false}};  // R, G, B
@@ -417,6 +430,33 @@ void leds(Estado e, unsigned long now) {
   bool on = ledAceso(e, now);
   digitalWrite(LED_PLACA, on ? HIGH : LOW);
   ledRgb(on && COR[e][0], on && COR[e][1], on && COR[e][2]);
+}
+
+// Durante a atualização: azul e verde alternando (o azul da placa acende junto com o azul).
+void ledsOta(unsigned long now) {
+  bool azul = (now / OTA_LED_MS) % 2 == 0;
+  digitalWrite(LED_PLACA, azul ? HIGH : LOW);
+  ledRgb(false, !azul, azul);
+}
+
+// Atualização que falhou: vermelho aceso por OTA_VERMELHO_MS a partir de agora.
+void ledsVermelho() {
+  vermelhoAte = millis() + OTA_VERMELHO_MS;
+  if (!vermelhoAte) vermelhoAte = 1;
+  digitalWrite(LED_PLACA, HIGH);
+  ledRgb(true, false, false);
+}
+
+// true enquanto o vermelho da atualização que falhou ainda vale (os outros estados esperam).
+bool ledsVermelhoAtivo(unsigned long now) {
+  if (!vermelhoAte) return false;
+  if ((int32_t)(now - vermelhoAte) < 0) {
+    digitalWrite(LED_PLACA, HIGH);
+    ledRgb(true, false, false);
+    return true;
+  }
+  vermelhoAte = 0;
+  return false;
 }
 
 void ledsOff() {
@@ -1412,6 +1452,17 @@ void otaInicio() {
   const esp_partition_t *atual = esp_ota_get_running_partition();
   otaPendente = atual && esp_ota_get_state_partition(atual, &estado) == ESP_OK && estado == ESP_OTA_IMG_PENDING_VERIFY;
   otaVoltou = esp_ota_get_last_invalid_partition() != nullptr;
+  // Vermelho uma vez só por volta: a marca fica na NVS e some quando uma atualização seguinte subir
+  Preferences nvs;
+  if (!nvs.begin("escuta", false)) return;
+  bool avisado = nvs.getBool("voltou_av", false);
+  if (otaVoltou && !avisado) {
+    nvs.putBool("voltou_av", true);
+    ledsVermelho();
+  } else if (!otaVoltou && avisado) {
+    nvs.remove("voltou_av");
+  }
+  nvs.end();
 }
 
 void otaConfirma() {
@@ -1431,6 +1482,7 @@ void otaErro(const char *motivo) {
   char line[64];
   snprintf(line, sizeof(line), "# ota erro motivo=%s", motivo);
   otaAtiva = false;
+  ledsVermelho();
   sendOta(line);
 }
 
@@ -1489,6 +1541,7 @@ void otaExecuta(char *cab) {
     return;
   }
   otaAtiva = true;
+  ledsOta(millis());
   esp_ota_handle_t h;
   // Apaga a área aos poucos, um setor por bloco (apagar tudo de uma vez pararia o loop por segundos)
   if (esp_ota_begin(destino, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) {
@@ -1509,6 +1562,7 @@ void otaExecuta(char *cab) {
     uint32_t t0 = millis();
     while (n < quer) {
       esp_task_wdt_reset();
+      ledsOta(millis());
       size_t veio = xStreamBufferReceive(entradaBuf, bloco + n, quer - n, pdMS_TO_TICKS(20));
       if (veio > 0) {
         n += veio;
@@ -1814,7 +1868,7 @@ void loop() {
   otaConfirma();
   uint32_t now = millis();
   uint32_t ultimo = ultimoQuadro;
-  leds(!(bt.hasClient() && btAutorizado) ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
+  if (!ledsVermelhoAtivo(now)) leds(!(bt.hasClient() && btAutorizado) ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
   // Só dorme com a linha em repouso; se o RX estiver preso em nível baixo, acordaria na hora.
   if (REST_ENABLED && now - ultimo >= IDLE_MS && gpio_get_level(RX_PIN) == 1) rest();
 

@@ -102,28 +102,56 @@ function fwStopPoll() {
   fwPollTimer = null;
 }
 
-async function fwStart() {
+/** A mesma frase do app (FirmwareUpdate.sameVersionMessage). */
+function fwSameText(version) {
+  return `O ESP32 já está com o firmware ${version}, a versão deste app. Gravar de novo mesmo assim?`;
+}
+
+/** O ESP32 já tem a versão do app: só grava de novo se a pessoa confirmar. */
+function fwAskSame(version) {
+  $('fw-same-dialog-text').textContent = fwSameText(version);
+  if (typeof $('fw-same-dialog').showModal === 'function') $('fw-same-dialog').showModal();
+}
+
+/** [overwrite]: a pessoa já confirmou gravar de novo a mesma versão. */
+async function fwStart(overwrite = false) {
   const s = fwLoadStatus();
   if (!s || !s.podeAtualizar) { toast('Atualização do firmware indisponível agora.', true); return; }
   if (driveMoving) { toast('Com o carro andando, não dá para gravar o firmware.', true); return; }
+  // Versão já conhecida e igual à do app: pergunta antes de conectar (a sessão confere de novo depois de conectar)
+  if (!overwrite && fwCompare(s.noApp, s.noEsp32) === 0) { fwAskSame(s.noApp); return; }
   $('fw-update').classList.remove('fw-attention');
   fwBusy = true;
   fwUpdateButtonState();
   $('fw-captura').hidden = true;
   fwStartPoll();
   // Segurar o botão já é a confirmação; com a captura rodando, o aviso no cartão diz que ela será encerrada
-  const raw = await nativeAsync((id) => bridge.startFirmwareUpdate(id, !!s.capturando))
+  const raw = await nativeAsync((id) => bridge.startFirmwareUpdate(id, !!s.capturando, !!overwrite))
     .catch((e) => JSON.stringify({ ok: false, mensagem: e.message }));
   const r = parse(raw, { ok: false, mensagem: 'Resposta inválida do app.' });
   fwBusy = false;
   fwStopPoll();
+  // A sessão conectou e viu a mesma versão (o app ainda não a conhecia): nada foi enviado; pergunta
+  if (r.mesmaVersao) {
+    $('fw-progress').hidden = true;
+    $('fw-msg').textContent = '';
+    renderFirmwareCard();
+    fwAskSame(r.mesmaVersao);
+    return;
+  }
   fwShowProgress(parse(bridge.getFirmwareProgress(), { ativo: false, ok: r.ok, mensagem: r.mensagem }));
   $('fw-msg').textContent = r.mensagem || '';
   toast(r.mensagem, !r.ok);
   renderFirmwareCard();
 }
 
-holdToConfirm($('fw-update'), fwStart);
+holdToConfirm($('fw-update'), () => fwStart(false));
+$('fw-same-dialog-cancel').addEventListener('click', () => $('fw-same-dialog').close());
+$('fw-same-dialog-go').addEventListener('click', () => {
+  $('fw-same-dialog').close();
+  if (driveMoving) { toast('Com o carro andando, não dá para gravar o firmware.', true); return; }
+  fwStart(true);
+});
 
 /* ---------------------------------------------------------------- Pergunta ao abrir o app ou ao fim da captura */
 function fwCanAskNow() {
@@ -153,6 +181,7 @@ function fwMaybeAsk(tries = 0) {
 /** Chamado a cada estado do app (app-painel.js): carro andou, fecha a pergunta; captura terminou, pergunta. */
 function fwOnState(s, wasRunning) {
   if (driveMoving && $('fw-dialog').open) $('fw-dialog').close();
+  if (driveMoving && $('fw-same-dialog').open) $('fw-same-dialog').close();
   if (!$('fw-box').hidden) {
     fwUpdateButtonState();
     if (fwStatus && !fwBusy && !!fwStatus.capturando !== !!s.running) renderFirmwareCard();

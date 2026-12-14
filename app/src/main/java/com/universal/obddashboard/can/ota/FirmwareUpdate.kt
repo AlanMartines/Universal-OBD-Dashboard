@@ -25,7 +25,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 1. confere o pacote do APK; encerra a captura, se houver (a pessoa já confirmou), e espera ela parar;
  * 2. conecta ao ESP32 escolhido para a escuta (mandando a senha do Bluetooth do veículo, se o firmware 2.7 pedir) e
- *    espera a "# saude" (até 15 s): só segue com `ota=1` e versão não mais nova;
+ *    espera a "# saude" (até 15 s): só segue com `ota=1` e versão não mais nova; com a mesma versão do app, só grava de
+ *    novo se a pessoa já confirmou ([run] com `overwrite`), senão para e devolve [Result.sameVersion] para a tela
+ *    perguntar;
  * 3. manda a imagem ([OtaProtocol]) mostrando o progresso;
  * 4. depois do reinício, reconecta (até 60 s) e espera a versão nova se confirmar (`ota_estado=ok` ou "# ota confirmada",
  *    até 90 s). A versão antiga ou `ota_voltou=1` = não subiu (o ESP32 voltou sozinho para a anterior).
@@ -45,7 +47,8 @@ object FirmwareUpdate {
         val at: Long = 0,
     )
 
-    data class Result(val ok: Boolean, val message: String)
+    /** [sameVersion]: o ESP32 já tem esta versão e a pessoa ainda não confirmou gravar de novo (nada foi enviado). */
+    data class Result(val ok: Boolean, val message: String, val sameVersion: String? = null)
 
     @Volatile var progress = Progress()
         private set
@@ -64,14 +67,17 @@ object FirmwareUpdate {
 
     private class Stop(message: String) : Exception(message)
 
-    /** Faz a atualização inteira e devolve o resultado. [stopCapture]: a pessoa aceitou encerrar a captura em andamento. */
-    suspend fun run(context: Context, stopCapture: Boolean): Result {
+    /**
+     * Faz a atualização inteira e devolve o resultado. [stopCapture]: a pessoa aceitou encerrar a captura em andamento.
+     * [overwrite]: a pessoa confirmou gravar de novo a mesma versão que o ESP32 já tem.
+     */
+    suspend fun run(context: Context, stopCapture: Boolean, overwrite: Boolean = false): Result {
         if (!running.compareAndSet(false, true)) return Result(false, "Já há uma atualização do firmware em andamento.")
         val c = context.applicationContext
         val job = scope.async {
             try {
                 val r = try {
-                    session(c, stopCapture)
+                    session(c, stopCapture, overwrite)
                 } catch (e: Stop) {
                     Result(false, e.message ?: "Falhou.")
                 } catch (e: CancellationException) {
@@ -81,7 +87,8 @@ object FirmwareUpdate {
                     Result(false, "Falha inesperada: ${e.message ?: e.javaClass.simpleName}. A versão atual continua.")
                 }
                 val p = progress
-                set(if (r.ok) "concluido" else "erro", if (r.ok) 100 else p.pct, r.message, p.sent, p.total, active = false, ok = r.ok)
+                if (r.sameVersion != null) set("mesma_versao", null, r.message, active = false)
+                else set(if (r.ok) "concluido" else "erro", if (r.ok) 100 else p.pct, r.message, p.sent, p.total, active = false, ok = r.ok)
                 r
             } finally {
                 running.set(false)
@@ -112,7 +119,10 @@ object FirmwareUpdate {
 
     private fun fail(message: String): Nothing = throw Stop(message)
 
-    private suspend fun session(c: Context, stopCapture: Boolean): Result {
+    /** A mesma frase da tela, antes de gravar de novo a versão que o ESP32 já tem. */
+    fun sameVersionMessage(version: String) = "O ESP32 já está com o firmware $version, a versão deste app. Gravar de novo mesmo assim?"
+
+    private suspend fun session(c: Context, stopCapture: Boolean, overwrite: Boolean): Result {
         lastRemembered = null
         val vehicleId = Vehicles.selectedId(c)
         set("preparando", null, "Conferindo o pacote do firmware…")
@@ -148,6 +158,7 @@ object FirmwareUpdate {
             if (before.ota != true) fail("O firmware ${esp ?: "deste ESP32"} não aceita atualização pelo app: gravação só pelo cabo USB.")
             val cmp = FirmwareVersion.compare(pkg.version, esp) ?: fail("O ESP32 não informou uma versão válida.")
             if (cmp < 0) fail("O ESP32 já tem uma versão mais nova ($esp) que a do app (${pkg.version}).")
+            if (cmp == 0 && !overwrite) return Result(false, sameVersionMessage(pkg.version), sameVersion = pkg.version)
 
             AppSettings.setEsp32Firmware(c, vehicleId, AppSettings.esp32Firmware(c, vehicleId).trying(pkg.version, esp))
             set("enviando", 0, "Enviando o firmware ao ESP32…", 0, pkg.size)

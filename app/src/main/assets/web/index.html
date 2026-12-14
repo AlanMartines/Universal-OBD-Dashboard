@@ -1236,6 +1236,15 @@
       <button id="fw-dialog-go" class="btn btn-primary" type="button">Atualizar agora</button>
     </div>
   </dialog>
+  <dialog id="fw-same-dialog" class="app-dialog" aria-labelledby="fw-same-dialog-title">
+    <h3 id="fw-same-dialog-title">Firmware já atualizado</h3>
+    <p id="fw-same-dialog-text"></p>
+    <p class="muted small">Com o carro parado e a chave ligada. Leva de 1 a 2 minutos. Se falhar, a versão atual continua.</p>
+    <div class="dialog-actions">
+      <button id="fw-same-dialog-cancel" class="btn" type="button">Cancelar</button>
+      <button id="fw-same-dialog-go" class="btn btn-primary" type="button">Gravar de novo</button>
+    </div>
+  </dialog>
   <dialog id="senha-dialog" class="app-dialog form" aria-labelledby="senha-dialog-title">
     <h3 id="senha-dialog-title">Trocar a senha do Bluetooth</h3>
     <p class="muted small">A senha nova vale para o ESP32 da escuta e fica guardada neste celular. Outro celular vai precisar dela.</p>

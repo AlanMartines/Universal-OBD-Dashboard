@@ -4,6 +4,14 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 3.0: LEDs da atualização pelo app
+
+- Enquanto recebe e grava a versão nova, o LED tricolor alterna azul e verde, meio segundo cada (o azul da placa acende junto com o azul).
+- Se a atualização falhar (`# ota erro`), o vermelho fica aceso por 5 segundos e os LEDs voltam ao estado normal; a versão que estava rodando continua.
+- Se a versão gravada pelo app não subir e o ESP32 voltar sozinho para a anterior, o mesmo vermelho acende por 5 segundos logo ao ligar, uma vez só.
+
+As linhas são as mesmas da 2.9. Com a 2.9 no ESP32, a 3.0 vai pelo app. Com a mesma versão no ESP32 e no app, o app pergunta antes de gravar de novo.
+
 ## Versão 2.9: atualização pelo app sem perder bytes
 
 Na primeira atualização pelo app num ESP32 de verdade (2.7 → 2.8), o envio parava no meio ("O ESP32 parou de responder durante a gravação"). A biblioteca BluetoothSerial do pacote esp32 guarda o que chega numa fila de 512 bytes e descarta o que não cabe, sem avisar; com blocos de 4 KB, às vezes parte de um bloco se perdia, e o ESP32 ficava esperando bytes que não vinham.
@@ -256,7 +264,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 2.9` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.0` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 
@@ -384,6 +392,8 @@ O LED azul da própria placa do ESP32 (D2) pisca conforme o estado. Um LED trico
 | App conectado, mas a rede CAN sem quadros (carro desligado, fio solto) | 1 piscada por segundo | verde, 1 por segundo |
 | Capturando: app conectado e quadro chegando no último segundo | 2 piscadas por segundo | verde, 2 por segundo |
 | Erro: o transceptor não iniciou (por 10 s, antes de dormir) | rápido | vermelho, rápido |
+| Atualizando pelo app (3.0) | meio segundo aceso, meio apagado | azul e verde alternando, meio segundo cada |
+| Atualização que falhou, ou versão nova que não subiu (3.0) | aceso por 5 s | vermelho aceso por 5 s |
 | Descanso | apagado | apagado |
 
 As piscadas são curtas (80 ms acesas), para o LED passar a maior parte do tempo apagado. O tricolor usa só as cores puras: azul é "sem app", verde é "com app" (devagar sem dados, dobrado capturando) e vermelho é erro. Num LED transparente, misturas como o amarelo aparecem como dois pontos de cor separados.

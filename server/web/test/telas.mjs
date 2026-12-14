@@ -386,6 +386,34 @@ for (const escuro of [false, true]) {
       await esperar(300);
     });
   }
+  // Mesma versão no ESP32 e no app: pergunta antes de gravar de novo; "Gravar de novo" manda com overwrite. Com a
+  // versão do ESP32 ainda desconhecida, a sessão conecta, vê a mesma e devolve mesmaVersao: a pergunta abre igual.
+  const fwMesma = (esp) => `bridge.getSettings = () => JSON.stringify({ ethanolPct: 0, canSignals: 5, canAdapterNames: 'ESP32-CAN' }),
+    bridge.getFirmwareStatus = () => JSON.stringify({ noApp: '3.0', noEsp32: ${esp}, aceitaOta: true, conhecido: ${esp !== 'null'}, podeAtualizar: true,
+      oferecer: false, invalida: null, voltouPara: null, voltou: false, emAndamento: false, configurado: true, capturando: false, problema: null }),
+    window.fwChamadas = [],
+    bridge.startFirmwareUpdate = (id, captura, sobrepor) => (window.fwChamadas.push(sobrepor),
+      JSON.stringify(sobrepor ? { ok: true, mensagem: 'Firmware 3.0 gravado.' } : { ok: false, mensagem: 'mesma', mesmaVersao: '3.0' })),
+    bridge.getFirmwareProgress = () => JSON.stringify({ fase: 'parado', ativo: false, ok: null, mensagem: '' }), true`;
+  for (const [nome, esp] of [['conhecida', "'3.0'"], ['desconhecida', 'null']]) {
+    await conferir(`app-${tema}-firmware-mesma-${nome}`, async () => {
+      await aba.ir(appUrl, { escuro, largura: 412, altura: 860 });
+      await aba.avaliar(FECHA_ROTEIRO);
+      await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+      await aba.avaliar(fwMesma(esp));
+      await aba.avaliar(`document.querySelector('[data-tab=settings]').click(), document.querySelector('.settings-item[data-sub=conexoes]').click(), true`);
+      await aba.avaliar('fwStart(false), true');
+      await esperar(300);
+      const r = await aba.avaliar(`({ aberta: document.getElementById('fw-same-dialog').open, texto: document.getElementById('fw-same-dialog-text').textContent,
+        chamadas: window.fwChamadas.slice() })`);
+      const antes = nome === 'conhecida' ? [] : [false];
+      if (!r.aberta || !r.texto.includes('firmware 3.0') || JSON.stringify(r.chamadas) !== JSON.stringify(antes)) throw new Error(`pergunta da mesma versão: ${JSON.stringify(r)}`);
+      await aba.avaliar(`document.getElementById('fw-same-dialog-go').click(), true`);
+      await esperar(300);
+      const depois = await aba.avaliar(`({ aberta: document.getElementById('fw-same-dialog').open, chamadas: window.fwChamadas.slice() })`);
+      if (depois.aberta || JSON.stringify(depois.chamadas) !== JSON.stringify([...antes, true])) throw new Error(`gravar de novo: ${JSON.stringify(depois)}`);
+    });
+  }
   // Senha do Bluetooth da escuta (firmware 2.7) no cartão da escuta CAN: ainda a de fábrica (conectada, dá para trocar),
   // recusada pelo ESP32 (campo da senha em destaque, troca desabilitada) e o diálogo da troca com as senhas diferentes
   const SENHAS = {

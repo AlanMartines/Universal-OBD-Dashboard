@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Firmware 3.0: LEDs da atualização pelo app.** Enquanto recebe e grava a versão nova, o LED tricolor alterna azul e verde, meio segundo cada. Se a atualização falhar, o vermelho fica aceso por 5 segundos e os LEDs voltam ao estado normal, com a versão anterior; o mesmo vermelho acende ao ligar, uma vez, se a versão nova não subir e o ESP32 voltar sozinho para a anterior. Com a 2.9 no ESP32, a 3.0 vai pelo app.
+- **App: pergunta antes de gravar de novo a mesma versão.** Se o ESP32 já estiver com o firmware que o app traz, o app pergunta "Gravar de novo mesmo assim?" antes de enviar. Quando o app ainda não conhece a versão do ESP32, ele conecta, confere e faz a mesma pergunta sem enviar nada.
+
 ## [0.9.126] - 2026-12-13
 
 ### Corrigido
