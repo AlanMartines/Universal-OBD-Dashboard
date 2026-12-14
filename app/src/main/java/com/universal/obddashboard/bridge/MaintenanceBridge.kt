@@ -51,7 +51,8 @@ class MaintenanceBridge(private val activity: MainActivity) {
                     sub.checks.forEach { c ->
                         put(JSONObject().put("id", c.id).put("level", c.level.name).put("flagged", c.flaggedRecent).put("recent", c.recent)
                             .put("value", c.last?.value ?: JSONObject.NULL).put("lastFlagged", c.last?.flagged ?: false)
-                            .put("at", c.last?.at ?: JSONObject.NULL))
+                            .put("at", c.last?.at ?: JSONObject.NULL)
+                            .put("drift", c.drift?.let { d -> JSONObject().put("dir", d.dir).put("from", d.from).put("to", d.to) } ?: JSONObject.NULL))
                     }
                 }))
             }

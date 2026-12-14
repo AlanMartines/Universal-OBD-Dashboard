@@ -364,7 +364,12 @@ describe('API', () => {
       const t0 = Date.now() - 60 * 60000;
       const samples = Array.from({ length: 31 }, (_, i) => sample(5000 + i, {
         ts: t0 + i * 2000, tripId: 77,
-        metrics: { rpm: 2000, speed: 36, 'derived.fuelLph': 3.6, coolant_temp: 80 + (i === 15 ? 10 : 0) },
+        metrics: {
+          rpm: 2000, speed: 36, 'derived.fuelLph': 3.6, coolant_temp: 80 + (i === 15 ? 10 : 0),
+          // Prontidão só em algumas amostras (o ciclo de diagnóstico): vale a mais recente
+          ...(i === 10 ? { readiness_b: 7, readiness_c: 97, readiness_d: 1 } : {}),
+          ...(i === 20 ? { readiness_b: 5, readiness_c: 97, readiness_d: 0 } : {}),
+        },
         ...(i >= 29 ? { dtcs: ['P0171'] } : {}),
       }));
       assert.equal((await send(app, dev.deviceToken, samples)).statusCode, 200);
@@ -386,7 +391,9 @@ describe('API', () => {
       assert.equal((await internal(app, 'GET', `/internal/devices/${dev.id}/trips/999/samples`, { token: alice })).statusCode, 404);
       assert.equal((await internal(app, 'GET', `/internal/devices/${dev.id}/trips/abc/samples`, { token: alice })).statusCode, 400);
       assert.notEqual((await internal(app, 'GET', `/internal/devices/${dev.id}/trips/77/samples`, { token: bob })).statusCode, 200, 'outro usuário não vê');
-      const { faults } = (await internal(app, 'GET', `/internal/devices/${dev.id}/faults`, { token: alice })).json();
+      const { faults, readiness } = (await internal(app, 'GET', `/internal/devices/${dev.id}/faults`, { token: alice })).json();
+      assert.deepEqual({ b: readiness.b, c: readiness.c, d: readiness.d }, { b: 5, c: 97, d: 0 }, 'prontidão da leitura mais recente');
+      assert.equal(new Date(readiness.at).getTime(), t0 + 20 * 2000);
       const p0171 = faults.find((f) => f.code === 'P0171');
       assert.equal(p0171.readings, 2);
       let overview = (await internal(app, 'GET', '/internal/devices/overview', { token: alice })).json();

@@ -148,6 +148,33 @@ export function movingBaseline(list, rules = HEALTH_RULES) {
   return null;
 }
 
+/**
+ * Mudança pequena e constante (CUSUM), como HealthHistory.drift: { dir: 1 subiu ou -1 desceu, from: normal das primeiras
+ * viagens, to: mediana das últimas } ou null.
+ */
+export function driftOf(id, list, rules = HEALTH_RULES) {
+  const d = rules.drift;
+  const rule = d?.checks?.[id];
+  if (!rule || list.length < d.refTrips + d.minAfter) return null;
+  const ref = list.slice(0, d.refTrips).map((e) => e.value);
+  const mu = median(ref);
+  const sigma = Math.max(1.4826 * median(ref.map((v) => Math.abs(v - mu))), rule.sigmaMin);
+  let up = 0;
+  let down = 0;
+  for (const e of list.slice(d.refTrips)) {
+    const z = (e.value - mu) / sigma;
+    up = Math.max(0, up + z - d.k);
+    down = Math.max(0, down - z - d.k);
+  }
+  const upOk = (rule.bothWays || !rule.below) && up > d.h;
+  const downOk = (rule.bothWays || rule.below) && down > d.h;
+  let dir = 0;
+  if (upOk && (!downOk || up >= down)) dir = 1;
+  else if (downOk) dir = -1;
+  if (!dir) return null;
+  return { dir, from: mu, to: median(list.slice(-rules.repeatWindow).map((e) => e.value)) };
+}
+
 /** Estado de uma checagem, como HealthHistory.check ([list] da viagem mais antiga para a mais nova). */
 export function checkState(id, list, rules = HEALTH_RULES) {
   if (!list.length) return { id, level: 'NO_DATA', last: null, flaggedRecent: 0, recent: 0 };
@@ -162,11 +189,13 @@ export function checkState(id, list, rules = HEALTH_RULES) {
     const level = recent.length >= rules.repeatMin && Math.abs(median(recent.map((e) => e.value))) > limit ? 'WATCH' : 'OK';
     return { id, level, last, flaggedRecent: recent.filter((e) => Math.abs(e.value) > limit).length, recent: recent.length };
   }
+  const drift = driftOf(id, list, rules);
   let level = 'OK';
   if (recent.some((e) => e.severe)) level = 'ALERT';
   else if (flagged >= rules.repeatMin) level = 'WATCH';
+  else if (drift) level = 'WATCH';
   else if (rule && base == null) level = 'LEARNING';
-  return { id, level, last, flaggedRecent: flagged, recent: recent.length };
+  return { id, level, last, flaggedRecent: flagged, recent: recent.length, drift };
 }
 
 const subsystemOf = (check, rules) => (check === ESP_BATT ? 'electric' : rules.groups.find((g) => g.checks.includes(check))?.id);
@@ -263,6 +292,14 @@ const CENTRAL_TEXT = {
   ALERT: 'Luz de injeção acesa ou códigos confirmados (veja a aba Falhas).',
 };
 
+/** Valor de cada checagem com CUSUM, como no app (HL_DRIFT_UNIT): [unidade, casas, multiplicador]. */
+const DRIFT_UNIT = { rest_v: [' V', 2, 1], crank_v: [' V', 2, 1], crank_s: [' s', 1, 1], charging: [' V', 2, 1], idle_vacuum: ['%', 0, 100], idle_level: [' rpm', 0, 1] };
+/** Frase da mudança pequena e constante, igual à do app (hlDriftText). */
+export function driftText(id, d) {
+  const [unit, digits, mult] = DRIFT_UNIT[id] ?? ['', 2, 1];
+  return ` Mudando aos poucos: o normal deste carro era ${fmt(d.from * mult, digits)}${unit} e as últimas viagens ficam em ${fmt(d.to * mult, digits)}${unit}.`;
+}
+
 /** Linhas de uma checagem, como no app (renderHealth). */
 function checkLine(c, rules) {
   if (!c.last) return { text: CHECK_EMPTY[c.id] || 'Sem dados.', flag: false };
@@ -270,7 +307,8 @@ function checkLine(c, rules) {
   const shownFlag = c.last.flagged || (rolling && c.level === 'WATCH');
   const txt = CHECK_TEXT[c.id] ? CHECK_TEXT[c.id](c.last.value, shownFlag) : String(c.last.value);
   const rep = c.flaggedRecent ? ` Fora do normal em ${c.flaggedRecent} das últimas ${c.recent} viagens.`
-    : c.level === 'LEARNING' ? ` Aprendendo o normal deste carro (${rules.baselineTrips} viagens).` : '';
+    : c.drift ? driftText(c.id, c.drift)
+      : c.level === 'LEARNING' ? ` Aprendendo o normal deste carro (${rules.baselineTrips} viagens).` : '';
   return { text: txt + rep, flag: c.level === 'WATCH' || c.level === 'ALERT' };
 }
 

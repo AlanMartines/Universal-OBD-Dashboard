@@ -54,5 +54,20 @@
       "idle_level": { "margin": 50.0, "bothWays": true }
     },
     "voltsOff": { "margin": 0.15, "below": true }
+  },
+  "drift": {
+    "_sobre": "Mudança pequena e constante (CUSUM) nas viagens guardadas: o normal é a mediana das refTrips mais antigas, a dispersão é 1,4826 × MAD delas (no mínimo sigmaMin) e o desvio de cada viagem seguinte, menos k, vai se somando; passou de h, atenção.",
+    "refTrips": 8,
+    "minAfter": 5,
+    "k": 0.5,
+    "h": 5.0,
+    "checks": {
+      "rest_v": { "sigmaMin": 0.04, "below": true },
+      "crank_v": { "sigmaMin": 0.1, "below": true },
+      "crank_s": { "sigmaMin": 0.15 },
+      "charging": { "sigmaMin": 0.08, "bothWays": true },
+      "idle_vacuum": { "sigmaMin": 0.01 },
+      "idle_level": { "sigmaMin": 15.0, "bothWays": true }
+    }
   }
 }

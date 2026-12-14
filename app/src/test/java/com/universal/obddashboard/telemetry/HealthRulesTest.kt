@@ -71,6 +71,56 @@ class HealthRulesTest {
         for ((k, v) in expected) assertEquals(k, v, num(l, k), 0.0)
     }
 
+    @Test
+    fun cusumBateComOArquivoDeRegras() {
+        val d = rules.getValue("drift").jsonObject
+        assertEquals(HealthHistory.DRIFT_REF_TRIPS, d.getValue("refTrips").jsonPrimitive.int)
+        assertEquals(HealthHistory.DRIFT_MIN_AFTER, d.getValue("minAfter").jsonPrimitive.int)
+        assertEquals(HealthHistory.DRIFT_K, num(d, "k"), 0.0)
+        assertEquals(HealthHistory.DRIFT_H, num(d, "h"), 0.0)
+        val checks = d.getValue("checks").jsonObject
+        assertEquals(HealthHistory.DRIFT_RULES.keys, checks.keys)
+        for ((id, r) in HealthHistory.DRIFT_RULES) {
+            val j = checks.getValue(id).jsonObject
+            assertEquals(id, r.sigmaMin, num(j, "sigmaMin"), 0.0)
+            assertEquals(id, r.bothWays, flag(j, "bothWays"))
+            assertEquals(id, r.below, flag(j, "below"))
+        }
+    }
+
+    /** As mesmas séries do teste do painel (web.test.js, "CUSUM como o app"). */
+    private fun series(values: List<Double>) = values.mapIndexed { i, v -> HealthHistory.Entry(i.toLong(), i * 1000L, v, false, false) }
+
+    @Test
+    fun cusumPegaMudancaPequenaEConstante() {
+        // Repouso da bateria: 12,50 V nas 8 primeiras viagens, depois 12,42 V (0,08 V abaixo; a margem é 0,15)
+        val rest = series(List(8) { 12.50 } + List(6) { 12.42 })
+        val d = HealthHistory.drift(HealthMonitor.REST_V, rest)!!
+        assertEquals(-1, d.dir)
+        assertEquals(12.50, d.from, 1e-9)
+        assertEquals(12.42, d.to, 1e-9)
+        // Só 4 viagens depois do normal: ainda não julga
+        assertNull(HealthHistory.drift(HealthMonitor.REST_V, series(List(8) { 12.50 } + List(4) { 12.42 })))
+        // Subir não importa no repouso (só cair)
+        assertNull(HealthHistory.drift(HealthMonitor.REST_V, series(List(8) { 12.50 } + List(6) { 12.60 })))
+        // Ruído em volta do normal não soma: 0,02 V para cada lado
+        assertNull(HealthHistory.drift(HealthMonitor.REST_V, series(List(8) { 12.50 } + List(10) { if (it % 2 == 0) 12.52 else 12.48 })))
+        // Marcha lenta vale para os dois lados: 848 → 880 rpm
+        assertEquals(1, HealthHistory.drift(HealthMonitor.IDLE_LEVEL, series(List(8) { 848.0 } + List(5) { 880.0 }))!!.dir)
+        // Checagem sem regra de CUSUM
+        assertNull(HealthHistory.drift(HealthMonitor.OVERHEAT, series(List(8) { 90.0 } + List(8) { 99.0 })))
+    }
+
+    @Test
+    fun cusumDeixaACheckagemEmAtencao() {
+        val h = HealthHistory()
+        (List(8) { 12.50 } + List(6) { 12.42 }).forEachIndexed { i, v -> h.trip(i + 1L, HealthMonitor.REST_V, v) }
+        val c = h.check(HealthMonitor.REST_V)
+        assertEquals(Level.WATCH, c.level)
+        assertEquals(0, c.flaggedRecent)
+        assertEquals(-1, c.drift!!.dir)
+    }
+
     private fun HealthHistory.trip(id: Long, check: String, v: Double, flagged: Boolean = false) =
         record(id, id * 1000, mapOf(check to HealthMonitor.Observation(v, flagged)))
 
@@ -86,14 +136,18 @@ class HealthRulesTest {
         assertEquals(10.6, h.baseline(id)!!, 1e-9)
         (6L..9L).forEach { h.trip(it, id, 10.6) }
         assertEquals(10.6, h.baseline(id)!!, 1e-9)
-        // Inverno: a partida cai devagar (0,03 V por viagem, 0,63 V no total); o normal vai junto e não acusa (o normal
-        // fixo das 5 primeiras viagens daria atenção)
+        // A partida cai devagar (0,03 V por viagem, 0,63 V em 21 viagens): o normal vai junto e não marca nenhuma viagem
+        // (o normal fixo das 5 primeiras marcaria), mas a soma dos desvios para baixo (CUSUM) dá atenção. Uma mudança de
+        // estação, em meses, mexe poucos centésimos dentro das 25 viagens guardadas e não soma.
         var v = 10.6
         (10L..30L).forEach { v -= 0.03; h.trip(it, id, v) }
         assertEquals(HealthHistory.KEEP, h.entries(id).size)
         val older = h.entries(id).dropLast(HealthHistory.REPEAT_WINDOW).map { it.value }
         assertEquals(HealthMonitor.median(older), h.baseline(id)!!, 1e-9)
-        assertEquals(Level.OK, h.check(id).level)
+        val lento = h.check(id)
+        assertEquals(0, lento.flaggedRecent)
+        assertEquals(-1, lento.drift!!.dir)
+        assertEquals(Level.WATCH, lento.level)
         // Queda de repente (0,6 V abaixo do normal das viagens de antes): atenção
         (31L..33L).forEach { h.trip(it, id, v - 0.6) }
         assertEquals(Level.WATCH, h.check(id).level)

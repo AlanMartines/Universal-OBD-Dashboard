@@ -466,7 +466,15 @@ class HealthHistory(
 
     enum class Level { NO_DATA, LEARNING, OK, WATCH, ALERT }
 
-    data class CheckState(val id: String, val level: Level, val last: Entry?, val flaggedRecent: Int, val recent: Int)
+    /**
+     * Mudança pequena e constante achada pelo CUSUM ([drift]): [dir] +1 subiu, −1 desceu; [from] é o normal das primeiras
+     * viagens guardadas e [to] a mediana das últimas [REPEAT_WINDOW].
+     */
+    data class Drift(val dir: Int, val from: Double, val to: Double)
+
+    data class CheckState(
+        val id: String, val level: Level, val last: Entry?, val flaggedRecent: Int, val recent: Int, val drift: Drift? = null,
+    )
     data class Subsystem(val id: String, val level: Level, val checks: List<CheckState>)
 
     /** Junta as observações de uma viagem (substitui as da mesma viagem, que é atualizada durante a captura). */
@@ -522,13 +530,15 @@ class HealthHistory(
             val level = if (recent.size >= REPEAT_MIN && abs(HealthMonitor.median(recent.map { it.value })) > limit) Level.WATCH else Level.OK
             return CheckState(id, level, last, recent.count { abs(it.value) > limit }, recent.size)
         }
+        val drift = drift(id, list)
         val level = when {
             recent.any { it.severe } -> Level.ALERT
             flagged >= REPEAT_MIN -> Level.WATCH
+            drift != null -> Level.WATCH
             rule != null && base == null -> Level.LEARNING
             else -> Level.OK
         }
-        return CheckState(id, level, last, flagged, recent.size)
+        return CheckState(id, level, last, flagged, recent.size, drift)
     }
 
     fun subsystems(): List<Subsystem> {
@@ -581,6 +591,52 @@ class HealthHistory(
         val ROLLING_RULES = mapOf(HealthMonitor.STFT_IDLE to 15.0, HealthMonitor.STFT_CRUISE to 15.0)
         val BASELINE_CHECKS = BASELINE_RULES.keys
         const val BASELINE_TRIPS = 5
+
+        /**
+         * Mudança pequena e constante (CUSUM): o normal móvel acompanha o carro e o limite fixo só pega o salto grande;
+         * aqui, desvios menores que a margem, mas sempre para o mesmo lado, vão se somando até passar de [DRIFT_H].
+         * [sigmaMin] é a menor dispersão aceita (≈ um quarto da margem do desgaste lento), para o ruído de um carro muito
+         * estável não virar alarme. Com [DRIFT_K] 0,5 e [DRIFT_H] 5, um desvio de 2 σ aparece em 4 viagens e o de 1 σ em 10.
+         */
+        data class DriftRule(val sigmaMin: Double, val bothWays: Boolean = false, val below: Boolean = false)
+        val DRIFT_RULES = mapOf(
+            HealthMonitor.REST_V to DriftRule(0.04, below = true),
+            HealthMonitor.CRANK_V to DriftRule(0.1, below = true),
+            HealthMonitor.CRANK_S to DriftRule(0.15),
+            HealthMonitor.CHARGING to DriftRule(0.08, bothWays = true),
+            HealthMonitor.IDLE_VACUUM to DriftRule(0.01),
+            HealthMonitor.IDLE_LEVEL to DriftRule(15.0, bothWays = true),
+        )
+        /** Viagens mais antigas guardadas que formam o normal do CUSUM. */
+        const val DRIFT_REF_TRIPS = 8
+        /** Viagens depois do normal, no mínimo, para julgar. */
+        const val DRIFT_MIN_AFTER = 5
+        const val DRIFT_K = 0.5
+        const val DRIFT_H = 5.0
+
+        /** CUSUM de uma checagem ([list] da viagem mais antiga para a mais nova); null sem regra, sem viagens bastantes ou sem mudança. */
+        fun drift(id: String, list: List<Entry>): Drift? {
+            val rule = DRIFT_RULES[id] ?: return null
+            if (list.size < DRIFT_REF_TRIPS + DRIFT_MIN_AFTER) return null
+            val ref = list.take(DRIFT_REF_TRIPS).map { it.value }
+            val mu = HealthMonitor.median(ref)
+            val sigma = maxOf(1.4826 * HealthMonitor.median(ref.map { abs(it - mu) }), rule.sigmaMin)
+            var up = 0.0
+            var down = 0.0
+            for (e in list.drop(DRIFT_REF_TRIPS)) {
+                val z = (e.value - mu) / sigma
+                up = maxOf(0.0, up + z - DRIFT_K)
+                down = maxOf(0.0, down - z - DRIFT_K)
+            }
+            val upOk = (rule.bothWays || !rule.below) && up > DRIFT_H
+            val downOk = (rule.bothWays || rule.below) && down > DRIFT_H
+            val dir = when {
+                upOk && (!downOk || up >= down) -> 1
+                downOk -> -1
+                else -> return null
+            }
+            return Drift(dir, mu, HealthMonitor.median(list.takeLast(REPEAT_WINDOW).map { it.value }))
+        }
 
         /** Normal móvel de uma lista de viagens (ver [baseline]). */
         fun movingBaseline(list: List<Entry>): Double? {

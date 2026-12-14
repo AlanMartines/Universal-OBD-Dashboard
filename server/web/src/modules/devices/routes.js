@@ -1,6 +1,7 @@
 import { ago } from '../account/user-agent.js';
 import { buildAdapterStatus, vehicleYearLabel } from './adapter-status.js';
 import { appHealth, buildHealth, stateSummary } from './health.js';
+import { readinessView } from './readiness.js';
 import { buildResumo } from './resumo.js';
 import { buildDriving, buildPerformance } from './driving.js';
 import { Readable } from 'node:stream';
@@ -211,7 +212,7 @@ export default function devicesRoutes(app, {
     const data = await api(request, 'GET', `/internal/devices/${requireUuid(request)}`);
     // Lista de viagens em páginas (?viagens=2); o resumo por mês usa sempre a primeira.
     const tripsPage = pageParam(request, 'viagens');
-    const [fuel, { trips, pagination: tripsPagination }, { faults }, healthData] = await Promise.all([
+    const [fuel, { trips, pagination: tripsPagination }, { faults, readiness }, healthData] = await Promise.all([
       api(request, 'GET', `/internal/devices/${data.device.id}/fuel-ups`),
       api(request, 'GET', `/internal/devices/${data.device.id}/trips?page=${tripsPage}`),
       api(request, 'GET', `/internal/devices/${data.device.id}/faults`),
@@ -272,6 +273,7 @@ export default function devicesRoutes(app, {
       maintenance: buildMaintenance(maintenance),
       faults,
       faultsActive: faults.filter((f) => f.active).length,
+      readiness: readinessView(readiness),
       shares,
       canShare: Array.isArray(shares),
       title: data.device.name,
@@ -363,7 +365,7 @@ export default function devicesRoutes(app, {
   // Nunca a localização. Vale para todos os perfis, inclusive o mecânico e o link da oficina.
   app.get('/dispositivos/:id/ficha', { preHandler: requireUser }, async (request, reply) => {
     const id = requireUuid(request);
-    const [data, { faults }, healthData, maintenance, { trips }] = await Promise.all([
+    const [data, { faults, readiness }, healthData, maintenance, { trips }] = await Promise.all([
       api(request, 'GET', `/internal/devices/${id}`),
       api(request, 'GET', `/internal/devices/${id}/faults`),
       api(request, 'GET', `/internal/devices/${id}/health`).catch(() => ({ days: [] })),
@@ -384,6 +386,7 @@ export default function devicesRoutes(app, {
       faults,
       faultsActive: faults.filter((f) => f.active),
       faultsOld: faults.filter((f) => !f.active),
+      readiness: readinessView(readiness),
       ...(() => {
         // Pré-diagnóstico decidido aqui com as regras do app; sem viagens guardadas, o nível mandado pelo app
         const health = buildHealth(healthData.days, { ...healthData, limits: data.device.dashLimits, metrics: data.latest?.metrics });
