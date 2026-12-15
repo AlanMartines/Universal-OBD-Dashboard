@@ -130,7 +130,7 @@ describe('galeria de perfis (/projeto/perfis)', () => {
   });
 
   test('o menu das páginas do projeto leva à galeria', async () => {
-    for (const url of ['/projeto', '/sobre', '/projeto/conferencia']) {
+    for (const url of ['/projeto', '/sobre', '/projeto/veiculos', '/projeto/veiculos/fiat-uno-vivace-2012']) {
       const res = await web.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
       assert.ok(res.body.includes('href="/projeto/perfis"'), url);

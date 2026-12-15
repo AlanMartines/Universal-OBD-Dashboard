@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Painel: área Veículos.** `/projeto/veiculos` mostra um card por carro mapeado (carro, ano, central, rede, sinais confirmados e pendentes, bits não verificados, medidas certas e a data da última conferência) e cada carro tem a sua página em `/projeto/veiculos/<carro>`, com as abas Resumo, Perfil, Mapa da rede, Medidas, Ligação (pinos do conector OBD, velocidade, transceptor e a placa 3D) e Notas do carro (o README da pasta, com as imagens). Tudo sai da pasta do carro: ficha nova em `veiculo.json`, copiada com as notas e a ligação por `server/web/scripts/veiculos.mjs`, e o mapa por `tools/can-capture/mapa_conferencia.py`, agora para todas as pastas (o inventário é opcional). O Mapa de conferência virou as abas Mapa da rede e Medidas, e `/projeto/conferencia` leva para lá; o menu troca "Conferência" por "Veículos"; a galeria de perfis abre a página do carro. Modelos em `veiculos/_modelo/` (`veiculo.json` e `mapa-conferencia.json`).
+
 ## [0.9.131] - 2026-12-15
 
 ### Adicionado

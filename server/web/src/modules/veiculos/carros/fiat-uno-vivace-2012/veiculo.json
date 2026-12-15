@@ -1,0 +1,64 @@
+{
+ "_comment": "Ficha do carro para a área Veículos do painel (/projeto/veiculos/fiat-uno-vivace-2012). Carro, ano, motor, central e protocolo vêm do perfil do app quando \"perfil\" aponta para ele; os campos daqui completam ou substituem. Depois de mudar, rode node server/web/scripts/veiculos.mjs. Nada real (VIN, hodômetro, local).",
+ "nome": "Fiat Uno Vivace 1.0 Flex 2012/2013",
+ "perfil": "fiat_uno_vivace_7gf",
+ "rede": "CAN da carroceria, 50 kbit/s",
+ "situacao": "Motor pelo ELM327 em uso; rede CAN escutada pelo ESP32 e em mapeamento.",
+ "ligacao": {
+  "resumo": "Rede da carroceria tolerante a falhas (ISO 11898-3), escutada só pelo fio CAN-L (pino 14), em modo silencioso garantido pelo hardware: o TX do transceptor fica preso nos 5 V.",
+  "velocidade_kbps": 50,
+  "transceptor": "TJA1050 (ou SN65HVD230)",
+  "pinos": [
+   {
+    "pino": "16",
+    "sinal": "+12 V da bateria (com o carro desligado também)",
+    "elm327": "Liga",
+    "esp32": "Fusível de 1,5 A e entrada do conversor"
+   },
+   {
+    "pino": "4",
+    "sinal": "Terra do chassi",
+    "elm327": "Liga",
+    "esp32": "Entrada − do conversor"
+   },
+   {
+    "pino": "5",
+    "sinal": "Terra de sinal",
+    "elm327": "Liga",
+    "esp32": "GND do ESP32"
+   },
+   {
+    "pino": "7",
+    "sinal": "Linha K (injeção, ISO 14230-4 KWP FAST)",
+    "elm327": "Liga",
+    "esp32": "Sem ligação"
+   },
+   {
+    "pino": "14",
+    "sinal": "CAN-L da carroceria",
+    "elm327": "Isolado",
+    "esp32": "CANL do transceptor"
+   },
+   {
+    "pino": "6",
+    "sinal": "CAN-H da carroceria",
+    "elm327": "Isolado",
+    "esp32": "Sem ligação"
+   }
+  ],
+  "placa": [
+   {
+    "rotulo": "Placa com TJA1050 (no carro)",
+    "url": "/projeto/placa"
+   },
+   {
+    "rotulo": "Placa com SN65HVD230",
+    "url": "/projeto/placa?versao=sn65"
+   },
+   {
+    "rotulo": "Placa ilhada no KiCad",
+    "url": "/projeto/placa?placa=kicad"
+   }
+  ]
+ }
+}

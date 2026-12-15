@@ -1,0 +1,23 @@
+{
+ "_comment": "Ficha do carro para a área Veículos do painel (/projeto/veiculos/<pasta>). Se o carro tem perfil no app, ponha o profile_id em \"perfil\": carro, ano, motor, central e protocolo vêm de lá. Sem perfil, preencha \"carro\", \"ano\", \"motor\", \"central\" e \"protocolo\" aqui. Sem escuta CAN, apague \"ligacao.pinos\" do ESP32 (deixe só o ELM327). Depois, rode node server/web/scripts/veiculos.mjs. Nada real (VIN, hodômetro, local).",
+ "nome": "Marca Modelo 1.0 2020/2021",
+ "perfil": "",
+ "carro": "Marca Modelo 1.0",
+ "ano": "2020/2021",
+ "motor": "",
+ "central": "",
+ "protocolo": "",
+ "rede": "CAN da carroceria, 125 kbit/s",
+ "situacao": "Em mapeamento.",
+ "ligacao": {
+  "resumo": "Onde fica a rede, que tipo é (alta velocidade ou tolerante a falhas) e como a escuta fica em silêncio.",
+  "velocidade_kbps": 125,
+  "transceptor": "",
+  "pinos": [
+   {"pino": "16", "sinal": "+12 V", "elm327": "Liga", "esp32": "Fusível e entrada do conversor"},
+   {"pino": "4", "sinal": "Terra do chassi", "elm327": "Liga", "esp32": "Entrada − do conversor"},
+   {"pino": "5", "sinal": "Terra de sinal", "elm327": "Liga", "esp32": "GND do ESP32"}
+  ],
+  "placa": [{"rotulo": "Placa 3D", "url": "/projeto/placa"}]
+ }
+}

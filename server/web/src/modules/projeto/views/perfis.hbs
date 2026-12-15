@@ -22,7 +22,7 @@
               <span class="fw-semibold">{{carro}}</span>
               {{#if motor}}<br><span class="small text-body-secondary">{{motor}}</span>{{/if}}
               <br><code class="small">{{id}}</code>
-              {{#if pastaUrl}}<br><a class="small" href="{{pastaUrl}}" target="_blank" rel="noopener">Notas do carro</a>{{/if}}
+              {{#if pastaUrl}}<br><a class="small" href="{{pastaUrl}}">Página do carro</a>{{/if}}
             </td>
             <td>{{#if ano}}<span class="font-telemetry">{{ano}}</span>{{else}}<span class="text-body-secondary">Qualquer</span>{{/if}}</td>
             <td>{{#if central}}{{central}}{{else}}<span class="text-body-secondary">Não informada</span>{{/if}}</td>
@@ -33,7 +33,7 @@
               <span class="badge text-bg-success"><span class="font-telemetry">{{can.confirmados}}</span> confirmados</span>
               {{#if can.provaveis}}<br><span class="badge text-bg-warning mt-1"><span class="font-telemetry">{{can.provaveis}}</span> prováveis</span>{{/if}}
               {{#if can.kbps}}<br><span class="small text-body-secondary"><span class="font-telemetry">{{can.kbps}}</span> <small>kbit/s</small></span>{{/if}}
-              {{#if mapaCanUrl}}<br><a class="small" href="{{mapaCanUrl}}" target="_blank" rel="noopener">Mapa da rede</a>{{/if}}
+              {{#if mapaCanUrl}}<br><a class="small" href="{{mapaCanUrl}}">Mapa da rede</a>{{/if}}
               {{else}}
               <span class="text-body-secondary">Sem escuta</span>
               {{/if}}

@@ -1,0 +1,41 @@
+{
+ "_comment": "Modelo do mapa de conferência. Copie com a pasta e preencha; depois rode python3 tools/can-capture/mapa_conferencia.py, que gera o mapa-can.md e as abas Mapa da rede e Medidas da página do carro (/projeto/veiculos/<pasta>); a ficha do carro fica no veiculo.json. Situações dos sinais: confirmado (conferido com o painel, o ELM327 ou um teste) ou pendente (visto, falta a prova). Situações das medidas: certo, ajuste_fino, corrigir ou andamento. Datas em AAAA-MM-DD. Exemplos fictícios; nada real (VIN, hodômetro, local). Sem escuta CAN, deixe can.ids vazio e use só as medidas.",
+ "veiculo": "Marca Modelo 1.0 Ano/Modelo (central)",
+ "atualizado": "2026-01-01",
+ "can": {
+  "rede": "Onde fica a rede (pinos do conector OBD), a velocidade e o transceptor usado na escuta.",
+  "ids": [
+   {
+    "id": "100",
+    "nome": "Exemplo",
+    "nota": "",
+    "sinais": [
+     {
+      "byte": 0,
+      "bit": 7,
+      "nome": "Exemplo de bit",
+      "formula": "1 = ligado",
+      "exemplo": "80",
+      "situacao": "pendente",
+      "data": "2026-01-01",
+      "prova": "Como foi conferido.",
+      "app": ""
+     }
+    ]
+   }
+  ],
+  "sem_sinal": [],
+  "a_testar": []
+ },
+ "medidas": [
+  {
+   "nome": "Velocidade",
+   "compara": "OBD × GPS",
+   "situacao": "andamento",
+   "data": "2026-01-01",
+   "resultado": "",
+   "proximo": "Comparar numa reta em velocidade constante."
+  }
+ ],
+ "fontes": []
+}

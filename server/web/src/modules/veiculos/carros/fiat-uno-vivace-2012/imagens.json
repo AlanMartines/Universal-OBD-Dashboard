@@ -1,0 +1,6 @@
+{
+ "img/pinagem-obd2-uno.svg": "/modules/veiculos/carros/fiat-uno-vivace-2012/img/pinagem-obd2-uno.svg",
+ "img/ligacao-arduino-can.svg": "/modules/veiculos/carros/fiat-uno-vivace-2012/img/ligacao-arduino-can.svg",
+ "img/ligacao-esp32-can.svg": "/modules/veiculos/carros/fiat-uno-vivace-2012/img/ligacao-esp32-can.svg",
+ "img/ligacao-esp32-sn65hvd230.svg": "/modules/veiculos/carros/fiat-uno-vivace-2012/img/ligacao-esp32-sn65hvd230.svg"
+}

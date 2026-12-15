@@ -1,0 +1,255 @@
+<nav aria-label="Caminho" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/projeto/veiculos">Veículos</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{v.carro}}</li>
+  </ol>
+</nav>
+<section class="projeto-hero mb-3">
+  <h1 class="h2 mb-2">{{v.nome}}</h1>
+  <p class="lead mb-2">{{#if v.situacao}}{{v.situacao}}{{else}}Tudo o que é deste carro: o perfil do app, a rede, as medidas conferidas, a ligação e as notas.{{/if}}</p>
+  <p class="mb-0 small d-flex flex-wrap gap-3">
+    <a href="/projeto/veiculos"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Todos os veículos</a>
+    <a href="{{pastaUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Pasta do carro no repositório</a>
+  </p>
+</section>
+
+<ul class="nav nav-tabs mb-3 veiculo-abas" role="tablist">
+  {{#each abas}}
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if @first}} active{{/if}}" id="aba-{{id}}" data-bs-toggle="tab" data-bs-target="#painel-{{id}}" type="button" role="tab" aria-controls="painel-{{id}}" aria-selected="{{#if @first}}true{{else}}false{{/if}}"><i class="fa-solid {{icone}} me-1" aria-hidden="true"></i>{{rotulo}}</button></li>
+  {{/each}}
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" tabindex="0">
+    {{#if mapa}}
+    <ul class="notas-stats mb-3" aria-label="Números do mapa">
+      <li><b class="font-telemetry">{{mapa.sinais.confirmado}}</b><span>sinais confirmados na rede CAN</span></li>
+      <li><b class="font-telemetry">{{mapa.sinais.pendente}}</b><span>pendentes: vistos, falta a prova</span></li>
+      <li><b class="font-telemetry">{{mapa.naoVerificados}}</b><span>bits não verificados: mudam e ninguém sabe o quê</span></li>
+      <li><b class="font-telemetry">{{mapa.medidasCertas}} de {{mapa.medidas.length}}</b><span>medidas certas, conferidas com outra fonte</span></li>
+    </ul>
+    {{/if}}
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-id-card me-2" aria-hidden="true"></i>Ficha</h2></div>
+          <div class="card-body">
+            <dl class="veiculo-ficha mb-0">
+              <dt>Carro</dt><dd>{{v.carro}}</dd>
+              {{#if v.ano}}<dt>Ano</dt><dd class="font-telemetry">{{v.ano}}</dd>{{/if}}
+              {{#if v.motor}}<dt>Motor</dt><dd>{{v.motor}}</dd>{{/if}}
+              {{#if v.central}}<dt>Central</dt><dd>{{v.central}}</dd>{{/if}}
+              {{#if v.protocolo}}<dt>Protocolo OBD</dt><dd>{{v.protocolo}}{{#if v.comando}} <code class="small">{{v.comando}}</code>{{/if}}</dd>{{/if}}
+              {{#if v.rede}}<dt>Escuta CAN</dt><dd>{{v.rede}}</dd>{{/if}}
+              {{#if mapa}}<dt>Mapa atualizado</dt><dd class="font-telemetry">{{mapa.atualizado}}</dd>{{/if}}
+            </dl>
+          </div>
+        </section>
+      </div>
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-signal me-2" aria-hidden="true"></i>O que o app lê neste carro</h2></div>
+          <div class="card-body">
+            {{#if perfil}}
+            <ul class="conf-carro-numeros mb-3" aria-label="Números do perfil">
+              <li><b class="font-telemetry">{{perfil.pids}}</b><span>PIDs pelo ELM327</span></li>
+              <li><b class="font-telemetry">{{perfil.saidas}}</b><span>leituras</span></li>
+              <li><b class="font-telemetry">{{#if perfil.can}}{{perfil.can.confirmados}}{{else}}0{{/if}}</b><span>sinais da rede CAN</span></li>
+              <li><b class="font-telemetry">{{perfil.alertas}}</b><span>alertas</span></li>
+            </ul>
+            <p class="small mb-1 fw-medium">Luzes de aviso</p>
+            <ul class="perfis-luzes small mb-0">{{#each perfil.luzes}}<li>{{nome}} <span class="text-body-secondary">({{fonte}})</span></li>{{/each}}</ul>
+            {{else}}
+            <p class="mb-0 text-body-secondary">Este carro ainda não tem perfil próprio no app: ele usa o perfil genérico OBD-II.</p>
+            {{/if}}
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  {{#if perfil}}
+  <div class="tab-pane fade" id="painel-perfil" role="tabpanel" aria-labelledby="aba-perfil" tabindex="0">
+    <section class="card mb-3">
+      <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-code me-2" aria-hidden="true"></i>Perfil do app</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{perfil.download}}" download="{{perfil.arquivo}}"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>JSON</a>
+      </div>
+      <div class="card-body">
+        <p class="mb-3">O perfil diz ao app o que pedir à central deste carro, como converter as respostas, os sinais da rede CAN, as luzes e os alertas. Vem dentro do app e segue o <a href="/projeto/perfis">formato oficial</a>.</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover align-top mb-0">
+            <thead class="table-dark"><tr><th scope="col">Item</th><th scope="col">Valor</th></tr></thead>
+            <tbody>
+              <tr><td>Arquivo</td><td><code>{{perfil.arquivo}}</code></td></tr>
+              <tr><td>Identificador</td><td><code>{{perfil.id}}</code></td></tr>
+              <tr><td>Protocolo</td><td>{{perfil.protocolo.nome}}{{#if perfil.protocolo.comando}} <code class="small">{{perfil.protocolo.comando}}</code>{{/if}}</td></tr>
+              <tr><td>PIDs</td><td><span class="font-telemetry">{{perfil.pids}}</span> (<span class="font-telemetry">{{perfil.saidas}}</span> leituras)</td></tr>
+              <tr><td>Rede CAN</td><td>{{#if perfil.can}}<span class="font-telemetry">{{perfil.can.confirmados}}</span> sinais confirmados{{#if perfil.can.kbps}}, <span class="font-telemetry">{{perfil.can.kbps}}</span> <small>kbit/s</small>{{/if}}{{else}}Sem escuta{{/if}}</td></tr>
+              <tr><td>Alertas</td><td class="font-telemetry">{{perfil.alertas}}</td></tr>
+              {{#if perfil.tanque}}<tr><td>Tanque</td><td><span class="font-telemetry">{{perfil.tanque}}</span> <small>L</small></td></tr>{{/if}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-lightbulb me-2" aria-hidden="true"></i>Luzes de aviso</h2></div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover mb-0">
+            <thead class="table-dark"><tr><th scope="col">Luz</th><th scope="col">De onde vem</th></tr></thead>
+            <tbody>{{#each perfil.luzes}}<tr><td>{{nome}}</td><td>{{fonte}}</td></tr>{{/each}}</tbody>
+          </table>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0">OBD: consulta à central pelo ELM327. CAN: escuta do painel pelo ESP32. Cálculo: feito pelo app.</p>
+      </div>
+    </section>
+  </div>
+  {{/if}}
+
+  {{#if mapa}}
+  <div class="tab-pane fade" id="painel-mapa" role="tabpanel" aria-labelledby="aba-mapa" tabindex="0">
+    <div class="card mb-3">
+      <div class="card-body">
+        <p class="mb-2">{{mapa.rede}}</p>
+        <p class="mb-2 small text-body-secondary">Inventário: <span class="font-telemetry">{{mapa.inventario.gravacoes}}</span> gravações, <span class="font-telemetry">{{mapa.inventario.horas}}</span> h e <span class="font-telemetry">{{mapa.inventario.quadros}}</span> quadros (gerado em <span class="font-telemetry">{{mapa.inventario.gerado}}</span>). Só contagens: nenhum valor real. Os exemplos são fictícios.</p>
+        <ul class="conf-legenda mb-2" aria-label="Legenda da grade de bits">
+          {{#each mapa.contagem}}<li><span class="cbit s-{{situacao}}" aria-hidden="true">{{letra}}</span><span>{{texto}}: <span class="font-telemetry">{{bits}}</span> bits</span></li>{{/each}}
+        </ul>
+        <p class="mb-0 small"><a href="{{mapaUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>O mesmo mapa em markdown, no repositório</a></p>
+      </div>
+    </div>
+
+    {{#each mapa.ids}}
+    <section class="card mb-3 conf-id" id="id-{{id}}">
+      <div class="card-header d-flex flex-wrap align-items-baseline gap-2">
+        <h2 class="h6 fw-semibold mb-0"><span class="font-telemetry">0x{{id}}</span> · {{nome}}</h2>
+        <span class="small text-body-secondary"><span class="font-telemetry">{{tamanho}}</span> bytes{{#if hz}}, <span class="font-telemetry">~{{hz}}</span> por segundo{{/if}}, em <span class="font-telemetry">{{gravacoes}}</span> gravações</span>
+      </div>
+      <div class="card-body">
+        {{#if nota}}<p class="small mb-2">{{nota}}</p>{{/if}}
+        <div class="conf-grade" aria-label="Grade de bits do 0x{{id}}">
+          <span class="conf-canto" aria-hidden="true"></span>
+          <span class="conf-cab" aria-hidden="true">7</span><span class="conf-cab" aria-hidden="true">6</span><span class="conf-cab" aria-hidden="true">5</span><span class="conf-cab" aria-hidden="true">4</span><span class="conf-cab" aria-hidden="true">3</span><span class="conf-cab" aria-hidden="true">2</span><span class="conf-cab" aria-hidden="true">1</span><span class="conf-cab" aria-hidden="true">0</span>
+          {{#each grade}}
+          <span class="conf-byte">b{{byte}}</span>
+          {{#each bits}}<span class="cbit s-{{situacao}}" title="{{titulo}}">{{letra}}</span>{{/each}}
+          {{/each}}
+        </div>
+        {{#if sinais.length}}
+        <div class="table-responsive mt-3">
+          <table class="table table-sm table-striped table-hover align-top mb-0 conf-tabela">
+            <thead class="table-dark"><tr><th scope="col">Onde</th><th scope="col">Sinal</th><th scope="col">Fórmula</th><th scope="col">Exemplo</th><th scope="col">Situação</th><th scope="col">Prova</th><th scope="col">No app</th></tr></thead>
+            <tbody>
+              {{#each sinais}}
+              <tr><td class="text-nowrap">{{onde}}</td><td>{{nome}}</td><td>{{formula}}</td><td><code>{{exemplo}}</code></td><td class="text-nowrap"><span class="badge {{badge}}">{{situacaoTexto}}</span><br><span class="small font-telemetry">{{quando}}</span></td><td class="small">{{prova}}</td><td>{{#if app}}<code>{{app}}</code>{{/if}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+        {{/if}}
+        {{#if abertos.length}}
+        <p class="small mt-3 mb-0"><span class="badge text-bg-danger me-1">Não verificado</span>{{#each abertos}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.</p>
+        {{/if}}
+      </div>
+    </section>
+    {{/each}}
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-ban me-2" aria-hidden="true"></i>Ações sem sinal na rede</h2></div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped table-hover align-top mb-0">
+                <thead class="table-dark"><tr><th scope="col">Ação</th><th scope="col">Quando</th><th scope="col">Como</th></tr></thead>
+                <tbody>{{#each mapa.semSinal}}<tr><td>{{acao}}</td><td class="font-telemetry text-nowrap">{{quando}}</td><td class="small">{{como}}</td></tr>{{/each}}</tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="col d-flex">
+        <section class="card w-100">
+          <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-list-check me-2" aria-hidden="true"></i>A testar</h2></div>
+          <div class="card-body">
+            <ul class="mb-0">{{#each mapa.aTestar}}<li>{{this}}</li>{{/each}}</ul>
+          </div>
+        </section>
+      </div>
+    </div>
+    {{#if mapa.fontes.length}}
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Fontes cruzadas</h2></div>
+      <div class="card-body">
+        <p class="small mb-2">Estas fontes ajudaram a levantar hipóteses, sempre conferidas nas gravações deste carro.</p>
+        <ul class="mb-0 small">{{#each mapa.fontes}}<li>{{#if url}}<a href="{{url}}" target="_blank" rel="noopener noreferrer">{{nome}}</a>{{else}}{{nome}} (material de treinamento, sem link público){{/if}}</li>{{/each}}</ul>
+      </div>
+    </section>
+    {{/if}}
+  </div>
+
+  <div class="tab-pane fade" id="painel-medidas" role="tabpanel" aria-labelledby="aba-medidas" tabindex="0">
+    <section class="card mb-3">
+      <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+        <h2 class="h6 fw-semibold mb-0 me-2">Conferência das medidas</h2>
+        {{#each mapa.medidasContagem}}<span class="badge {{badge}}">{{texto}}: <span class="font-telemetry">{{total}}</span></span>{{/each}}
+      </div>
+      <div class="card-body">
+        <p class="small text-body-secondary">Cada medida do app comparada com outra fonte (o painel do carro, o ELM327, o GPS, a bomba).</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover align-top mb-0 conf-tabela">
+            <thead class="table-dark"><tr><th scope="col">Medida</th><th scope="col">Compara</th><th scope="col">Situação</th><th scope="col">Resultado</th><th scope="col">Próximo passo</th></tr></thead>
+            <tbody>
+              {{#each mapa.medidas}}
+              <tr><td class="fw-medium">{{nome}}</td><td class="small">{{compara}}</td><td class="text-nowrap"><span class="badge {{badge}}">{{situacaoTexto}}</span><br><span class="small font-telemetry">{{quando}}</span></td><td class="small">{{resultado}}</td><td class="small">{{proximo}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+  {{/if}}
+
+  {{#if ligacao}}
+  <div class="tab-pane fade" id="painel-ligacao" role="tabpanel" aria-labelledby="aba-ligacao" tabindex="0">
+    {{#if v.ligacao}}
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-plug me-2" aria-hidden="true"></i>Conector OBD</h2></div>
+      <div class="card-body">
+        {{#if v.ligacao.resumo}}<p class="mb-2">{{v.ligacao.resumo}}</p>{{/if}}
+        <p class="small mb-3">{{#if v.ligacao.velocidade_kbps}}Velocidade: <span class="font-telemetry">{{v.ligacao.velocidade_kbps}}</span> <small>kbit/s</small>{{/if}}{{#if v.ligacao.transceptor}} · Transceptor: {{v.ligacao.transceptor}}{{/if}}</p>
+        {{#if v.ligacao.pinos.length}}
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover align-top mb-0">
+            <thead class="table-dark"><tr><th scope="col">Pino</th><th scope="col">O que tem</th><th scope="col">ELM327</th><th scope="col">ESP32 (escuta CAN)</th></tr></thead>
+            <tbody>{{#each v.ligacao.pinos}}<tr><td class="font-telemetry">{{pino}}</td><td>{{sinal}}</td><td>{{elm327}}</td><td>{{esp32}}</td></tr>{{/each}}</tbody>
+          </table>
+        </div>
+        {{/if}}
+        {{#if v.ligacao.placa.length}}
+        <p class="mb-0 mt-3 d-flex flex-wrap gap-2">{{#each v.ligacao.placa}}<a class="btn btn-sm btn-outline-secondary" href="{{url}}"><i class="fa-solid fa-cube me-1" aria-hidden="true"></i>{{rotulo}}</a>{{/each}}</p>
+        {{/if}}
+      </div>
+    </section>
+    {{/if}}
+    {{#if ligacaoHtml}}
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-screwdriver-wrench me-2" aria-hidden="true"></i>Montagem e testes</h2></div>
+      <div class="card-body md-corpo">{{{ligacaoHtml}}}</div>
+    </section>
+    {{/if}}
+  </div>
+  {{/if}}
+
+  {{#if notasHtml}}
+  <div class="tab-pane fade" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" tabindex="0">
+    <section class="card mb-3">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-book-open me-2" aria-hidden="true"></i>Notas do carro</h2></div>
+      <div class="card-body md-corpo">{{{notasHtml}}}</div>
+    </section>
+  </div>
+  {{/if}}
+</div>
