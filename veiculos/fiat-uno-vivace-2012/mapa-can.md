@@ -2,7 +2,7 @@
 
 <!-- Gerado por tools/can-capture/mapa_conferencia.py a partir de mapa-conferencia.json e inventario-can.json. Não editar à mão. -->
 
-Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only. Pelo manual do AlfaOBD, a B-CAN fica nos pinos 1/9 (e a C-CAN nos 6/14) no Punto Evo, Punto 2012, Grande Punto, Doblò 263, Fiorino 225, 500, MiTo, Giulietta e Ducato 255; o Uno 327 não está nessa lista e usa a pinagem antiga, com a rede nos pinos 6/14, como a escuta confirma. Atualizado em 05/12/2026. A mesma informação está no painel, em `/projeto/conferencia`.
+Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only. Pelo manual do AlfaOBD, a B-CAN fica nos pinos 1/9 (e a C-CAN nos 6/14) no Punto Evo, Punto 2012, Grande Punto, Doblò 263, Fiorino 225, 500, MiTo, Giulietta e Ducato 255; o Uno 327 não está nessa lista e usa a pinagem antiga, com a rede nos pinos 6/14, como a escuta confirma. Atualizado em 15/12/2026. A mesma informação está no painel, em `/projeto/conferencia`.
 
 Inventário: 20 gravações, 5,34 h, 1256328 quadros (gerado em 04/12/2026).
 
@@ -227,16 +227,17 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 | Bateria pelo ESP32 | Divisor do ESP32 × ATRV | **Ajuste fino** (04/12/2026) | Lê ~2 % acima, de forma estável (razão 0,98). | Fator 0,98 aplicado no app; o padrão do código continua 1,00. |
 | Distância | App × hodômetro do painel | **Certo** (01/12/2026) | Bateu dentro da resolução de 1 km do painel. |  |
 | Consumo | App × CAN × bomba | **Em andamento** (01/12/2026) | CAN +2,2 % sobre a bomba entre dois tanques; o app fica ~9,8 % acima da CAN. | No próximo tanque cheio: se der de novo +2 %, injeção 0,646 e eficiência volumétrica 0,97. |
-| Calibração do etanol | App × bomba com etanol | **Em andamento** (01/12/2026) | Sem tanque cheio só de etanol ainda. | Conferir com um tanque cheio de etanol. |
+| Calibração do etanol | App × bomba com etanol | **Em andamento** (14/12/2026) | Tanque cheio de etanol em 13/12; a injeção reaprendendo (correção de curto prazo de −13 % para −4 %). | No próximo abastecimento, comparar os litros da bomba com o consumo do app. |
 | Altitude | Barômetro (BMP180) × GPS | **Certo** (01/12/2026) | A barométrica, corrigida pelo GPS, acompanha o percurso. |  |
+| Pressão e temperatura (BMP180) | ESP32 × MAP parado e altitude do GPS | **Certo** (14/12/2026) | Sem picos desde o firmware 2.8: maior salto 0,16 hPa e nenhuma leitura descartada. |  |
 | Aceleração (Calibrar frente) | Acelerômetro × velocidade da CAN | **Certo** (01/12/2026) | Escala 1,03 e 1,04; sinais iguais em 93–95 %. |  |
 | Giro nas curvas | Giroscópio desde a partida | **Em andamento** (01/12/2026) | O desvio do giroscópio passou a ser salvo (v0.9.94). | Conferir que as curvas aparecem na Dinâmica desde o começo da viagem. |
-| Bússola | GY-273 × rumo do GPS | **Em andamento** (01/12/2026) | Calibração aprendendo pelo GPS: 94 %. | Acompanhar até 100 % e conferir o rumo. |
+| Bússola | GY-273 × rumo do GPS | **Em andamento** (05/12/2026) | Erro contra o rumo do GPS: 6,1°, 3,5° e 1,8° rms (devagar, médio e rápido). | Acompanhar o rumo em baixa velocidade. |
 | Luz da injeção | CAN × painel | **Certo** (02/12/2026) | Apaga antes das luzes do óleo e da carga, como no painel. |  |
-| Luzes do óleo e da carga | CAN × painel | **Em andamento** (01/12/2026) | As duas (A e B) acompanham o painel, mas mudam juntas. | Na troca de óleo, o teste do conector do óleo separa qual é qual. |
+| Luzes do óleo e da carga | CAN × painel | **Certo** (05/12/2026) | Teste do conector do óleo na troca: 0x281 b1 bit 7 é a luz do óleo (o bit 6 pisca com o sensor solto); A e B são a luz da carga. |  |
 | Aviso de reserva (FUEL) | CAN × painel | **Certo** (06/12/2026) | Acendeu às 21:31:55, junto com a luz e a mensagem FUEL do carro (21:31), com o tanque em 14 % (~6,7 L). |  |
 | Pré-diagnóstico, fase 2 | Avisos do app × o carro | **Em andamento** (01/12/2026) | Saúde do carro normal nas viagens conferidas. | Acompanhar mistura, escape, temperaturas e embreagem. |
-| Escuta CAN pelo Bluetooth | Saúde do ESP32 × app | **Certo** (04/12/2026) | Firmware 2.2: 16–18 engasgos/min, nenhuma falha nem linha perdida. |  |
+| Escuta CAN pelo Bluetooth | Saúde do ESP32 × app | **Certo** (14/12/2026) | Firmware 3.0: nenhum quadro perdido e nenhum byte perdido no Bluetooth. |  |
 
 ## Como atualizar
 

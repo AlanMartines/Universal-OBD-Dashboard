@@ -1,7 +1,7 @@
 {
  "_comment": "Fonte do mapa de conferência deste carro. Gera o mapa-can.md e a página /projeto/conferencia do painel: python3 tools/can-capture/mapa_conferencia.py. Situações dos sinais: confirmado, pendente (visto, falta validar). As outras (não verificado, constante) saem do inventario-can.json. Exemplos fictícios; nada real (hodômetro, local).",
  "veiculo": "Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)",
- "atualizado": "2026-12-05",
+ "atualizado": "2026-12-15",
  "can": {
   "rede": "Carroceria, pinos 6/14 do conector OBD, 50 kbit/s, tolerante a falhas (ISO 11898-3). Escuta só pelo ESP32 em listen-only. Pelo manual do AlfaOBD, a B-CAN fica nos pinos 1/9 (e a C-CAN nos 6/14) no Punto Evo, Punto 2012, Grande Punto, Doblò 263, Fiorino 225, 500, MiTo, Giulietta e Ducato 255; o Uno 327 não está nessa lista e usa a pinagem antiga, com a rede nos pinos 6/14, como a escuta confirma.",
   "ids": [
@@ -508,9 +508,9 @@
    "nome": "Calibração do etanol",
    "compara": "App × bomba com etanol",
    "situacao": "andamento",
-   "data": "2026-12-01",
-   "resultado": "Sem tanque cheio só de etanol ainda.",
-   "proximo": "Conferir com um tanque cheio de etanol."
+   "data": "2026-12-14",
+   "resultado": "Tanque cheio de etanol em 13/12; a injeção reaprendendo (correção de curto prazo de −13 % para −4 %).",
+   "proximo": "No próximo abastecimento, comparar os litros da bomba com o consumo do app."
   },
   {
    "nome": "Altitude",
@@ -518,6 +518,14 @@
    "situacao": "certo",
    "data": "2026-12-01",
    "resultado": "A barométrica, corrigida pelo GPS, acompanha o percurso.",
+   "proximo": ""
+  },
+  {
+   "nome": "Pressão e temperatura (BMP180)",
+   "compara": "ESP32 × MAP parado e altitude do GPS",
+   "situacao": "certo",
+   "data": "2026-12-14",
+   "resultado": "Sem picos desde o firmware 2.8: maior salto 0,16 hPa e nenhuma leitura descartada.",
    "proximo": ""
   },
   {
@@ -540,9 +548,9 @@
    "nome": "Bússola",
    "compara": "GY-273 × rumo do GPS",
    "situacao": "andamento",
-   "data": "2026-12-01",
-   "resultado": "Calibração aprendendo pelo GPS: 94 %.",
-   "proximo": "Acompanhar até 100 % e conferir o rumo."
+   "data": "2026-12-05",
+   "resultado": "Erro contra o rumo do GPS: 6,1°, 3,5° e 1,8° rms (devagar, médio e rápido).",
+   "proximo": "Acompanhar o rumo em baixa velocidade."
   },
   {
    "nome": "Luz da injeção",
@@ -555,10 +563,10 @@
   {
    "nome": "Luzes do óleo e da carga",
    "compara": "CAN × painel",
-   "situacao": "andamento",
-   "data": "2026-12-01",
-   "resultado": "As duas (A e B) acompanham o painel, mas mudam juntas.",
-   "proximo": "Na troca de óleo, o teste do conector do óleo separa qual é qual."
+   "situacao": "certo",
+   "data": "2026-12-05",
+   "resultado": "Teste do conector do óleo na troca: 0x281 b1 bit 7 é a luz do óleo (o bit 6 pisca com o sensor solto); A e B são a luz da carga.",
+   "proximo": ""
   },
   {
    "nome": "Aviso de reserva (FUEL)",
@@ -580,8 +588,8 @@
    "nome": "Escuta CAN pelo Bluetooth",
    "compara": "Saúde do ESP32 × app",
    "situacao": "certo",
-   "data": "2026-12-04",
-   "resultado": "Firmware 2.2: 16–18 engasgos/min, nenhuma falha nem linha perdida.",
+   "data": "2026-12-14",
+   "resultado": "Firmware 3.0: nenhum quadro perdido e nenhum byte perdido no Bluetooth.",
    "proximo": ""
   }
  ],
