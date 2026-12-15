@@ -2,6 +2,7 @@ import { alertUser } from '../alerts.js';
 import { dashLimitsFrom } from '../dash-limits.js';
 import { audit } from '../db.js';
 import { fail } from '../errors.js';
+import { OIL_BASES } from '../oil-life.js';
 import { FUTURE_TOLERANCE_MS, MAX_AGE_MS, sampleSchema } from '../schemas.js';
 import { normalizePairingCode, randomToken, sha256 } from '../security.js';
 import { MAX_CORRECTIONS, MAX_KNOTS, MAX_OFFSET_DEG, offsetAt, validKnots } from '../track-corrections.js';
@@ -334,6 +335,11 @@ export default function deviceRoutes(app, { pool, live, limit }) {
                 notes: { type: ['string', 'null'], maxLength: 300 },
                 // App 0.9.105 ou mais novo; sem o campo, é serviço
                 kind: { type: 'string', enum: ['service', 'document'] },
+                // Vida do óleo (app 0.9.131 ou mais novo): o item do óleo e o óleo pedido pelo manual
+                wear: { type: ['string', 'null'], enum: ['engine_oil', null] },
+                // Uma ou mais viscosidades aceitas pelo manual, separadas por vírgula ("5W-30,5W-40")
+                oilViscosity: { type: ['string', 'null'], minLength: 1, maxLength: 60, pattern: '^[^\\u0000-\\u001f<>]*$' },
+                oilApiMin: { type: ['string', 'null'], minLength: 1, maxLength: 4, pattern: '^[A-Za-z0-9+]*$' },
               },
             },
           },
@@ -350,6 +356,10 @@ export default function deviceRoutes(app, { pool, live, limit }) {
                 ts: { type: 'integer', minimum: 0, maximum: 8640000000000000 },
                 odometerKm: { type: ['number', 'null'], minimum: 0, maximum: 10000000 },
                 cost: { type: ['number', 'null'], minimum: 0, maximum: 1000000 },
+                // Óleo colocado na troca (vida do óleo)
+                oilViscosity: { type: ['string', 'null'], minLength: 1, maxLength: 20, pattern: '^[^\\u0000-\\u001f<>]*$' },
+                oilBase: { type: ['string', 'null'], enum: [...OIL_BASES, null] },
+                oilApi: { type: ['string', 'null'], minLength: 1, maxLength: 4, pattern: '^[A-Za-z0-9+]*$' },
               },
             },
           },
@@ -369,17 +379,20 @@ export default function deviceRoutes(app, { pool, live, limit }) {
       await client.query('DELETE FROM maintenance_items WHERE device_id = $1', [request.device.id]);
       for (const it of items) {
         await client.query(
-          `INSERT INTO maintenance_items (device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes, kind)
-           VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7::bigint / 1000.0) END, $8, $9)`,
+          `INSERT INTO maintenance_items (device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes, kind,
+                                          wear, oil_viscosity, oil_api_min)
+           VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7::bigint / 1000.0) END, $8, $9,
+                   $10, $11, $12)`,
           [request.device.id, it.id, it.name, it.intervalKm ?? null, it.intervalMonths ?? null, it.nextKm ?? null, it.nextAt ?? null, it.notes ?? null,
-            it.kind ?? 'service'],
+            it.kind ?? 'service', it.wear ?? null, it.oilViscosity ?? null, it.oilApiMin ?? null],
         );
       }
       for (const r of records) {
         await client.query(
-          `INSERT INTO maintenance_records (device_id, local_id, item_local_id, ts, odometer_km, cost)
-           VALUES ($1, $2, $3, to_timestamp($4 / 1000.0), $5, $6)`,
-          [request.device.id, r.id, r.itemId, r.ts, r.odometerKm ?? null, r.cost ?? null],
+          `INSERT INTO maintenance_records (device_id, local_id, item_local_id, ts, odometer_km, cost, oil_viscosity, oil_base, oil_api)
+           VALUES ($1, $2, $3, to_timestamp($4 / 1000.0), $5, $6, $7, $8, $9)`,
+          [request.device.id, r.id, r.itemId, r.ts, r.odometerKm ?? null, r.cost ?? null,
+            r.oilViscosity ?? null, r.oilBase ?? null, r.oilApi ?? null],
         );
       }
       await client.query('COMMIT');

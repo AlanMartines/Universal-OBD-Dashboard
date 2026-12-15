@@ -250,7 +250,7 @@
 
   "_comment_maintenance": "Plano de manutenção programada do manual do proprietário (Uno Vivace 1.0 Fire Flex, impresso 60355478 V/2013, cap. D). Óleo a cada 7.500 km em uso severo (trajetos curtos < 8 km, muita marcha lenta, estrada de terra).",
   "maintenance_plan": [
-    { "name": "Troca de óleo e filtro de óleo", "interval_km": 15000, "interval_months": 12, "notes": "Selènia K Pure Energy 5W30 (API SL), 2,7 L com filtro. Uso severo: 7.500 km." },
+    { "name": "Troca de óleo e filtro de óleo", "interval_km": 15000, "interval_months": 12, "wear": "engine_oil", "oil_viscosity": "5W-30", "oil_api_min": "SL", "notes": "Selènia K Pure Energy 5W30 (API SL), 2,7 L com filtro. Uso severo: 7.500 km." },
     { "name": "Filtro de ar do motor", "interval_km": 15000, "notes": "Conferir a cada 500 km; trocar antes se estiver muito sujo." },
     { "name": "Filtro de combustível", "interval_km": 15000 },
     { "name": "Filtro antipólen (cabine)", "interval_km": 15000, "notes": "Verificar e trocar se preciso; mais cedo em estrada de terra." },

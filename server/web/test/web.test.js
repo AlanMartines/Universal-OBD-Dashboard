@@ -825,6 +825,23 @@ describe('fluxo pelo navegador', () => {
     assert.equal(page.statusCode, 200);
     // A leitura inicial fica em atributo: dentro de <script>, o escape impediria o JSON.parse.
     assert.match(page.body, /id="latest-data" hidden data-sample="[^"]*&quot;rpm&quot;/);
+    // Item do óleo pela rota pública: a aba Manutenção mostra o óleo colocado e o aviso de fora do manual
+    const maint = await web.inject({
+      method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${deviceToken}` },
+      payload: {
+        items: [{ id: 1, name: 'Troca de óleo', intervalKm: 10000, intervalMonths: 12, wear: 'engine_oil', oilViscosity: '5W-30', oilApiMin: 'SL' }],
+        records: [{ id: 1, itemId: 1, ts: Date.now() - 864e5, odometerKm: 1000, oilViscosity: '5W-30', oilBase: 'sintetico', oilApi: 'SJ' }],
+      },
+    });
+    assert.equal(maint.statusCode, 200);
+    const comOleo = await web.inject({ method: 'GET', url: `/dispositivos/${deviceId}`, headers: { cookie: adminCookie } });
+    assert.match(comOleo.body, /Vida do óleo/);
+    assert.match(comOleo.body, /sem dados do motor/);
+    assert.match(comOleo.body, /Óleo colocado/);
+    assert.match(comOleo.body, /Classificação API<\/dt><dd class="mb-0">SJ/);
+    assert.match(comOleo.body, /Sintético/);
+    assert.match(comOleo.body, /O manual pede 5W-30 API SL ou superior\./);
+    assert.match(comOleo.body, /src="\/modules\/devices\/maintenance\.js\?v=/);
     const hist = await web.inject({ method: 'GET', url: `/dispositivos/${deviceId}/historico?metric=rpm&hours=1`, headers: { cookie: adminCookie } });
     assert.equal(hist.json().points.length, 1);
   });
@@ -1708,6 +1725,27 @@ describe('manutenção no painel', () => {
     assert.equal(m.items[1].when, 'vencido há 12 dias');
     assert.equal(m.items[1].tone, 'bad');
     assert.equal(m.items[1].last, null);
+  });
+  test('vida do óleo: %, barra na cor do nível, fator do uso, óleo colocado e aviso fora do manual', () => {
+    const oilItem = (oil, level = 'OK') => buildMaintenance({ items: [
+      { id: 1, name: 'Troca de óleo', wear: 'engine_oil', oilViscosity: '5W-30, 10W-30', oilApiMin: 'SL', notes: null, records: [],
+        status: { level, nextKm: null, remainingKm: 3000, nextAt: null, remainingDays: null, oil } },
+    ], totalCost: 0, due: 0, soon: 0, odometerKm: null }).items[0].oil;
+    const o = oilItem({ lifePct: 54.2, usedKm: 4580, realKm: 3000, factor: 1.6, intervalKm: 10000, intervalMonths: 12, base: 'semissintetico', viscosity: '20W-50', api: 'SN', specOk: false }, 'SOON');
+    assert.equal(o.pct, 54);
+    assert.equal(o.barTone, 'warning');
+    assert.equal(o.factorLabel, 'Uso severo');
+    assert.equal(o.base, 'Semissintético');
+    assert.equal(o.specOk, false);
+    assert.equal(o.specText, 'O manual pede 5W-30 ou 10W-30 API SL ou superior.');
+    const sem = oilItem({ lifePct: null, usedKm: null, realKm: null, factor: null, intervalKm: 5000, intervalMonths: 6, base: 'mineral', viscosity: null, api: null, specOk: true });
+    assert.equal(sem.hasLife, false);
+    assert.equal(sem.factorLabel, null);
+    assert.equal(sem.barTone, 'success');
+    assert.equal(oilItem({ lifePct: 99, usedKm: 10, realKm: 10, factor: 1, intervalKm: 10000, intervalMonths: 12, base: null, viscosity: null, api: null, specOk: true }).factorLabel, 'Uso normal');
+    // Item comum (sem oil na situação): nada da vida do óleo
+    const comum = buildMaintenance({ items: [{ id: 2, name: 'Velas', notes: null, records: [], status: { level: 'OK', nextKm: null, remainingKm: null, nextAt: null, remainingDays: null } }], totalCost: 0, due: 0, soon: 0, odometerKm: null });
+    assert.equal(comum.items[0].oil, null);
   });
   test('documentos do carro saem separados, com a data da renovação e fora do gasto dos serviços', () => {
     const m = buildMaintenance({ items: [

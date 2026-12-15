@@ -109,12 +109,29 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
    * Itens, registros e hodômetro atual de cada veículo: Map(id → maintenanceOverview). Os documentos do carro só vão
    * para quem pode ver os dados pessoais do veículo ([docsFor], a mesma regra da localização).
    */
+  /** Viagens guardadas desde a troca de óleo mais antiga entre os itens do óleo (vazio se não houver item do óleo). */
+  async function oilTrips(deviceId, its, recs) {
+    const oilIds = new Set(its.filter((i) => i.wear === 'engine_oil').map((i) => i.id));
+    const lastChanges = [...oilIds].map((id) => Math.max(-Infinity, ...recs.filter((r) => r.itemId === id).map((r) => r.ts)))
+      .filter(Number.isFinite);
+    if (!lastChanges.length) return [];
+    const { rows } = await pool.query(
+      `SELECT (extract(epoch FROM started) * 1000)::bigint AS started, km, engine_s, idle_s, cold_s, high_rpm_s
+         FROM trips WHERE device_id = $1 AND started >= to_timestamp($2 / 1000.0)`,
+      [deviceId, Math.min(...lastChanges)],
+    );
+    return rows.map((r) => ({
+      started: Number(r.started), km: r.km, engineS: r.engine_s, idleS: r.idle_s, coldS: r.cold_s, highS: r.high_rpm_s,
+    }));
+  }
+
   async function loadMaintenance(ids, docsFor = () => false) {
     if (!ids.length) return new Map();
     const [items, records, odo] = await Promise.all([
-      pool.query(`SELECT device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes, kind
+      pool.query(`SELECT device_id, local_id, name, interval_km, interval_months, next_km, next_at, notes, kind,
+                         wear, oil_viscosity, oil_api_min
                     FROM maintenance_items WHERE device_id = ANY($1::uuid[])`, [ids]),
-      pool.query(`SELECT device_id, local_id, item_local_id, ts, odometer_km, cost
+      pool.query(`SELECT device_id, local_id, item_local_id, ts, odometer_km, cost, oil_viscosity, oil_base, oil_api
                     FROM maintenance_records WHERE device_id = ANY($1::uuid[])`, [ids]),
       pool.query(`SELECT d.id, coalesce(d.odometer_km, (s.metrics->>'odometer_km')::float) AS km
                     FROM devices d LEFT JOIN LATERAL (
@@ -129,13 +146,15 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       const its = mine.map((r) => ({
         id: Number(r.local_id), name: r.name, intervalKm: r.interval_km, intervalMonths: r.interval_months,
         nextKm: r.next_km, nextAt: r.next_at ? r.next_at.getTime() : null, notes: r.notes, kind: r.kind,
+        wear: r.wear, oilViscosity: r.oil_viscosity, oilApiMin: r.oil_api_min,
       }));
       const kept = new Set(its.map((i) => i.id));
       const recs = records.rows.filter((r) => r.device_id === id && kept.has(Number(r.item_local_id))).map((r) => ({
         id: Number(r.local_id), itemId: Number(r.item_local_id), ts: r.ts.getTime(), odometerKm: r.odometer_km, cost: r.cost,
+        oilViscosity: r.oil_viscosity, oilBase: r.oil_base, oilApi: r.oil_api,
       }));
       const km = odo.rows.find((r) => r.id === id)?.km ?? null;
-      out.set(id, { ...maintenanceOverview(its, recs, km), odometerKm: km });
+      out.set(id, { ...maintenanceOverview(its, recs, km, Date.now(), await oilTrips(id, its, recs)), odometerKm: km });
     }
     return out;
   }

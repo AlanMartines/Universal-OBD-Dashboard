@@ -8,6 +8,11 @@ import androidx.room.Update
 @Dao
 interface TripDao {
 
+    /** Uso do motor das viagens guardadas desde [since] (vida do óleo). */
+    @Query("SELECT distance_km, engine_s, idle_s, cold_s, high_rpm_s FROM trips WHERE vehicle_id = :vehicleId AND start_time >= :since")
+    suspend fun usageSince(since: Long, vehicleId: String): List<TripUsageRow>
+
+
     // ---------- trips ----------
 
     @Insert

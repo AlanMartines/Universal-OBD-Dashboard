@@ -591,6 +591,14 @@
    "data": "2026-12-14",
    "resultado": "Firmware 3.0: nenhum quadro perdido e nenhum byte perdido no Bluetooth.",
    "proximo": ""
+  },
+  {
+   "nome": "Vida do óleo pelo uso",
+   "compara": "Km de uso (marcha lenta, motor frio, rotação alta) × km rodados",
+   "situacao": "andamento",
+   "data": "2026-12-15",
+   "resultado": "Pelas viagens desde a última troca, fator 1,6 (uso severo): o intervalo de 15.000 km do manual cairia para cerca de 9.400 km rodados.",
+   "proximo": "Conferir nas viagens com o app 0.9.131 e na próxima troca de óleo."
   }
  ],
  "fontes": [

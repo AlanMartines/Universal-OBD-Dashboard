@@ -167,6 +167,7 @@ object RemotePayload {
     fun maintenance(items: List<MaintenanceItemEntity>, records: List<MaintenanceRecordEntity>): String = buildJsonObject {
         val sent = items.filter { it.id > 0 }.take(MAX_MAINT_ITEMS)
         val ids = sent.map { it.id }.toSet()
+        val oilItems = sent.filter { it.isEngineOil }.map { it.id }.toSet()
         put("items", buildJsonArray {
             sent.forEach { i ->
                 add(buildJsonObject {
@@ -178,6 +179,12 @@ object RemotePayload {
                     put("nextAt", i.nextAt?.takeIf { it >= 0 })
                     put("notes", i.notes?.take(300))
                     put("kind", if (i.isDocument) MaintenanceItemEntity.KIND_DOCUMENT else MaintenanceItemEntity.KIND_SERVICE)
+                    // Vida do óleo (painel com a migração 027): só no item do óleo do motor
+                    if (i.isEngineOil) {
+                        put("wear", i.wear)
+                        put("oilViscosity", i.oilViscosity?.take(60))
+                        put("oilApiMin", i.oilApiMin?.take(4))
+                    }
                 })
             }
         })
@@ -189,6 +196,11 @@ object RemotePayload {
                     put("ts", r.timestamp)
                     put("odometerKm", r.odometerKm?.takeIf { it.isFinite() && it >= 0 && it <= 10_000_000 })
                     put("cost", r.cost?.takeIf { it.isFinite() && it >= 0 && it <= 1_000_000 })
+                    if (r.itemId in oilItems) {
+                        put("oilViscosity", r.oilViscosity?.take(20))
+                        put("oilBase", r.oilBase)
+                        put("oilApi", r.oilApi?.take(4))
+                    }
                 })
             }
         })

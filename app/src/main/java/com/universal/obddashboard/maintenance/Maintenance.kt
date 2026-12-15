@@ -80,10 +80,14 @@ object Maintenance {
         Calendar.getInstance(tz).apply { timeInMillis = at; add(Calendar.MONTH, months) }.timeInMillis
 
     /** Itens sugeridos para começar (intervalos comuns em carros de passeio; confira no manual do proprietário). */
-    data class Preset(val name: String, val intervalKm: Double?, val intervalMonths: Int?, val notes: String? = null)
+    data class Preset(
+        val name: String, val intervalKm: Double?, val intervalMonths: Int?, val notes: String? = null,
+        /** "engine_oil" no item da troca de óleo (vida pelo uso) e o óleo pedido pelo manual. */
+        val wear: String? = null, val oilViscosity: String? = null, val oilApiMin: String? = null,
+    )
 
     val PRESETS = listOf(
-        Preset("Troca de óleo do motor", 10_000.0, 12),
+        Preset("Troca de óleo do motor", 10_000.0, 12, wear = OilLife.WEAR_ENGINE_OIL),
         Preset("Filtro de óleo", 10_000.0, 12),
         Preset("Filtro de ar do motor", 20_000.0, 24),
         Preset("Filtro de combustível", 20_000.0, 24),

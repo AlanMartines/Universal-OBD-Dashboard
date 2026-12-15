@@ -27,7 +27,14 @@ data class MaintenanceItemEntity(
     @ColumnInfo(name = "next_km") val nextKm: Double? = null,
     @ColumnInfo(name = "next_at") val nextAt: Long? = null,
     @ColumnInfo(defaultValue = KIND_SERVICE) val kind: String = KIND_SERVICE,
+    /** "engine_oil" = troca de óleo do motor: vence pela vida do óleo pelo uso (OilLife), não só pelo hodômetro. */
+    val wear: String? = null,
+    /** Óleo pedido pelo manual: viscosidade (ex. "5W-30"; várias separadas por vírgula) e API mínima (ex. "SL"). */
+    @ColumnInfo(name = "oil_viscosity") val oilViscosity: String? = null,
+    @ColumnInfo(name = "oil_api_min") val oilApiMin: String? = null,
 ) {
+    val isEngineOil get() = wear == com.universal.obddashboard.maintenance.OilLife.WEAR_ENGINE_OIL
+
     val isDocument get() = kind == KIND_DOCUMENT
 
     companion object {
@@ -46,6 +53,10 @@ data class MaintenanceRecordEntity(
     @ColumnInfo(name = "odometer_km") val odometerKm: Double? = null,
     val cost: Double? = null,
     val notes: String? = null,
+    /** Óleo colocado na troca (só no item do óleo do motor): viscosidade, base e classificação API. */
+    @ColumnInfo(name = "oil_viscosity") val oilViscosity: String? = null,
+    @ColumnInfo(name = "oil_base") val oilBase: String? = null,
+    @ColumnInfo(name = "oil_api") val oilApi: String? = null,
 )
 
 @Dao

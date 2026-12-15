@@ -250,6 +250,24 @@ class RemoteTest {
         assertEquals(listOf("service", "document"), items.map { it.jsonObject["kind"]!!.jsonPrimitive.content })
     }
 
+    @Test fun maintenanceSendsTheOilOnlyForTheEngineOilItem() {
+        val oil = com.universal.obddashboard.db.MaintenanceItemEntity(id = 1, vehicleId = "v1", name = "Troca de óleo", createdAt = 1,
+            nextKm = 190_000.0, wear = "engine_oil", oilViscosity = "5W-30", oilApiMin = "SL")
+        val other = oil.copy(id = 2, name = "Velas", wear = null, oilViscosity = null, oilApiMin = null)
+        val rec = com.universal.obddashboard.db.MaintenanceRecordEntity(id = 5, itemId = 1, vehicleId = "v1", timestamp = 2_000,
+            odometerKm = 183_000.0, oilViscosity = "5W-30", oilBase = "sintetico", oilApi = "SP")
+        val o = Json.parseToJsonElement(RemotePayload.maintenance(listOf(oil, other), listOf(rec, rec.copy(id = 6, itemId = 2)))).jsonObject
+        val items = o["items"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("engine_oil", items[0]["wear"]!!.jsonPrimitive.content)
+        assertEquals("5W-30", items[0]["oilViscosity"]!!.jsonPrimitive.content)
+        assertEquals("SL", items[0]["oilApiMin"]!!.jsonPrimitive.content)
+        assertTrue("outros itens sem as chaves do óleo (painel antigo recusaria)", "wear" !in items[1])
+        val recs = o["records"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("sintetico", recs[0]["oilBase"]!!.jsonPrimitive.content)
+        assertEquals("SP", recs[0]["oilApi"]!!.jsonPrimitive.content)
+        assertTrue("oilBase" !in recs[1])
+    }
+
     @Test fun fuelUpsLeaveStationAndNotesOnThePhone() {
         val f = com.universal.obddashboard.db.FuelUpEntity(
             id = 3, timestamp = 1_000, profileId = "p", odometerKm = 1234.0, liters = 7.473, totalPrice = 50.0, pricePerLiter = 6.691,

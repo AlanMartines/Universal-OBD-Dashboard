@@ -1591,6 +1591,74 @@ describe('API', () => {
     });
   });
 
+  describe('vida do óleo pelo uso', () => {
+    const post = (token, body) => app.inject({ method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${token}` }, payload: body });
+    const DAY = 864e5;
+
+    test('contadores do motor nas viagens, campos do óleo no envio e a vida na situação do item', async () => {
+      const dono = await userToken(app, admin, 'oleovida');
+      const d = await pairDevice(app, dono, 'aaaaaaaa-5555-4555-8555-aaaaaaaaaaaa');
+      await pool.query('UPDATE devices SET odometer_km = 50001 WHERE id = $1', [d.id]);
+      const now = Date.now();
+      // Viagem 701: 40 s em marcha lenta com o motor frio, depois 60 s a 60 km/h em rotação alta (1 km)
+      const t0 = now - 200_000;
+      await send(app, d.deviceToken, Array.from({ length: 11 }, (_, i) => sample(i + 1, {
+        ts: t0 + i * 10_000, tripId: 701,
+        metrics: i < 5 ? { rpm: 900, speed: 0, coolant_temp: 50 } : { rpm: 4500, speed: 60, coolant_temp: 90 },
+      })));
+      // Viagem 702: sem rotação (só GPS): conta só pelos km
+      await send(app, d.deviceToken, [sample(20, { ts: now - 50_000, tripId: 702, metrics: { speed: 36 } }),
+        sample(21, { ts: now - 40_000, tripId: 702, metrics: { speed: 36 } })]);
+      const { rollupTrips } = await import('../src/trips.js');
+      await rollupTrips(pool, 3);
+      const { rows } = await pool.query(
+        'SELECT trip_id, km, engine_s, idle_s, cold_s, high_rpm_s FROM trips WHERE device_id = $1 ORDER BY trip_id', [d.id]);
+      assert.deepEqual(rows.map((r) => [Number(r.trip_id), r.engine_s, r.idle_s, r.cold_s, r.high_rpm_s]),
+        [[701, 100, 40, 40, 60], [702, null, null, null, null]]);
+      assert.ok(Math.abs(rows[0].km - 1) < 1e-9);
+      // Viagem resumida antes da migração 027 (contadores vazios) é completada pelas amostras que ainda existem
+      await pool.query('UPDATE trips SET engine_s = NULL, idle_s = NULL, cold_s = NULL, high_rpm_s = NULL WHERE device_id = $1 AND trip_id = 701', [d.id]);
+      await rollupTrips(pool, 3);
+      assert.equal((await pool.query('SELECT engine_s FROM trips WHERE device_id = $1 AND trip_id = 701', [d.id])).rows[0].engine_s, 100);
+
+      const body = {
+        items: [
+          { id: 1, name: 'Troca de óleo e filtro de óleo', intervalKm: 10000, intervalMonths: 12, wear: 'engine_oil', oilViscosity: '5W-30, 10W-30', oilApiMin: 'SL' },
+          { id: 2, name: 'Velas', intervalKm: 30000 },
+        ],
+        records: [
+          { id: 10, itemId: 1, ts: now - DAY, odometerKm: 50000, cost: 200, oilViscosity: '20W-50', oilBase: 'semissintetico', oilApi: 'SN' },
+          { id: 11, itemId: 2, ts: now - DAY, odometerKm: 50000 },
+        ],
+      };
+      assert.equal((await post(d.deviceToken, body)).statusCode, 200);
+      const r = (await internal(app, 'GET', `/internal/devices/${d.id}/maintenance`, { token: dono })).json();
+      const oleo = r.items.find((i) => i.id === 1);
+      assert.equal(oleo.wear, 'engine_oil');
+      assert.equal(oleo.oilApiMin, 'SL');
+      assert.equal(oleo.records[0].oilBase, 'semissintetico');
+      const o = oleo.status.oil;
+      // (1 km + 40 s de marcha lenta) × (1 + (40 + 60) / 100, limitado a 2) + 0,1 km da viagem sem rotação
+      const used = (1 + (53 * 40) / 3600) * 2 + 0.1;
+      assert.ok(Math.abs(o.usedKm - used) < 1e-6, String(o.usedKm));
+      assert.ok(Math.abs(o.realKm - 1.1) < 1e-6);
+      assert.equal(o.factor, 1, 'poucos km: sem fator');
+      assert.ok(Math.abs(o.lifePct - 100 * (1 - used / 10000)) < 1e-6);
+      assert.deepEqual([o.intervalKm, o.intervalMonths, o.base, o.viscosity, o.api, o.specOk], [10000, 12, 'semissintetico', '20W-50', 'SN', false]);
+      assert.equal(oleo.status.level, 'OK');
+      assert.equal(r.items.find((i) => i.id === 2).status.oil, undefined);
+
+      // Campos novos opcionais (app antigo) e valores fora do esperado recusados
+      assert.equal((await post(d.deviceToken, { items: [{ id: 1, name: 'Óleo' }], records: [{ id: 1, itemId: 1, ts: now }] })).statusCode, 200);
+      const ruim = async (it, rec = {}) => (await post(d.deviceToken, { items: [{ id: 1, name: 'Óleo', ...it }], records: [{ id: 1, itemId: 1, ts: now, ...rec }] })).statusCode;
+      assert.equal(await ruim({ wear: 'pneu' }), 400);
+      assert.equal(await ruim({}, { oilBase: 'vegetal' }), 400);
+      assert.equal(await ruim({}, { oilApi: 'SN-PLUS' }), 400);
+      assert.equal(await ruim({ oilViscosity: 'x'.repeat(61) }), 400);
+      assert.equal(await ruim({ wear: null, oilViscosity: null, oilApiMin: null }, { oilViscosity: null, oilBase: null, oilApi: null }), 200);
+    });
+  });
+
   describe('saúde ao longo do tempo', () => {
     test('resume por dia, sobrevive à limpeza e só o dono vê', async () => {
       const dono = await userToken(app, admin, 'saude');

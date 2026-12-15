@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { KEY, adminToken, internal, pairDevice, send, startApi, userToken } from '../../api/test/helpers.js';
+import { rollupTrips } from '../../api/src/trips.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SAIDA = join(HERE, 'telas-capturas');
@@ -155,6 +156,21 @@ async function subirPainel() {
     gps: { lat: -10 - i / 2000, lon: -20 - i / 2000, speedKmh: 10 + i, accuracyM: 5 },
   }));
   await send(api.app, dev.deviceToken, amostras);
+  // Manutenção com o item do óleo (vida pelo uso, óleo fora do manual) e outro serviço; a viagem resumida em trips
+  await rollupTrips(api.pool, 3);
+  await api.app.inject({
+    method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${dev.deviceToken}` },
+    payload: {
+      items: [
+        { id: 1, name: 'Troca de óleo e filtro de óleo', intervalKm: 10000, intervalMonths: 12, wear: 'engine_oil', oilViscosity: '5W-30', oilApiMin: 'SL' },
+        { id: 2, name: 'Velas de ignição', intervalKm: 30000, intervalMonths: null },
+      ],
+      records: [
+        { id: 10, itemId: 1, ts: agora - 86_400_000, odometerKm: 50000, cost: 180, oilViscosity: '20W-50', oilBase: 'mineral', oilApi: 'SJ' },
+        { id: 11, itemId: 2, ts: agora - 86_400_000, odometerKm: 50000, cost: 90 },
+      ],
+    },
+  });
   // Link da oficina (o dono acabou de entrar, então a confirmação de senha vale)
   const link = await internal(api.app, 'POST', `/internal/devices/${dev.id}/shares`, { token: dono, body: { days: 3, label: 'Oficina' } });
   return {
@@ -279,6 +295,30 @@ for (const escuro of [false, true]) {
       if (v.falta) throw new Error('sem a seção dos monitores de prontidão');
       if (v.fora || v.rola) throw new Error(`monitores saindo da caixa: ${r}`);
       if (v.etiqueta !== '2 em teste' || v.monitores !== 5) throw new Error(`monitores: ${r}`);
+    });
+  }
+  // Aba Manutenção: a vida do óleo (barra com a largura do %), o óleo colocado e o aviso; nada rola para o lado
+  for (const [nome, largura] of [['manutencao-celular', 390], ['manutencao-tablet', 840], ['manutencao-computador', 1280], ['manutencao-largo', 1920]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#manutencao`), { escuro, largura, altura: 900, ...dono });
+      await esperar(300);
+      const r = await aba.avaliar(`(() => {
+        const oil = document.querySelector('#pane-maint .maint-oil');
+        if (!oil) return JSON.stringify({ falta: true });
+        oil.scrollIntoView({ block: 'center' });
+        const bar = oil.querySelector('[data-oil-pct]');
+        const caixa = oil.getBoundingClientRect();
+        const fora = [...oil.querySelectorAll('*')].some((e) => e.getBoundingClientRect().right > caixa.right + 1);
+        return JSON.stringify({
+          fora, rola: document.documentElement.scrollWidth > innerWidth, largura: bar ? bar.style.width : null, pct: bar?.dataset.oilPct,
+          aviso: /O manual pede 5W-30 API SL ou superior/.test(oil.innerText), oleo: /Mineral/.test(oil.innerText) && /Classificação API/.test(oil.innerText),
+        });
+      })()`);
+      await esperar(200);
+      const v = JSON.parse(r);
+      if (v.falta) throw new Error('sem a vida do óleo na aba Manutenção');
+      if (v.fora || v.rola) throw new Error(`vida do óleo saindo da caixa: ${r}`);
+      if (!v.largura || v.largura !== `${v.pct}%` || !v.aviso || !v.oleo) throw new Error(`vida do óleo: ${r}`);
     });
   }
   for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844]]) {

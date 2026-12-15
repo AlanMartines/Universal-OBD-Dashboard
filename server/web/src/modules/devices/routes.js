@@ -39,6 +39,36 @@ const FICHA_LEITURAS = [
 const ptDate = (ms) => new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const ptNum = (v) => Math.round(v).toLocaleString('pt-BR');
 
+/** Bases do óleo com os nomes do app (oil-life.json). */
+export const OIL_BASE_LABEL = { mineral: 'Mineral', semissintetico: 'Semissintético', sintetico: 'Sintético' };
+const BAR_TONE = { bad: 'danger', warn: 'warning', ok: 'success', info: 'secondary' };
+
+/**
+ * Vida do óleo do item (status.oil da API), pronta para a tela: % com a barra na cor do nível, km de uso contra os km
+ * rodados, o fator do uso, o óleo colocado na última troca e o aviso quando ele não é o que o manual pede.
+ */
+export function buildOil(item, tone) {
+  const o = item.status?.oil;
+  if (!o) return null;
+  const hasLife = typeof o.lifePct === 'number';
+  const factor = typeof o.factor === 'number' ? o.factor : null;
+  const wanted = String(item.oilViscosity ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  const spec = [wanted.join(' ou '), item.oilApiMin ? `API ${item.oilApiMin} ou superior` : ''].filter(Boolean).join(' ');
+  return {
+    hasLife,
+    lifePct: hasLife ? o.lifePct : null,
+    pct: hasLife ? Math.round(o.lifePct) : 0,
+    barTone: BAR_TONE[tone] ?? 'secondary',
+    usedKm: o.usedKm, realKm: o.realKm, factor,
+    factorLabel: factor == null ? null : factor >= 1.3 ? 'Uso severo' : factor > 1.05 ? 'Uso moderado' : 'Uso normal',
+    intervalKm: o.intervalKm, intervalMonths: o.intervalMonths,
+    viscosity: o.viscosity, api: o.api, base: o.base ? OIL_BASE_LABEL[o.base] ?? o.base : null,
+    hasOil: Boolean(o.viscosity || o.base || o.api),
+    specOk: o.specOk !== false,
+    specText: spec ? `O manual pede ${spec}.` : 'O óleo colocado não é o que o manual pede.',
+  };
+}
+
 /**
  * Manutenção espelhada do app, pronta para a aba: texto do vencimento, selo e histórico. Os documentos do carro
  * (licenciamento, seguro, CNH) vêm na mesma lista, com kind "document", e saem separados em [documents].
@@ -53,7 +83,7 @@ export function buildMaintenance(m) {
     const [label, tone, icon] = MT_LABEL[s.level] ?? MT_LABEL.UNKNOWN;
     const last = it.records[0];
     return {
-      ...it, label, tone, icon,
+      ...it, label, tone, icon, oil: buildOil(it, tone),
       when: parts.join(' · ') || 'Sem próxima troca anotada.',
       last: last ? `${ptDate(last.ts)}${last.odometerKm != null ? ' · ' + ptNum(last.odometerKm) + ' km' : ''}` : null,
       history: it.records.map((r) => ({ ...r, dateText: ptDate(r.ts) })),
@@ -282,7 +312,7 @@ export default function devicesRoutes(app, {
       lastValidJson: JSON.stringify(data.lastValid ?? {}),
       limitsJson: JSON.stringify(data.device.dashLimits),
       ...DEVICE_ASSETS,
-      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/resumo.js', '/modules/devices/health.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
+      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/resumo.js', '/modules/devices/health.js', '/modules/devices/maintenance.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
       pageModules: data.locationAllowed ? ['/modules/devices/route.js'] : [],
       pageCss: ['/modules/devices/devices.css', ...(data.locationAllowed ? ['/vendor/maplibre/maplibre-gl.css'] : [])],
       locationAllowed: data.locationAllowed,
