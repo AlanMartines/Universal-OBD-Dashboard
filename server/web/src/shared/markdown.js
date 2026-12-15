@@ -5,11 +5,12 @@
 // itálico, código, links e imagens. HTML cru e comentários não passam.
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const DESFAZ = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
 
 /** Âncora no estilo do GitHub: minúsculas, sem pontuação, espaços viram hífens (acentos ficam). */
 export function ancora(texto) {
-  return texto.toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+  return texto.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
 }
 
 /**
@@ -44,7 +45,8 @@ function inline(texto, opts) {
     codigos.push(`<code>${c}</code>`);
     return `\u0000${codigos.length - 1}\u0000`;
   });
-  const desfaz = (t) => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  // Desfaz o escape numa passada só: "&amp;lt;" volta a "&lt;", nunca a "<"
+  const desfaz = (t) => t.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => DESFAZ[e]);
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) => {
     const src = destino(desfaz(url), opts, true);
     return src ? `<img class="md-img" src="${escapeHtml(src)}" alt="${alt}" loading="lazy">` : alt;
@@ -61,6 +63,17 @@ function inline(texto, opts) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codigos[Number(i)]);
 }
 
+/** Tira os comentários HTML, inclusive um sem fechamento, até não sobrar nenhum "<!--" (o texto ainda é escapado depois). */
+function semComentarios(texto) {
+  let s = texto;
+  let antes;
+  do {
+    antes = s;
+    s = s.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  } while (s !== antes);
+  return s;
+}
+
 const celulas = (linha) => linha.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
 
 /**
@@ -72,7 +85,7 @@ const celulas = (linha) => linha.trim().replace(/^\|/, '').replace(/\|$/, '').sp
  */
 export function renderMarkdown(md, opts = {}) {
   const nivel = opts.nivel ?? 1;
-  const linhas = String(md).replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
+  const linhas = semComentarios(String(md).replace(/\r\n?/g, '\n')).split('\n');
   const out = [];
   let i = 0;
   const vazia = (l) => /^\s*$/.test(l);

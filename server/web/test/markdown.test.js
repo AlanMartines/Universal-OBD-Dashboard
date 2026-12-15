@@ -40,3 +40,15 @@ test('markdown: tabelas no padrão do painel, listas, código e ênfase', () => 
   assert.match(html, /<blockquote class="md-quote"><p>nota <em>leve<\/em><\/p><\/blockquote>/);
   assert.match(html, /fim_de_nome e <em>ênfase<\/em>/);
 });
+
+test('markdown: sem desescape duplo e sem sobra de comentário', () => {
+  // O endereço sai igual ao que está no texto: "&lt;" continua "&lt;" (escapado no atributo), nunca vira "<"
+  const html = renderMarkdown('[a](https://exemplo.org/?q=&lt;script&gt;&amp;x)');
+  assert.ok(!html.includes('<script'));
+  assert.match(html, /href="https:\/\/exemplo.org\/\?q=&amp;lt;script&amp;gt;&amp;amp;x"/);
+  for (const md of ['antes <!-- aberto sem fechar', 'a <!<!---->-- b -->c', '<!-- x --> visível']) {
+    const out = renderMarkdown(md);
+    assert.ok(!out.includes('<!--') && !out.includes('&lt;!--'), md);
+  }
+  assert.match(renderMarkdown('<!-- x --> visível'), /<p>visível<\/p>/);
+});
