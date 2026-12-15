@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.131] - 2026-12-15
+
 ### Adicionado
 - **App e painel: vida do óleo pelo uso.** A troca de óleo do motor passa a vencer também pelo jeito que o carro é usado: cada viagem vira "km de uso", somando a marcha lenta (1 hora parado ≈ 53 km) e pesando o tempo de motor frio e de rotação alta, até o dobro dos km rodados (o "uso severo" dos manuais). A aba Manutenção do app e a do painel mostram a vida do óleo em %, os km de uso contra os km rodados e o fator (Uso normal, moderado ou severo). Vale o que vencer primeiro: o km, a data, a próxima troca anotada ou a vida pelo uso.
 - **App e painel: óleo colocado em cada troca.** Ao registrar a troca de óleo, o app pergunta a viscosidade (lista da SAE, de 0W-8 a 25W-60 e os de grau único), a base (mineral, semissintético ou sintético) e a classificação API (SG a SP). O intervalo vale o menor entre o do manual e o da base do óleo (referência do mercado: mineral 5.000 km ou 6 meses, semissintético 10.000 km ou 12 meses, sintético 15.000 km ou 12 meses), e o app e o painel avisam quando o óleo colocado é diferente do pedido pelo manual. O perfil do Uno já traz o óleo do manual (5W-30 API SL).
