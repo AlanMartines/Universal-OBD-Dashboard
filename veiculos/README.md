@@ -20,7 +20,8 @@ Sem escuta CAN, o carro funciona normalmente pelo ELM327. Para isso basta o perf
 1. Copie [`_modelo/`](_modelo/) para uma pasta `marca-modelo-ano`, em minúsculas e sem acentos.
 2. Coloque o perfil em `app/src/main/assets/profiles/` e aponte para ele no `README.md` da pasta. O perfil fica lá porque vai dentro do APK. Ele segue o [formato oficial](../docs/criar-perfil.md#formato-oficial): confira com `node server/web/scripts/validar-perfis.mjs` e regrave a galeria do painel com `node server/web/scripts/galeria-perfis.mjs`.
 3. Só se fizer escuta CAN, preencha `ligacao-can.md`. Sem escuta, apague esse arquivo.
-4. Acrescente uma linha na tabela acima e abra um pull request.
+4. Preencha a ficha `veiculo.json` (nome, perfil do app, rede e a ligação no conector OBD) e o `mapa-conferencia.json` (sinais da rede e medidas conferidas). Depois rode `python3 tools/can-capture/mapa_conferencia.py` e `node server/web/scripts/veiculos.mjs`: o carro ganha um card na área Veículos do painel (`/projeto/veiculos`), com a página própria (perfil, mapa da rede, medidas, ligação e as notas do `README.md`), e o `mapa-can.md` na pasta.
+5. Acrescente uma linha na tabela acima e abra um pull request.
 
 ## Regras
 

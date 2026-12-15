@@ -296,7 +296,10 @@ describe('arquivos', () => {
   const views = all.filter((f) => f.endsWith('.hbs'));
   test('sem saída sem escape além do corpo do layout', () => {
     for (const file of views) {
-      const raw = readFileSync(file, 'utf8').replaceAll('{{{body}}}', '');
+      let raw = readFileSync(file, 'utf8').replaceAll('{{{body}}}', '');
+      // Única exceção: as notas e a ligação de cada carro, em HTML montado por shared/markdown.js, que escapa todo
+      // o texto e só aceita links http(s) e imagens copiadas para o painel (test/markdown.test.js)
+      if (file.endsWith(join('veiculos', 'views', 'carro.hbs'))) raw = raw.replaceAll('{{{notasHtml}}}', '').replaceAll('{{{ligacaoHtml}}}', '');
       assert.ok(!raw.includes('{{{'), file);
     }
   });
@@ -498,22 +501,71 @@ describe('fluxo pelo navegador', () => {
     await apiCtx.pool.end();
   });
 
-  test('mapa de conferência: página pública com a grade de bits, os sinais e as medidas', async () => {
-    const { loadMapa } = await import('../src/modules/conferencia/routes.js');
-    const mapa = loadMapa();
-    const res = await web.inject({ method: 'GET', url: '/projeto/conferencia' });
+  test('veículos: um card por carro, com os números e o link da página', async () => {
+    const { loadVeiculos } = await import('../src/modules/veiculos/routes.js');
+    const { cards } = loadVeiculos();
+    assert.ok(cards.length >= 1);
+    const res = await web.inject({ method: 'GET', url: '/projeto/veiculos' });
     assert.equal(res.statusCode, 200);
-    assert.match(res.body, /Mapa de conferência/);
+    assert.match(res.body, /<h1 class="h2 mb-2">Veículos<\/h1>/);
+    for (const c of cards) {
+      assert.ok(res.body.includes(`id="carro-${c.slug}"`), c.slug);
+      assert.ok(res.body.includes(`href="/projeto/veiculos/${c.slug}"`), c.slug);
+    }
+    assert.match(res.body, /veiculos\/_modelo/);
+    assert.ok(!/class="cbit /.test(res.body), 'a grade de bits fica só na página do carro');
+    assert.ok(!/<script(?![^>]*src=)/.test(res.body), 'sem script embutido');
+    assert.ok(!/ style=/.test(res.body), 'sem estilo embutido');
+  });
+
+  test('veículos: carro desconhecido dá 404 com a lista; o Mapa de conferência leva para cá', async () => {
+    for (const url of ['/projeto/veiculos/nao-existe', '/projeto/veiculos/..%2F..%2Fpackage', '/projeto/veiculos/index']) {
+      const res = await web.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 404, url);
+      assert.match(res.body, /Ainda não há página para esse carro/, url);
+    }
+    for (const [url, destino] of [['/projeto/conferencia', '/projeto/veiculos'],
+      ['/projeto/conferencia/fiat-uno-vivace-2012', '/projeto/veiculos/fiat-uno-vivace-2012#mapa'],
+      ['/projeto/conferencia/nao-existe', '/projeto/veiculos']]) {
+      const res = await web.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 301, url);
+      assert.equal(res.headers.location, destino, url);
+    }
+  });
+
+  test('veículos: página do carro com as abas, a grade de bits, as medidas, a ligação e as notas', async () => {
+    const { loadVeiculo } = await import('../src/modules/veiculos/routes.js');
+    const x = loadVeiculo('fiat-uno-vivace-2012');
+    const mapa = x.mapa;
+    assert.deepEqual(x.abas.map((a) => a.id), ['resumo', 'perfil', 'mapa', 'medidas', 'ligacao', 'notas']);
+    assert.equal(x.v.central, 'Magneti Marelli IAW 7GF', 'a ficha se completa pelo perfil');
+    const res = await web.inject({ method: 'GET', url: '/projeto/veiculos/fiat-uno-vivace-2012' });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /class="breadcrumb-item"><a href="\/projeto\/veiculos">/);
+    for (const id of ['resumo', 'perfil', 'mapa', 'medidas', 'ligacao', 'notas']) assert.ok(res.body.includes(`id="painel-${id}"`), id);
+    assert.match(res.body, /veiculos\/fiat-uno-vivace-2012\/mapa-can\.md/);
+    assert.match(res.body, /\/modules\/veiculos\/veiculo\.js/);
+    assert.match(res.body, /href="\/modules\/projeto\/perfis\/fiat_uno_vivace_7gf\.json"/);
+    // Notas e ligação em markdown: imagens servidas pelo painel e tabelas no padrão
+    assert.match(res.body, /<img class="md-img" src="\/modules\/veiculos\/carros\/fiat-uno-vivace-2012\/img\/pinagem-obd2-uno\.svg"/);
+    assert.match(res.body, /<table class="table table-sm table-striped table-hover md-tabela"><thead class="table-dark">/);
+    const img = await web.inject({ method: 'GET', url: '/modules/veiculos/carros/fiat-uno-vivace-2012/img/pinagem-obd2-uno.svg' });
+    assert.equal(img.statusCode, 200);
     assert.match(res.body, /0x281/);
     assert.match(res.body, /can_rpm/);
     assert.match(res.body, /class="cbit s-nao_verificado"/);
     assert.match(res.body, /thead class="table-dark"/);
-    assert.match(res.body, /\/modules\/conferencia\/conferencia\.css/);
+    assert.match(res.body, /\/modules\/veiculos\/veiculos\.css/);
     assert.ok(!/<script(?![^>]*src=)/.test(res.body), 'sem script embutido');
     assert.ok(!/ style=/.test(res.body), 'sem estilo embutido');
     // Cada bit da grade tem uma situação e uma letra (a cor nunca é o único sinal)
-    for (const i of mapa.ids) for (const b of i.grade) for (const x of b.bits) assert.ok(x.letra, `${i.id} b${b.byte} bit ${x.bit}`);
+    for (const i of mapa.ids) for (const b of i.grade) for (const v of b.bits) assert.ok(v.letra, `${i.id} b${b.byte} bit ${v.bit}`);
     assert.equal(mapa.medidas.every((m) => m.badge), true);
+  });
+
+  test('veículos: as cópias do painel batem com as pastas (rode scripts/veiculos.mjs)', async () => {
+    const { conferir } = await import('../scripts/veiculos.mjs');
+    assert.deepEqual(conferir(), { velhos: [], sobrando: [] });
   });
 
   test('área pública do projeto abre sem login', async () => {

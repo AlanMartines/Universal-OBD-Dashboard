@@ -19,8 +19,9 @@ export function loadPerfis() {
   return lista.map((p) => ({
     ...p,
     download: `/modules/projeto/perfis/${p.arquivo}`,
-    pastaUrl: p.pasta ? `${REPO_URL}/tree/master/veiculos/${p.pasta}` : null,
-    mapaCanUrl: p.mapaCan ? `${REPO_URL}/blob/master/${p.mapaCan}` : null,
+    // A página do carro na área Veículos (/projeto/veiculos/<pasta do carro>) e a aba do mapa da rede
+    pastaUrl: p.pasta ? `/projeto/veiculos/${p.pasta}` : null,
+    mapaCanUrl: p.mapaCan && p.pasta ? `/projeto/veiculos/${p.pasta}#mapa` : null,
     tanque: p.tanqueL == null ? null : String(p.tanqueL).replace('.', ','),
   }));
 }

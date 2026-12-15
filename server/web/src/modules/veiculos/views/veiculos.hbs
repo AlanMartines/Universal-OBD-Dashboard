@@ -1,0 +1,53 @@
+<section class="projeto-hero mb-3">
+  <h1 class="h2 mb-2">Veículos</h1>
+  <p class="lead mb-0">Cada carro mapeado tem a sua página: o perfil do app, o mapa da rede CAN bit a bit, a conferência de cada medida com outra fonte (o painel do carro, o ELM327, a bomba ou o GPS), a ligação no conector OBD e as notas. Escolha o carro.</p>
+</section>
+
+{{#if naoAchado}}
+<div class="alert alert-warning" role="alert"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Ainda não há página para esse carro. Veja abaixo os carros já mapeados.</div>
+{{/if}}
+
+<ul class="notas-stats mb-3" aria-label="Resumo">
+  <li><b class="font-telemetry">{{carros.length}}</b><span>{{#if (eq carros.length 1)}}carro mapeado{{else}}carros mapeados{{/if}}</span></li>
+  <li><b class="font-telemetry">{{totais.confirmados}}</b><span>sinais confirmados na rede CAN</span></li>
+  <li><b class="font-telemetry">{{totais.medidasCertas}}</b><span>medidas certas, conferidas com outra fonte</span></li>
+</ul>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3">
+  {{#each carros}}
+  <div class="col d-flex">
+    <article class="card w-100 conf-carro" id="carro-{{slug}}">
+      <div class="card-header">
+        <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-car me-2" aria-hidden="true"></i>{{carro}}</h2>
+        {{#if ano}}<span class="small text-body-secondary"><span class="font-telemetry">{{ano}}</span>{{#if central}} · {{central}}{{/if}}</span>{{/if}}
+      </div>
+      <div class="card-body d-flex flex-column">
+        {{#if rede}}<p class="small mb-2"><i class="fa-solid fa-network-wired me-1" aria-hidden="true"></i>{{rede}}</p>{{/if}}
+        {{#if mapa}}
+        <ul class="conf-carro-numeros mb-3" aria-label="Números do mapa">
+          <li><b class="font-telemetry">{{mapa.confirmados}}</b><span>confirmados</span></li>
+          <li><b class="font-telemetry">{{mapa.pendentes}}</b><span>pendentes</span></li>
+          <li><b class="font-telemetry">{{mapa.naoVerificados}}</b><span>bits não verificados</span></li>
+          <li><b class="font-telemetry">{{mapa.medidasCertas}}/{{mapa.medidas}}</b><span>medidas certas</span></li>
+        </ul>
+        <p class="small text-body-secondary mb-2">Mapa atualizado em <span class="font-telemetry">{{mapa.atualizado}}</span></p>
+        {{else}}
+        <p class="small text-body-secondary mb-2">Ainda sem mapa da rede.</p>
+        {{/if}}
+        <p class="small mb-3">{{#each abas}}<span class="badge text-bg-secondary me-1">{{this}}</span>{{/each}}</p>
+        <div class="mt-auto">
+          <a class="btn btn-sm btn-primary" href="{{url}}"><i class="fa-solid fa-arrow-right me-1" aria-hidden="true"></i>Abrir</a>
+        </div>
+      </div>
+    </article>
+  </div>
+  {{/each}}
+</div>
+
+<section class="card mb-3">
+  <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-hand-holding-heart me-2" aria-hidden="true"></i>Mapear outro carro</h2></div>
+  <div class="card-body">
+    <p class="mb-2">Cada carro tem uma pasta em <code>veiculos/</code>: a ficha (<code>veiculo.json</code>), as notas (<code>README.md</code>), a ligação (<code>ligacao-can.md</code>) e o mapa de conferência (<code>mapa-conferencia.json</code>). Com as gravações de diagnóstico do app, o <code>inventario.py</code> conta o que muda em cada bit, sem guardar valores reais. Um carro sem escuta CAN também entra, só com o perfil, as medidas e as notas.</p>
+    <p class="mb-0 small"><a href="{{modeloUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Modelo da pasta do carro, no repositório</a></p>
+  </div>
+</section>

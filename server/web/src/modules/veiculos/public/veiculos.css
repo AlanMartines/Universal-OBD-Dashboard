@@ -1,0 +1,53 @@
+/* Mapa de conferência (/projeto/conferencia): grade de bits da rede CAN e tabelas das medidas. */
+.conf-legenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0; list-style: none; font-size: 0.875rem; }
+.conf-legenda li { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Grade: uma linha por byte (b0..b7), uma coluna por bit (7..0). A letra repete a cor. */
+.conf-grade {
+  display: grid;
+  grid-template-columns: 2.4rem repeat(8, minmax(1.6rem, 2.4rem));
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  font-family: var(--app-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.conf-cab, .conf-byte { font-size: 0.75rem; color: var(--bs-secondary-color); display: flex; align-items: center; justify-content: center; }
+.conf-byte { justify-content: flex-start; }
+.cbit {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.6rem; height: 1.6rem; border-radius: 0.25rem;
+  font-family: var(--app-font-num); font-weight: 600; font-size: 0.8rem; line-height: 1;
+  border: 1px solid transparent;
+}
+.cbit.s-confirmado { background: var(--bs-success); color: #fff; }
+.cbit.s-pendente { background: var(--bs-warning); color: #212529; }
+.cbit.s-nao_verificado { background: var(--bs-danger); color: #fff; }
+.cbit.s-constante { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border-color: var(--bs-border-color); }
+.cbit.s-sem_dados { background: transparent; color: var(--bs-secondary-color); border-color: var(--bs-border-color); border-style: dashed; }
+
+.conf-tabela { min-width: 720px; }
+.conf-id { scroll-margin-top: 5rem; }
+
+/* Índice: um card por carro, com os números em blocos de fundo (stat-card) */
+.conf-carro-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+.conf-carro-numeros li { display: flex; flex-direction: column; padding: 0.5rem 0.6rem; border-radius: 0.375rem; background: var(--bs-tertiary-bg); }
+.conf-carro-numeros b { font-size: 1.25rem; line-height: 1.2; }
+.conf-carro-numeros span { font-size: 0.8rem; color: var(--bs-secondary-color); }
+.conf-carro { scroll-margin-top: 5rem; }
+
+/* Página do carro: abas que quebram em telas estreitas, ficha e notas em markdown */
+.veiculo-abas { flex-wrap: wrap; }
+.veiculo-ficha { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; }
+.veiculo-ficha dt { font-weight: 500; color: var(--bs-secondary-color); }
+.veiculo-ficha dd { margin: 0; }
+.md-corpo { overflow-wrap: anywhere; }
+.md-corpo h2, .md-corpo h3, .md-corpo h4, .md-corpo h5 { margin-top: 1.25rem; scroll-margin-top: 5rem; }
+.md-corpo h2 { font-size: 1.15rem; }
+.md-corpo h3 { font-size: 1.05rem; }
+.md-corpo h4, .md-corpo h5 { font-size: 1rem; }
+.md-corpo > :first-child { margin-top: 0; }
+.md-corpo .md-img { display: block; max-width: 100%; height: auto; margin: 0.75rem auto; background: #fff; border-radius: 0.375rem; padding: 0.5rem; }
+.md-corpo .md-pre { background: var(--bs-tertiary-bg); padding: 0.75rem; border-radius: 0.375rem; overflow-x: auto; }
+.md-corpo .md-quote { border-left: 4px solid var(--bs-border-color); padding-left: 0.75rem; color: var(--bs-secondary-color); }
+.md-corpo .md-tabela { margin-bottom: 1rem; }

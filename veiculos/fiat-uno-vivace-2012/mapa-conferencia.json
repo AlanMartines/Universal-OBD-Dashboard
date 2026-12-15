@@ -1,5 +1,5 @@
 {
- "_comment": "Fonte do mapa de conferência deste carro. Gera o mapa-can.md e a página /projeto/conferencia do painel: python3 tools/can-capture/mapa_conferencia.py. Situações dos sinais: confirmado, pendente (visto, falta validar). As outras (não verificado, constante) saem do inventario-can.json. Exemplos fictícios; nada real (hodômetro, local).",
+ "_comment": "Fonte do mapa de conferência deste carro. Gera o mapa-can.md e as abas Mapa da rede e Medidas da página do carro no painel (/projeto/veiculos/fiat-uno-vivace-2012): python3 tools/can-capture/mapa_conferencia.py. Situações dos sinais: confirmado, pendente (visto, falta validar). As outras (não verificado, constante) saem do inventario-can.json. Exemplos fictícios; nada real (hodômetro, local).",
  "veiculo": "Fiat Uno Vivace 1.0 Flex 2012/2013 (IAW 7GF)",
  "atualizado": "2026-12-15",
  "can": {

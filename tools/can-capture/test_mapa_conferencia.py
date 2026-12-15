@@ -73,6 +73,20 @@ class MapaTest(unittest.TestCase):
         self.assertIn("| b1–b2 | Rotação |", md)
         self.assertIn("**Certo** (01/01/2026)", md)
 
+    def test_car_without_recordings_or_can(self):
+        # Carro novo de um colaborador: só as medidas, sem inventário nem rede CAN mapeada
+        d = mc.montar({"veiculo": "Carro sem escuta", "atualizado": "2026-01-02", "medidas": []}, mc.INVENTARIO_VAZIO, "sem-escuta")
+        self.assertEqual((d["ids"], d["contagem"], d["semSinal"], d["aTestar"]), ([], [], [], []))
+        self.assertIn("/projeto/veiculos/sem-escuta", mc.markdown(d))
+
+    def test_every_car_folder_has_its_copy(self):
+        saida = mc.gerar()
+        nomes = mc.carros()
+        self.assertIn("fiat-uno-vivace-2012", nomes)
+        self.assertFalse(any(n.startswith("_") for n in nomes))
+        self.assertEqual(sorted(p for p in saida if p.startswith(mc.PAINEL)),
+                         sorted(os.path.join(mc.PAINEL, n, "mapa.json") for n in nomes))
+
     def test_repository_files_are_up_to_date(self):
         self.assertEqual(mc.main(["--conferir"]), 0, "rode python3 tools/can-capture/mapa_conferencia.py")
 
