@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.129] - 2026-12-15
+
 ### Adicionado
 - **App e painel: mudança pequena e constante no pré-diagnóstico (CUSUM).** Na bateria em repouso, na queda e no tempo da partida, na carga do alternador, no vácuo e no nível da marcha lenta, os desvios pequenos, mas sempre para o mesmo lado, vão se somando viagem a viagem. Passou do limite, a checagem fica em Atenção e diz o normal deste carro e onde as últimas viagens estão ("Mudando aos poucos"), mesmo sem nenhuma viagem fora da margem. A regra é a mesma no app e no painel (`health-rules.json`, conferida por teste); a mudança de estação, em meses, não soma.
 - **Painel: monitores de prontidão.** A aba Falhas e a ficha para a oficina mostram os autodiagnósticos da central (0101) da leitura mais recente, com os mesmos nomes e a mesma etiqueta do app ("Todos completos" ou "N em teste").
