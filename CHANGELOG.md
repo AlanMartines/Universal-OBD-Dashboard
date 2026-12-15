@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Painel: e-mails com formatação.** Todos os e-mails (avisos do carro e de segurança, confirmação e troca de e-mail, redefinição de senha) saem com um modelo próprio: logo e nome do projeto no topo, cartão com o assunto em destaque, links como botão (com o endereço logo abaixo, para copiar), endereço de origem em destaque e o rodapé automático em cinza. Acompanha o tema escuro do leitor de e-mail e se ajusta ao celular; a versão em texto continua indo junto.
+
 ## [0.9.129] - 2026-12-15
 
 ### Adicionado

@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { resetPassword } from '../bin/user-reset-password.js';
 import { base32Encode, codeForStep, generateRecoveryCodes, stepAt } from '../src/totp.js';
 import { setMailReady, sendPending, mailConfig, parseTimeout } from '../src/mailer.js';
+import { renderMail, renderMailHtml, splitBody, LOGO_CID } from '../src/mail-template.js';
 import { processAvatar } from '../src/routes/account.js';
 import { tripExportPoints } from '../src/trips.js';
 import { isValidEmail } from '../src/security.js';
@@ -1830,7 +1831,40 @@ describe('API', () => {
       const sent = [];
       assert.equal(await sendPending(pool, { sendMail: async (m) => { sent.push(m); } }, 'de@exemplo.test', quiet), 1);
       assert.equal(sent[0].to, 'a@exemplo.test');
+      assert.equal(sent[0].text, 'b');
+      assert.match(sent[0].html, /<h1[^>]*>s<\/h1>/);
+      assert.equal(sent[0].attachments[0].cid, LOGO_CID);
+      assert.ok(sent[0].attachments[0].content.length > 100);
       assert.equal((await pool.query('SELECT 1 FROM mail_outbox')).rowCount, 0);
+    });
+
+    test('modelo do e-mail: parágrafos, botão do link, rodapé e texto escapado', () => {
+      const body = [
+        'Foi pedida a inclusão deste e-mail na conta "<b>x</b>" & outra.',
+        '',
+        'Para confirmar, abra este link em até 1 hora:',
+        'https://painel.exemplo.test/meus-dados/email/confirmar?token=abc&x=1',
+        '',
+        'Endereço de origem: 192.0.2.10',
+        '',
+        'Este é um aviso automático de segurança da Telemetria OBD.',
+      ].join('\n');
+      const html = renderMailHtml('Assunto <script>', body);
+      assert.ok(!html.includes('<script>'));
+      assert.ok(!html.includes('<b>x</b>'));
+      assert.match(html, /&quot;&lt;b&gt;x&lt;\/b&gt;&quot; &amp; outra/);
+      assert.match(html, /<title>Assunto &lt;script&gt;<\/title>/);
+      assert.match(html, /href="https:\/\/painel\.exemplo\.test\/meus-dados\/email\/confirmar\?token=abc&amp;x=1"[^>]*>Abrir o link<\/a>/);
+      assert.match(html, /Endereço de origem:<\/span> <span[^>]*>192\.0\.2\.10<\/span>/);
+      assert.match(html, /class="muted"[^]*Este é um aviso automático de segurança/);
+      assert.match(html, new RegExp(`src="cid:${LOGO_CID}"`));
+      // Só http(s) vira botão; outro esquema fica como texto.
+      assert.ok(!renderMailHtml('s', 'javascript:alert(1)').includes('href="javascript'));
+      assert.deepEqual(splitBody('a\n\n\nb\r\n\r\nEste é um aviso automático.'), { paragraphs: ['a', 'b'], footer: 'Este é um aviso automático.' });
+      assert.deepEqual(splitBody(''), { paragraphs: [], footer: null });
+      const mail = renderMail('s', 'corpo');
+      assert.equal(mail.text, 'corpo');
+      assert.equal(mail.attachments.length, 1);
     });
 
     test('valores de exemplo do SMTP não contam como configurado', () => {
