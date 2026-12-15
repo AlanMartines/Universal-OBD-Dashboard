@@ -99,6 +99,95 @@
 </div>
 
 {{#if account.canSetPrivacyZones}}{{#unless user.impersonatedBy}}
+<div class="card mb-4" id="areas-aviso">
+  <div class="card-header fw-semibold"><i class="fa-solid fa-location-dot me-2" aria-hidden="true"></i>Avisos por local e horário</div>
+  <div class="card-body">
+    <p class="small text-body-secondary">Um e-mail quando um veículo da conta sai de uma das áreas abaixo, ou quando anda no horário marcado. Os dois avisos ligam e desligam em "Avisos do carro por e-mail" e nunca levam a localização. Valem só para as viagens depois de salvar. Se o lugar estiver numa zona de privacidade do app, faça a área maior que a zona: o app não manda a posição de dentro dela.</p>
+    <h3 class="h6 mt-3">Áreas</h3>
+    {{#if account.alertAreas.length}}
+    <div class="table-responsive mb-3">
+      <table class="table table-sm table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr><th scope="col">Nome</th><th scope="col">Centro</th><th scope="col">Raio</th><th scope="col" class="text-end"><span class="visually-hidden">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          {{#each account.alertAreas}}
+          <tr>
+            <td class="fw-semibold text-break">{{name}}</td>
+            <td><span class="font-telemetry">{{lat}}, {{lon}}</span></td>
+            <td><span class="font-telemetry">{{radiusM}}</span> <small class="text-body-secondary">m</small></td>
+            <td class="text-end">
+              <form method="post" action="/meus-dados/areas-de-aviso/{{@index}}/remover" data-confirm="Remover a área &quot;{{name}}&quot;? A saída dela deixa de avisar." data-confirm-label="Remover" data-confirm-tone="warning">
+                <input type="hidden" name="_csrf" value="{{../csrf}}">
+                <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Remover a área {{name}}"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Remover</button>
+              </form>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+    {{#unless account.alertAreasFull}}
+    <form method="post" action="/meus-dados/areas-de-aviso" class="row g-3" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold required-mark" for="areaName">Nome</label>
+        <input class="form-control" id="areaName" name="name" maxlength="40" placeholder="Ex.: Cidade" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label fw-semibold required-mark" for="areaCenter">Centro (latitude, longitude)</label>
+        <input class="form-control font-telemetry" id="areaCenter" name="center" inputmode="decimal" autocomplete="off" maxlength="60" placeholder="-10.12345, -20.12345" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold required-mark" for="areaRadius">Raio</label>
+        <select class="form-select" id="areaRadius" name="radiusM" required>
+          <option value="200">200 m</option>
+          <option value="500">500 m</option>
+          <option value="1000" selected>1 km</option>
+          <option value="2000">2 km</option>
+          <option value="5000">5 km</option>
+          <option value="10000">10 km</option>
+          <option value="20000">20 km</option>
+          <option value="50000">50 km</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+        <span class="form-text me-auto">Copie as coordenadas de um mapa (no Google Maps, toque e segure no lugar). Até 5 áreas, de 200 m a 50 km.</span>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar área</button>
+      </div>
+    </form>
+    {{else}}
+    <p class="small text-body-secondary">Limite de 5 áreas. Remova uma para adicionar outra.</p>
+    {{/unless}}
+    <h3 class="h6 mt-4">Horário</h3>
+    <p class="small text-body-secondary">Avisa quando um veículo anda nesta faixa de horário (hora de Brasília); pode passar da meia-noite, como das 22:00 às 05:00.{{#if account.alertQuietText}} Agora: das <span class="font-telemetry">{{account.alertQuietText.from}}</span> às <span class="font-telemetry">{{account.alertQuietText.to}}</span>.{{else}} Agora: desligado.{{/if}}</p>
+    <form method="post" action="/meus-dados/horario-de-aviso" class="row g-3 align-items-end" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold required-mark" for="quietFrom">Das</label>
+        <input class="form-control font-telemetry" type="time" id="quietFrom" name="from" value="{{#if account.alertQuietText}}{{account.alertQuietText.from}}{{else}}00:00{{/if}}" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold required-mark" for="quietTo">Às</label>
+        <input class="form-control font-telemetry" type="time" id="quietTo" name="to" value="{{#if account.alertQuietText}}{{account.alertQuietText.to}}{{else}}05:00{{/if}}" required>
+      </div>
+      <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar horário</button>
+      </div>
+    </form>
+    {{#if account.alertQuietText}}
+    <form method="post" action="/meus-dados/horario-de-aviso" class="mt-2">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <input type="hidden" name="off" value="1">
+      <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-bell-slash me-1" aria-hidden="true"></i>Desligar o horário</button>
+    </form>
+    {{/if}}
+  </div>
+</div>
+{{/unless}}{{/if}}
+
+{{#if account.canSetPrivacyZones}}{{#unless user.impersonatedBy}}
 <div class="card mb-4" id="zona-privacidade">
   <div class="card-header fw-semibold"><i class="fa-solid fa-eye-slash me-2" aria-hidden="true"></i>Zona de privacidade</div>
   <div class="card-body">

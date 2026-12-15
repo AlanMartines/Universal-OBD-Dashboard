@@ -10,14 +10,20 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Eventos de direção: o código vai nas amostras (event.type) e é o mesmo no painel web. */
+/**
+ * Eventos de direção: o código vai nas amostras (event.type) e é o mesmo no painel web. O impacto ([IMPACT]) não é
+ * jeito de dirigir: não entra no aprendizado nem na nota ([MOTION] são os que entram).
+ */
 enum class DriveEventType(val code: Int, val label: String) {
     BRAKE(1, "Frenagem brusca"),
     ACCEL(2, "Aceleração brusca"),
-    TURN(3, "Curva brusca");
+    TURN(3, "Curva brusca"),
+    IMPACT(4, "Impacto");
 
     companion object {
         fun of(code: Int): DriveEventType? = entries.firstOrNull { it.code == code }
+        /** Os eventos aprendidos por [DrivingStyle] e contados na nota (a ordem é a do histograma salvo). */
+        val MOTION = listOf(BRAKE, ACCEL, TURN)
     }
 }
 
@@ -35,7 +41,7 @@ class DrivingStyle(state: State? = null) {
     @Serializable
     data class State(val v: Int = 1, val h: List<List<Double>> = emptyList())
 
-    private val hist = Array(DriveEventType.entries.size * SPEED_EDGES.size) { DoubleArray(BINS) }
+    private val hist = Array(DriveEventType.MOTION.size * SPEED_EDGES.size) { DoubleArray(BINS) }
 
     init {
         if (state != null && state.v == 1 && state.h.size == hist.size && state.h.all { it.size == BINS }) {
@@ -110,8 +116,8 @@ class DrivingEventDetector(val style: DrivingStyle) {
         var tooLong = false
     }
 
-    private val open = arrayOfNulls<Episode>(DriveEventType.entries.size)
-    private val lastEventAt = LongArray(DriveEventType.entries.size) { Long.MIN_VALUE / 2 }
+    private val open = arrayOfNulls<Episode>(DriveEventType.MOTION.size)
+    private val lastEventAt = LongArray(DriveEventType.MOTION.size) { Long.MIN_VALUE / 2 }
 
     /** Sem sensor pronto: fecha o que estava aberto sem contar. */
     fun reset() = open.fill(null)
@@ -119,11 +125,12 @@ class DrivingEventDetector(val style: DrivingStyle) {
     fun update(t: Long, speedKmh: Double?, accelG: Double?, lateralG: Double?): List<DriveEvent> {
         if (speedKmh == null) { reset(); return emptyList() }
         val out = mutableListOf<DriveEvent>()
-        for (type in DriveEventType.entries) {
+        for (type in DriveEventType.MOTION) {
             val value = when (type) {
                 DriveEventType.BRAKE -> accelG?.let { -it }
                 DriveEventType.ACCEL -> accelG
                 DriveEventType.TURN -> lateralG?.let { abs(it) }
+                DriveEventType.IMPACT -> null
             }
             val i = type.ordinal
             if (value == null) { open[i] = null; continue }
@@ -349,6 +356,47 @@ object TripDriving {
             val m = (o["$k.m"] as? JsonPrimitive)?.doubleOrNull
             Run(at, k.removePrefix(DriveScore.PERF_PREFIX), s, m)
         }
+}
+
+/**
+ * Impacto (possível batida): uma pancada forte no sensor do ESP32 com o carro andando, seguida de parada logo depois.
+ * Só o pico não serve: nos dados do Uno, porta e porta-malas batendo com o carro parado chegam a 3–5 g, e buracos a
+ * 28–38 km/h passam de 3 g; mas depois de um buraco o carro segue andando. A pancada abre uma suspeita (fica a maior
+ * dentro da janela) e ela só vira evento se a velocidade cair a quase zero em até [STOP_WINDOW_MS]. O sensor mede até
+ * ±4 g: acima disso o pico fica no teto, o que basta para o limiar.
+ */
+class ImpactDetector {
+    private var suspect: DriveEvent? = null
+    private var lastAt = Long.MIN_VALUE / 2
+
+    /** Um pico novo do sensor (g, desvio da gravidade) e a velocidade agora. */
+    fun onPeak(t: Long, g: Double, speedKmh: Double?) {
+        if (!g.isFinite() || g < IMPACT_G || t - lastAt < COOLDOWN_MS) return
+        val open = suspect
+        if (open != null && t - open.at <= STOP_WINDOW_MS) {
+            if (g > open.g) suspect = open.copy(at = t, g = g)
+            return
+        }
+        if (speedKmh != null && speedKmh >= MIN_KMH) suspect = DriveEvent(t, DriveEventType.IMPACT, g, speedKmh)
+    }
+
+    /** A cada cálculo: devolve o impacto confirmado (o carro parou depois da pancada), uma vez só. */
+    fun onSpeed(t: Long, speedKmh: Double?): DriveEvent? {
+        val open = suspect ?: return null
+        if (t - open.at > STOP_WINDOW_MS) { suspect = null; return null }
+        if (speedKmh == null || speedKmh > STOP_KMH) return null
+        suspect = null
+        lastAt = t
+        return open
+    }
+
+    companion object {
+        const val IMPACT_G = 2.5
+        const val MIN_KMH = 20.0
+        const val STOP_KMH = 3.0
+        const val STOP_WINDOW_MS = 10_000L
+        const val COOLDOWN_MS = 60_000L
+    }
 }
 
 /**
