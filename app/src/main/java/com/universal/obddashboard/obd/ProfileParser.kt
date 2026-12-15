@@ -25,6 +25,11 @@ data class MaintenancePlanItem(
     @SerialName("interval_km") val intervalKm: Double? = null,
     @SerialName("interval_months") val intervalMonths: Int? = null,
     val notes: String? = null,
+    /** "engine_oil" = troca de óleo do motor (vida pelo uso). */
+    val wear: String? = null,
+    /** Óleo do manual: viscosidade (ex. "5W-30"; várias separadas por vírgula) e classificação API mínima (ex. "SL"). */
+    @SerialName("oil_viscosity") val oilViscosity: String? = null,
+    @SerialName("oil_api_min") val oilApiMin: String? = null,
 )
 
 @Serializable

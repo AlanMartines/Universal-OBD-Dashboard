@@ -41,6 +41,7 @@ class RoomMigrationTest {
             db.execSQL("INSERT INTO maintenance_items (id, vehicle_id, name, interval_km, interval_months, notes, created_at) VALUES (1, 'v1', 'Troca de óleo do motor', 10000.0, 12, NULL, 1000)")
         }
         helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_7_8).close()
+        helper.runMigrationsAndValidate(name, 9, true, AppDatabase.MIGRATION_8_9).close()
 
         // E o app abre o banco migrado com as migrações que usa de fato
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, name)
@@ -51,6 +52,8 @@ class RoomMigrationTest {
             runBlocking {
                 val trip = db.tripDao().getTrip(1)!!
                 assertEquals(418.0, trip.distanceKm, 0.0)
+                // Viagem de antes da vida do óleo (v9): sem uso do motor, conta só os km
+                assertEquals(0.0, trip.engineS, 0.0)
                 assertEquals(1, db.tripDao().telemetryForTrip(1).size)
                 val dtc = db.tripDao().dtcsForTrip(1).single()
                 assertEquals("P0420", dtc.code)

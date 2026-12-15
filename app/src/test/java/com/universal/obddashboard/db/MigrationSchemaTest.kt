@@ -87,6 +87,22 @@ class MigrationSchemaTest {
         assertEquals(listOf("ALTER TABLE `maintenance_items` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'service'"), AppDatabase.MIGRATION_7_8_SQL)
     }
 
+    @Test fun migration8to9AddsTheOilLifeColumns() {
+        val v8 = entities(8)
+        val v9 = entities(9)
+        assertEquals(v8.keys, v9.keys)
+        val changed = setOf("trips", "trip_archive", "maintenance_items", "maintenance_records")
+        for (t in v8.keys - changed) assertEquals(t, v8[t], v9[t])
+        fun cols(e: Map<String, JsonObject>, t: String) =
+            e[t]!!["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+        val usage = listOf("engine_s", "idle_s", "cold_s", "high_rpm_s")
+        assertEquals(cols(v8, "trips") + usage, cols(v9, "trips"))
+        assertEquals(cols(v8, "trip_archive") + usage, cols(v9, "trip_archive"))
+        assertEquals(cols(v8, "maintenance_items") + listOf("wear", "oil_viscosity", "oil_api_min"), cols(v9, "maintenance_items"))
+        assertEquals(cols(v8, "maintenance_records") + listOf("oil_viscosity", "oil_base", "oil_api"), cols(v9, "maintenance_records"))
+        assertEquals(14, AppDatabase.MIGRATION_8_9_SQL.size)
+    }
+
     @Test fun existingTablesAreUnchanged() {
         val v1 = entities(1)
         val v2 = entities(2)

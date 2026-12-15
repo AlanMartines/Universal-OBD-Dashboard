@@ -1,4 +1,5 @@
 import { tripDriving } from './driving.js';
+import { OIL_RULES } from './oil-life.js';
 
 // Viagens: as contas a partir das amostras (as mesmas da aba Viagens) e o resumo guardado em `trips`, que fica
 // depois que a limpeza apaga as amostras.
@@ -8,18 +9,33 @@ export const TRIP_ROUTE_MAX = 300;
 /** Tolerância inicial da simplificação, em metros (sobe até caber em TRIP_ROUTE_MAX). */
 const TOLERANCE_M = 8;
 
+// Limites da vida do óleo, números do JSON (validados em oil-life.js antes de entrar no SQL)
+const ON_RPM = Number(OIL_RULES.engineOnRpm);
+const IDLE_KMH = Number(OIL_RULES.idleMaxKmh);
+const COLD_C = Number(OIL_RULES.coldBelowC);
+const HIGH_RPM = Number(OIL_RULES.highRpm);
+
 /** Contas de cada viagem a partir das amostras; `scope` filtra quais viagens (SQL com $1 = aparelho). */
 export const TRIP_AGGREGATE = (scope) => `
   WITH s AS (
     SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
            (metrics->>'coolant_temp')::float AS coolant,
+           coalesce((metrics->>'rpm')::float, (metrics->>'can_rpm')::float) AS rpm,
+           coalesce((metrics->>'coolant_temp')::float, (metrics->>'can_coolant_temp')::float) AS water,
            extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt
-      FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL AND (${scope}))
+      FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL AND (${scope})),
+  e AS (SELECT *, dt <= 30 AND rpm > ${ON_RPM} AS on_ FROM s)
   SELECT trip_id, min(ts) AS started, max(ts) AS ended, max(speed) AS max_speed, max(coolant) AS max_coolant,
          count(*)::int AS samples,
          sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END) AS km,
-         sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters
-    FROM s GROUP BY trip_id`;
+         sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters,
+         -- Vida do óleo (src/oil-life.js): segundos com o motor ligado, em marcha lenta, frio e em rotação alta.
+         -- Sem rotação nas amostras, NULL: a viagem conta só pelos km.
+         sum(CASE WHEN on_ THEN dt END) AS engine_s,
+         sum(CASE WHEN on_ THEN CASE WHEN speed < ${IDLE_KMH} THEN dt ELSE 0 END END) AS idle_s,
+         sum(CASE WHEN on_ THEN CASE WHEN water < ${COLD_C} THEN dt ELSE 0 END END) AS cold_s,
+         sum(CASE WHEN on_ THEN CASE WHEN rpm >= ${HIGH_RPM} THEN dt ELSE 0 END END) AS high_rpm_s
+    FROM e GROUP BY trip_id`;
 
 /**
  * Leituras de uma viagem para os arquivos exportados pelo painel (CSV, GPX, VBO e KML): todas as exportações passam
@@ -126,13 +142,16 @@ export async function rollupTrips(pool, days) {
       [deviceId, days],
     );
     const { rows: known } = await pool.query(
-      'SELECT trip_id, samples FROM trips WHERE device_id = $1 AND trip_id = ANY($2::bigint[])',
+      'SELECT trip_id, samples, engine_s FROM trips WHERE device_id = $1 AND trip_id = ANY($2::bigint[])',
       [deviceId, trips.map((t) => t.trip_id)],
     );
-    const before = new Map(known.map((k) => [String(k.trip_id), k.samples]));
+    const before = new Map(known.map((k) => [String(k.trip_id), k]));
     for (const t of trips) {
       const had = before.get(String(t.trip_id));
-      if (had !== undefined && had >= t.samples) continue;   // nada novo (ou limpeza parcial)
+      // Nada novo (ou limpeza parcial); a não ser que o resumo seja de antes dos contadores do motor e as amostras
+      // ainda os tenham (viagens resumidas antes da migração 027)
+      const fillEngine = had?.engine_s == null && t.engine_s != null;
+      if (had !== undefined && had.samples >= t.samples && !fillEngine) continue;
       const { rows: pts } = await pool.query(
         `SELECT longitude AS lon, latitude AS lat, extract(epoch FROM ts)::bigint AS t,
                 COALESCE((metrics->>'speed')::double precision, gps_speed) AS speed, (metrics->>'rpm')::double precision AS rpm
@@ -149,15 +168,18 @@ export async function rollupTrips(pool, days) {
       // Nota de direção, eventos bruscos (com a posição) e corridas medidas, para depois da limpeza
       const driving = await tripDriving(pool, deviceId, t.trip_id);
       await pool.query(
-        `INSERT INTO trips AS x (device_id, trip_id, started, ended, samples, km, liters, max_speed, max_coolant, dtcs, route, driving, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+        `INSERT INTO trips AS x (device_id, trip_id, started, ended, samples, km, liters, max_speed, max_coolant, dtcs, route, driving,
+                                 engine_s, idle_s, cold_s, high_rpm_s, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now())
          ON CONFLICT (device_id, trip_id) DO UPDATE SET
            started = EXCLUDED.started, ended = EXCLUDED.ended, samples = EXCLUDED.samples, km = EXCLUDED.km,
            liters = EXCLUDED.liters, max_speed = EXCLUDED.max_speed, max_coolant = EXCLUDED.max_coolant,
-           dtcs = EXCLUDED.dtcs, route = EXCLUDED.route, driving = EXCLUDED.driving, updated_at = now()
+           dtcs = EXCLUDED.dtcs, route = EXCLUDED.route, driving = EXCLUDED.driving, engine_s = EXCLUDED.engine_s,
+           idle_s = EXCLUDED.idle_s, cold_s = EXCLUDED.cold_s, high_rpm_s = EXCLUDED.high_rpm_s, updated_at = now()
          WHERE EXCLUDED.samples >= x.samples`,
         [deviceId, t.trip_id, t.started, t.ended, t.samples, t.km, t.liters, t.max_speed, t.max_coolant, dtcs,
-          route.length ? JSON.stringify(route) : null, driving ? JSON.stringify(driving) : null],
+          route.length ? JSON.stringify(route) : null, driving ? JSON.stringify(driving) : null,
+          t.engine_s, t.idle_s, t.cold_s, t.high_rpm_s],
       );
       saved += 1;
     }

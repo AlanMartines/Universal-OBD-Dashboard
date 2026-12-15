@@ -3,6 +3,7 @@ package com.universal.obddashboard.telemetry
 import android.location.Location
 import com.universal.obddashboard.can.Slcan
 import com.universal.obddashboard.db.TripEntity
+import com.universal.obddashboard.maintenance.OilLife
 import com.universal.obddashboard.obd.CompiledAlert
 import com.universal.obddashboard.obd.FormulaEvaluator
 import com.universal.obddashboard.obd.FuelSettings
@@ -769,6 +770,11 @@ class TripAccumulator(
     var maxCoolantC: Double? = null; private set
     var minVoltage: Double? = null; private set
     var fuelUsedL = 0.0; private set
+    /** Uso do motor para a vida do óleo (segundos com o motor ligado; ver OilLife). */
+    var engineS = 0.0; private set
+    var idleS = 0.0; private set
+    var coldS = 0.0; private set
+    var highRpmS = 0.0; private set
 
     private var lastFix: GpsFix? = null
     private var lastGoodFixAt = 0L
@@ -782,6 +788,10 @@ class TripAccumulator(
         maxCoolantC = e.maxCoolantC
         minVoltage = e.minVoltage
         fuelUsedL = e.fuelUsedL
+        engineS = e.engineS
+        idleS = e.idleS
+        coldS = e.coldS
+        highRpmS = e.highRpmS
     }
 
     @Synchronized
@@ -818,6 +828,13 @@ class TripAccumulator(
         coolant?.let { c -> if (maxCoolantC == null || c > maxCoolantC!!) maxCoolantC = c }
         volts?.takeIf { it > 6.0 }?.let { u -> if (minVoltage == null || u < minVoltage!!) minVoltage = u }
         fuelLph?.let { fuelUsedL += it * dtS / 3600.0 }
+        if (rpm != null && rpm > OilLife.ENGINE_ON_RPM && dtS > 0 && dtS <= MAX_USAGE_DT_S) {
+            engineS += dtS
+            val speed = obdSpeed ?: distanceSpeed ?: gpsSpeed
+            if (speed != null && speed < OilLife.IDLE_MAX_KMH) idleS += dtS
+            if (coolant != null && coolant < OilLife.COLD_BELOW_C) coldS += dtS
+            if (rpm >= OilLife.HIGH_RPM) highRpmS += dtS
+        }
     }
 
     @Synchronized
@@ -833,10 +850,16 @@ class TripAccumulator(
         minVoltage = minVoltage,
         fuelUsedL = fuelUsedL,
         endReason = endReason,
+        engineS = engineS,
+        idleS = idleS,
+        coldS = coldS,
+        highRpmS = highRpmS,
         vehicleId = vehicleId,
     )
 
     private companion object {
         const val MAX_GPS_ACCURACY_M = 25f
+        /** Intervalo maior entre dois ticks (app parado em segundo plano) não conta no uso do motor. */
+        const val MAX_USAGE_DT_S = 30.0
     }
 }

@@ -32,7 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "obd_blackbox.db"
-        const val VERSION = 8
+        const val VERSION = 9
 
         @Volatile private var instance: AppDatabase? = null
 
@@ -122,7 +122,31 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_7_8_SQL.forEach { db.execSQL(it) }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        /** v9: vida do óleo pelo uso (uso do motor por viagem, óleo pedido pelo manual e óleo colocado em cada troca). */
+        val MIGRATION_8_9_SQL = listOf(
+            "ALTER TABLE `trips` ADD COLUMN `engine_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trips` ADD COLUMN `idle_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trips` ADD COLUMN `cold_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trips` ADD COLUMN `high_rpm_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trip_archive` ADD COLUMN `engine_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trip_archive` ADD COLUMN `idle_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trip_archive` ADD COLUMN `cold_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `trip_archive` ADD COLUMN `high_rpm_s` REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE `maintenance_items` ADD COLUMN `wear` TEXT",
+            "ALTER TABLE `maintenance_items` ADD COLUMN `oil_viscosity` TEXT",
+            "ALTER TABLE `maintenance_items` ADD COLUMN `oil_api_min` TEXT",
+            "ALTER TABLE `maintenance_records` ADD COLUMN `oil_viscosity` TEXT",
+            "ALTER TABLE `maintenance_records` ADD COLUMN `oil_base` TEXT",
+            "ALTER TABLE `maintenance_records` ADD COLUMN `oil_api` TEXT",
+        )
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_8_9_SQL.forEach { db.execSQL(it) }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+        )
 
         /** Fecha o banco para o backup ser restaurado; o próximo [get] reabre (e migra, se preciso). */
         fun closeForRestore() = synchronized(this) {

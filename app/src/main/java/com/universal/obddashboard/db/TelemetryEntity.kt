@@ -23,6 +23,11 @@ data class TripEntity(
     @ColumnInfo(name = "end_reason") val endReason: String? = null,
     /** Veículo dono do registro (ver Vehicles). Dados de antes da v4 ficam no primeiro veículo. */
     @ColumnInfo(name = "vehicle_id", defaultValue = "'v1'") val vehicleId: String = "v1",
+    /** Uso do motor (segundos com o motor ligado; parado, frio e rotação alta) para a vida do óleo (OilLife). */
+    @ColumnInfo(name = "engine_s", defaultValue = "0") val engineS: Double = 0.0,
+    @ColumnInfo(name = "idle_s", defaultValue = "0") val idleS: Double = 0.0,
+    @ColumnInfo(name = "cold_s", defaultValue = "0") val coldS: Double = 0.0,
+    @ColumnInfo(name = "high_rpm_s", defaultValue = "0") val highRpmS: Double = 0.0,
 )
 
 /**

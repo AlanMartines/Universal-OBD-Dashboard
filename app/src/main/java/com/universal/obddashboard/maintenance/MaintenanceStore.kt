@@ -11,6 +11,8 @@ object MaintenanceStore {
         val item: MaintenanceItemEntity,
         val records: List<MaintenanceRecordEntity>,
         val status: Maintenance.Status,
+        /** Só no item do óleo do motor: vida pelo uso, intervalo valendo e o óleo da última troca. */
+        val oil: OilStatus? = null,
     ) {
         val last: MaintenanceRecordEntity? get() = records.firstOrNull()
     }
@@ -25,8 +27,20 @@ object MaintenanceStore {
             val recs = byItem[item.id].orEmpty()   // já vem do mais novo para o mais velho
             // O km da última vez é o do registro mais novo que tiver hodômetro anotado
             val lastKm = recs.firstOrNull { it.odometerKm != null }?.odometerKm
+            val lastAt = recs.firstOrNull()?.timestamp
+            if (item.isEngineOil) {
+                val oilRec = recs.firstOrNull()
+                val trips = if (lastAt == null) emptyList() else
+                    (db.tripDao().usageSince(lastAt, vehicleId) + db.keptHistoryDao().usageSince(lastAt, vehicleId))
+                        .map { OilLife.Usage(it.km, it.engineS, it.idleS, it.coldS, it.highRpmS) }
+                val oil = OilLife.status(
+                    item.intervalKm, item.intervalMonths, lastKm, lastAt, currentKm, now, item.nextKm, item.nextAt, trips,
+                    oilRec?.oilBase, oilRec?.oilViscosity, oilRec?.oilApi, item.oilViscosity, item.oilApiMin,
+                )
+                return@map ItemView(item, recs, oil.status, oil)
+            }
             val status = Maintenance.status(
-                item.intervalKm, item.intervalMonths, lastKm, recs.firstOrNull()?.timestamp, currentKm, now,
+                item.intervalKm, item.intervalMonths, lastKm, lastAt, currentKm, now,
                 setNextKm = item.nextKm, setNextAt = item.nextAt,
             )
             ItemView(item, recs, status)

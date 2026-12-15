@@ -8,6 +8,8 @@ import com.universal.obddashboard.db.MaintenanceItemEntity
 import com.universal.obddashboard.db.MaintenanceRecordEntity
 import com.universal.obddashboard.maintenance.Maintenance
 import com.universal.obddashboard.maintenance.MaintenanceStore
+import com.universal.obddashboard.maintenance.OilLife
+import com.universal.obddashboard.maintenance.OilStatus
 import com.universal.obddashboard.orNull
 import com.universal.obddashboard.remote.RemoteSync
 import com.universal.obddashboard.AppSettings
@@ -30,8 +32,25 @@ class MaintenanceBridge(private val activity: MainActivity) {
     /** Plano do perfil do veículo (manual) ou a lista genérica. */
     private fun presets(): List<Maintenance.Preset> = Maintenance.presetsFor(
         runCatching { activity.currentProfile().profile.maintenancePlan }.getOrNull()
-            ?.map { Maintenance.Preset(it.name, it.intervalKm, it.intervalMonths, it.notes) },
+            ?.map { Maintenance.Preset(it.name, it.intervalKm, it.intervalMonths, it.notes, it.wear, it.oilViscosity, it.oilApiMin) },
     )
+
+    /** Óleo do formulário, só com valores das listas (viscosidade, base e API); o que não estiver nelas vira null. */
+    private data class Oil(val viscosity: String?, val base: String?, val api: String?)
+
+    private fun oilOf(o: JSONObject) = Oil(
+        o.optTextOrNull("oilViscosity")?.takeIf { it in OilLife.VISCOSITIES },
+        o.optTextOrNull("oilBase")?.takeIf { OilLife.base(it) != null },
+        o.optTextOrNull("oilApi")?.takeIf { it in OilLife.API_GRADES },
+    )
+
+    /** Óleo pedido pelo manual no item: viscosidades da lista (separadas por vírgula) e a API mínima. */
+    private fun itemOil(o: JSONObject): Triple<String?, String?, String?> {
+        if (o.optString("wear") != OilLife.WEAR_ENGINE_OIL) return Triple(null, null, null)
+        val visc = o.optTextOrNull("itemOilViscosity")?.split(',')?.map { it.trim() }?.filter { it in OilLife.VISCOSITIES }
+            ?.takeIf { it.isNotEmpty() }?.joinToString(", ")
+        return Triple(OilLife.WEAR_ENGINE_OIL, visc, o.optTextOrNull("itemOilApiMin")?.takeIf { it in OilLife.API_GRADES })
+    }
 
     private fun err(msg: String) = JSONObject().put("ok", false).put("error", msg).toString()
     private val ok = JSONObject().put("ok", true).toString()
@@ -116,6 +135,10 @@ class MaintenanceBridge(private val activity: MainActivity) {
                             .put("notes", v.item.notes ?: JSONObject.NULL)
                             .put("setNextKm", v.item.nextKm.orNull())
                             .put("setNextAt", v.item.nextAt ?: JSONObject.NULL)
+                            .put("wear", v.item.wear ?: JSONObject.NULL)
+                            .put("oilViscosity", v.item.oilViscosity ?: JSONObject.NULL)
+                            .put("oilApiMin", v.item.oilApiMin ?: JSONObject.NULL)
+                            .put("oil", v.oil?.let { oilJson(it) } ?: JSONObject.NULL)
                             .put("status", JSONObject()
                                 .put("level", s.level.name)
                                 .put("nextKm", s.nextKm.orNull())
@@ -126,7 +149,10 @@ class MaintenanceBridge(private val activity: MainActivity) {
                                 for (r in v.records) put(
                                     JSONObject().put("id", r.id).put("timestamp", r.timestamp)
                                         .put("odometerKm", r.odometerKm.orNull()).put("cost", r.cost.orNull())
-                                        .put("notes", r.notes ?: JSONObject.NULL),
+                                        .put("notes", r.notes ?: JSONObject.NULL)
+                                        .put("oilViscosity", r.oilViscosity ?: JSONObject.NULL)
+                                        .put("oilBase", r.oilBase ?: JSONObject.NULL)
+                                        .put("oilApi", r.oilApi ?: JSONObject.NULL),
                                 )
                             }),
                     )
@@ -135,9 +161,17 @@ class MaintenanceBridge(private val activity: MainActivity) {
             .put("presets", JSONArray().apply {
                 for (p in presets()) put(
                     JSONObject().put("name", p.name).put("intervalKm", p.intervalKm.orNull())
-                        .put("intervalMonths", p.intervalMonths ?: JSONObject.NULL).put("notes", p.notes ?: JSONObject.NULL),
+                        .put("intervalMonths", p.intervalMonths ?: JSONObject.NULL).put("notes", p.notes ?: JSONObject.NULL)
+                        .put("wear", p.wear ?: JSONObject.NULL).put("oilViscosity", p.oilViscosity ?: JSONObject.NULL)
+                        .put("oilApiMin", p.oilApiMin ?: JSONObject.NULL),
                 )
             })
+            .put("oilOptions", JSONObject()
+                .put("bases", JSONArray().apply {
+                    OilLife.BASES.forEach { put(JSONObject().put("id", it.id).put("label", it.label).put("km", it.km).put("months", it.months)) }
+                })
+                .put("viscosities", JSONArray(OilLife.VISCOSITIES))
+                .put("apiGrades", JSONArray(OilLife.API_GRADES)))
             .put("docPresets", JSONArray().apply {
                 for (p in Maintenance.DOC_PRESETS) put(
                     JSONObject().put("name", p.name).put("intervalMonths", p.intervalMonths ?: JSONObject.NULL)
@@ -190,8 +224,10 @@ class MaintenanceBridge(private val activity: MainActivity) {
             val (due, e) = nextDue(o, lastKm)
             if (due == null) return@answerAsync err(e!!)
             val (ik, im) = intervals(lastKm, last.firstOrNull()?.timestamp, due.first, due.second)
+            val (wear, visc, apiMin) = itemOil(o)
             dao.updateItem(cur.copy(name = name, notes = notes, nextKm = due.first, nextAt = due.second,
-                intervalKm = ik ?: cur.intervalKm, intervalMonths = im ?: cur.intervalMonths))
+                intervalKm = ik ?: cur.intervalKm, intervalMonths = im ?: cur.intervalMonths,
+                wear = wear, oilViscosity = visc, oilApiMin = apiMin))
         } else {
             val lastAt = o.optLongOrNull("lastAt") ?: System.currentTimeMillis()
             if (lastAt > System.currentTimeMillis() + 60_000) return@answerAsync err("A data da última vez não pode ser no futuro (só a da próxima troca pode).")
@@ -199,9 +235,13 @@ class MaintenanceBridge(private val activity: MainActivity) {
             val (due, e) = nextDue(o, lastKm)
             if (due == null) return@answerAsync err(e!!)
             val (ik, im) = intervals(lastKm, lastAt, due.first, due.second)
+            val (wear, visc, apiMin) = itemOil(o)
             val newId = dao.insertItem(MaintenanceItemEntity(vehicleId = vehicle(), name = name, intervalKm = ik, intervalMonths = im,
-                notes = notes, createdAt = System.currentTimeMillis(), nextKm = due.first, nextAt = due.second))
-            dao.insertRecord(MaintenanceRecordEntity(itemId = newId, vehicleId = vehicle(), timestamp = lastAt, odometerKm = lastKm))
+                notes = notes, createdAt = System.currentTimeMillis(), nextKm = due.first, nextAt = due.second,
+                wear = wear, oilViscosity = visc, oilApiMin = apiMin))
+            val oil = if (wear != null) oilOf(o) else Oil(null, null, null)
+            dao.insertRecord(MaintenanceRecordEntity(itemId = newId, vehicleId = vehicle(), timestamp = lastAt, odometerKm = lastKm,
+                oilViscosity = oil.viscosity, oilBase = oil.base, oilApi = oil.api))
         }
         RemoteSync.syncSoon(activity)
         ok
@@ -268,7 +308,9 @@ class MaintenanceBridge(private val activity: MainActivity) {
         val (due, e) = nextDue(o, km)
         if (due == null) return@answerAsync err(e!!)
         val cost = o.optDoubleOrNull("cost")?.takeIf { it >= 0 }
-        dao.insertRecord(MaintenanceRecordEntity(itemId = itemId, vehicleId = vehicle(), timestamp = at, odometerKm = km, cost = cost, notes = o.optTextOrNull("notes")))
+        val oil = if (item.isEngineOil) oilOf(o) else Oil(null, null, null)
+        dao.insertRecord(MaintenanceRecordEntity(itemId = itemId, vehicleId = vehicle(), timestamp = at, odometerKm = km, cost = cost,
+            notes = o.optTextOrNull("notes"), oilViscosity = oil.viscosity, oilBase = oil.base, oilApi = oil.api))
         val (ik, im) = intervals(km, at, due.first, due.second)
         dao.updateItem(item.copy(nextKm = due.first, nextAt = due.second, intervalKm = ik ?: item.intervalKm, intervalMonths = im ?: item.intervalMonths))
         RemoteSync.syncSoon(activity)
@@ -280,6 +322,17 @@ class MaintenanceBridge(private val activity: MainActivity) {
         db().maintenanceDao().deleteRecord(id, vehicle())
         RemoteSync.syncSoon(activity)
         ok
+    }
+
+    /** Vida do óleo para a tela: null nos números quando não há viagens com o motor desde a troca. */
+    private fun oilJson(o: OilStatus): JSONObject {
+        val l = o.life
+        return JSONObject()
+            .put("lifePct", l?.lifePct.orNull()).put("usedKm", l?.usedKm.orNull()).put("realKm", l?.realKm.orNull())
+            .put("factor", l?.factor.orNull())
+            .put("intervalKm", o.intervalKm.orNull()).put("intervalMonths", o.intervalMonths ?: JSONObject.NULL)
+            .put("base", o.base ?: JSONObject.NULL).put("viscosity", o.viscosity ?: JSONObject.NULL).put("api", o.api ?: JSONObject.NULL)
+            .put("specOk", o.specOk)
     }
 
     private companion object {
