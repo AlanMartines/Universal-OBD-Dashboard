@@ -238,6 +238,7 @@ Nenhuma fonte publica o mapa do Uno 2011+. Estas ajudaram a levantar hipóteses,
 | Aviso de reserva (FUEL) | CAN × painel | **Certo** (06/12/2026) | Acendeu às 21:31:55, junto com a luz e a mensagem FUEL do carro (21:31), com o tanque em 14 % (~6,7 L). |  |
 | Pré-diagnóstico, fase 2 | Avisos do app × o carro | **Em andamento** (01/12/2026) | Saúde do carro normal nas viagens conferidas. | Acompanhar mistura, escape, temperaturas e embreagem. |
 | Escuta CAN pelo Bluetooth | Saúde do ESP32 × app | **Certo** (14/12/2026) | Firmware 3.0: nenhum quadro perdido e nenhum byte perdido no Bluetooth. |  |
+| Vida do óleo pelo uso | Km de uso (marcha lenta, motor frio, rotação alta) × km rodados | **Em andamento** (15/12/2026) | Pelas viagens desde a última troca, fator 1,6 (uso severo): o intervalo de 15.000 km do manual cairia para cerca de 9.400 km rodados. | Conferir nas viagens com o app 0.9.131 e na próxima troca de óleo. |
 
 ## Como atualizar
 

@@ -6649,6 +6649,16 @@
    "proximo": "",
    "situacaoTexto": "Certo",
    "quando": "14/12/2026"
+  },
+  {
+   "nome": "Vida do óleo pelo uso",
+   "compara": "Km de uso (marcha lenta, motor frio, rotação alta) × km rodados",
+   "situacao": "andamento",
+   "data": "2026-12-15",
+   "resultado": "Pelas viagens desde a última troca, fator 1,6 (uso severo): o intervalo de 15.000 km do manual cairia para cerca de 9.400 km rodados.",
+   "proximo": "Conferir nas viagens com o app 0.9.131 e na próxima troca de óleo.",
+   "situacaoTexto": "Em andamento",
+   "quando": "15/12/2026"
   }
  ],
  "fontes": [
@@ -6809,7 +6819,7 @@
   {
    "situacao": "andamento",
    "texto": "Em andamento",
-   "total": 5
+   "total": 6
   }
  ]
 }
