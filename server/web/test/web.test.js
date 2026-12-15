@@ -1258,6 +1258,26 @@ describe('fluxo pelo navegador', () => {
     assert.equal((await post('/meus-dados/zona-de-privacidade/1/remover', { _csrf: c2 }, dono)).statusCode, 303);
     assert.ok(!(await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body.includes('Trabalho'));
 
+    // Avisos por local e horário: área com centro digitado, remover, e o horário (ligar, errado, desligar)
+    assert.match((await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body, /id="areas-aviso"/);
+    assert.equal((await post('/meus-dados/areas-de-aviso', { _csrf: c2, name: 'Cidade', center: 'centro', radiusM: '5000' }, dono)).statusCode, 400);
+    assert.equal((await post('/meus-dados/areas-de-aviso', { _csrf: c2, name: 'Cidade', center: '-10.5, -20.5', radiusM: '5000' }, dono)).statusCode, 303);
+    let avisos = (await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body;
+    assert.match(avisos, /Cidade/);
+    assert.match(avisos, /action="\/meus-dados\/areas-de-aviso\/0\/remover"/);
+    const horario = await post('/meus-dados/horario-de-aviso', { _csrf: c2, from: '22:00', to: '05:00' }, dono);
+    assert.equal(horario.statusCode, 303);
+    assert.match(horario.headers.location, /ok=alert_quiet_saved#areas-aviso$/);
+    avisos = (await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body;
+    assert.match(avisos, /Agora: das <span class="font-telemetry">22:00<\/span> às <span class="font-telemetry">05:00<\/span>/);
+    assert.match(avisos, /Possível batida|Impacto: pancada forte/);
+    assert.equal((await post('/meus-dados/horario-de-aviso', { _csrf: c2, from: '22:00', to: '22:00' }, dono)).statusCode, 400);
+    assert.equal((await post('/meus-dados/horario-de-aviso', { _csrf: c2, off: '1' }, dono)).statusCode, 303);
+    assert.equal((await post('/meus-dados/areas-de-aviso/0/remover', { _csrf: c2 }, dono)).statusCode, 303);
+    avisos = (await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie: dono } })).body;
+    assert.match(avisos, /Agora: desligado/);
+    assert.ok(!avisos.includes('>Cidade<'));
+
     // Baixar meus dados: arquivo .json.gz direto da API, completo
     assert.match(meus.body, /action="\/meus-dados\/baixar"/);
     const arquivo = await post('/meus-dados/baixar', { _csrf: c2 }, dono);

@@ -72,6 +72,7 @@ td .route-event { margin-left: 0; }
 .route-event-1 { background: #dc3545; }
 .route-event-2 { background: #fd7e14; }
 .route-event-3 { background: #6f42c1; }
+.route-event-4 { background: #d63384; }
 
 /* Gráfico do trajeto, ligado ao mapa: o cursor marca no mapa o ponto do gráfico, e vice-versa */
 .route-chart-box {

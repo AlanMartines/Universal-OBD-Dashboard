@@ -68,6 +68,9 @@ export default function accountRoutes(app, {
     // Poucos códigos de recuperação: o card avisa para gerar novos.
     account.recoveryLow = Boolean(account.mfaEnabled) && Number(account.recoveryLeft) <= 3;
     account.privacyZonesFull = (account.privacyZones ?? []).length >= 3;
+    account.alertAreasFull = (account.alertAreas ?? []).length >= 5;
+    const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    account.alertQuietText = account.alertQuiet ? { from: hm(account.alertQuiet.from), to: hm(account.alertQuiet.to) } : null;
     return reply.code(status).view('modules/account/views/account.hbs', context(request, {
       title: 'Meus Dados', account, passkeys, pageCss: ['/modules/account/account.css'], pageScripts: ['/modules/account/account.js', '/static/js/passkey.js'], ...extra,
     }));
@@ -142,6 +145,53 @@ export default function accountRoutes(app, {
       if (!Number.isInteger(index) || !privacyZones[index]) throw new ApiError(404, 'not_found');
       await api(request, 'POST', '/internal/account/privacy-zones', { body: { zones: privacyZones.filter((_, i) => i !== index) } });
       return reply.redirect(zoneBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  // ---------- Avisos por local e horário ----------
+
+  const areaBack = '/meus-dados?ok=alert_areas_saved#areas-aviso';
+  app.post('/meus-dados/areas-de-aviso', { preHandler: requireUser }, async (request, reply) => {
+    const center = parseCenter(request.body?.center);
+    if (!center) return accountView(request, reply, 400, { error: message('privacy_center_invalid') });
+    try {
+      const { alertAreas } = await api(request, 'GET', '/internal/account');
+      if (alertAreas.length >= 5) return accountView(request, reply, 400, { error: message('alert_area_limit') });
+      const area = { name: String(request.body?.name ?? '').trim() || 'Área', ...center, radiusM: Number(request.body?.radiusM) };
+      await api(request, 'POST', '/internal/account/alert-areas', { body: { areas: [...alertAreas, area] } });
+      return reply.redirect(areaBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  app.post('/meus-dados/areas-de-aviso/:indice/remover', { preHandler: requireUser }, async (request, reply) => {
+    const index = Number(request.params.indice);
+    try {
+      const { alertAreas } = await api(request, 'GET', '/internal/account');
+      if (!Number.isInteger(index) || !alertAreas[index]) throw new ApiError(404, 'not_found');
+      await api(request, 'POST', '/internal/account/alert-areas', { body: { areas: alertAreas.filter((_, i) => i !== index) } });
+      return reply.redirect(areaBack, 303);
+    } catch (error) {
+      return zoneError(request, reply, error);
+    }
+  });
+
+  /** "22:30" → 1350 (minutos do dia), ou null. */
+  const parseTime = (text) => {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(text ?? '').trim());
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  app.post('/meus-dados/horario-de-aviso', { preHandler: requireUser }, async (request, reply) => {
+    const off = request.body?.off === '1';
+    const from = parseTime(request.body?.from);
+    const to = parseTime(request.body?.to);
+    if (!off && (from === null || to === null || from === to)) return accountView(request, reply, 400, { error: message('quiet_invalid') });
+    try {
+      await api(request, 'POST', '/internal/account/alert-quiet', { body: { quiet: off ? null : { from, to } } });
+      return reply.redirect('/meus-dados?ok=alert_quiet_saved#areas-aviso', 303);
     } catch (error) {
       return zoneError(request, reply, error);
     }

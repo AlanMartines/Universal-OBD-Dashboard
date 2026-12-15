@@ -1,6 +1,8 @@
 // Alertas do carro por e-mail: o worker confere a cada poucos minutos o que chegou do app e põe o aviso na mesma fila
 // do mailer (mail_outbox). Vão para o dono do veículo (o Usuário de atendimento sem e-mail avisa o dono da conta);
 // cada pessoa desliga em Meus Dados os tipos que não quer. O texto nunca leva localização.
+import { areaExits, hhmm, inQuiet, normalizeAreas, normalizeQuiet } from './alert-areas.js';
+import { IMPACT_EVENT } from './driving.js';
 import { maintenanceOverview } from './maintenance.js';
 
 const TZ = 'America/Sao_Paulo';
@@ -28,6 +30,9 @@ const LOOKBACK_HOURS = 24;
 
 /** Tipos, na ordem da tela de Meus Dados, com o nome mostrado. */
 export const VEHICLE_ALERT_KINDS = [
+  ['impacto', 'Impacto: pancada forte seguida de parada (possível batida)'],
+  ['saiu_da_area', 'Saiu de uma área cadastrada (Avisos por local e horário)'],
+  ['fora_do_horario', 'Andou no horário marcado (Avisos por local e horário)'],
   ['falha_nova', 'Falha nova lida da injeção (código DTC)'],
   ['superaquecimento', 'Motor acima da temperatura crítica numa viagem'],
   ['bateria_fraca', 'Bateria fraca com o carro parado'],
@@ -38,6 +43,23 @@ export const VEHICLE_ALERT_IDS = VEHICLE_ALERT_KINDS.map(([id]) => id);
 
 /** Assunto e corpo de cada aviso. */
 export const VEHICLE_ALERTS = {
+  impacto: ({ device, g, kmh, at }) => [
+    `Possível batida no veículo "${device}"`,
+    `Em ${fmt(at)}, o sensor de movimento do veículo "${device}" sentiu uma pancada de ${num(g, 1)} g `
+      + `${kmh != null ? `a ${num(kmh, 0)} km/h ` : ''}e o carro parou logo depois.\n\n`
+      + 'Pode ter sido uma batida, um buraco muito forte ou uma freada contra algo. Se não era você ao volante, '
+      + 'confirme com quem dirigia. A hora e o ponto aparecem no painel, na viagem (mapa e lista de eventos).',
+  ],
+  saiu_da_area: ({ device, area, radiusM, at }) => [
+    `O veículo "${device}" saiu da área "${area}"`,
+    `Em ${fmt(at)}, o veículo "${device}" saiu da área "${area}" (raio de ${num(radiusM / 1000, radiusM < 1000 ? 1 : 0)} km), `
+      + 'cadastrada em Meus Dados → Avisos por local e horário.\n\nO percurso aparece no painel, na viagem.',
+  ],
+  fora_do_horario: ({ device, from, to, at }) => [
+    `O veículo "${device}" andou às ${new Date(at).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`,
+    `Em ${fmt(at)}, o veículo "${device}" estava andando no horário marcado em Meus Dados → Avisos por local e `
+      + `horário (das ${from} às ${to}).\n\nSe não era você ao volante, confirme com quem dirigia. A viagem aparece no painel.`,
+  ],
   falha_nova: ({ device, code, at }) => [
     `Falha ${code} no veículo "${device}"`,
     `Em ${fmt(at)}, o app leu o código de falha ${code} na injeção do veículo "${device}".\n\n`
@@ -106,6 +128,9 @@ async function release(pool, deviceId, kind, key) {
 export async function checkVehicleAlerts(pool, now = Date.now()) {
   const { rows: devices } = await pool.query(
     `SELECT d.id, d.name, d.last_seen_at, d.dash_limits, COALESCE(u.email, owner.email) AS email, u.vehicle_alerts_off AS off,
+            CASE WHEN u.account_id IS NULL THEN u.alert_areas ELSE owner.alert_areas END AS areas,
+            CASE WHEN u.account_id IS NULL THEN u.alert_quiet ELSE owner.alert_quiet END AS quiet,
+            CASE WHEN u.account_id IS NULL THEN u.alert_rules_at ELSE owner.alert_rules_at END AS rules_at,
             EXISTS (SELECT 1 FROM vehicle_alerts_sent s WHERE s.device_id = d.id) AS seen
        FROM devices d JOIN users u ON u.id = d.user_id LEFT JOIN users owner ON owner.id = u.account_id
       WHERE d.revoked_at IS NULL AND d.paired_at IS NOT NULL AND NOT u.disabled`,
@@ -133,6 +158,59 @@ export async function checkVehicleAlerts(pool, now = Date.now()) {
       if (await sentWithin(pool, dev.id, 'falha_nova', c.code, DTC_REPEAT_DAYS)) continue;
       await release(pool, dev.id, 'falha_nova', c.code);
       await send('falha_nova', c.code, { code: c.code, at: c.at });
+    }
+
+    // Impacto: o app marca a pancada seguida de parada como evento 4 da viagem; um aviso por evento
+    const { rows: hits } = await pool.query(
+      `SELECT ts, (metrics->>'event.g')::float AS g,
+              CASE WHEN jsonb_typeof(metrics->'event.kmh') = 'number' THEN (metrics->>'event.kmh')::float END AS kmh
+         FROM telemetry_samples
+        WHERE device_id = $1 AND received_at > now() - make_interval(hours => $2)
+          AND jsonb_typeof(metrics->'event.type') = 'number' AND (metrics->>'event.type')::float = $3
+          AND jsonb_typeof(metrics->'event.g') = 'number'
+        ORDER BY ts`,
+      [dev.id, LOOKBACK_HOURS, IMPACT_EVENT],
+    );
+    for (const h of hits) await send('impacto', new Date(h.ts).toISOString(), { g: h.g, kmh: h.kmh, at: h.ts });
+
+    // Avisos por local e horário (do dono da conta): saída de uma área cadastrada e carro andando no horário marcado
+    const areas = normalizeAreas(dev.areas);
+    if (areas.length) {
+      const { rows: pts } = await pool.query(
+        `SELECT trip_id, ts, latitude AS lat, longitude AS lon FROM telemetry_samples
+          WHERE device_id = $1 AND trip_id IS NOT NULL AND received_at > now() - make_interval(hours => $2)
+            AND latitude IS NOT NULL AND longitude IS NOT NULL AND ts > coalesce($3, '-infinity'::timestamptz)
+          ORDER BY trip_id, ts`,
+        [dev.id, LOOKBACK_HOURS, dev.rules_at],
+      );
+      const byTrip = new Map();
+      for (const p of pts) {
+        if (!byTrip.has(p.trip_id)) byTrip.set(p.trip_id, []);
+        byTrip.get(p.trip_id).push(p);
+      }
+      for (const [trip, list] of byTrip) {
+        for (const e of areaExits(list, areas)) {
+          await send('saiu_da_area', `${trip}:${e.index}:${e.area.name}`, { area: e.area.name, radiusM: e.area.radiusM, at: e.at });
+        }
+      }
+    }
+    const quiet = normalizeQuiet(dev.quiet);
+    if (quiet) {
+      // Andando: velocidade de 5 km/h ou mais (OBD ou GPS); a primeira leitura de cada viagem dentro da faixa
+      const { rows: moving } = await pool.query(
+        `SELECT trip_id, ts FROM telemetry_samples
+          WHERE device_id = $1 AND trip_id IS NOT NULL AND received_at > now() - make_interval(hours => $2)
+            AND (CASE WHEN jsonb_typeof(metrics->'speed') = 'number' THEN (metrics->>'speed')::float END >= 5 OR gps_speed >= 5)
+            AND ts > coalesce($3, '-infinity'::timestamptz)
+          ORDER BY trip_id, ts`,
+        [dev.id, LOOKBACK_HOURS, dev.rules_at],
+      );
+      const done = new Set();
+      for (const m of moving) {
+        if (done.has(m.trip_id) || !inQuiet(m.ts, quiet)) continue;
+        done.add(m.trip_id);
+        await send('fora_do_horario', `${m.trip_id}:${quiet.from}-${quiet.to}`, { from: hhmm(quiet.from), to: hhmm(quiet.to), at: m.ts });
+      }
     }
 
     // Superaquecimento: viagem com o motor acima do limite crítico do painel (o do perfil do carro)

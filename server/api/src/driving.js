@@ -1,12 +1,15 @@
 // Direção da viagem: o que o app marca em algumas amostras (DrivingStyle.kt, SampleMarks):
-// - event.type (1 frenagem, 2 aceleração, 3 curva), event.g e event.kmh, só na amostra em que o evento aconteceu;
+// - event.type (1 frenagem, 2 aceleração, 3 curva, 4 impacto), event.g e event.kmh, só na amostra em que o evento
+//   aconteceu (o impacto é uma pancada forte seguida de parada; não entra na nota);
 // - perf.<faixa> (segundos) e perf.100-0.m (metros da frenagem), na amostra seguinte à corrida medida;
 // - drive.* (nota de direção econômica e os descontos), a cada 30 s; vale a última da viagem.
 
 /** Faixas das corridas, na ordem das telas (a mesma do app). */
 export const RUN_BANDS = ['0-60', '0-100', '40-60', '60-80', '60-100', '80-120', '100-0'];
 export const BRAKE_BAND = '100-0';
-export const EVENT_TYPES = [1, 2, 3];
+export const EVENT_TYPES = [1, 2, 3, 4];
+/** Impacto: pancada forte no sensor com o carro andando, seguida de parada (possível batida). */
+export const IMPACT_EVENT = 4;
 const PERF_KEYS = RUN_BANDS.map((b) => `perf.${b}`);
 const SCORE_KEYS = ['score', 'rpa', 'idlePct', 'highRpmPct', 'events', 'kmlDiffPct'];
 const PENALTY_KEYS = ['rpa', 'idle', 'rpm', 'events', 'kml'];
