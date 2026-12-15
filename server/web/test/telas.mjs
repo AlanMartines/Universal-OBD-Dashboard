@@ -247,6 +247,22 @@ for (const escuro of [false, true]) {
       if (!['Monitoramento', 'Projeto', 'Conta'].every((g) => v.grupos.includes(g))) throw new Error(`grupos do menu: ${v.grupos.join(', ')}`);
     });
   }
+  // Avisos por local e horário (Meus Dados): o card cabe sem rolar para o lado
+  for (const [nome, largura] of [['areas-aviso-celular', 390], ['areas-aviso-tablet', 840], ['areas-aviso-computador', 1280], ['areas-aviso-largo', 1920]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u('/meus-dados'), { escuro, largura, altura: 900, ...dono });
+      const r = await aba.avaliar(`(() => {
+        const card = document.getElementById('areas-aviso');
+        if (!card) return JSON.stringify({ falta: true });
+        card.scrollIntoView({ block: 'start' });
+        return JSON.stringify({ rola: document.documentElement.scrollWidth > innerWidth, horario: !!card.querySelector('input[type=time]') });
+      })()`);
+      await esperar(200);
+      const v = JSON.parse(r);
+      if (v.falta) throw new Error('sem o card Avisos por local e horário');
+      if (v.rola || !v.horario) throw new Error(`card das áreas: ${r}`);
+    });
+  }
   // Aba Falhas com os monitores de prontidão: a etiqueta e os monitores cabem sem rolar para o lado
   for (const [nome, largura] of [['falhas-celular', 390], ['falhas-tablet', 840], ['falhas-computador', 1280], ['falhas-largo', 1920]]) {
     await conferir(`${tema}-${nome}`, async () => {

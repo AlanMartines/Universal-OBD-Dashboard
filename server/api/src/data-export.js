@@ -50,7 +50,7 @@ export async function* exportUserData(pool, userId) {
     `SELECT id, username, display_name AS "nome", email, role AS "perfil", created_at AS "criadaEm",
             account_id AS "contaVinculada", disabled AS "desativada", must_change_password AS "trocaDeSenhaPendente",
             totp_enabled_at IS NOT NULL AS "verificacaoEmDuasEtapas", totp_enabled_at AS "verificacaoAtivadaEm",
-            access_until AS "acessoAte", vehicle_alerts_off AS "avisosDesligados", privacy_zones AS "zonasDePrivacidade",
+            access_until AS "acessoAte", vehicle_alerts_off AS "avisosDesligados", privacy_zones AS "zonasDePrivacidade", alert_areas AS "areasDeAviso", alert_quiet AS "horarioDeAviso",
             avatar_updated_at AS "fotoAtualizadaEm", encode(avatar, 'base64') AS "fotoWebpBase64"
        FROM users WHERE id = $1`,
     [userId],

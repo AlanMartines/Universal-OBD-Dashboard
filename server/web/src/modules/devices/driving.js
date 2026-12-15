@@ -1,6 +1,6 @@
 // Direção da viagem e quadro Desempenho: os mesmos nomes do app (Histórico → Resumo e Ajustes → Desempenho).
 
-export const DRIVE_EVENTS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca' };
+export const DRIVE_EVENTS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca', 4: 'Impacto' };
 
 const nf = (v, digits = 0) => (typeof v === 'number' && Number.isFinite(v)
   ? v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—');

@@ -92,7 +92,9 @@ function tripSummaryLines(r) {
 }
 
 /* Nota de direção econômica, eventos bruscos e corridas medidas: os mesmos nomes do painel web. */
-const DRIVE_EVENTS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca' };
+const DRIVE_EVENTS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca', 4: 'Impacto' };
+/** Impacto (pancada forte seguida de parada): fora dos eventos bruscos e da nota. */
+const IMPACT_EVENT = 4;
 /** Motivos da nota, na ordem do desconto: [chave do desconto, nome, texto do valor]. */
 const DRIVE_MOTIVES = [
   ['p.rpa', 'Acelerações fortes', (s) => `RPA ${fmt(s.rpa, 2)} m/s²`],
@@ -112,7 +114,11 @@ function drivingLines(d) {
       .map(([k, name, value]) => `${name} (${value(s)}, −${fmt(s[k])})`);
     out.push(motives.length ? `Motivos: ${motives.join(' · ')}` : 'Motivos: nenhum desconto');
   }
-  const events = d.events || [];
+  const all = d.events || [];
+  all.filter((e) => e.type === IMPACT_EVENT).forEach((e) => {
+    out.push(`Impacto de ${fmt(e.g, 1)} g a ${fmt(e.kmh)} km/h, seguido de parada (possível batida)`);
+  });
+  const events = all.filter((e) => e.type !== IMPACT_EVENT);
   if (events.length) {
     const count = {};
     events.forEach((e) => { count[e.type] = (count[e.type] || 0) + 1; });

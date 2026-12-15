@@ -3,6 +3,7 @@ import { createGzip } from 'node:zlib';
 import sharp from 'sharp';
 import { exportUserData } from '../data-export.js';
 import { audit } from '../db.js';
+import { areasSchema, MAX_AREA_M, MAX_AREAS, MIN_AREA_M, normalizeAreas, normalizeQuiet, quietSchema } from '../alert-areas.js';
 import { MAX_ZONES, MAX_RADIUS_M, MIN_RADIUS_M, normalizeZones, zoneSchema, zonesSchema } from '../privacy-zones.js';
 import { fail } from '../errors.js';
 import { passwordField } from '../schemas.js';
@@ -37,7 +38,7 @@ export default function accountRoutes(app, {
   app.get('/internal/account', { preValidation: requireSession }, async (request) => {
     const { rows } = await pool.query(
       `SELECT u.username, u.display_name, u.email, u.role, u.disabled, u.avatar_updated_at, u.totp_enabled_at, u.vehicle_alerts_off,
-              u.privacy_zones, u.account_id,
+              u.privacy_zones, u.alert_areas, u.alert_quiet, u.account_id,
               (SELECT count(*)::int FROM recovery_codes r WHERE r.user_id = u.id) AS recovery_left,
               c.new_email AS pending_email
          FROM users u LEFT JOIN email_changes c ON c.user_id = u.id AND c.expires_at > now()
@@ -60,6 +61,10 @@ export default function accountRoutes(app, {
       privacyZones: normalizeZones(u.privacy_zones),
       canSetPrivacyZones: zonesOwner(u),
       privacyZoneLimits: { max: MAX_ZONES, minRadiusM: MIN_RADIUS_M, maxRadiusM: MAX_RADIUS_M },
+      // Avisos por local e horário: também só o dono dos veículos
+      alertAreas: normalizeAreas(u.alert_areas),
+      alertQuiet: normalizeQuiet(u.alert_quiet),
+      alertAreaLimits: { max: MAX_AREAS, minRadiusM: MIN_AREA_M, maxRadiusM: MAX_AREA_M },
     };
   });
 
@@ -82,6 +87,39 @@ export default function accountRoutes(app, {
     preValidation: requireOwnReady,
     schema: { body: { type: 'object', required: ['zones'], additionalProperties: false, properties: { zones: zonesSchema } } },
   }, async (request) => ({ ok: true, zones: await saveZones(request, request.body.zones) }));
+
+  // ---------- Avisos por local e horário ----------
+
+  async function requireZonesOwner(request) {
+    const { rows } = await pool.query('SELECT role, account_id FROM users WHERE id = $1', [request.session.user.id]);
+    if (!zonesOwner(rows[0])) throw fail(403, 'forbidden');
+  }
+
+  app.post('/internal/account/alert-areas', {
+    ...limit(30, '1 hour', perUser),
+    preValidation: requireOwnReady,
+    schema: { body: { type: 'object', required: ['areas'], additionalProperties: false, properties: { areas: areasSchema } } },
+  }, async (request) => {
+    await requireZonesOwner(request);
+    const clean = normalizeAreas(request.body.areas);
+    await pool.query('UPDATE users SET alert_areas = $2::jsonb, alert_rules_at = now() WHERE id = $1', [request.session.user.id, JSON.stringify(clean)]);
+    // Sem o lugar na auditoria: só quantas áreas ficaram
+    await audit(pool, { actor: request.session.user.username, action: 'areas_de_aviso_alteradas', target: `${clean.length} área(s)`, ip: request.clientIp });
+    return { ok: true, areas: clean };
+  });
+
+  app.post('/internal/account/alert-quiet', {
+    ...limit(30, '1 hour', perUser),
+    preValidation: requireOwnReady,
+    schema: { body: { type: 'object', required: ['quiet'], additionalProperties: false, properties: { quiet: quietSchema } } },
+  }, async (request) => {
+    await requireZonesOwner(request);
+    const quiet = normalizeQuiet(request.body.quiet);
+    if (request.body.quiet && !quiet) throw fail(400, 'quiet_invalid');
+    await pool.query('UPDATE users SET alert_quiet = $2::jsonb, alert_rules_at = now() WHERE id = $1', [request.session.user.id, quiet ? JSON.stringify(quiet) : null]);
+    await audit(pool, { actor: request.session.user.username, action: 'horario_de_aviso_alterado', target: quiet ? 'ligado' : 'desligado', ip: request.clientIp });
+    return { ok: true, quiet };
+  });
 
   // Centro sem digitar coordenadas: o ponto de início de uma viagem de um veículo da própria pessoa
   app.post('/internal/account/privacy-zones/from-trip', {

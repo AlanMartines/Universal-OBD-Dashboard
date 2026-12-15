@@ -226,4 +226,40 @@ class DrivingStyleTest {
         assertEquals(14.0, d.best, 0.0)
         assertNotNull(d)
     }
+
+    @Test fun impactNeedsAHardHitWhileMovingAndAStopRightAfter() {
+        val d = ImpactDetector()
+        // Buraco a 38 km/h (3,2 g) e o carro segue andando: nada
+        d.onPeak(1_000, 3.2, 38.0)
+        assertNull(d.onSpeed(1_200, 36.0))
+        assertNull(d.onSpeed(11_500, 35.0))
+        // Porta batendo com o carro parado (5 g): nada, mesmo parado depois
+        d.onPeak(20_000, 5.0, 0.0)
+        assertNull(d.onSpeed(20_200, 0.0))
+        // Pancada a 45 km/h, uma maior logo depois, e o carro para em 4 s: um impacto, com a maior e a velocidade de antes
+        d.onPeak(30_000, 2.8, 45.0)
+        d.onPeak(30_200, 3.9, 30.0)
+        assertNull(d.onSpeed(31_000, 20.0))
+        val hit = d.onSpeed(34_000, 1.0)
+        assertNotNull(hit)
+        assertEquals(DriveEventType.IMPACT, hit!!.type)
+        assertEquals(3.9, hit.g, 0.0)
+        assertEquals(45.0, hit.speedKmh, 0.0)
+        assertEquals(30_200L, hit.at)
+        assertNull("uma vez só", d.onSpeed(34_200, 0.0))
+        // Logo em seguida (dentro de 1 min), outra pancada não repete o aviso
+        d.onPeak(50_000, 3.5, 40.0)
+        assertNull(d.onSpeed(52_000, 0.0))
+        // Abaixo do limiar não abre suspeita
+        d.onPeak(200_000, 2.4, 60.0)
+        assertNull(d.onSpeed(201_000, 0.0))
+    }
+
+    @Test fun impactIsNotLearnedNorBreaksTheSavedStyle() {
+        // O histograma salvo continua do mesmo tamanho (só frenagem, aceleração e curva): o aprendido não se perde
+        val st = DrivingStyle().state
+        assertEquals(DriveEventType.MOTION.size * DrivingStyle.SPEED_EDGES.size, st.h.size)
+        assertEquals(3, DriveEventType.MOTION.size)
+        assertEquals(DriveEventType.IMPACT, DriveEventType.of(4))
+    }
 }

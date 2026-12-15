@@ -24,9 +24,9 @@ if (card) {
     coolant: [[70, '#0dcaf0', 'route-cold', 'abaixo de 70 °C'], [95, '#198754', 'route-slow', '70 a 95'], [105, '#fd7e14', 'route-fast', '95 a 105'], [Infinity, '#dc3545', 'route-top', 'acima de 105']],
   };
   const NO_VALUE = '#adb5bd';
-  // Eventos de direção (1 frenagem, 2 aceleração, 3 curva): as mesmas cores da lista da página
-  const EVENT_COLORS = { 1: '#dc3545', 2: '#fd7e14', 3: '#6f42c1' };
-  const EVENT_LABELS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca' };
+  // Eventos de direção (1 frenagem, 2 aceleração, 3 curva, 4 impacto): as mesmas cores da lista da página
+  const EVENT_COLORS = { 1: '#dc3545', 2: '#fd7e14', 3: '#6f42c1', 4: '#d63384' };
+  const EVENT_LABELS = { 1: 'Frenagem brusca', 2: 'Aceleração brusca', 3: 'Curva brusca', 4: 'Impacto' };
   const colorSelect = document.getElementById('route-color');
   const legend = document.getElementById('route-legend');
   const eventsLegend = document.getElementById('route-events-legend');

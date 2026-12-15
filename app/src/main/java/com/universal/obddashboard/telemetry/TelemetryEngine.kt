@@ -73,6 +73,7 @@ class TelemetryEngine(
     // Eventos de direção e nota de direção econômica
     private val style = DrivingStyle(drivingStyle)
     private val driveEvents = DrivingEventDetector(style)
+    private val impacts = ImpactDetector()
     private val highRpm = (profile.profile.shiftIndicator?.upshiftRpmHint ?: 2500.0) + DriveScore.HIGH_RPM_MARGIN
     private val medianKmPerL = medianKmPerL
     var driveScore = DriveScore(medianKmPerL, highRpm); private set
@@ -402,6 +403,7 @@ class TelemetryEngine(
         val peak = state.readings[Slcan.IMU_PEAK]
         if (peak != null && peak.timestamp != lastPeakAt && imuFresh) {
             lastPeakAt = peak.timestamp
+            impacts.onPeak(peak.timestamp, peak.value, carSpeed?.times(prevFactor) ?: speed)
             if ((speed ?: gpsNow?.speedKmh ?: 0.0) < 1.0) vibration.addLast(peak.timestamp to peak.value) else vibration.clear()
         }
         while (vibration.isNotEmpty() && now - vibration.first().first > VIBRATION_WINDOW_MS) vibration.removeFirst()
@@ -420,6 +422,8 @@ class TelemetryEngine(
             emptyList()
         }
         newEvents.forEach { _ -> driveScore.onEvent() }
+        // Impacto: fora da nota (não é jeito de dirigir), mas vai como evento da viagem e para o aviso por e-mail
+        val impact = impacts.onSpeed(now, driveSpeed)
         driveScore.add(now, dtS, driveSpeed, rpmAny, engine.on)
         val styleSave = style.takeIf { it.changes != savedStyle && now - lastStyleSaveAt >= IMU_SAVE_MS }
             ?.also { savedStyle = it.changes; lastStyleSaveAt = now }?.state
@@ -577,7 +581,7 @@ class TelemetryEngine(
         return Result(
             derived, alerts, raised, timedRuns, estimatedLoad.atmosphericKpa, imuSave, veTable = veSave, compassCalibration = compassSave,
             phoneImuCalibration = phoneImuSave, speedCalibration = speedCalSave, positionCorrection = correction,
-            driveEvents = newEvents,
+            driveEvents = newEvents + listOfNotNull(impact),
             driveMetrics = driveScore.result(tripKmL, fuelUsed)?.metrics().orEmpty(),
             drivingStyle = styleSave,
         )
