@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.130] - 2026-12-15
+
 ### Adicionado
 - **App e painel: aviso de impacto.** Uma pancada de 2,5 g ou mais (pelo LSM6DS3) com o carro a 20 km/h ou mais, seguida de parada em até 10 segundos, vira o evento Impacto: aparece no Resumo do app, no mapa e na legenda da viagem no painel, e manda um e-mail em "Avisos do carro por e-mail" com a força e a velocidade, sem a localização. Porta ou porta-malas batendo com o carro parado e buracos com o carro seguindo não contam. O impacto não entra na nota de direção nem no estilo aprendido.
 - **Painel: avisos por local e horário.** Em Meus Dados, o dono da conta cadastra até 5 áreas (centro e raio de 200 m a 50 km) e uma faixa de horário (hora de Brasília, pode passar da meia-noite). Quando um veículo da conta sai de uma área, ou anda dentro da faixa, chega um e-mail, uma vez por viagem e sem a localização. Valem só as viagens depois de salvar; as áreas e o horário entram na exportação dos dados.
