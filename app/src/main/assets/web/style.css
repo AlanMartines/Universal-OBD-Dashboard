@@ -685,3 +685,12 @@ body.drive-locked .tab-page.active { display: none; }
 .fw-progress::-webkit-progress-value { background: var(--accent); border-radius: 6px; transition: width .3s; }
 .fw-progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
 .fw-attention { outline: 2px solid var(--yellow); outline-offset: 3px; }
+
+/* Vida do óleo do motor (aba Manutenção): barra na cor da situação do item */
+.oil-life-box { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 4px; }
+.oil-life-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.oil-life.pill-warn::-webkit-progress-value { background: var(--yellow); }
+.oil-life.pill-warn::-moz-progress-bar { background: var(--yellow); }
+.oil-life.pill-bad::-webkit-progress-value { background: var(--red); }
+.oil-life.pill-bad::-moz-progress-bar { background: var(--red); }
+.flag-warn { color: var(--yellow); }

@@ -359,6 +359,30 @@
           <span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</span>
         </div>
         <p class="mb-1">{{when}}</p>
+        {{#if oil}}
+        <div class="maint-oil mb-2">
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 small">
+            <span class="fw-semibold">Vida do óleo</span>
+            {{#if oil.hasLife}}<span class="h5 mb-0 font-telemetry">{{num oil.lifePct 0}}<small> %</small></span>{{else}}<span class="text-body-secondary">sem dados do motor nas viagens (conta pelo hodômetro)</span>{{/if}}
+          </div>
+          {{#if oil.hasLife}}
+          <div class="progress maint-oil-bar mt-1" role="progressbar" aria-label="Vida do óleo" aria-valuenow="{{oil.pct}}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-{{oil.barTone}}" data-oil-pct="{{oil.pct}}"></div>
+          </div>
+          <p class="small mb-0 mt-1"><span class="font-telemetry">{{num oil.usedKm 0}}</span> km de uso em <span class="font-telemetry">{{num oil.realKm 0}}</span> km rodados · {{oil.factorLabel}} <span class="font-telemetry">{{num oil.factor 1}}×</span></p>
+          {{/if}}
+          {{#if oil.intervalKm}}<p class="small text-body-secondary mb-0">Intervalo: <span class="font-telemetry">{{num oil.intervalKm 0}}</span> km{{#if oil.intervalMonths}} ou <span class="font-telemetry">{{oil.intervalMonths}}</span> meses{{/if}} (o menor entre o manual e a base do óleo).</p>{{/if}}
+          {{#if oil.hasOil}}
+          <p class="small fw-semibold mt-2 mb-0">Óleo colocado</p>
+          <dl class="d-flex flex-wrap column-gap-4 row-gap-1 small mt-1 mb-0 maint-oil-info">
+            <div><dt class="text-body-secondary fw-normal">Viscosidade</dt><dd class="mb-0">{{#if oil.viscosity}}{{oil.viscosity}}{{else}}—{{/if}}</dd></div>
+            <div><dt class="text-body-secondary fw-normal">Base</dt><dd class="mb-0">{{#if oil.base}}{{oil.base}}{{else}}—{{/if}}</dd></div>
+            <div><dt class="text-body-secondary fw-normal">Classificação API</dt><dd class="mb-0">{{#if oil.api}}{{oil.api}}{{else}}—{{/if}}</dd></div>
+          </dl>
+          {{/if}}
+          {{#unless oil.specOk}}<div class="alert alert-warning small py-1 px-2 mt-2 mb-0" role="status"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Óleo colocado fora do manual. {{oil.specText}}</div>{{/unless}}
+        </div>
+        {{/if}}
         <p class="small text-body-secondary mb-1">{{#if last}}Última vez: {{last}}{{else}}Nunca registrado{{/if}}{{#if spent}} · gasto {{brl spent}}{{/if}}</p>
         {{#if notes}}<p class="small text-body-secondary mb-1">{{notes}}</p>{{/if}}
         {{#if history.length}}

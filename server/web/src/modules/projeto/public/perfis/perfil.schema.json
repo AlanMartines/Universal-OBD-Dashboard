@@ -361,7 +361,10 @@
         "name": { "type": "string", "minLength": 1 },
         "interval_km": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "interval_months": { "type": ["integer", "null"], "minimum": 1 },
-        "notes": { "type": ["string", "null"] }
+        "notes": { "type": ["string", "null"] },
+        "wear": { "type": ["string", "null"], "enum": ["engine_oil", null], "description": "engine_oil: troca de óleo do motor; vence pela vida do óleo pelo uso (assets/oil-life.json), além do km e da data." },
+        "oil_viscosity": { "type": ["string", "null"], "pattern": "^(?:\\d{1,2}W-\\d{1,2}|SAE \\d{2})(?:, ?(?:\\d{1,2}W-\\d{1,2}|SAE \\d{2}))*$", "description": "Viscosidade pedida pelo manual (SAE J300), ex. 5W-30; várias separadas por vírgula." },
+        "oil_api_min": { "type": ["string", "null"], "enum": ["SG", "SH", "SJ", "SL", "SM", "SN", "SP", null], "description": "Classificação API mínima pedida pelo manual." }
       }
     },
     "idleRpm": {

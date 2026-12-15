@@ -1,6 +1,8 @@
 // Situação de cada item de manutenção: a mesma regra do app (maintenance/Maintenance.kt). Vence pelo que chegar
 // primeiro, km ou data; a próxima troca anotada (o que o mecânico passou) vale no lugar do intervalo.
 
+import { oilLifeStatus } from './oil-life.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const SOON_DAYS = 30;
 
@@ -37,10 +39,14 @@ export function maintenanceStatus(item, lastAt, lastKm, currentKm, now = Date.no
 
 const ORDER = ['DUE', 'SOON', 'UNKNOWN', 'OK'];
 
-/** Itens com registros e situação, do mais urgente ao em dia, e o total gasto. */
-export function maintenanceOverview(items, records, currentKm, now = Date.now()) {
+/**
+ * Itens com registros e situação, do mais urgente ao em dia, e o total gasto. O item do óleo (wear = 'engine_oil')
+ * vence pela vida do óleo, contada nas viagens [trips] ({started (ms), km, engineS, idleS, coldS, highS}).
+ */
+export function maintenanceOverview(items, records, currentKm, now = Date.now(), trips = []) {
   const list = items.map((it) => {
     const recs = records.filter((r) => r.itemId === it.id).sort((a, b) => b.ts - a.ts);
+    if (it.wear === 'engine_oil') return { ...it, records: recs, status: oilLifeStatus(it, recs, trips, currentKm, now) };
     const lastKm = recs.find((r) => r.odometerKm != null)?.odometerKm ?? null;
     return { ...it, records: recs, status: maintenanceStatus(it, recs[0]?.ts ?? null, lastKm, currentKm, now) };
   }).sort((a, b) => ORDER.indexOf(a.status.level) - ORDER.indexOf(b.status.level)

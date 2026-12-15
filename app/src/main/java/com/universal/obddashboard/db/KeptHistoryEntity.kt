@@ -22,9 +22,16 @@ data class TripArchiveEntity(
     @ColumnInfo(name = "end_time") val endTime: Long?,
     @ColumnInfo(name = "distance_km") val distanceKm: Double,
     @ColumnInfo(name = "fuel_used_l") val fuelUsedL: Double,
+    /** Uso do motor da viagem (a vida do óleo continua certa depois de apagar o histórico). */
+    @ColumnInfo(name = "engine_s", defaultValue = "0") val engineS: Double = 0.0,
+    @ColumnInfo(name = "idle_s", defaultValue = "0") val idleS: Double = 0.0,
+    @ColumnInfo(name = "cold_s", defaultValue = "0") val coldS: Double = 0.0,
+    @ColumnInfo(name = "high_rpm_s", defaultValue = "0") val highRpmS: Double = 0.0,
 ) {
     companion object {
-        fun of(t: TripEntity) = TripArchiveEntity(t.id, t.vehicleId, t.startTime, t.endTime, t.distanceKm, t.fuelUsedL)
+        fun of(t: TripEntity) = TripArchiveEntity(
+            t.id, t.vehicleId, t.startTime, t.endTime, t.distanceKm, t.fuelUsedL, t.engineS, t.idleS, t.coldS, t.highRpmS,
+        )
     }
 }
 
@@ -44,6 +51,10 @@ interface KeptHistoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun archive(list: List<TripArchiveEntity>)
+
+    /** Uso do motor das viagens apagadas desde [since] (vida do óleo). */
+    @Query("SELECT distance_km, engine_s, idle_s, cold_s, high_rpm_s FROM trip_archive WHERE vehicle_id = :vehicleId AND start_time >= :since")
+    suspend fun usageSince(since: Long, vehicleId: String): List<TripUsageRow>
 
     @Query("SELECT COALESCE(SUM(distance_km), 0) FROM trip_archive WHERE vehicle_id = :vehicleId")
     suspend fun totalDistanceKm(vehicleId: String): Double
@@ -90,3 +101,12 @@ interface KeptHistoryDao {
     @Query("DELETE FROM speed_kept WHERE vehicle_id = :vehicleId")
     suspend fun deleteSpeedOfVehicle(vehicleId: String)
 }
+
+/** Km e uso do motor de uma viagem (vida do óleo). */
+data class TripUsageRow(
+    @ColumnInfo(name = "distance_km") val km: Double,
+    @ColumnInfo(name = "engine_s") val engineS: Double,
+    @ColumnInfo(name = "idle_s") val idleS: Double,
+    @ColumnInfo(name = "cold_s") val coldS: Double,
+    @ColumnInfo(name = "high_rpm_s") val highRpmS: Double,
+)

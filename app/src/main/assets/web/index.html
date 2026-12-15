@@ -330,6 +330,15 @@
           <label class="grow">Daqui a (meses) <input id="mt-rec-in-months" type="number" min="0" max="240" step="1" inputmode="numeric" placeholder="opcional"></label>
           <label class="grow">Na data <input id="mt-rec-next-date" type="date"></label>
         </div>
+        <fieldset class="fu-fill" id="mt-rec-oil" hidden>
+          <legend>Óleo colocado</legend>
+          <div class="row">
+            <label class="grow">Viscosidade <select id="mt-rec-oil-visc"></select></label>
+            <label class="grow">Base <select id="mt-rec-oil-base"></select></label>
+            <label class="grow">Classificação API <select id="mt-rec-oil-api"></select></label>
+          </div>
+          <p class="small muted" id="mt-rec-oil-hint"></p>
+        </fieldset>
         <div class="row">
           <label class="grow">Custo (R$) <input id="mt-rec-cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
           <label class="grow">Oficina / observação <input id="mt-rec-notes" type="text"></label>
@@ -357,6 +366,20 @@
           <label class="grow">Daqui a (meses) <input id="mt-in-months" type="number" min="0" max="240" step="1" inputmode="numeric" placeholder="opcional"></label>
           <label class="grow">Na data <input id="mt-next-date" type="date"></label>
         </div>
+        <label class="check"><input id="mt-wear" type="checkbox"> Óleo do motor: vencer também pela vida do óleo pelo uso</label>
+        <fieldset class="fu-fill" id="mt-oil" hidden>
+          <legend>Óleo do motor</legend>
+          <div class="row">
+            <label class="grow">Viscosidade do manual <select id="mt-oil-spec-visc"></select></label>
+            <label class="grow">API mínima do manual <select id="mt-oil-spec-api"></select></label>
+          </div>
+          <div class="row" id="mt-oil-placed">
+            <label class="grow">Óleo colocado: viscosidade <select id="mt-oil-visc"></select></label>
+            <label class="grow">Base <select id="mt-oil-base"></select></label>
+            <label class="grow">Classificação API <select id="mt-oil-api"></select></label>
+          </div>
+          <p class="small muted">A troca vence pelo que chegar primeiro: o km e a data, a próxima troca que o mecânico passou ou a vida do óleo pelo uso (trajetos curtos, motor frio, marcha lenta e rotação alta gastam mais). O intervalo vale o menor entre o do manual e o da base do óleo: mineral 5.000 km ou 6 meses, semissintético 10.000 km ou 12 meses, sintético 15.000 km ou 12 meses (referência do mercado, não norma).</p>
+        </fieldset>
         <label>Observação <input id="mt-notes" type="text" maxlength="200" placeholder="Óleo 5W30, 2,7 L"></label>
         <div class="row">
           <button id="mt-save" class="btn btn-primary">Salvar item</button>
