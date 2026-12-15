@@ -2,6 +2,7 @@
 import { pathToFileURL } from 'node:url';
 import nodemailer from 'nodemailer';
 import { createPool } from './db.js';
+import { renderMail } from './mail-template.js';
 
 const POLL_MS = 5000;
 const VERIFY_MS = 5 * 60000;
@@ -60,7 +61,7 @@ export async function sendPending(pool, transporter, from, log = console) {
       }
       const mail = rows[0];
       try {
-        await transporter.sendMail({ from, to: mail.recipient, subject: mail.subject, text: mail.body });
+        await transporter.sendMail({ from, to: mail.recipient, subject: mail.subject, ...renderMail(mail.subject, mail.body) });
         await client.query('DELETE FROM mail_outbox WHERE id = $1', [mail.id]);
         sent += 1;
       } catch (error) {
