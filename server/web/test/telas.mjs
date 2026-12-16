@@ -17,6 +17,7 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { KEY, adminToken, internal, pairDevice, send, startApi, userToken } from '../../api/test/helpers.js';
 import { rollupTrips } from '../../api/src/trips.js';
+import { BACKUP_KEY, falsoBackup } from './backup-falso.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SAIDA = join(HERE, 'telas-capturas');
@@ -127,7 +128,9 @@ const esperar = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 /* ------------------------------------------------------------------ Servidor de teste com dados */
 async function subirPainel() {
-  const api = await startApi();
+  const backup = falsoBackup();
+  await new Promise((r) => backup.server.listen(0, '127.0.0.1', r));
+  const api = await startApi({ BACKUP_URL: `http://127.0.0.1:${backup.server.address().port}`, BACKUP_API_KEY: BACKUP_KEY });
   const apiUrl = await api.app.listen({ port: 0, host: '127.0.0.1' });
   const mapas = mkdtempSync(join(tmpdir(), 'obd-telas-mapa-'));
   const web = await buildApp({
@@ -175,7 +178,7 @@ async function subirPainel() {
   const link = await internal(api.app, 'POST', `/internal/devices/${dev.id}/shares`, { token: dono, body: { days: 3, label: 'Oficina' } });
   return {
     webUrl, dev, admin, dono, linkOficina: link.json().token,
-    fechar: async () => { await web.close(); await api.app.close(); await api.pool.end(); rmSync(mapas, { recursive: true, force: true }); },
+    fechar: async () => { await web.close(); await api.app.close(); await api.pool.end(); backup.server.close(); rmSync(mapas, { recursive: true, force: true }); },
   };
 }
 
@@ -396,6 +399,18 @@ for (const escuro of [false, true]) {
   const admin = sessao(painel.admin);
   for (const [nome, caminho] of [['admin', '/admin'], ['admin-mapas', '/admin/mapas']]) {
     await conferir(`${tema}-${nome}`, () => aba.ir(u(caminho), { escuro, ...admin }));
+  }
+  // Página Backup nas quatro larguras: nada rola para o lado e as colunas terminam juntas
+  for (const [nome, largura] of [['backup-celular', 390], ['backup-tablet', 840], ['backup-computador', 1280], ['backup-largo', 1920]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u('/admin/backup'), { escuro, largura, altura: 900, ...admin });
+      const r = JSON.parse(await aba.avaliar(`(() => {
+        const cols = [...document.querySelectorAll('.row.g-4 > [class*=col-]')].map((c) => c.getBoundingClientRect());
+        return JSON.stringify({ rola: document.documentElement.scrollWidth > innerWidth, cols: cols.map((c) => [Math.round(c.top), Math.round(c.bottom)]) });
+      })()`));
+      if (r.rola) throw new Error('a página rola para o lado');
+      if (largura >= 1200 && r.cols.length === 2 && Math.abs(r.cols[0][1] - r.cols[1][1]) > 2) throw new Error(`colunas desalinhadas: ${JSON.stringify(r.cols)}`);
+    });
   }
 }
 

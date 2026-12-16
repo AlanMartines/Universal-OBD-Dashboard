@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { HttpError, fail } from './errors.js';
 import { safeEqual } from './security.js';
+import { createBackupClient } from './backup.js';
 import { createMapsClient } from './maps.js';
 import { createAccess } from './session.js';
 import accountRoutes from './routes/account.js';
@@ -10,6 +11,7 @@ import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
 import deviceRoutes from './routes/device.js';
 import devicesRoutes from './routes/devices.js';
+import backupRoutes from './routes/backup.js';
 import mapsRoutes from './routes/maps.js';
 import sharesRoutes from './routes/shares.js';
 import passkeyRoutes from './routes/passkeys.js';
@@ -36,7 +38,7 @@ export async function buildApp({ config, pool, logger }) {
   app.decorate('liveBus', live);
 
   app.setErrorHandler((error, request, reply) => {
-    if (error instanceof HttpError) return reply.code(error.statusCode).send({ error: error.code });
+    if (error instanceof HttpError) return reply.code(error.statusCode).send({ error: error.code, ...(error.detail ? { detail: error.detail } : {}) });
     if (error.statusCode === 429) return reply.code(429).send({ error: 'too_many_requests' });
     if (error.validation) return reply.code(400).send({ error: 'invalid_request' });
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: 'invalid_request' });
@@ -84,7 +86,8 @@ export async function buildApp({ config, pool, logger }) {
   });
 
   const maps = createMapsClient({ url: config.mapsUrl });
-  const context = { config, pool, live, limit, maps, ...createAccess({ config, pool }) };
+  const backup = createBackupClient({ url: config.backupUrl, key: config.backupKey });
+  const context = { config, pool, live, limit, maps, backup, ...createAccess({ config, pool }) };
   deviceRoutes(app, context);
   authRoutes(app, context);
   accountRoutes(app, context);
@@ -93,6 +96,7 @@ export async function buildApp({ config, pool, logger }) {
   devicesRoutes(app, context);
   adminRoutes(app, context);
   mapsRoutes(app, context);
+  backupRoutes(app, context);
   sharesRoutes(app, context);
 
   return app;

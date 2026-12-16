@@ -1,0 +1,211 @@
+{{#> pageHeader title="Backup" icon="fa-database" subtitle="Backup do banco, cofre externo e restauração"}}{{/pageHeader}}
+
+{{> formError}}
+
+<div class="alert alert-info d-flex gap-2" role="note">
+  <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
+  <div>
+    Todo dia, no horário escolhido, o banco é copiado, cifrado com a <b>chave pública</b> e enviado ao <b>cofre</b> (Backblaze B2 ou outro armazenamento S3). Só quem tem a <b>chave privada</b> abre os backups: nem este servidor consegue.
+    Com o <b>Object Lock</b> ligado no cofre (modo Compliance), nem quem invadir o servidor apaga os backups antes do prazo.
+    Para recuperar tudo num servidor novo: suba o painel, entre com o Super Admin inicial, configure o cofre aqui e restaure com a chave privada.
+  </div>
+</div>
+
+{{#if indisponivel}}
+<div class="alert alert-warning" role="alert"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>{{indisponivel}}</div>
+{{/if}}
+
+{{#if chaveGerada}}
+<section class="card border-warning mb-4" aria-labelledby="chave-gerada-titulo">
+  <div class="card-header text-bg-warning"><h2 class="h6 fw-semibold mb-0" id="chave-gerada-titulo"><i class="fa-solid fa-key me-2" aria-hidden="true"></i>Guarde a chave privada agora</h2></div>
+  <div class="card-body">
+    <p>Esta é a <b>única vez</b> que a chave privada aparece. Ela não fica no servidor e é a única forma de abrir os backups: guarde-a num gerenciador de senhas (e, de preferência, uma segunda cópia fora do computador). Sem ela, os backups não servem para restaurar.</p>
+    <label class="form-label" for="chave-privada">Chave privada</label>
+    <div class="input-group mb-2">
+      <input class="form-control font-monospace" id="chave-privada" value="{{chaveGerada.privada}}" readonly autocomplete="off" spellcheck="false">
+      <button class="btn btn-outline-secondary" type="button" data-copiar="chave-privada"><i class="fa-solid fa-copy me-1" aria-hidden="true"></i>Copiar</button>
+    </div>
+    <p class="small text-body-secondary mb-0">A chave pública (<span class="font-monospace backup-quebra">{{chaveGerada.publica}}</span>) já ficou na configuração: os próximos backups saem cifrados para ela.</p>
+  </div>
+</section>
+{{/if}}
+
+{{#if estado}}
+{{#unless estado.config.destinatario}}<div class="alert alert-warning" role="alert"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falta a chave pública: gere um par de chaves ou cole a sua na configuração. Sem ela, nenhum backup é feito.</div>{{/unless}}
+{{#unless estado.config.destinoPronto}}<div class="alert alert-warning" role="alert"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falta configurar o cofre (bucket, ID da chave e chave). Sem ele, os backups não saem deste servidor.</div>{{/unless}}
+{{#if estado.travaTxt}}{{#unless estado.travaTxt.ok}}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-lock-open me-1" aria-hidden="true"></i>O cofre não está protegido como pedido: {{estado.travaTxt.motivo}}.</div>{{/unless}}{{/if}}
+
+<ul class="admin-stats" aria-label="Situação do backup">
+  <li class="{{#unless estado.ultimoOk}}is-alert{{/unless}}"><span class="admin-stat-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span><div><b>{{#if estado.ultimoOk}}{{estado.ultimoOk.quando}}{{else}}—{{/if}}</b><small>Último backup{{#if estado.ultimoOk.bytes}} · {{estado.ultimoOk.bytes}}{{/if}}</small></div></li>
+  <li><span class="admin-stat-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><div><b>{{#if estado.proximaTxt}}{{estado.proximaTxt}}{{else}}Desligado{{/if}}</b><small>Próximo backup</small></div></li>
+  <li class="{{#if estado.travaTxt}}{{#unless estado.travaTxt.ok}}is-alert{{/unless}}{{/if}}"><span class="admin-stat-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span><div><b>{{#if estado.travaTxt}}{{#if estado.travaTxt.ok}}{{#if estado.travaTxt.dias}}{{estado.travaTxt.dias}} dias{{else}}Ok{{/if}}{{else}}Atenção{{/if}}{{else}}—{{/if}}</b><small>Trava do cofre{{#if estado.travaTxt}} · {{estado.travaTxt.quando}}{{/if}}</small></div></li>
+  <li class="{{#if estado.ultimoTeste}}{{#unless estado.ultimoTeste.ok}}is-alert{{/unless}}{{/if}}"><span class="admin-stat-icon"><i class="fa-solid fa-vial-circle-check" aria-hidden="true"></i></span><div><b>{{#if estado.ultimoTeste}}{{#if estado.ultimoTeste.ok}}Ok{{else}}Falhou{{/if}}{{else}}—{{/if}}</b><small>Teste mensal do cofre{{#if estado.ultimoTeste}} · {{estado.ultimoTeste.mes}}{{/if}}</small></div></li>
+</ul>
+
+<section id="backup-trabalho" class="card mb-4" {{#unless estado.trabalho}}hidden{{/unless}} aria-live="polite">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-gears me-2" aria-hidden="true"></i><span id="backup-trabalho-tipo">{{estado.trabalho.rotulo}}</span></h2>
+    <span id="backup-trabalho-badge" class="badge text-bg-secondary">Em andamento</span>
+  </div>
+  <div class="card-body">
+    <p class="mb-0 text-body-secondary" id="backup-trabalho-fase">{{estado.trabalho.fase}}</p>
+  </div>
+</section>
+
+{{#if estado.ultimaRestauracao.envDiferente}}
+<div class="alert alert-warning" role="alert">
+  <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+  O banco restaurado veio de um servidor com outro valor em <b class="font-monospace">{{estado.ultimaRestauracao.envDiferente}}</b> no <code>.env</code>. Sem o valor antigo, a verificação em duas etapas das contas restauradas não abre.
+  Abra o <code>.env</code> do backup com a chave privada (<code>age -d -i chave.txt obd-AAAA-MM-DD.env.age</code>), copie o valor para o <code>.env</code> deste servidor e rode <code>docker compose up -d</code> na pasta <code>server/</code>.
+</div>
+{{/if}}
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <section class="card h-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>Configuração</h2></div>
+      <div class="card-body">
+        <form method="post" action="/admin/backup/config" id="backup-config" autocomplete="off">
+          <input type="hidden" name="_csrf" value="{{csrf}}">
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="backup-ativo" name="ativo" {{#if estado.config.ativo}}checked{{/if}}>
+            <label class="form-check-label" for="backup-ativo">Backup automático todo dia</label>
+          </div>
+          <div class="backup-grade mb-3">
+            <div><label class="form-label required-mark" for="backup-horario">Horário</label><input class="form-control" type="time" id="backup-horario" name="horario" value="{{estado.config.horario}}" required></div>
+            <div><label class="form-label" for="backup-fuso">Fuso horário</label>
+              <select class="form-select" id="backup-fuso" name="fuso">{{#each estado.fusos}}<option value="{{this}}" {{#if (eq this ../estado.config.fuso)}}selected{{/if}}>{{this}}</option>{{/each}}</select></div>
+          </div>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6 mb-1">Quantos backups guardar</legend>
+            <div class="backup-grade">
+              <div><label class="form-label small required-mark" for="backup-diarios">Diários</label><input class="form-control" type="number" min="1" max="120" id="backup-diarios" name="diarios" value="{{estado.config.manter.diarios}}" required></div>
+              <div><label class="form-label small required-mark" for="backup-semanais">Semanais (domingo)</label><input class="form-control" type="number" min="1" max="120" id="backup-semanais" name="semanais" value="{{estado.config.manter.semanais}}" required></div>
+              <div><label class="form-label small required-mark" for="backup-mensais">Mensais (dia 1º)</label><input class="form-control" type="number" min="1" max="120" id="backup-mensais" name="mensais" value="{{estado.config.manter.mensais}}" required></div>
+            </div>
+          </fieldset>
+
+          <h3 class="h6 fw-semibold mt-4">Cofre</h3>
+          <div class="backup-grade mb-3">
+            <div><label class="form-label" for="backup-tipo">Armazenamento</label>
+              <select class="form-select" id="backup-tipo" name="tipo">
+                <option value="b2" {{#if (eq estado.config.destino.tipo "b2")}}selected{{/if}}>Backblaze B2</option>
+                <option value="s3" {{#if (eq estado.config.destino.tipo "s3")}}selected{{/if}}>Outro compatível com S3</option>
+              </select></div>
+            <div><label class="form-label" for="backup-bucket">Bucket</label><input class="form-control" id="backup-bucket" name="bucket" value="{{estado.config.destino.bucket}}" maxlength="63" spellcheck="false"></div>
+            <div><label class="form-label" for="backup-pasta">Pasta (opcional)</label><input class="form-control" id="backup-pasta" name="pasta" value="{{estado.config.destino.pasta}}" maxlength="200" spellcheck="false"></div>
+          </div>
+          <div class="backup-grade mb-3" id="backup-s3" {{#unless (eq estado.config.destino.tipo "s3")}}hidden{{/unless}}>
+            <div><label class="form-label" for="backup-endpoint">Endereço (endpoint, https)</label><input class="form-control" type="url" id="backup-endpoint" name="endpoint" value="{{estado.config.destino.endpoint}}" maxlength="200" spellcheck="false"></div>
+            <div><label class="form-label" for="backup-regiao">Região (opcional)</label><input class="form-control" id="backup-regiao" name="regiao" value="{{estado.config.destino.regiao}}" maxlength="40" spellcheck="false"></div>
+          </div>
+          <div class="backup-grade mb-3">
+            <div><label class="form-label" for="backup-chave-id">ID da chave</label><input class="form-control" id="backup-chave-id" name="chaveId" value="{{estado.config.destino.chaveId}}" maxlength="128" spellcheck="false"></div>
+            <div><label class="form-label" for="backup-chave">Chave</label><input class="form-control" type="password" id="backup-chave" name="chave" maxlength="256" autocomplete="new-password" placeholder="{{#if estado.config.destino.chaveConfigurada}}Configurada: em branco mantém{{else}}Não configurada{{/if}}"></div>
+            <div><label class="form-label" for="backup-trava">Dias de trava pedidos</label><input class="form-control" type="number" min="0" max="3650" id="backup-trava" name="travaDias" value="{{estado.config.travaDias}}" aria-describedby="backup-trava-ajuda"></div>
+          </div>
+          <p class="small text-body-secondary" id="backup-trava-ajuda">Crie a chave do armazenamento só para este bucket. No B2, ligue o Object Lock no bucket com a trava padrão em Compliance (por exemplo, 30 dias) e guarde as versões antigas um dia a mais nas regras de ciclo de vida. Depois de cada envio, o painel confere se a trava continua com pelo menos os dias pedidos (0 desliga a conferência).</p>
+
+          <h3 class="h6 fw-semibold mt-4">Cifra e avisos</h3>
+          <div class="mb-3">
+            <label class="form-label" for="backup-destinatario">Chave pública (age)</label>
+            <input class="form-control font-monospace" id="backup-destinatario" name="destinatario" value="{{estado.config.destinatario}}" maxlength="80" spellcheck="false" placeholder="age1…">
+            <div class="form-text">Os backups saem cifrados para esta chave. Use o botão "Gerar chaves" abaixo ou cole a pública de um par seu (<code>age-keygen</code>).</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="backup-hc">Aviso externo (opcional)</label>
+            <input class="form-control" type="password" id="backup-hc" name="healthcheck" maxlength="300" autocomplete="new-password" placeholder="{{#if estado.config.healthcheckConfigurado}}Configurado: em branco mantém{{else}}https://… do serviço de healthcheck{{/if}}">
+            <div class="form-text">Endereço de um serviço como o healthchecks.io: avisa de fora se o backup falhar ou não rodar. As falhas também chegam por e-mail aos Super Admins.</div>
+            {{#if estado.config.healthcheckConfigurado}}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="backup-hc-apagar" name="apagarHealthcheck"><label class="form-check-label small" for="backup-hc-apagar">Remover o aviso externo</label></div>{{/if}}
+          </div>
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar</button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-5 d-flex flex-column gap-4">
+    <section class="card">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-play me-2" aria-hidden="true"></i>Agora</h2></div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        <form method="post" action="/admin/backup/fazer"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-primary btn-sm" type="submit"><i class="fa-solid fa-database me-1" aria-hidden="true"></i>Fazer backup agora</button></form>
+        <form method="post" action="/admin/backup/testar"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-vial-circle-check me-1" aria-hidden="true"></i>Testar o cofre</button></form>
+        <form method="post" action="/admin/backup/trava"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Conferir a trava</button></form>
+        <form method="post" action="/admin/backup/chaves" data-confirm="Gerar um par de chaves novo? A chave pública atual é trocada: os próximos backups só abrem com a privada nova (guarde-a). Os backups antigos continuam abrindo com a privada antiga." data-confirm-label="Gerar" data-confirm-tone="warning"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-warning btn-sm" type="submit"><i class="fa-solid fa-key me-1" aria-hidden="true"></i>Gerar chaves</button></form>
+      </div>
+    </section>
+
+    <section class="card flex-grow-1">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>Restaurar</h2></div>
+      <div class="card-body">
+        <p class="small text-body-secondary">O banco atual é guardado antes (pode voltar pelo Desfazer) e trocado pelo do backup: usuários, viagens e configurações ficam como estavam no dia do backup. Depois, entre de novo com o usuário e a senha daquele dia.</p>
+        <form method="post" action="/admin/backup/restaurar" id="backup-restaurar" autocomplete="off" data-confirm="Restaurar este backup? O banco atual é guardado e trocado pelo do backup; quem estiver usando o painel precisa entrar de novo." data-confirm-label="Restaurar" data-confirm-tone="danger">
+          <input type="hidden" name="_csrf" value="{{csrf}}">
+          <label class="form-label required-mark" for="backup-arquivo">Backup</label>
+          <div class="input-group mb-2">
+            <select class="form-select" id="backup-arquivo" name="arquivo" required>
+              <option value="">Escolha…</option>
+              <optgroup label="Neste servidor" id="backup-locais">
+                {{#each estado.locais}}<option value="local:{{caminho}}">{{caminho}} · {{tamanho}}</option>{{/each}}
+              </optgroup>
+              <optgroup label="No cofre" id="backup-remotos" hidden></optgroup>
+            </select>
+            <button class="btn btn-outline-secondary" type="button" id="backup-carregar-cofre" {{#unless estado.config.destinoPronto}}disabled{{/unless}}><i class="fa-solid fa-cloud-arrow-down me-1" aria-hidden="true"></i>Cofre</button>
+          </div>
+          <p class="small text-body-secondary mb-2" id="backup-cofre-info" aria-live="polite"></p>
+          <label class="form-label required-mark" for="backup-chave-rest">Chave privada (ou a frase, nos backups antigos .gpg)</label>
+          <input class="form-control font-monospace mb-3" type="password" id="backup-chave-rest" name="chave" autocomplete="off" spellcheck="false" required maxlength="1024">
+          <button class="btn btn-danger btn-sm" type="submit"><i class="fa-solid fa-clock-rotate-left me-1" aria-hidden="true"></i>Restaurar</button>
+        </form>
+        <hr>
+        <form id="backup-envio" autocomplete="off" data-csrf="{{csrf}}">
+          <label class="form-label required-mark" for="backup-envio-arquivo">Ou envie um arquivo (.dump.age ou .dump.gpg)</label>
+          <input class="form-control mb-2" type="file" id="backup-envio-arquivo" accept=".age,.gpg" required>
+          <label class="form-label required-mark" for="backup-envio-chave">Chave privada ou frase</label>
+          <input class="form-control font-monospace mb-2" type="password" id="backup-envio-chave" autocomplete="off" spellcheck="false" required maxlength="1024">
+          <div class="progress mb-2" id="backup-envio-barra" role="progressbar" aria-label="Envio do arquivo" hidden><div class="progress-bar" id="backup-envio-fill"></div></div>
+          <p class="small mb-2" id="backup-envio-msg" aria-live="polite"></p>
+          <button class="btn btn-danger btn-sm" type="submit" id="backup-envio-botao"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>Enviar e restaurar</button>
+        </form>
+      </div>
+    </section>
+
+    {{#if estado.anterior}}
+    <section class="card border-warning">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-box-archive me-2" aria-hidden="true"></i>Banco anterior guardado</h2></div>
+      <div class="card-body">
+        <p class="small text-body-secondary">O banco de antes da última restauração está guardado. Desfazer o traz de volta (e guarda o atual no lugar dele).</p>
+        <div class="d-flex flex-wrap gap-2">
+          <form method="post" action="/admin/backup/desfazer" data-confirm="Voltar ao banco de antes da restauração?" data-confirm-label="Desfazer" data-confirm-tone="warning"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-warning btn-sm" type="submit"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Desfazer</button></form>
+          <form method="post" action="/admin/backup/apagar-anterior" data-confirm="Apagar o banco anterior? Depois disso, a restauração não pode mais ser desfeita." data-confirm-label="Apagar" data-confirm-tone="danger"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Apagar</button></form>
+        </div>
+      </div>
+    </section>
+    {{/if}}
+  </div>
+</div>
+
+<section class="card mb-4">
+  <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-list-check me-2" aria-hidden="true"></i>Histórico</h2></div>
+  {{#if estado.historico.length}}
+  <div class="table-responsive">
+    <table class="table table-sm table-striped table-hover mb-0">
+      <thead class="table-dark"><tr><th scope="col">O quê</th><th scope="col">Quando</th><th scope="col">Duração</th><th scope="col">Quem</th><th scope="col">Resultado</th><th scope="col">Detalhes</th></tr></thead>
+      <tbody>
+        {{#each estado.historico}}
+        <tr>
+          <td class="text-nowrap"><i class="fa-solid {{icone}} me-1" aria-hidden="true"></i>{{rotulo}}</td>
+          <td class="text-nowrap tabular">{{inicio}}</td>
+          <td class="text-nowrap tabular">{{duracao}}</td>
+          <td>{{#if quem}}{{quem}}{{else}}—{{/if}}</td>
+          <td>{{#if ok}}<span class="badge text-bg-success">Ok</span>{{else}}<span class="badge text-bg-danger">Falhou</span>{{/if}}</td>
+          <td class="small backup-quebra">{{detalhe}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="card-body"><p class="text-body-secondary mb-0">Nenhum backup feito por esta página ainda.</p></div>
+  {{/if}}
+</section>
+{{/if}}

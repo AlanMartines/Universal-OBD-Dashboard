@@ -1,6 +1,7 @@
 import { ApiError, message } from '../../shared/errors.js';
 import { pageParam, pagerFor } from '../../shared/pagination.js';
 import { requireUuid } from '../devices/routes.js';
+import backupRoutes from './backup.js';
 
 /** Ações da auditoria em português claro, com ícone e cor (tom do Bootstrap). Código desconhecido aparece como veio. */
 const AUDIT = {
@@ -48,6 +49,14 @@ const AUDIT = {
   link_oficina_cancelado: ['Link da oficina cancelado', 'fa-link-slash', 'secondary'],
   link_oficina_aberto: ['Link da oficina aberto', 'fa-screwdriver-wrench', 'info'],
   mapa_excluido: ['Mapa apagado', 'fa-map', 'warning'],
+  backup_configurado: ['Backup configurado', 'fa-database', 'primary'],
+  backup_chaves_geradas: ['Chaves do backup geradas', 'fa-key', 'warning'],
+  backup_pedido: ['Backup pedido', 'fa-database', 'secondary'],
+  restauracao_pedida: ['Restauração pedida', 'fa-clock-rotate-left', 'warning'],
+  banco_restaurado: ['Banco restaurado', 'fa-clock-rotate-left', 'danger'],
+  restauracao_desfazer: ['Desfazer restauração pedido', 'fa-rotate-left', 'warning'],
+  restauracao_desfeita: ['Restauração desfeita', 'fa-rotate-left', 'warning'],
+  banco_anterior_apagado: ['Banco anterior apagado', 'fa-trash', 'danger'],
 };
 const auditView = (row) => {
   const [label, icon, tone] = AUDIT[row.action] ?? [row.action, 'fa-circle-info', 'secondary'];
@@ -80,9 +89,10 @@ export function mechanicFields(body, editing) {
   return out;
 }
 
-export default function adminRoutes(app, {
-  api, cookieName, cookieOptions, requireAdmin, context,
-}) {
+export default function adminRoutes(app, shared) {
+  const {
+    api, cookieName, cookieOptions, requireAdmin, context,
+  } = shared;
   const adminView = async (request, reply, status = 200, extra = {}) => {
     const query = new URLSearchParams({ usersPage: pageParam(request, 'usuarios'), auditPage: pageParam(request, 'auditoria') });
     const data = await api(request, 'GET', `/internal/admin/overview?${query}`);
@@ -226,4 +236,7 @@ export default function adminRoutes(app, {
     await api(request, 'POST', `/internal/admin/users/${requireUuid(request)}/delete`);
     return reply.redirect('/admin?ok=user_deleted', 303);
   });
+
+  // ---------- Backup (só Super Admin) ----------
+  backupRoutes(app, shared);
 }

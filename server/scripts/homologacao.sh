@@ -5,7 +5,8 @@
 # - Projeto do Compose "obd-homolog": contêineres, redes, imagens e banco próprios. Nada é compartilhado
 #   com a produção; o mapa (pmtiles) é montado só para leitura.
 # - Roda de uma cópia separada do repositório (git worktree em <repo>-homolog), então trocar a versão da
-#   homologação nunca mexe na pasta da produção (de onde o cron chama o backup).
+#   homologação nunca mexe na pasta da produção. O backup da homologação tem pastas próprias
+#   (/var/lib/obd-homolog/backup e backup-conf) e é configurado na página Backup dela.
 # - Só em 127.0.0.1:28480, sem Nginx: acesse por túnel SSH
 #     ssh -L 28480:127.0.0.1:28480 <servidor>     e abra http://localhost:28480
 # - Sem SMTP: nenhum e-mail sai daqui (alertas e redefinições ficam na fila e somem em um dia).
@@ -16,7 +17,8 @@
 #                      para os logins com 2FA funcionarem depois do copiar-producao)
 #   subir [ref]        põe a cópia na ref pedida (padrão: master; ex.: origin/feat/x depois de um
 #                      git fetch) e sobe a homologação, aplicando as migrações dessa versão
-#   copiar-producao    troca o banco da homologação pelo backup cifrado mais recente da produção
+#   copiar-producao    troca o banco da homologação pelo backup cifrado mais recente da produção; pede a
+#                      chave privada do backup (ou a frase, nos .gpg antigos), sem mostrar nem guardar
 #                      (sessões, desafios de 2FA, links e e-mails pendentes são apagados)
 #   estado             contêineres e versão em teste
 #   parar              para os contêineres; o banco da homologação fica
@@ -28,7 +30,7 @@ WT="${HOMOLOG_DIR:-$REPO-homolog}"
 ENVF="${HOMOLOG_ENV:-/etc/obd-homolog/homolog.env}"
 PROJ=obd-homolog
 BACKUP_DIR="${BACKUP_DIR:-/usr/local/obdBackup}"
-SENHA="${SENHA:-/etc/obd-backup/senha}"
+HOMOLOG_DADOS="${HOMOLOG_DADOS:-/var/lib/obd-homolog}"
 
 log() { echo "$(date '+%F %T') - $*"; }
 falha() { log "[ERRO] $*"; exit 1; }
@@ -60,6 +62,10 @@ FORM_SECRET=$(aleatorio)
 TOTP_ENCRYPTION_KEY=$totp
 ADMIN_USERNAME=homolog
 ADMIN_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=')
+BACKUP_API_KEY=$(aleatorio)
+BACKUP_DATA_DIR=$HOMOLOG_DADOS/backup
+BACKUP_CONF_DIR=$HOMOLOG_DADOS/backup-conf
+BACKUP_ENV_FILE=$ENVF
 SIGNUP_DEFAULT=false
 LOG_LEVEL=info
 EOF
@@ -67,9 +73,19 @@ EOF
   log "configuração criada em $ENVF (o admin inicial do banco vazio é \"homolog\"; a senha está no arquivo)"
 }
 
+# Configurações criadas antes do serviço de backup ganham as variáveis dele; as pastas são do uid 1000.
+completar() {
+  grep -q '^BACKUP_API_KEY=' "$ENVF" || echo "BACKUP_API_KEY=$(aleatorio)" >> "$ENVF"
+  grep -q '^BACKUP_DATA_DIR=' "$ENVF" || echo "BACKUP_DATA_DIR=$HOMOLOG_DADOS/backup" >> "$ENVF"
+  grep -q '^BACKUP_CONF_DIR=' "$ENVF" || echo "BACKUP_CONF_DIR=$HOMOLOG_DADOS/backup-conf" >> "$ENVF"
+  grep -q '^BACKUP_ENV_FILE=' "$ENVF" || echo "BACKUP_ENV_FILE=$ENVF" >> "$ENVF"
+  install -d -m 700 -o 1000 -g 1000 "$(valor BACKUP_DATA_DIR)" "$(valor BACKUP_CONF_DIR)"
+}
+
 subir() {
   local ref="${1:-master}"
   [ -r "$ENVF" ] || falha "rode primeiro: $0 preparar"
+  completar
   git -C "$REPO" rev-parse --verify -q "$ref^{commit}" >/dev/null || falha "ref desconhecida: $ref (faça git fetch antes?)"
   # A cópia precisa da permissão normal (o umask 077 deste script é para a configuração com segredos):
   # o Postgres lê o db/init e as imagens levam os arquivos com o dono do contêiner.
@@ -87,17 +103,28 @@ subir() {
 copiar_producao() {
   [ -r "$ENVF" ] || falha "rode primeiro: $0 preparar"
   [ -d "$WT" ] || falha "rode primeiro: $0 subir"
-  local dump; dump="$(ls -1 "$BACKUP_DIR"/diario/obd-*.dump.gpg 2>/dev/null | sort | tail -1)"
+  local dump; dump="$( (ls -1 "$BACKUP_DIR"/diario/obd-*.dump.age "$BACKUP_DIR"/diario/obd-*.dump.gpg 2>/dev/null || true) | sort | tail -1)"
   [ -n "$dump" ] || falha "nenhum backup em $BACKUP_DIR/diario"
   local db owner; db="$(valor DB_NAME)"; db="${db:-obd}"; owner="$(valor DB_OWNER)"; owner="${owner:-obd_owner}"
+  # A imagem do serviço de backup (da homologação) decifra: tem o age e o gpg; o servidor não precisa deles.
+  local imagem="$PROJ-backup"
+  docker image inspect "$imagem" >/dev/null 2>&1 || falha "imagem $imagem não encontrada: rode primeiro $0 subir"
+  local chave
+  if [[ "$dump" == *.age ]]; then read -rsp "Chave privada do backup (AGE-SECRET-KEY-1…): " chave; else read -rsp "Frase do backup antigo (.gpg): " chave; fi
+  echo
+  [ -n "$chave" ] || falha "sem a chave, nada foi trocado"
   log "copiando $dump para o banco da homologação"
-  compose stop api web worker mailer
+  compose stop api web worker mailer backup
   compose up -d db
   for _ in $(seq 60); do compose exec -T db pg_isready -q -U "$owner" -d "$db" && break; sleep 1; done
   compose exec -T db dropdb -U "$owner" --if-exists "$db"
   compose exec -T db createdb -U "$owner" "$db"
-  gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$SENHA" -d "$dump" \
+  # A chave entra pela entrada padrão e fica só num arquivo do tmpfs do contêiner, que some com ele; sem rede.
+  local decifrar='umask 077; cat > /tmp/k; case "$1" in *.age) age -d -i /tmp/k "/b/$1" ;; *) GNUPGHOME=/tmp gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/k -d "/b/$1" ;; esac'
+  printf '%s\n' "$chave" | docker run --rm -i --network none --read-only --tmpfs /tmp -u 0 -v "$BACKUP_DIR/diario:/b:ro" \
+    --entrypoint sh "$imagem" -c "$decifrar" _ "$(basename "$dump")" \
     | compose exec -T db pg_restore -U "$owner" -d "$db" --exit-on-error
+  chave=""
   # Nada que valha fora da produção: sessões, desafios, links de e-mail e e-mails na fila.
   compose exec -T db psql -U "$owner" -d "$db" -v ON_ERROR_STOP=1 -qc \
     'DELETE FROM sessions; DELETE FROM mfa_challenges; DELETE FROM password_resets; DELETE FROM email_changes; DELETE FROM mail_outbox;'

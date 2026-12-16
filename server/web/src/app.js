@@ -82,6 +82,7 @@ export function createHandlebars() {
 function activePageOf(url) {
   if (url.startsWith('/painel-veiculo')) return 'vehicle';
   if (url.startsWith('/admin/mapas')) return 'mapas';
+  if (url.startsWith('/admin/backup')) return 'backup';
   if (url.startsWith('/admin')) return 'admin';
   if (url.startsWith('/meus-dados/sessoes')) return 'sessoes';
   if (url.startsWith('/meus-dados')) return 'conta';

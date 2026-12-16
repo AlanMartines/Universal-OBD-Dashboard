@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Painel: backup e restauração pela página Backup (Super Admin).** Um contêiner novo, `backup`, faz o backup diário do banco no horário escolhido, cifra com a chave pública do dono (age: nem o servidor abre os backups; o botão "Gerar chaves" mostra a chave privada uma única vez), guarda os diários, semanais e mensais, envia ao cofre (Backblaze B2 ou qualquer armazenamento S3), confere o envio e, no B2, a trava contra apagar (Object Lock em Compliance). Uma vez por mês, baixa do cofre o backup mais novo e confere a soma. Falhas e cofre sem a trava avisam os Super Admins por e-mail e, se configurado, um serviço de healthcheck externo. A restauração escolhe um backup da lista (do servidor ou do cofre) ou um arquivo enviado e pede a chave privada (ou a frase, nos backups antigos): guarda o estado atual, cria o banco do backup ao lado e só então troca, com botão Desfazer. Num servidor novo, basta subir o painel, entrar com o Super Admin inicial, configurar o cofre e restaurar. A configuração e a chave do cofre ficam no volume do contêiner, fora do banco; a chave de decriptação nunca é gravada.
+
+### Removido
+- **Servidor: `backup-banco.sh` e `testar-restauracao.sh`.** O backup e o teste mensal passam para o contêiner `backup`, configurado pelo painel; o `homologacao.sh copiar-producao` pede a chave privada para usar o backup mais recente.
+
 ### Alterado
 - **Painel: área Veículos.** `/projeto/veiculos` mostra um card por carro mapeado (carro, ano, central, rede, sinais confirmados e pendentes, bits não verificados, medidas certas e a data da última conferência) e cada carro tem a sua página em `/projeto/veiculos/<carro>`, com as abas Resumo, Perfil, Mapa da rede, Medidas, Ligação (pinos do conector OBD, velocidade, transceptor e a placa 3D) e Notas do carro (o README da pasta, com as imagens). Tudo sai da pasta do carro: ficha nova em `veiculo.json`, copiada com as notas e a ligação por `server/web/scripts/veiculos.mjs`, e o mapa por `tools/can-capture/mapa_conferencia.py`, agora para todas as pastas (o inventário é opcional). O Mapa de conferência virou as abas Mapa da rede e Medidas, e `/projeto/conferencia` leva para lá; o menu troca "Conferência" por "Veículos"; a galeria de perfis abre a página do carro. Modelos em `veiculos/_modelo/` (`veiculo.json` e `mapa-conferencia.json`).
 

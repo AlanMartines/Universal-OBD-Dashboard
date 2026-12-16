@@ -1,0 +1,10 @@
+{
+  "name": "obd-backup",
+  "private": true,
+  "type": "module",
+  "description": "Backup e restauração do banco do painel, configurados pela página Backup (Super Admin).",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
