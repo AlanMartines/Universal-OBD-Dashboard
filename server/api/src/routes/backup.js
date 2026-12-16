@@ -1,5 +1,6 @@
 import { audit, bootstrap } from '../db.js';
 import { fail } from '../errors.js';
+import { REAUTH_MINUTES } from '../session.js';
 
 const CODIGOS = {
   backup_unconfigured: 503, backup_unavailable: 503, backup_busy: 409, backup_invalid: 400, backup_not_found: 404,
@@ -15,6 +16,8 @@ const INTEIRO = (min, max) => ({ type: 'integer', minimum: min, maximum: max });
  * confirmada há pouco e ficam na auditoria. O trabalho roda no contêiner "backup". A chave de decriptação
  * só passa por aqui a caminho dele; nunca é gravada nem registrada.
  */
+const FOLGA_SENHA_MS = 3 * 60000;
+
 export default function backupRoutes(app, { config, pool, backup, requireSuperadmin, requireRecentAuth }) {
   const repassar = async (acao) => {
     try {
@@ -54,10 +57,17 @@ export default function backupRoutes(app, { config, pool, backup, requireSuperad
     app.addHook('onClose', async () => clearInterval(vigia));
   }
 
-  app.get('/internal/admin/backup', { preValidation: so }, async () => {
+  // A página pede a senha antes de preencher (e não depois, quando o formulário se perderia): vale com folga de
+  // alguns minutos para dar tempo de preencher.
+  const senhaRecente = (request) => {
+    const at = request.session?.reauthAt;
+    return Boolean(at) && REAUTH_MINUTES * 60000 - (Date.now() - at.getTime()) > FOLGA_SENHA_MS;
+  };
+
+  app.get('/internal/admin/backup', { preValidation: so }, async (request) => {
     const estado = await repassar(() => backup.estado());
     await conferirRestauracao(estado);
-    return estado;
+    return { ...estado, senhaRecente: senhaRecente(request) };
   });
 
   app.put('/internal/admin/backup/config', {

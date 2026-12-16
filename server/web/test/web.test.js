@@ -1611,6 +1611,11 @@ describe('fluxo pelo navegador', () => {
     assert.match(chaves.body, /AGE-SECRET-KEY-1PRIVADADETESTE/);
     assert.equal(chaves.headers['cache-control'], 'no-store');
     assert.ok(!(await web.inject({ method: 'GET', url: '/admin/backup', headers: { cookie: adminCookie } })).body.includes('PRIVADADETESTE'), 'aparece uma vez só');
+    // Endereço de uma ação aberto direto (a volta da confirmação de senha): leva à página, com o aviso
+    const volta = await web.inject({ method: 'GET', url: '/admin/backup/chaves?ok=reauth_ok', headers: { cookie: adminCookie } });
+    assert.equal(volta.statusCode, 303);
+    assert.equal(volta.headers.location, '/admin/backup?ok=reauth_ok');
+    assert.equal((await web.inject({ method: 'GET', url: '/admin/backup/trava?ok=x%3Cy', headers: { cookie: adminCookie } })).headers.location, '/admin/backup');
 
     const cofre = await web.inject({ method: 'GET', url: '/admin/backup/cofre.json', headers: { cookie: adminCookie } });
     assert.equal(cofre.json().arquivos[0].caminho, 'mensal/obd-2026-12-01.dump.age');

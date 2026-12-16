@@ -128,6 +128,14 @@ export default function backupRoutes(app, { config, api, cookieName, requireAdmi
   };
 
   app.get(ROTA, { preHandler: requireAdmin }, async (request, reply) => ver(request, reply));
+  // As ações são formulários (POST). Aberto direto (a volta da confirmação de senha usa o endereço da página em que
+  // se estava, e a resposta de uma ação fica no endereço dela), o endereço leva de volta à página, com o aviso.
+  for (const a of ['config', 'chaves', 'fazer', 'testar', 'trava', 'restaurar', 'desfazer', 'apagar-anterior']) {
+    app.get(`${ROTA}/${a}`, { preHandler: requireAdmin }, async (request, reply) => {
+      const ok = String(request.query?.ok ?? '');
+      return reply.redirect(/^[a-z_]{1,40}$/.test(ok) ? `${ROTA}?ok=${ok}` : ROTA, 303);
+    });
+  }
   app.get(`${ROTA}/estado.json`, { preHandler: requireAdmin }, async (request) => {
     const e = preparar(await api(request, 'GET', '/internal/admin/backup'));
     return { trabalho: e.trabalho, ultimaRestauracao: e.ultimaRestauracao };

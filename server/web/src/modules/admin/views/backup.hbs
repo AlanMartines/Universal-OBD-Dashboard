@@ -60,6 +60,14 @@
 </div>
 {{/if}}
 
+{{#unless estado.senhaRecente}}
+<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert" id="backup-senha">
+  <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+  <span class="flex-grow-1">Para salvar a configuração, gerar chaves ou restaurar, confirme a sua senha antes de preencher: ela vale por 10 minutos.</span>
+  <a class="btn btn-warning btn-sm" href="/confirmar-senha?volta=%2Fadmin%2Fbackup"><i class="fa-solid fa-key me-1" aria-hidden="true"></i>Confirmar senha</a>
+</div>
+{{/unless}}
+
 <div class="row g-4 mb-4">
   <div class="col-xl-7">
     <section class="card h-100">
@@ -67,6 +75,7 @@
       <div class="card-body">
         <form method="post" action="/admin/backup/config" id="backup-config" autocomplete="off">
           <input type="hidden" name="_csrf" value="{{csrf}}">
+          <fieldset {{#unless estado.senhaRecente}}disabled{{/unless}}>
           <div class="form-check form-switch mb-3">
             <input class="form-check-input" type="checkbox" role="switch" id="backup-ativo" name="ativo" {{#if estado.config.ativo}}checked{{/if}}>
             <label class="form-check-label" for="backup-ativo">Backup automático todo dia</label>
@@ -119,6 +128,7 @@
             {{#if estado.config.healthcheckConfigurado}}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="backup-hc-apagar" name="apagarHealthcheck"><label class="form-check-label small" for="backup-hc-apagar">Remover o aviso externo</label></div>{{/if}}
           </div>
           <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar</button>
+          </fieldset>
         </form>
       </div>
     </section>
@@ -130,13 +140,14 @@
         <form method="post" action="/admin/backup/fazer"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-primary btn-sm" type="submit"><i class="fa-solid fa-database me-1" aria-hidden="true"></i>Fazer backup agora</button></form>
         <form method="post" action="/admin/backup/testar"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-vial-circle-check me-1" aria-hidden="true"></i>Testar o cofre</button></form>
         <form method="post" action="/admin/backup/trava"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Conferir a trava</button></form>
-        <form method="post" action="/admin/backup/chaves" data-confirm="Gerar um par de chaves novo? A chave pública atual é trocada: os próximos backups só abrem com a privada nova (guarde-a). Os backups antigos continuam abrindo com a privada antiga." data-confirm-label="Gerar" data-confirm-tone="warning"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-warning btn-sm" type="submit"><i class="fa-solid fa-key me-1" aria-hidden="true"></i>Gerar chaves</button></form>
+        <form method="post" action="/admin/backup/chaves" data-confirm="Gerar um par de chaves novo? A chave pública atual é trocada: os próximos backups só abrem com a privada nova (guarde-a). Os backups antigos continuam abrindo com a privada antiga." data-confirm-label="Gerar" data-confirm-tone="warning"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-warning btn-sm" type="submit" {{#unless estado.senhaRecente}}disabled{{/unless}}><i class="fa-solid fa-key me-1" aria-hidden="true"></i>Gerar chaves</button></form>
       </div>
     </section>
 
     <section class="card flex-grow-1">
       <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>Restaurar</h2></div>
       <div class="card-body">
+        <fieldset {{#unless estado.senhaRecente}}disabled{{/unless}}>
         <p class="small text-body-secondary">O banco atual é guardado antes (pode voltar pelo Desfazer) e trocado pelo do backup: usuários, viagens e configurações ficam como estavam no dia do backup. Depois, entre de novo com o usuário e a senha daquele dia.</p>
         <form method="post" action="/admin/backup/restaurar" id="backup-restaurar" autocomplete="off" data-confirm="Restaurar este backup? O banco atual é guardado e trocado pelo do backup; quem estiver usando o painel precisa entrar de novo." data-confirm-label="Restaurar" data-confirm-tone="danger">
           <input type="hidden" name="_csrf" value="{{csrf}}">
@@ -166,6 +177,7 @@
           <p class="small mb-2" id="backup-envio-msg" aria-live="polite"></p>
           <button class="btn btn-danger btn-sm" type="submit" id="backup-envio-botao"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>Enviar e restaurar</button>
         </form>
+        </fieldset>
       </div>
     </section>
 
@@ -174,10 +186,10 @@
       <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-box-archive me-2" aria-hidden="true"></i>Banco anterior guardado</h2></div>
       <div class="card-body">
         <p class="small text-body-secondary">O banco de antes da última restauração está guardado. Desfazer o traz de volta (e guarda o atual no lugar dele).</p>
-        <div class="d-flex flex-wrap gap-2">
+        <fieldset class="d-flex flex-wrap gap-2" {{#unless estado.senhaRecente}}disabled{{/unless}}>
           <form method="post" action="/admin/backup/desfazer" data-confirm="Voltar ao banco de antes da restauração?" data-confirm-label="Desfazer" data-confirm-tone="warning"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-warning btn-sm" type="submit"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Desfazer</button></form>
           <form method="post" action="/admin/backup/apagar-anterior" data-confirm="Apagar o banco anterior? Depois disso, a restauração não pode mais ser desfeita." data-confirm-label="Apagar" data-confirm-tone="danger"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Apagar</button></form>
-        </div>
+        </fieldset>
       </div>
     </section>
     {{/if}}

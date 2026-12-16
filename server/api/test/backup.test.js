@@ -60,6 +60,11 @@ describe('backup (painel)', () => {
     assert.equal(estado.statusCode, 200);
     assert.equal(estado.json().config.ativo, true);
     assert.equal(falso.pedidos.at(-1).auth, `Bearer ${CHAVE}`);
+    // Senha confirmada há pouco (o login conta) libera o formulário; perto de vencer, a página pede de novo antes
+    assert.equal(estado.json().senhaRecente, true);
+    await pool.query("UPDATE sessions SET reauth_at = now() - interval '8 minutes' WHERE user_id = (SELECT id FROM users WHERE username = 'raiz')");
+    assert.equal((await internal(app, 'GET', '/internal/admin/backup', { token: admin })).json().senhaRecente, false);
+    await pool.query("UPDATE sessions SET reauth_at = now() WHERE user_id = (SELECT id FROM users WHERE username = 'raiz')");
     for (const [method, url] of [['GET', '/internal/admin/backup'], ['POST', '/internal/admin/backup/run'], ['PUT', '/internal/admin/backup/config'], ['POST', '/internal/admin/backup/undo']]) {
       assert.equal((await internal(app, method, url, { token: comum, body: method === 'GET' ? undefined : {} })).statusCode, 403, url);
     }
