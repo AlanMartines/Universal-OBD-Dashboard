@@ -25,11 +25,12 @@ test('mudança válida entra; segredo vazio mantém o atual; apagar apaga', () =
 
 test('o que o painel vê não tem a chave nem o endereço do aviso externo', () => {
   const cfg = aplicarMudanca(structuredClone(PADRAO), {
-    destino: { bucket: 'obd-backup-cofre', chaveId: '0012ab', chave: 'K001segredo' }, healthcheck: 'https://hc.exemplo.org/ping/abc',
+    destino: { bucket: 'obd-backup-cofre', chaveId: '0012ab', chave: 'K001segredo' }, healthcheck: 'https://hc.exemplo.org/ping/codigo-do-aviso-7f3a',
   });
   const texto = JSON.stringify(publico(cfg));
   assert.doesNotMatch(texto, /K001segredo/);
-  assert.doesNotMatch(texto, /hc\.exemplo\.org/);
+  assert.doesNotMatch(texto, /codigo-do-aviso-7f3a/);
+  assert.ok(!publico(cfg).healthcheck);
   assert.equal(publico(cfg).destino.chaveConfigurada, true);
   assert.equal(publico(cfg).healthcheckConfigurado, true);
 });
