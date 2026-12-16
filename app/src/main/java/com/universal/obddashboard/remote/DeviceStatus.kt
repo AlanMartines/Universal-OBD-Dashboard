@@ -141,6 +141,9 @@ object DeviceStatus {
         i.uptimeS?.let { put("uptimeS", it) }
         put("restarts", i.restarts)
         i.abnormalRestarts?.let { put("abnormalRestarts", it) }
+        // Velocidade da escuta (firmware 3.1: achada sozinha ou fixada no app)
+        i.bitrateKbps?.takeIf { it > 0 && it <= 1000 }?.let { put("bitrateKbps", it) }
+        i.bitrateMode?.takeIf { it == "auto" || it == "fixa" || it == "procurando" }?.let { put("bitrateMode", it) }
         i.frames?.let { put("frames", it) }
         i.lost?.let { put("lost", it) }
         i.busErrors?.let { put("busErrors", it) }

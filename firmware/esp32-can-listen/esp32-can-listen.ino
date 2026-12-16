@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.0.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.1.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -13,9 +13,9 @@
  * Linhas começadas por '#' são mensagens de estado. As linhas são as mesmas da 1.7 (o app lê todas
  * igual); a 2.0 só acrescenta "# saude ...", que o app ignora e as gravações de diagnóstico guardam.
  *
- * Pelo Bluetooth, o programa só aceita três comandos: a senha da conexão (2.7), a troca dela e a atualização do
- * próprio firmware pelo app (2.6), esta só com uma imagem assinada pela chave do projeto. Pela USB, só a volta da
- * senha à de fábrica. O resto que chega é ignorado. Nenhum comando chega à rede CAN.
+ * Pelo Bluetooth, o programa só aceita quatro comandos: a senha da conexão (2.7), a troca dela, a velocidade da escuta
+ * (3.1) e a atualização do próprio firmware pelo app (2.6), esta só com uma imagem assinada pela chave do projeto. Pela
+ * USB, só a volta da senha à de fábrica. O resto que chega é ignorado. Nenhum comando chega à rede CAN.
  *
  * O que muda da 1.7 (a 1.7 fica em firmware/esp32-can-listen-1_7, para voltar se precisar):
  * - Cada função na sua tarefa (FreeRTOS), e uma não atrasa a outra:
@@ -102,6 +102,20 @@
  *   ota_voltou. Se um dia o programa passar de 1,9 MB, volta-se ao Huge APP: sem ota=1, o app não oferece nada e a
  *   gravação volta a ser só pelo cabo.
  *
+ * O que muda da 3.0 (velocidade automática da rede):
+ * - Até a 3.0, a escuta ficava sempre em 50 kbps (a rede do painel do Uno). Agora ela procura a velocidade sozinha,
+ *   sempre em listen-only (sem ACK, sem quadro de erro, sem transmitir): começa pela última que deu certo (gravada na
+ *   NVS, área "escuta", chave "vel"; 50 kbps na primeira vez) e, se a rede tiver atividade com erros e sem quadros
+ *   válidos, passa para a próxima de VELOCIDADES (500, 250, 125, 100, 95,2, 83,3, 50 e 33,3 kbps), uma janela de
+ *   VEL_JANELA_MS em cada. Fica na que receber VEL_QUADROS_MIN quadros válidos (CRC conferido pelo próprio TWAI) sem
+ *   mais erros que quadros. Rede quieta (carro dormindo) não ensina nada: a escuta fica onde está.
+ * - Na escuta já achada, VEL_PERDIDA_MS só com erros e nenhum quadro (outra rede, outra velocidade) recomeça a procura.
+ * - "VELOCIDADE <kbps>" (com a senha aceita) fixa uma velocidade da lista e não procura mais; "VELOCIDADE AUTO" volta à
+ *   procura. Fica na NVS (chave "vel_fixa"). Respostas: "# velocidade fixa 50 kbps", "# velocidade automatica" ou
+ *   "# velocidade erro motivo=valor". O comando só muda como o próprio ESP32 escuta: nada sai para a rede.
+ * - Linhas: "# velocidade procurando" ao começar a procura; "# listen-only 50 kbps auto" (ou "fixa") ao escutar numa
+ *   velocidade, no lugar do antigo "# listen-only 50 kbps"; na "# saude", kbps=50 vel=auto (fixa ou procurando).
+ *
  * O que muda da 2.9 (LEDs da atualização pelo app; as linhas são as mesmas):
  * - Enquanto recebe e grava a versão nova, o tricolor alterna azul e verde a cada OTA_LED_MS (o azul da placa acende
  *   junto com o azul), em vez de ficar no estado de "sem app".
@@ -164,11 +178,13 @@
  *     fila_cheia=0 reinicios_can=0 i2c_rec=0 falsos_despertares=0 motivo=energia reinicios_anormais=0
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0 senha=padrao
- *     bmp_descartes=0 (2.8) bt_rx_perdidos=0 (2.9)
+ *     bmp_descartes=0 (2.8) bt_rx_perdidos=0 (2.9) kbps=50 vel=auto (3.1)
  * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
  *   # ota erro motivo=sha / # ota confirmada
  * Senha do Bluetooth (2.7): # senha pedida v=2.7 / # senha ok senha=padrao / # senha errada / # senha espera s=60 /
  *   # senha trocada senha=propria / # senha erro motivo=formato
+ * Velocidade da rede (3.1): # velocidade procurando / # listen-only 50 kbps auto / # listen-only 33.3 kbps fixa /
+ *   # velocidade fixa 33.3 kbps / # velocidade automatica / # velocidade erro motivo=valor
  *
  * LEDs de estado: os mesmos da 1.7 (azul da placa no D2 e o tricolor opcional: comum D18, R TX2, G RX2, B D4).
  * Atualização pelo app (3.0): azul e verde alternando enquanto grava; vermelho aceso por 5 s se ela falhar.
@@ -201,7 +217,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "3.0"
+#define VERSAO "3.1"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -478,12 +494,92 @@ void wdtConfigura() {
 }
 
 // ---------------------------------------------------------------- Rede CAN
+// Velocidades da procura automática (3.1), todas com 20 quanta (tseg1 15, tseg2 4, sjw 3, ponto de amostragem em 80 %,
+// como as macros do driver) e o divisor do relógio de 80 MHz (par, até 128). 95,2 kbps sai de 80 MHz / 42 / 20.
+struct Velocidade {
+  uint32_t bps;
+  uint32_t brp;
+};
+const Velocidade VELOCIDADES[] = {{500000, 8},  {250000, 16}, {125000, 32}, {100000, 40},
+                                  {95238, 42},  {83333, 48},  {50000, 80},  {33333, 120}};
+const size_t VEL_N = sizeof(VELOCIDADES) / sizeof(VELOCIDADES[0]);
+const uint32_t VEL_PADRAO = 50000;          // a primeira tentativa, antes de a NVS guardar alguma
+const uint32_t VEL_JANELA_MS = 1500;        // tempo em cada velocidade durante a procura
+const uint32_t VEL_QUADROS_MIN = 3;         // quadros válidos para ficar numa velocidade
+const uint32_t VEL_PERDIDA_MS = 5000;       // na velocidade achada: tanto tempo só com erros recomeça a procura
+const uint32_t VEL_PERDIDA_ERROS = 20;
+
+std::atomic<uint32_t> velBps{VEL_PADRAO};
+std::atomic<bool> velFixa{false};
+std::atomic<bool> velProcurando{false};
+std::atomic<uint32_t> velPedido{0};         // do supervisor para a tarefa CAN: 0 nada, 1 automática, outro = bps fixo
+Preferences velNvs;
+
+int velIndice(uint32_t bps) {
+  for (size_t i = 0; i < VEL_N; i++)
+    if (VELOCIDADES[i].bps == bps) return (int)i;
+  return -1;
+}
+
+// "50", "33.3", "83.3", "95.2": o mesmo texto das linhas e do comando.
+void velTexto(uint32_t bps, char *buf, size_t tam) {
+  if (bps % 1000 == 0) snprintf(buf, tam, "%lu", (unsigned long)(bps / 1000));
+  else snprintf(buf, tam, "%lu.%lu", (unsigned long)(bps / 1000), (unsigned long)(bps % 1000 / 100));
+}
+
+// Texto do comando ("33.3" ou "33,3") para bps; 0 se não está na lista.
+uint32_t velDeTexto(const char *t) {
+  char limpo[8];
+  size_t n = 0;
+  for (; t[n] && n < sizeof(limpo) - 1; n++) limpo[n] = t[n] == ',' ? '.' : t[n];
+  if (t[n]) return 0;
+  limpo[n] = 0;
+  char buf[8];
+  for (size_t i = 0; i < VEL_N; i++) {
+    velTexto(VELOCIDADES[i].bps, buf, sizeof(buf));
+    if (strcmp(buf, limpo) == 0) return VELOCIDADES[i].bps;
+  }
+  return 0;
+}
+
+// Lê da NVS a velocidade fixa (se houver) e a última achada.
+void velInicio() {
+  if (!velNvs.begin("escuta", true)) return;   // primeira vez: a área ainda não existe
+  uint32_t fixa = velNvs.getUInt("vel_fixa", 0);
+  uint32_t ultima = velNvs.getUInt("vel", 0);
+  velNvs.end();
+  if (velIndice(fixa) >= 0) {
+    velBps = fixa;
+    velFixa = true;
+  } else if (velIndice(ultima) >= 0) {
+    velBps = ultima;
+  }
+}
+
+void velGrava(const char *chave, uint32_t bps) {
+  if (!velNvs.begin("escuta", false)) return;
+  if (velNvs.getUInt(chave, 0xFFFFFFFF) != bps) velNvs.putUInt(chave, bps);   // só grava se mudou (poupa a flash)
+  velNvs.end();
+}
+
+void velAnuncia() {
+  char v[8], line[48];
+  velTexto(velBps, v, sizeof(v));
+  snprintf(line, sizeof(line), "# listen-only %s kbps %s", v, velFixa ? "fixa" : "auto");
+  sendLine(line);
+}
+
 bool canInicia() {
   twai_general_config_t general = TWAI_GENERAL_CONFIG_DEFAULT(TX_PIN, RX_PIN, TWAI_MODE_LISTEN_ONLY);
   general.tx_queue_len = 0;   // sem fila, o driver recusa qualquer transmissão
   general.rx_queue_len = 128;
   general.alerts_enabled = TWAI_ALERT_BUS_ERROR | TWAI_ALERT_RX_QUEUE_FULL | TWAI_ALERT_ERR_PASS | TWAI_ALERT_BUS_OFF;
-  twai_timing_config_t timing = TWAI_TIMING_CONFIG_50KBITS();   // ajuste à rede do seu carro (veiculos/)
+  twai_timing_config_t timing = TWAI_TIMING_CONFIG_50KBITS();   // 20 quanta; o divisor vem da velocidade escolhida
+  int i = velIndice(velBps);
+  timing.brp = VELOCIDADES[i < 0 ? velIndice(VEL_PADRAO) : i].brp;
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  timing.quanta_resolution_hz = 0;   // com resolução diferente de 0, o driver ignora o brp e calcula o divisor por ela
+#endif
   twai_filter_config_t filter = TWAI_FILTER_CONFIG_ACCEPT_ALL();
   if (twai_driver_install(&general, &timing, &filter) != ESP_OK) return false;
   if (twai_start() != ESP_OK) {
@@ -531,12 +627,65 @@ int formataQuadro(const twai_message_t &m, char *line, size_t tam) {
   return n;
 }
 
+// Erros de recepção contados pelo driver desde que a escuta (re)começou.
+uint32_t canErros() {
+  twai_status_info_t st = {};
+  return twai_get_status_info(&st) == ESP_OK ? st.bus_error_count : 0;
+}
+
+// Só a tarefa CAN mexe no driver. Troca a velocidade da escuta (sempre listen-only); false se o TWAI não subiu.
+bool velTroca(uint32_t bps) {
+  canPara();
+  velBps = bps;
+  return canInicia();
+}
+
 void tarefaCan(void *) {
   esp_task_wdt_add(NULL);
   uint32_t ultimaConferencia = millis();
+  bool canAtivo = true;   // o setup já iniciou a escuta
+  // Janela da procura (ou da vigia da velocidade achada): quadros e erros no começo dela
+  uint32_t janelaEm = millis(), janelaQuadros = quadros, janelaErros = canErros();
+  uint8_t janelasComQuadros = 0;   // janelas seguidas na mesma velocidade com poucos quadros, sem decidir
+  auto janelaNova = [&]() {
+    janelaEm = millis();
+    janelaQuadros = quadros;
+    janelaErros = canErros();
+  };
+  auto mudaPara = [&](uint32_t bps) {
+    canAtivo = velTroca(bps);
+    janelasComQuadros = 0;
+    janelaNova();
+  };
   for (;;) {
     if (pedidoDormir) paraParaDormir(PARADA_CAN);
     esp_task_wdt_reset();
+
+    // Pedido do app ("VELOCIDADE ...", já conferido e gravado pelo supervisor)
+    uint32_t pedido = velPedido.exchange(0);
+    if (pedido == 1) {
+      velFixa = false;
+      velProcurando = true;
+      sendLine("# velocidade procurando");
+      janelasComQuadros = 0;
+      janelaNova();
+    } else if (pedido) {
+      velFixa = true;
+      velProcurando = false;
+      mudaPara(pedido);
+      if (canAtivo) velAnuncia();
+    }
+
+    if (!canAtivo) {
+      // O TWAI não subiu na última troca: tenta de novo a cada 1 s, sem girar à toa
+      vTaskDelay(pdMS_TO_TICKS(100));
+      if (millis() - ultimaConferencia >= 1000) {
+        ultimaConferencia = millis();
+        mudaPara(velBps);
+      }
+      continue;
+    }
+
     uint32_t alertas = 0;
     if (twai_read_alerts(&alertas, 0) == ESP_OK) {
       if (alertas & TWAI_ALERT_BUS_ERROR) alertasErro++;
@@ -553,13 +702,45 @@ void tarefaCan(void *) {
         if (!saida(line, n, false)) descartados++;
       } while (twai_receive(&m, 0) == ESP_OK);
     }
+
+    // Velocidade automática (3.1): só olha, nunca transmite. Quadro recebido já passou pelo CRC do próprio TWAI.
+    uint32_t agora = millis();
+    if (!velFixa && agora - janelaEm >= (velProcurando ? VEL_JANELA_MS : VEL_PERDIDA_MS)) {
+      uint32_t q = quadros - janelaQuadros;
+      uint32_t e = canErros() - janelaErros;
+      if (velProcurando) {
+        if (q >= VEL_QUADROS_MIN && e <= q) {
+          velProcurando = false;   // achou: fica nesta e guarda para o próximo início
+          velGrava("vel", velBps);
+          velAnuncia();
+          janelaNova();
+        } else if (q > 0 && e <= q && ++janelasComQuadros < 3) {
+          janelaNova();            // poucos quadros, sem erros demais: mais uma janela antes de decidir
+        } else if (q == 0 && e == 0) {
+          janelaNova();            // rede quieta: nada a aprender, fica onde está
+        } else {
+          int i = velIndice(velBps);
+          mudaPara(VELOCIDADES[(i < 0 ? 0 : i + 1) % VEL_N].bps);
+        }
+      } else {
+        if (q == 0 && e >= VEL_PERDIDA_ERROS) {
+          velProcurando = true;    // só erros na velocidade achada: a rede mudou, procura de novo
+          sendLine("# velocidade procurando");
+          int i = velIndice(velBps);
+          mudaPara(VELOCIDADES[(i < 0 ? 0 : i + 1) % VEL_N].bps);
+        } else {
+          janelaNova();
+        }
+      }
+    }
+
     // A cada 1 s: o TWAI segue rodando? Se não (só por ruído forte), reinicia a escuta.
     if (millis() - ultimaConferencia >= 1000) {
       ultimaConferencia = millis();
       twai_status_info_t st = {};
       if (twai_get_status_info(&st) == ESP_OK && st.state != TWAI_STATE_RUNNING) {
-        canPara();
-        if (canInicia()) {
+        mudaPara(velBps);
+        if (canAtivo) {
           reiniciosCan++;
           sendLine("# rede CAN reiniciada (listen-only)");
         }
@@ -1754,6 +1935,28 @@ void usbEntrada() {
   }
 }
 
+// "VELOCIDADE AUTO" ou "VELOCIDADE <kbps>" (3.1): grava a escolha e pede a troca à tarefa CAN. Só muda como o ESP32
+// escuta; nada sai para a rede.
+void velComando(const char *v) {
+  char line[48], t[8];
+  if (strcmp(v, "AUTO") == 0) {
+    velGrava("vel_fixa", 0);
+    sendLine("# velocidade automatica");
+    velPedido = 1;
+    return;
+  }
+  uint32_t bps = velDeTexto(v);
+  if (!bps) {
+    sendLine("# velocidade erro motivo=valor");
+    return;
+  }
+  velGrava("vel_fixa", bps);
+  velTexto(bps, t, sizeof(t));
+  snprintf(line, sizeof(line), "# velocidade fixa %s kbps", t);
+  sendLine(line);
+  velPedido = bps;
+}
+
 // Supervisor: junta o que chega pelo Bluetooth numa linha. Antes da senha certa, só "SENHA <senha>" vale; depois,
 // "SENHA-NOVA <nova>" e "OTA ...". Uma linha longa demais é descartada inteira.
 void btEntrada() {
@@ -1777,6 +1980,8 @@ void btEntrada() {
           if (strncmp(linha, "SENHA ", 6) == 0) senhaConfere(linha + 6);
         } else if (strncmp(linha, "SENHA-NOVA ", 11) == 0) {
           senhaTroca(linha + 11);
+        } else if (strncmp(linha, "VELOCIDADE ", 11) == 0) {
+          velComando(linha + 11);
         } else if (strncmp(linha, "OTA ", 4) == 0) {
           otaExecuta(linha);
           return;
@@ -1850,8 +2055,14 @@ void setup() {
   lsmBegin(false);
   magBegin(false);
 
+  velInicio();   // 3.1: a velocidade fixa ou a última achada (50 kbps na primeira vez)
   if (!canInicia()) halt("TWAI nao iniciou");
-  sendLine("# listen-only 50 kbps");
+  if (velFixa) {
+    velAnuncia();
+  } else {
+    velProcurando = true;   // confirma a última achada (ou procura outra) antes de dizer a velocidade
+    sendLine("# velocidade procurando");
+  }
   ultimoQuadro = millis();
 
   xTaskCreatePinnedToCore(tarefaCan, "can", 4096, nullptr, 6, &tarefaCanH, 1);
@@ -1876,7 +2087,9 @@ void loop() {
     lastStats = now;
     twai_status_info_t st = {};
     twai_get_status_info(&st);
-    char line[512];
+    char velAgora[8];
+    velTexto(velBps, velAgora, sizeof(velAgora));
+    char line[560];
     // Mesma linha da 1.7 (o app lê exatamente assim): perdidos soma os do TWAI e os que não couberam no buffer
     snprintf(line, sizeof(line), "# stats quadros=%lu perdidos=%lu erros=%lu", (unsigned long)quadros,
              (unsigned long)(st.rx_missed_count + st.rx_overrun_count + descartados), (unsigned long)st.bus_error_count);
@@ -1886,7 +2099,7 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu bt_rx_perdidos=%lu",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu bt_rx_perdidos=%lu kbps=%s vel=%s",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -1897,7 +2110,8 @@ void loop() {
              (unsigned long)btBytes.exchange(0), (unsigned long)btFalhas.exchange(0), (unsigned long)st.rx_missed_count,
              (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
              otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao",
-             (unsigned long)bmpDescartes, (unsigned long)btEntradaPerdidos.load());
+             (unsigned long)bmpDescartes, (unsigned long)btEntradaPerdidos.load(), velAgora,
+             velProcurando ? "procurando" : velFixa ? "fixa" : "auto");
     sendLine(line);
   }
   delay(10);

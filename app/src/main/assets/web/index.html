@@ -700,6 +700,29 @@
                 </div>
                 <p id="senha-msg" class="small" aria-live="polite"></p>
               </div>
+              <div id="vel-box" class="fw-box" hidden>
+                <span class="label">Velocidade da rede</span>
+                <p id="vel-situacao" class="small"></p>
+                <p class="muted small">Com o firmware 3.1 ou mais novo, o ESP32 acha a velocidade da rede sozinho, sempre só escutando (nada é enviado ao carro). Fixe uma só se a automática não achar a rede.</p>
+                <label>Velocidade da escuta
+                  <select id="vel-escolha">
+                    <option value="auto">Automática</option>
+                    <option value="33.3">33,3 kbps</option>
+                    <option value="50">50 kbps</option>
+                    <option value="83.3">83,3 kbps</option>
+                    <option value="95.2">95,2 kbps</option>
+                    <option value="100">100 kbps</option>
+                    <option value="125">125 kbps</option>
+                    <option value="250">250 kbps</option>
+                    <option value="500">500 kbps</option>
+                  </select>
+                </label>
+                <div class="row">
+                  <button id="vel-aplicar" class="btn" type="button">Aplicar</button>
+                </div>
+                <p id="vel-dica" class="muted small" hidden>Para mudar, a escuta precisa estar conectada (durante uma captura, firmware 3.1 ou mais novo) com a senha aceita.</p>
+                <p id="vel-msg" class="small" aria-live="polite"></p>
+              </div>
             </div>
           </div>
           <div class="col">
@@ -1314,6 +1337,7 @@
   <script src="app-direcao.js"></script>
   <script src="app-firmware.js"></script>
   <script src="app-senha.js"></script>
+  <script src="app-velocidade.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

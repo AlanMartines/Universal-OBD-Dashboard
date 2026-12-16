@@ -1,8 +1,25 @@
 # esp32-can-listen
 
-Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), a 50 kbit/s. Manda os quadros pela USB e pelo Bluetooth clássico, no mesmo formato do `arduino-can-listen`. Por isso, o `roteiro.py` e o `can_capture.py` funcionam com ele pela USB.
+Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), na velocidade da rede do carro, achada sozinha (da 3.1 em diante; até a 3.0, sempre 50 kbit/s). Manda os quadros pela USB e pelo Bluetooth clássico, no mesmo formato do `arduino-can-listen`. Por isso, o `roteiro.py` e o `can_capture.py` funcionam com ele pela USB.
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
+
+## Versão 3.1: velocidade automática da rede
+
+Até a 3.0, a escuta ficava sempre em 50 kbit/s, a velocidade da rede do painel do Uno. A 3.1 acha a velocidade sozinha, sempre em listen-only: o TWAI não manda ACK nem quadro de erro, e nada é transmitido durante a procura.
+
+- **Lista:** 500, 250, 125, 100, 95,2, 83,3, 50 e 33,3 kbit/s (tabela `VELOCIDADES`), todas com 20 quanta e o ponto de amostragem em 80 %, como as do driver.
+- **Começo:** pela última que deu certo, gravada na NVS (área `escuta`, chave `vel`); na primeira vez, 50 kbit/s. Sai `# velocidade procurando`.
+- **Decisão, a cada janela de 1,5 s (`VEL_JANELA_MS`):**
+  - com pelo menos 3 quadros válidos e não mais erros que quadros, fica nela e grava (`# listen-only 50 kbps auto`);
+  - rede quieta (sem quadro e sem erro, carro dormindo) não ensina nada: continua onde está;
+  - atividade com erros e sem quadros: passa para a próxima da lista.
+  O CRC de cada quadro é conferido pelo próprio TWAI: na velocidade errada não chegam quadros válidos.
+- **Rede que muda:** já na velocidade achada, 5 s só com erros e nenhum quadro (`VEL_PERDIDA_MS`) recomeçam a procura.
+- **Fixar pelo app:** `VELOCIDADE <kbps>` (com a senha aceita; por exemplo `VELOCIDADE 33.3`) fixa uma da lista e não procura mais; `VELOCIDADE AUTO` volta à procura. Fica na NVS (chave `vel_fixa`). Respostas: `# velocidade fixa 33.3 kbps`, `# velocidade automatica` ou `# velocidade erro motivo=valor`. O comando só muda como o ESP32 escuta: nada sai para a rede. No app, fica em *Ajustes → Conexões → Escuta CAN → Velocidade da rede*.
+- **Na `# saude`:** `kbps=50 vel=auto` (`fixa` ou `procurando`).
+
+No Uno, a primeira janela já acha os 50 kbit/s. Com a 3.0 no ESP32, a 3.1 vai pelo app.
 
 ## Versão 3.0: LEDs da atualização pelo app
 
@@ -264,7 +281,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.0` e `# listen-only 50 kbps`. O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.1` e, com o carro ligado, `# listen-only 50 kbps auto` (sem rede, fica em `# velocidade procurando`). O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 

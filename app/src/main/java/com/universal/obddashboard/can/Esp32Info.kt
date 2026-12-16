@@ -7,7 +7,13 @@ package com.universal.obddashboard.can
  */
 data class Esp32Info(
     val firmware: String? = null,
-    val bitrateKbps: Int? = null,
+    /** Velocidade em que a escuta está (33,3, 50, 83,3, 95,2, 100, 125, 250 ou 500 kbps); null antes de saber. */
+    val bitrateKbps: Double? = null,
+    /**
+     * Como a velocidade foi escolhida (firmware 3.1): "auto" (achada sozinha), "fixa" (escolhida no app) ou "procurando"
+     * (ainda testando as velocidades); null no firmware até 3.0, sempre em 50 kbps.
+     */
+    val bitrateMode: String? = null,
     /** "ok", "ausente" ou "sem resposta"; null = ainda não informado. */
     val bmp: String? = null,
     val lsm: String? = null,
@@ -86,7 +92,10 @@ data class Esp32Info(
 
     companion object {
         private val VERSION = Regex("^# esp32-can-listen (\\S+)$")
-        private val BITRATE = Regex("^# listen-only (\\d+) kbps$")
+        private val BITRATE = Regex("^# listen-only (\\d{1,3}(?:\\.\\d)?) kbps(?: (auto|fixa))?$")
+        private val KBPS = Regex("^\\d{1,3}(?:\\.\\d)?$")
+        private val MODES = setOf("auto", "fixa", "procurando")
+        private fun kbps(v: String?): Double? = v?.takeIf { KBPS.matches(it) }?.toDouble()?.takeIf { it > 0 }
         private val STATS = Regex("^# stats quadros=(\\d+) perdidos=(\\d+) erros=(\\d+)$")
         private val SENSOR = Regex("^# (bmp180|lsm6ds3) (ok|ausente|sem resposta)\\b.*$")
         private val MAG = Regex("^# mag (ok|ausente|sem resposta)(?: (qmc5883l|qmc5883p|hmc5883l)\\b)?.*$")
@@ -123,7 +132,10 @@ data class Esp32Info(
                     bootReason = null, uptimeS = null,
                 )
             }
-            BITRATE.matchEntire(l)?.let { return cur.copy(bitrateKbps = it.groupValues[1].toInt()) }
+            BITRATE.matchEntire(l)?.let {
+                return cur.copy(bitrateKbps = kbps(it.groupValues[1]), bitrateMode = it.groupValues[2].ifEmpty { null })
+            }
+            if (l == "# velocidade procurando") return cur.copy(bitrateMode = "procurando")
             SENSOR.matchEntire(l)?.let { m ->
                 return if (m.groupValues[1] == "bmp180") cur.copy(bmp = m.groupValues[2]) else cur.copy(lsm = m.groupValues[2])
             }
@@ -166,6 +178,9 @@ data class Esp32Info(
                     otaEstado = word(f["ota_estado"]),
                     otaVoltou = f["ota_voltou"]?.let { it == "1" },
                     senhaPadrao = when (f["senha"]) { "padrao" -> true; "propria" -> false; else -> null },
+                    // Velocidade da escuta (firmware 3.1); sem os campos, fica a da linha "# listen-only"
+                    bitrateKbps = kbps(f["kbps"]) ?: cur.bitrateKbps,
+                    bitrateMode = f["vel"]?.takeIf { it in MODES } ?: cur.bitrateMode,
                 )
             }
             if (l.startsWith("# inicio ")) {

@@ -14,10 +14,31 @@ class Esp32InfoTest {
     @Test fun bootLines() {
         val i = feed(0L to "# esp32-can-listen 1.4", 1L to "# listen-only 50 kbps", 2L to "# bmp180 ok", 3L to "# lsm6ds3 ok em 0x6A (id 0x69)")
         assertEquals("1.4", i.firmware)
-        assertEquals(50, i.bitrateKbps)
+        assertEquals(50.0, i.bitrateKbps!!, 0.0)
+        assertNull("firmware até 3.0: sem modo", i.bitrateMode)
         assertEquals("ok", i.bmp)
         assertEquals("ok", i.lsm)
         assertEquals(0, i.restarts)
+    }
+
+    @Test fun velocidadeAutomatica() {
+        // Firmware 3.1: procura, acha e diz o modo; velocidade com decimal
+        val procurando = feed(0L to "# esp32-can-listen 3.1", 1L to "# velocidade procurando")
+        assertEquals("procurando", procurando.bitrateMode)
+        assertNull(procurando.bitrateKbps)
+        val achou = Esp32Info.apply(procurando, "# listen-only 33.3 kbps auto", 2L, 0L)!!
+        assertEquals(33.3, achou.bitrateKbps!!, 0.001)
+        assertEquals("auto", achou.bitrateMode)
+        assertEquals("fixa", feed(0L to "# listen-only 500 kbps fixa").bitrateMode)
+        // A "# saude" traz os dois (quem conecta depois não vê a linha "# listen-only")
+        val saude = feed(0L to "# saude v=3.1 ligado=10s bt_engasgos=0 kbps=83.3 vel=auto")
+        assertEquals(83.3, saude.bitrateKbps!!, 0.001)
+        assertEquals("auto", saude.bitrateMode)
+        // Valor estranho não entra
+        val ruim = feed(0L to "# listen-only 50 kbps fixa", 1L to "# saude v=3.1 ligado=10s kbps=abc vel=talvez")
+        assertEquals(50.0, ruim.bitrateKbps!!, 0.0)
+        assertEquals("fixa", ruim.bitrateMode)
+        assertNull(Esp32Info.apply(Esp32Info(), "# listen-only 50 kbps qualquer", 0L, 0L)?.bitrateKbps)
     }
 
     @Test fun magnetometerStatusAndModel() {

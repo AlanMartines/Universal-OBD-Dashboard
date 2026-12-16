@@ -94,6 +94,33 @@ class FirmwareBridge(private val activity: MainActivity) {
         return JSONObject().put("ok", true).put("mensagem", "Senha salva. O app usa esta senha na próxima conexão com a escuta.").toString()
     }
 
+    /**
+     * Velocidade da escuta do veículo selecionado, para o cartão: {kbps (ou null), modo ("auto", "fixa", "procurando" ou
+     * null), perfilKbps (a do perfil do carro, ou null), conectada, podeMudar, firmware}.
+     */
+    @JavascriptInterface
+    fun getEscutaVelocidade(): String {
+        val vid = Vehicles.selectedId(activity)
+        val ativa = CanListenLink.ativa?.takeIf { it.vehicleId == vid }
+        val i = ativa?.info
+        val perfil = runCatching { activity.currentProfile().profile.canListen?.bitrateKbps }.getOrNull()
+        fun s(v: Any?): Any = v ?: JSONObject.NULL
+        return JSONObject()
+            .put("kbps", s(i?.bitrateKbps)).put("modo", s(i?.bitrateMode)).put("perfilKbps", s(perfil))
+            .put("conectada", ativa != null).put("podeMudar", ativa?.podeMudarVelocidade() == true)
+            .put("firmware", s(i?.firmware))
+            .toString()
+    }
+
+    /** Fixa a velocidade da escuta ("50", "33.3"...) ou volta à automática ("auto"); responde no fim: {ok, mensagem}. */
+    @JavascriptInterface
+    fun mudarEscutaVelocidade(requestId: String, valor: String) = activity.answerAsync(requestId) {
+        val link = CanListenLink.ativa?.takeIf { it.vehicleId == Vehicles.selectedId(activity) }
+        val (ok, mensagem) = link?.mudarVelocidade(valor)
+            ?: (false to "Para mudar, a escuta precisa estar conectada com a senha aceita.")
+        JSONObject().put("ok", ok).put("mensagem", mensagem).toString()
+    }
+
     /** Troca a senha no ESP32 pela conexão da escuta em andamento e responde no fim (window.onBridgeResult): {ok, mensagem}. */
     @JavascriptInterface
     fun trocarEscutaSenha(requestId: String, nova: String, repetida: String) = activity.answerAsync(requestId) {

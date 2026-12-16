@@ -534,6 +534,7 @@ class MainActivity : ComponentActivity() {
             .put("canLink", s.canLink ?: JSONObject.NULL)
             .put("canInfo", s.canInfo?.let { i ->
                 JSONObject().put("firmware", i.firmware ?: JSONObject.NULL).put("bitrateKbps", i.bitrateKbps ?: JSONObject.NULL)
+                    .put("bitrateMode", i.bitrateMode ?: JSONObject.NULL)
                     .put("bmp", i.bmp ?: JSONObject.NULL).put("lsm", i.lsm ?: JSONObject.NULL)
                     .put("mag", i.mag ?: JSONObject.NULL).put("magChip", i.magChip ?: JSONObject.NULL)
                     .put("batt", i.batt ?: JSONObject.NULL)

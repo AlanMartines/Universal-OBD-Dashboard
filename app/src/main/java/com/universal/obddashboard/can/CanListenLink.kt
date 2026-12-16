@@ -19,6 +19,8 @@ import java.io.IOException
  * O que o app escreve ao ESP32, e só nesta conexão:
  * - `SENHA <senha>`, uma vez, depois de o ESP32 pedir (`# senha pedida`, firmware 2.7 ou mais novo);
  * - `SENHA-NOVA <nova>`, quando a pessoa pede a troca ([trocarSenha]) e a senha desta conexão já foi aceita.
+ * - `VELOCIDADE AUTO` ou `VELOCIDADE <kbps>` (firmware 3.1), quando a pessoa muda a velocidade da escuta
+ *   ([mudarVelocidade]) e a senha desta conexão já foi aceita. Só muda como o ESP32 escuta.
  * Trava de segurança: o ELM327 nunca manda `# senha pedida`, então o app nunca escreve no adaptador OBD por aqui
  * ([EscutaSenha.Sessao]). Firmware até 2.6 não pede senha: o app não manda nada. O que o app manda nunca vai à
  * gravação de diagnóstico ([onRaw] só recebe as linhas que chegam) nem ao log.
@@ -97,6 +99,40 @@ class CanListenLink(
             ?: (false to "O ESP32 não respondeu à troca. Se a escuta deixar de conectar, digite a senha nova em “Senha que o app usa”.")
     }
 
+    /** Resposta do comando de velocidade em andamento ([mudarVelocidade]). */
+    @Volatile private var velocidadeResposta: CompletableDeferred<Pair<Boolean, String>>? = null
+
+    /** Conectada com a senha aceita e firmware 3.1 ou mais novo: dá para mudar a velocidade da escuta agora. */
+    fun podeMudarVelocidade(): Boolean =
+        sessao?.let { it.pedida && it.aceita } == true && activeSerial != null && EscutaVelocidade.aceita(info.firmware)
+
+    /**
+     * Fixa a velocidade da escuta no ESP32 ou volta à automática ("auto") e espera a resposta (até [TROCA_ESPERA_MS]).
+     * Só muda como o ESP32 escuta: nada vai à rede do carro. Devolve (ok, mensagem para a tela).
+     */
+    suspend fun mudarVelocidade(valor: String): Pair<Boolean, String> {
+        if (EscutaVelocidade.normaliza(valor) == null) return false to "Escolha uma velocidade da lista."
+        val serial = activeSerial
+        if (serial == null || !podeMudarVelocidade()) {
+            return false to "Para mudar, a escuta precisa estar conectada (firmware ${EscutaVelocidade.FIRMWARE_MIN} ou mais novo) com a senha aceita."
+        }
+        val d = CompletableDeferred<Pair<Boolean, String>>()
+        velocidadeResposta = d
+        try {
+            withContext(Dispatchers.IO) { serial.writeEscutaLine(EscutaVelocidade.linha(valor)) }
+        } catch (e: IOException) {
+            velocidadeResposta = null
+            return false to "A conexão com a escuta caiu. A velocidade não mudou."
+        }
+        return withTimeoutOrNull(TROCA_ESPERA_MS) { d.await() } ?: (false to "O ESP32 não respondeu. Confira a velocidade no cartão da escuta.")
+    }
+
+    private fun handleVelocidade(line: String) {
+        val r = EscutaVelocidade.resposta(line) ?: return
+        velocidadeResposta?.complete((r !is EscutaVelocidade.Resposta.Erro) to EscutaVelocidade.mensagem(r))
+        velocidadeResposta = null
+    }
+
     /** Respostas "# senha ...": manda a senha quando pedida, guarda a nova quando trocada, avisa a tela. */
     private fun handleSenha(line: String) {
         val s = sessao ?: return
@@ -142,6 +178,7 @@ class CanListenLink(
     private fun handle(line: String) {
         onRaw?.invoke(line)
         if (line.startsWith("# senha")) handleSenha(line)
+        if (line.startsWith("# velocidade ")) handleVelocidade(line)
         val now = System.currentTimeMillis()
         meter.take(now)?.let { w ->
             info = info.withLink(w)

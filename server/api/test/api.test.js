@@ -2034,7 +2034,7 @@ describe('API', () => {
         appVersion: '0.9.119',
         adapter: { firmware: '2.5', bootReason: 'energia', elf: '1a2b3c4d', idf: 'v5.1.4', core: '3.0.7', uptimeS: 3600,
           restarts: 0, abnormalRestarts: 1, lost: 0, bmp: 'ok', lsm: 'ok', mag: 'ausente', batt: 'ok', resting: false, seenAt: Date.now(),
-          ota: true, particao: 'app0', otaEstado: 'ok', otaVoltou: false, senhaPadrao: true },
+          ota: true, particao: 'app0', otaEstado: 'ok', otaVoltou: false, senhaPadrao: true, bitrateKbps: 33.3, bitrateMode: 'auto' },
         fault: { task: 'can', pc: '0x400d1234', backtrace: ['0x400d1234', '0x400d5678'], elf: '1a2b3c4d', receivedAt: Date.now() },
         appExits: [{ at: Date.now(), reason: 'LOW_MEMORY', description: 'pouca memória', importance: 125 }],
       };
@@ -2042,6 +2042,8 @@ describe('API', () => {
       const depois = (await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json();
       assert.equal(depois.adapter.firmware, '2.5');
       assert.equal(depois.adapter.senhaPadrao, true);
+      assert.equal(depois.adapter.bitrateKbps, 33.3);
+      assert.equal(depois.adapter.bitrateMode, 'auto');
       assert.equal(depois.fault.pc, '0x400d1234');
       assert.equal(depois.appExits[0].reason, 'LOW_MEMORY');
       assert.ok(depois.updatedAt);
@@ -2067,6 +2069,11 @@ describe('API', () => {
       assert.equal(senha.statusCode, 400, 'a senha não entra');
       const senhaTexto = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '2.7', senhaPadrao: 'sim' } } });
       assert.equal(senhaTexto.statusCode, 400, 'senhaPadrao só booleano');
+      // Velocidade da escuta (firmware 3.1): número numa faixa e modo da lista
+      const modo = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '3.1', bitrateMode: 'outro' } } });
+      assert.equal(modo.statusCode, 400, 'modo da velocidade fora da lista');
+      const kbps = await app.inject({ method: 'POST', url, headers, payload: { adapter: { firmware: '3.1', bitrateKbps: 5000 } } });
+      assert.equal(kbps.statusCode, 400, 'velocidade fora da faixa');
       assert.equal(ruim.statusCode, 400);
       const html = await app.inject({ method: 'POST', url, headers, payload: { fault: { pc: '<script>' } } });
       assert.equal(html.statusCode, 400);
