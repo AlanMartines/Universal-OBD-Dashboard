@@ -4,7 +4,7 @@ import { REAUTH_MINUTES } from '../session.js';
 
 const CODIGOS = {
   backup_unconfigured: 503, backup_unavailable: 503, backup_busy: 409, backup_invalid: 400, backup_not_found: 404,
-  backup_destination_missing: 400, backup_too_large: 413,
+  backup_destination_missing: 400, backup_too_large: 413, backup_idle: 409, backup_not_cancellable: 409,
 };
 const CAMINHO = { type: 'string', pattern: '^(diario|semanal|mensal|antes-de-restaurar)/obd-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{6})?\\.dump\\.(age|gpg)$' };
 const TEXTO = (max) => ({ type: 'string', maxLength: max });
@@ -120,6 +120,14 @@ export default function backupRoutes(app, { config, pool, backup, requireSuperad
 
   app.post('/internal/admin/backup/test', { preValidation: so }, async (request, reply) => {
     await repassar(() => backup.testar(quem(request)));
+    reply.code(202);
+    return { ok: true };
+  });
+
+  // Cancelar não muda nada guardado (o trabalho para antes de trocar o banco): basta ser Super Admin.
+  app.post('/internal/admin/backup/cancel', { preValidation: so }, async (request, reply) => {
+    await repassar(() => backup.cancelar(quem(request)));
+    await registrar(request, 'backup_cancelado');
     reply.code(202);
     return { ok: true };
   });

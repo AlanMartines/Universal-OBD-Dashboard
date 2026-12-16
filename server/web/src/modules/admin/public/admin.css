@@ -36,3 +36,14 @@
 /* ---------- Página Backup ---------- */
 .backup-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
 .backup-quebra { overflow-wrap: anywhere; }
+
+/* Etapas do trabalho em andamento (backup, teste, restauração) */
+.backup-etapas li { display: flex; align-items: baseline; gap: .5rem; padding: .15rem 0; }
+.backup-etapas li > i { width: 1.1rem; text-align: center; flex: none; }
+.backup-etapas .backup-etapa-nome { flex: 1 1 auto; min-width: 0; }
+.backup-etapas .backup-etapa-tempo { flex: none; font-size: .8125rem; color: var(--bs-secondary-color); }
+.backup-etapas .is-feita { color: var(--bs-success-text-emphasis); }
+.backup-etapas .is-atual { font-weight: 600; }
+.backup-etapas .is-pendente, .backup-etapas .is-pulada { color: var(--bs-secondary-color); }
+.backup-etapas .is-pulada .backup-etapa-nome { text-decoration: line-through; }
+.backup-giro { width: .75rem; height: .75rem; border-width: .15em; vertical-align: -.1em; }

@@ -15,14 +15,23 @@ import { PASTAS, antesParaApagar, datasParaApagar, local } from './regras.js';
 export const PASTA = process.env.BACKUP_DIR || '/backups';
 const ENV_ARQ = process.env.BACKUP_ENV_FILE || '/fontes/env';
 
-/** Dump cifrado: pg_dump → age, e o mesmo fluxo vai ao pg_restore --list para contar as tabelas. */
-async function dumpCifrado(destinatario, arquivo) {
+/**
+ * Dump cifrado: pg_dump → age, e o começo do mesmo fluxo vai ao pg_restore --list para contar as tabelas.
+ * `andamento(n)` recebe o total de bytes já copiados (o painel mostra e avisa se parar).
+ */
+async function dumpCifrado(destinatario, arquivo, andamento = () => {}) {
   const dump = iniciar('pg_dump', ['-Fc', '-d', BANCO.db]);
   const age = iniciar('age', ['-r', destinatario, '-o', arquivo]);
   const lista = iniciar('pg_restore', ['--list']);
   let indice = '';
   lista.stdout.on('data', (c) => { if (indice.length < 4e6) indice += c; });
   age.stdout.resume();
+  let copiados = 0;
+  let avisado = 0;
+  dump.stdout.on('data', (c) => {
+    copiados += c.length;
+    if (copiados - avisado >= 256 * 1024) { avisado = copiados; andamento(copiados); }
+  });
   // O --list lê só o índice e fecha o cano cedo: o pg_dump segue para o age sem ele.
   repartir(dump.stdout, age.stdin, lista.stdin);
   const [d, a] = await Promise.all([dump.fim, age.fim]);
@@ -36,6 +45,13 @@ async function dumpCifrado(destinatario, arquivo) {
 
 async function cifrarTexto(destinatario, texto, arquivo) {
   await rodar('age', ['-r', destinatario, '-o', arquivo], { entrada: texto, env: { PATH: process.env.PATH } });
+}
+
+/** Tamanho do backup mais novo guardado aqui: a estimativa do próximo (o banco muda pouco de um dia para o outro). */
+async function ultimoTamanho() {
+  const dumps = (await nomes(join(PASTA, 'diario'))).filter((n) => /\.dump\.(age|gpg)$/.test(n)).sort();
+  if (!dumps.length) return null;
+  return (await stat(join(PASTA, 'diario', dumps.at(-1))).catch(() => null))?.size ?? null;
 }
 
 async function nomes(pasta) {
@@ -72,13 +88,15 @@ export async function fazerBackup(cfg, fase, { antesDeRestaurar = false } = {}) 
   const tmp = await mkdtemp(join(PASTA, '.tmp.'));
   try {
     fase('copiando o banco');
-    const tabelas = await dumpCifrado(cfg.destinatario, join(tmp, `${base}.dump.age`));
+    fase.estimativa?.(await ultimoTamanho());
+    const tabelas = await dumpCifrado(cfg.destinatario, join(tmp, `${base}.dump.age`), (n) => fase.bytes?.(n));
     fase('copiando os papéis do banco');
     const { out: papeis } = await rodar('pg_dumpall', ['--globals-only', '--no-role-passwords']);
     await cifrarTexto(cfg.destinatario, papeis, join(tmp, `${base}.papeis.sql.age`));
     const env = await readFile(ENV_ARQ, 'utf8').catch(() => null);
     if (env !== null) await cifrarTexto(cfg.destinatario, env, join(tmp, `${base}.env.age`));
     const bytes = (await stat(join(tmp, `${base}.dump.age`))).size;
+    fase('guardando os arquivos');
     const destino = join(PASTA, antesDeRestaurar ? 'antes-de-restaurar' : 'diario');
     for (const n of await readdir(tmp)) await rename(join(tmp, n), join(destino, n));
     if (antesDeRestaurar) {
@@ -106,6 +124,15 @@ export async function fazerBackup(cfg, fase, { antesDeRestaurar = false } = {}) 
   }
 }
 
+/** Enquanto um arquivo é baixado, informa o tamanho dele a cada 2 s. Devolve a função que para. */
+export function vigiarArquivo(caminho, fase) {
+  if (!fase.bytes) return () => {};
+  const t = setInterval(() => {
+    stat(caminho).then((s) => fase.bytes(s.size), () => {});
+  }, 2000);
+  return () => clearInterval(t);
+}
+
 async function sha256(arquivo) {
   const h = createHash('sha256');
   for await (const c of createReadStream(arquivo)) h.update(c);
@@ -120,7 +147,13 @@ export async function testarCofre(cfg, fase) {
   const tmp = await mkdtemp(join(PASTA, '.tmp.'));
   try {
     fase(`baixando diario/${ultimo} do cofre`);
-    await baixar(cfg, `diario/${ultimo}`, join(tmp, ultimo));
+    fase.estimativa?.((await stat(join(PASTA, 'diario', ultimo))).size);
+    const parar = vigiarArquivo(join(tmp, ultimo), fase);
+    try {
+      await baixar(cfg, `diario/${ultimo}`, join(tmp, ultimo));
+    } finally {
+      parar();
+    }
     fase('comparando as somas');
     const [a, b] = await Promise.all([sha256(join(PASTA, 'diario', ultimo)), sha256(join(tmp, ultimo))]);
     if (a !== b) throw new Error(`o arquivo do cofre não bate com o daqui (diario/${ultimo})`);

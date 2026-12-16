@@ -7,6 +7,7 @@
  *   PUT    /config                    muda a configuração (segredo vazio mantém o atual)
  *   POST   /chaves                    gera um par de chaves age: guarda a pública e devolve a privada UMA vez
  *   POST   /backups                   faz um backup agora
+ *   POST   /trabalho/cancelar         encerra o trabalho em andamento (menos na troca do banco)
  *   POST   /teste                     testa o cofre agora (baixa o dump mais novo e compara)
  *   POST   /trava                     confere a trava do cofre agora
  *   GET    /remoto                    lista os backups do cofre
@@ -27,8 +28,8 @@ import { PASTA, fazerBackup, listarLocais, testarCofre } from './backup.js';
 import { avisarSuperAdmins, ping } from './avisos.js';
 import { conferirTrava, listar } from './cofre.js';
 import { aplicarMudanca, carregar, destinoPronto, publico, salvar } from './config.js';
-import { carregarEstado, executar, marcar, ocupado } from './estado.js';
-import { rodar } from './processos.js';
+import { cancelar, carregarEstado, executar, marcar, ocupado } from './estado.js';
+import { pararTodos, rodar } from './processos.js';
 import { DUMP, ENVIO, devido, local, proxima } from './regras.js';
 import { apagarAnterior, desfazer, haAnterior, restaurar } from './restaurar.js';
 
@@ -74,7 +75,7 @@ async function backupComAvisos(origem, usuario) {
   await ping(cfg, 'start');
   const r = await executar('backup', usuario ?? origem, (fase) => fazerBackup(cfg, fase));
   await ping(cfg, r.ok && r.trava?.ok !== false ? '0' : '1');
-  if (!r.ok) {
+  if (!r.ok && !r.cancelado) {
     await avisarSuperAdmins('Falha no backup do banco', `O backup do banco do painel falhou: ${r.mensagem}\n\nVeja a página Backup do painel.`);
   } else if (r.trava && !r.trava.ok) {
     await avisarSuperAdmins('Cofre do backup sem a trava pedida', `O backup foi enviado, mas o cofre não está protegido como pedido: ${r.trava.motivo}.\n\nSem a trava, quem tiver a chave do armazenamento consegue apagar os backups. Veja a página Backup do painel.`);
@@ -86,7 +87,7 @@ async function backupComAvisos(origem, usuario) {
 async function testeComAvisos(usuario) {
   const cfg = await carregar();
   const r = await executar('teste', usuario ?? 'agenda', (fase) => testarCofre(cfg, fase));
-  if (!r.ok) await avisarSuperAdmins('Falha no teste do backup', `O teste mensal do backup falhou: ${r.mensagem}\n\nVeja a página Backup do painel.`);
+  if (!r.ok && !r.cancelado) await avisarSuperAdmins('Falha no teste do backup', `O teste mensal do backup falhou: ${r.mensagem}\n\nVeja a página Backup do painel.`);
   return r;
 }
 
@@ -136,6 +137,11 @@ async function rotear(req, res) {
   if (req.method === 'POST' && caminho === '/backups') {
     if (ocupado()) return responder(res, 409, { error: 'busy' });
     emFundo(backupComAvisos('painel', quem(req)));
+    return responder(res, 202, { ok: true });
+  }
+  if (req.method === 'POST' && caminho === '/trabalho/cancelar') {
+    const r = cancelar(quem(req), pararTodos);
+    if (!r.ok) return responder(res, 409, { error: r.motivo === 'idle' ? 'backup_idle' : 'backup_not_cancellable' });
     return responder(res, 202, { ok: true });
   }
   if (req.method === 'POST' && caminho === '/teste') {

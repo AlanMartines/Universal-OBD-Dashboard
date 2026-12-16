@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
-import { PASTA, fazerBackup } from './backup.js';
+import { PASTA, fazerBackup, vigiarArquivo } from './backup.js';
 import { avisarSuperAdmins, auditar } from './avisos.js';
 import { baixar } from './cofre.js';
 import { BANCO, ambienteBanco, iniciar, psql, rodar } from './processos.js';
@@ -86,7 +86,12 @@ export async function restaurar(cfg, fase, { origem, caminho, arquivo, chave, qu
         fase(`baixando ${caminho} do cofre`);
         alvo = join(PASTA, '.envio', `${randomBytes(8).toString('hex')}-${basename(caminho)}`);
         baixados.push(alvo);
-        await baixar(cfg, caminho, alvo);
+        const parar = vigiarArquivo(alvo, fase);
+        try {
+          await baixar(cfg, caminho, alvo);
+        } finally {
+          parar();
+        }
       }
     }
     await stat(alvo).catch(() => { throw Object.assign(new Error('arquivo não encontrado'), { status: 404 }); });
@@ -126,7 +131,14 @@ export async function restaurar(cfg, fase, { origem, caminho, arquivo, chave, qu
     await psql('ALTER SCHEMA public OWNER TO :"app";', { db: NOVO, vars: { app: BANCO.app } });
 
     fase('restaurando os dados');
+    fase.estimativa?.((await stat(alvo)).size);
     const dec = decifrar(alvo, tipo, arquivoChave, tmp);
+    let lidos = 0;
+    let avisado = 0;
+    dec.stdout.on('data', (c) => {
+      lidos += c.length;
+      if (lidos - avisado >= 256 * 1024) { avisado = lidos; fase.bytes?.(lidos); }
+    });
     const rest = iniciar('pg_restore', ['--exit-on-error', '--no-password', '-d', NOVO], ambienteBanco());
     dec.stdout.pipe(rest.stdin);
     const [d, r] = await Promise.all([dec.fim, rest.fim]);

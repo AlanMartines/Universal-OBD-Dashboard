@@ -52,6 +52,7 @@ const AUDIT = {
   backup_configurado: ['Backup configurado', 'fa-database', 'primary'],
   backup_chaves_geradas: ['Chaves do backup geradas', 'fa-key', 'warning'],
   backup_pedido: ['Backup pedido', 'fa-database', 'secondary'],
+  backup_cancelado: ['Backup cancelado', 'fa-ban', 'warning'],
   restauracao_pedida: ['Restauração pedida', 'fa-clock-rotate-left', 'warning'],
   banco_restaurado: ['Banco restaurado', 'fa-clock-rotate-left', 'danger'],
   restauracao_desfazer: ['Desfazer restauração pedido', 'fa-rotate-left', 'warning'],

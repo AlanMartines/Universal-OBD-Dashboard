@@ -28,7 +28,9 @@ export function createBackupClient({ url, key, fetchImpl = fetch, timeoutMs = 15
     }
     const dados = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const code = dados.error === 'destination_missing' ? 'backup_destination_missing' : CODIGOS[res.status] ?? 'backup_unavailable';
+      const code = dados.error === 'destination_missing' ? 'backup_destination_missing'
+        : ['backup_idle', 'backup_not_cancellable'].includes(dados.error) ? dados.error
+          : CODIGOS[res.status] ?? 'backup_unavailable';
       // A mensagem do serviço diz qual campo ou por que recusou (nunca leva segredo); o painel mostra.
       throw Object.assign(new Error(dados.message || `backup ${res.status}`), { code, status: res.status, detail: dados.message });
     }
@@ -42,6 +44,7 @@ export function createBackupClient({ url, key, fetchImpl = fetch, timeoutMs = 15
     chaves: (quem) => pedir('/chaves', { method: 'POST', quem }),
     fazer: (quem) => pedir('/backups', { method: 'POST', quem }),
     testar: (quem) => pedir('/teste', { method: 'POST', quem }),
+    cancelar: (quem) => pedir('/trabalho/cancelar', { method: 'POST', quem }),
     trava: (quem) => pedir('/trava', { method: 'POST', quem, timeout: 60000 }),
     remoto: () => pedir('/remoto', { timeout: 60000 }),
     restaurar: ({ origem, caminho, chave }, quem) => pedir('/restauracoes', { method: 'POST', body: { origem, caminho, chave }, quem }),

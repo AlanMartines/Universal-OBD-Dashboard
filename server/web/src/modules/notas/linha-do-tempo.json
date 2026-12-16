@@ -28,8 +28,26 @@
     "title": "Alterado",
     "items": [
      {
+      "title": "Painel, página Backup: andamento do trabalho",
+      "text": "O cartão do backup, do teste do cofre ou da restauração mostra a lista das etapas (feitas, a atual e as que faltam, com o tempo de cada uma), o tempo total, quanto já foi copiado ou baixado (com a porcentagem, estimada pelo tamanho do último backup), um aviso quando nada muda há alguns minutos (pode estar travado) e o botão Cancelar, que encerra o trabalho em qualquer etapa menos a troca do banco. O cancelado aparece no histórico e na auditoria, sem e-mail de falha."
+     },
+     {
       "title": "Painel: área Veículos",
       "text": "/projeto/veiculos mostra um card por carro mapeado (carro, ano, central, rede, sinais confirmados e pendentes, bits não verificados, medidas certas e a data da última conferência) e cada carro tem a sua página em /projeto/veiculos/<carro>, com as abas Resumo, Perfil, Mapa da rede, Medidas, Ligação (pinos do conector OBD, velocidade, transceptor e a placa 3D) e Notas do carro (o README da pasta, com as imagens). Tudo sai da pasta do carro: ficha nova em veiculo.json, copiada com as notas e a ligação por server/web/scripts/veiculos.mjs, e o mapa por tools/can-capture/mapa_conferencia.py, agora para todas as pastas (o inventário é opcional). O Mapa de conferência virou as abas Mapa da rede e Medidas, e /projeto/conferencia leva para lá; o menu troca \"Conferência\" por \"Veículos\"; a galeria de perfis abre a página do carro. Modelos em veiculos/_modelo/ (veiculo.json e mapa-conferencia.json)."
+     }
+    ]
+   },
+   {
+    "kind": "fixed",
+    "title": "Corrigido",
+    "items": [
+     {
+      "title": "",
+      "text": "Painel, página Backup: depois de \"Gerar chaves\" ou \"Conferir a trava\", salvar a configuração pedia a senha e voltava para uma página inexistente (404), perdendo o que tinha sido preenchido. A página agora pede a senha antes de preencher (configuração, chaves e restauração ficam travadas até lá), e os endereços das ações levam de volta à página."
+     },
+     {
+      "title": "",
+      "text": "Painel, backup: com o banco de verdade, o backup parava em \"copiando o banco\" e não saía mais (a conferência das tabelas lê só o começo do dump e fechava o cano cheio, deixando o dump parado). A conferência agora recebe só o começo, sem segurar o resto; pastas de trabalho de um backup interrompido são limpas quando o serviço sobe."
      }
     ]
    }

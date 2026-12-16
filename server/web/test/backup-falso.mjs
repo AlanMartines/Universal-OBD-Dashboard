@@ -12,7 +12,8 @@ export function falsoBackup() {
       destino: { tipo: 'b2', bucket: 'balde-teste', pasta: 'OBD', endpoint: '', regiao: '', chaveId: '0012ab', chaveConfigurada: true },
     },
     trabalho: null,
-    historico: [{ tipo: 'backup', quem: 'agenda', inicio: '2026-12-15T05:30:00Z', fim: '2026-12-15T05:30:40Z', ok: true, bytes: 33000000, tabelas: 27, arquivo: 'diario/obd-2026-12-15.dump.age', trava: { ok: true } }],
+    historico: [{ tipo: 'backup', quem: 'agenda', inicio: '2026-12-15T05:30:00Z', fim: '2026-12-15T05:30:40Z', ok: true, bytes: 33000000, tabelas: 27, arquivo: 'diario/obd-2026-12-15.dump.age', trava: { ok: true } },
+      { tipo: 'backup', quem: 'raiz', inicio: '2026-12-14T05:30:00Z', fim: '2026-12-14T05:31:00Z', ok: false, cancelado: true, mensagem: 'cancelado no painel por raiz' }],
     trava: { ok: true, dias: 30, em: '2026-12-15T05:30:40Z' },
     proxima: '2026-12-16 02:30',
     ultimoTeste: { mes: '2026-12', ok: true },
@@ -29,11 +30,16 @@ export function falsoBackup() {
       if (req.headers.authorization !== `Bearer ${BACKUP_KEY}`) return json(401, { error: 'unauthorized' });
       if (req.url === '/estado') return json(200, estado);
       if (req.url === '/chaves') return json(200, { publica: 'age1novapublica', privada: 'AGE-SECRET-KEY-1PRIVADADETESTE' });
+      if (req.url === '/trabalho/cancelar') {
+        if (!estado.trabalho) return json(409, { error: 'backup_idle' });
+        if (!estado.trabalho.cancelavel) return json(409, { error: 'backup_not_cancellable' });
+        return json(202, { ok: true });
+      }
       if (req.url === '/remoto') return json(200, { arquivos: [{ caminho: 'mensal/obd-2026-12-01.dump.age', bytes: 1000, data: '2026-12-01T05:30:00Z' }] });
       if (req.method === 'PUT') return json(200, { config: estado.config });
       if (req.method === 'POST') return json(202, { ok: true });
       return json(200, { ok: true });
     });
   });
-  return { server, pedidos };
+  return { server, pedidos, estado };
 }

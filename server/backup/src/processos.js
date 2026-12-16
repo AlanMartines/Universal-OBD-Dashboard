@@ -5,6 +5,22 @@
  */
 import { spawn } from 'node:child_process';
 
+/** Programas rodando agora: o cancelamento pelo painel encerra todos de uma vez. */
+const ativos = new Set();
+
+function acompanhar(filho) {
+  ativos.add(filho);
+  filho.on('close', () => ativos.delete(filho));
+  filho.on('error', () => ativos.delete(filho));
+  return filho;
+}
+
+/** Encerra os programas em andamento (cancelamento): quem os esperava recebe o erro de saída. */
+export function pararTodos() {
+  for (const f of ativos) f.kill('SIGTERM');
+  return ativos.size;
+}
+
 const BANCO = {
   host: process.env.PGHOST || 'db',
   db: process.env.DB_NAME || 'obd',
@@ -34,7 +50,7 @@ function cauda(texto) {
  */
 export function rodar(cmd, args, { env = ambienteBanco(), entrada, saida, aceitar = [0] } = {}) {
   return new Promise((resolve, reject) => {
-    const filho = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const filho = acompanhar(spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'] }));
     let out = '';
     let err = '';
     filho.stderr.on('data', (c) => { err = (err + c).slice(-8000); });
@@ -53,7 +69,7 @@ export function rodar(cmd, args, { env = ambienteBanco(), entrada, saida, aceita
 
 /** Inicia um programa sem esperar: para montar canos (a → b). */
 export function iniciar(cmd, args, env = ambienteBanco()) {
-  const filho = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const filho = acompanhar(spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'] }));
   let err = '';
   filho.stderr.on('data', (c) => { err = (err + c).slice(-8000); });
   filho.stdin.on('error', () => {});

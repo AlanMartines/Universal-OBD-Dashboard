@@ -68,6 +68,8 @@ export const MESSAGES = {
   backup_not_found: 'Arquivo ou banco anterior não encontrado.',
   backup_destination_missing: 'Configure primeiro o cofre (bucket, ID da chave e chave).',
   backup_too_large: 'Arquivo grande demais para enviar pelo painel (máximo de 8 GB).',
+  backup_idle: 'Não há trabalho em andamento para cancelar.',
+  backup_not_cancellable: 'Nesta etapa não dá para cancelar (a troca do banco não pode ficar pela metade). Espere terminar.',
   maps_no_permission: 'O serviço de mapas não consegue gravar nas pastas dos mapas. No servidor, rode: chown -R 1000:1000 data/maps data/osrm (na pasta server/).',
 };
 
@@ -86,6 +88,7 @@ export const NOTICES = {
   restore_started: 'Restauração começou. Ao terminar, pode ser preciso entrar de novo (as sessões passam a ser as do backup).',
   restore_undo_started: 'Desfazendo a restauração: o banco anterior volta a ser o atual.',
   previous_deleted: 'Banco anterior apagado.',
+  backup_cancel_requested: 'Cancelamento pedido: o trabalho para em instantes e fica no histórico como cancelado.',
   share_revoked: 'Link da oficina cancelado.',
   mechanic_updated: 'Veículos e prazo do mecânico atualizados.',
   signup_updated: 'Cadastro público atualizado.',

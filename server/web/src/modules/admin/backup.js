@@ -43,7 +43,7 @@ function linha(h) {
   if (h.trava && !h.trava.ok) detalhes.push(`trava: ${h.trava.motivo}`);
   if (h.mensagem) detalhes.push(h.mensagem);
   return {
-    rotulo, icone, quem: h.quem, inicio: dataHora(h.inicio), duracao: h.fim ? duracao(h.inicio, h.fim) : '—', ok: h.ok,
+    rotulo, icone, quem: h.quem, inicio: dataHora(h.inicio), duracao: h.fim ? duracao(h.inicio, h.fim) : '—', ok: h.ok, cancelado: Boolean(h.cancelado),
     detalhe: detalhes.join(' · '), envDiferente: h.envDiferente?.length ? h.envDiferente.join(', ') : null,
   };
 }
@@ -130,7 +130,7 @@ export default function backupRoutes(app, { config, api, cookieName, requireAdmi
   app.get(ROTA, { preHandler: requireAdmin }, async (request, reply) => ver(request, reply));
   // As ações são formulários (POST). Aberto direto (a volta da confirmação de senha usa o endereço da página em que
   // se estava, e a resposta de uma ação fica no endereço dela), o endereço leva de volta à página, com o aviso.
-  for (const a of ['config', 'chaves', 'fazer', 'testar', 'trava', 'restaurar', 'desfazer', 'apagar-anterior']) {
+  for (const a of ['config', 'chaves', 'fazer', 'testar', 'cancelar', 'trava', 'restaurar', 'desfazer', 'apagar-anterior']) {
     app.get(`${ROTA}/${a}`, { preHandler: requireAdmin }, async (request, reply) => {
       const ok = String(request.query?.ok ?? '');
       return reply.redirect(/^[a-z_]{1,40}$/.test(ok) ? `${ROTA}?ok=${ok}` : ROTA, 303);
@@ -155,6 +155,7 @@ export default function backupRoutes(app, { config, api, cookieName, requireAdmi
   }));
   app.post(`${ROTA}/fazer`, { preHandler: requireAdmin }, acao((request) => api(request, 'POST', '/internal/admin/backup/run'), 'backup_started'));
   app.post(`${ROTA}/testar`, { preHandler: requireAdmin }, acao((request) => api(request, 'POST', '/internal/admin/backup/test'), 'backup_test_started'));
+  app.post(`${ROTA}/cancelar`, { preHandler: requireAdmin }, acao((request) => api(request, 'POST', '/internal/admin/backup/cancel'), 'backup_cancel_requested'));
   app.post(`${ROTA}/trava`, { preHandler: requireAdmin }, acao((request) => api(request, 'POST', '/internal/admin/backup/lock'), 'backup_lock_checked'));
   app.post(`${ROTA}/restaurar`, { preHandler: requireAdmin }, acao(async (request) => {
     const [origem, ...resto] = String(request.body?.arquivo ?? '').split(':');

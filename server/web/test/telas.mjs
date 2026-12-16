@@ -176,6 +176,17 @@ async function subirPainel() {
   });
   // Link da oficina (o dono acabou de entrar, então a confirmação de senha vale)
   const link = await internal(api.app, 'POST', `/internal/devices/${dev.id}/shares`, { token: dono, body: { days: 3, label: 'Oficina' } });
+  // Um backup em andamento, para a página Backup mostrar o cartão das etapas
+  const ha = (s) => new Date(Date.now() - s * 1000).toISOString();
+  backup.estado.trabalho = {
+    tipo: 'backup', quem: 'agenda', inicio: ha(95), agora: ha(0), fase: 'copiando o banco', faseEm: ha(80), etapa: 0, detalhe: null,
+    etapas: [
+      { rotulo: 'Copiar e cifrar o banco', estado: 'atual', inicio: ha(80) }, { rotulo: 'Cifrar os papéis do banco e o .env', estado: 'pendente' },
+      { rotulo: 'Guardar aqui e apagar os antigos', estado: 'pendente' }, { rotulo: 'Enviar ao cofre', estado: 'pendente' },
+      { rotulo: 'Conferir o envio', estado: 'pendente' }, { rotulo: 'Conferir a trava do cofre', estado: 'pendente' },
+    ],
+    bytes: 21500000, bytesEm: ha(2), estimativa: 33000000, cancelavel: true, cancelado: null,
+  };
   return {
     webUrl, dev, admin, dono, linkOficina: link.json().token,
     fechar: async () => { await web.close(); await api.app.close(); await api.pool.end(); backup.server.close(); rmSync(mapas, { recursive: true, force: true }); },

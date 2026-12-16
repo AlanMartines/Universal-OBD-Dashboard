@@ -70,6 +70,11 @@ describe('backup (painel)', () => {
     }
     assert.equal((await internal(app, 'POST', '/internal/admin/backup/run', { token: admin })).statusCode, 202);
     assert.equal(falso.pedidos.at(-1).quem, 'raiz');
+    // Cancelar: vai ao serviço com quem pediu e fica na auditoria
+    assert.equal((await internal(app, 'POST', '/internal/admin/backup/cancel', { token: admin })).statusCode, 202);
+    assert.equal(falso.pedidos.at(-1).url, '/trabalho/cancelar');
+    assert.equal((await internal(app, 'POST', '/internal/admin/backup/cancel', { token: comum })).statusCode, 403);
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM audit_log WHERE action = 'backup_cancelado'")).rows[0].n, 1);
   });
 
   test('configuração: campos conferidos aqui e lá; o campo recusado volta para o painel; segredo não vai à auditoria', async () => {

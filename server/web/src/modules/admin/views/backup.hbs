@@ -42,13 +42,26 @@
   <li class="{{#if estado.ultimoTeste}}{{#unless estado.ultimoTeste.ok}}is-alert{{/unless}}{{/if}}"><span class="admin-stat-icon"><i class="fa-solid fa-vial-circle-check" aria-hidden="true"></i></span><div><b>{{#if estado.ultimoTeste}}{{#if estado.ultimoTeste.ok}}Ok{{else}}Falhou{{/if}}{{else}}—{{/if}}</b><small>Teste mensal do cofre{{#if estado.ultimoTeste}} · {{estado.ultimoTeste.mes}}{{/if}}</small></div></li>
 </ul>
 
-<section id="backup-trabalho" class="card mb-4" {{#unless estado.trabalho}}hidden{{/unless}} aria-live="polite">
+<section id="backup-trabalho" class="card mb-4" {{#unless estado.trabalho}}hidden{{/unless}}>
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
     <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-gears me-2" aria-hidden="true"></i><span id="backup-trabalho-tipo">{{estado.trabalho.rotulo}}</span></h2>
-    <span id="backup-trabalho-badge" class="badge text-bg-secondary">Em andamento</span>
+    <span id="backup-trabalho-badge" class="badge text-bg-secondary"><span class="spinner-border spinner-border-sm me-1 backup-giro" aria-hidden="true"></span>Em andamento</span>
   </div>
   <div class="card-body">
-    <p class="mb-0 text-body-secondary" id="backup-trabalho-fase">{{estado.trabalho.fase}}</p>
+    <ol class="backup-etapas list-unstyled mb-3" id="backup-trabalho-etapas" aria-label="Etapas"></ol>
+    <p class="mb-2 text-body-secondary small" id="backup-trabalho-fase" aria-live="polite">{{estado.trabalho.fase}}</p>
+    <div id="backup-trabalho-progresso" hidden>
+      <div class="progress mb-1" role="progressbar" aria-label="Andamento da etapa" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar progress-bar-striped progress-bar-animated" id="backup-trabalho-fill"></div></div>
+      <p class="small text-body-secondary mb-2"><span class="num" id="backup-trabalho-bytes"></span></p>
+    </div>
+    <div class="alert alert-warning py-2 small mb-2" id="backup-trabalho-parado" role="alert" hidden><i class="fa-solid fa-hourglass-half me-1" aria-hidden="true"></i><span></span></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="small text-body-secondary"><span id="backup-trabalho-inicio">{{#if estado.trabalho}}Começou {{estado.trabalho.desde}}{{#if estado.trabalho.quem}} · {{estado.trabalho.quem}}{{/if}}{{/if}}</span> · <span class="num" id="backup-trabalho-tempo">—</span></span>
+      <form method="post" action="/admin/backup/cancelar" id="backup-trabalho-cancelar" data-confirm="Cancelar o trabalho em andamento? O que já foi feito nesta execução é descartado; os backups anteriores continuam como estão." data-confirm-tone="warning" {{#unless estado.trabalho.cancelavel}}hidden{{/unless}}>
+        <input type="hidden" name="_csrf" value="{{csrf}}">
+        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-ban me-1" aria-hidden="true"></i>Cancelar</button>
+      </form>
+    </div>
   </div>
 </section>
 
@@ -209,7 +222,7 @@
           <td class="text-nowrap tabular">{{inicio}}</td>
           <td class="text-nowrap tabular">{{duracao}}</td>
           <td>{{#if quem}}{{quem}}{{else}}—{{/if}}</td>
-          <td>{{#if ok}}<span class="badge text-bg-success">Ok</span>{{else}}<span class="badge text-bg-danger">Falhou</span>{{/if}}</td>
+          <td>{{#if ok}}<span class="badge text-bg-success">Ok</span>{{else}}{{#if cancelado}}<span class="badge text-bg-warning">Cancelado</span>{{else}}<span class="badge text-bg-danger">Falhou</span>{{/if}}{{/if}}</td>
           <td class="small backup-quebra">{{detalhe}}</td>
         </tr>
         {{/each}}

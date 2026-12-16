@@ -1617,6 +1617,28 @@ describe('fluxo pelo navegador', () => {
     assert.equal(volta.headers.location, '/admin/backup?ok=reauth_ok');
     assert.equal((await web.inject({ method: 'GET', url: '/admin/backup/trava?ok=x%3Cy', headers: { cookie: adminCookie } })).headers.location, '/admin/backup');
 
+    // Trabalho em andamento: etapas, andamento e cancelar (menos na troca do banco); cancelado aparece no histórico
+    assert.match(page.body, /text-bg-warning">Cancelado/);
+    assert.equal((await post('/admin/backup/cancelar', { _csrf: csrf }, adminCookie)).statusCode, 409, 'nada em andamento');
+    backupFalso.estado.trabalho = {
+      tipo: 'backup', quem: 'agenda', inicio: '2026-12-16T05:30:00Z', agora: '2026-12-16T05:31:00Z', fase: 'copiando o banco', etapa: 0,
+      etapas: [{ rotulo: 'Copiar e cifrar o banco', estado: 'atual', inicio: '2026-12-16T05:30:00Z' }, { rotulo: 'Enviar ao cofre', estado: 'pendente' }],
+      bytes: 5242880, bytesEm: '2026-12-16T05:31:00Z', estimativa: 33000000, cancelavel: true, detalhe: null,
+    };
+    const andamento = await web.inject({ method: 'GET', url: '/admin/backup', headers: { cookie: adminCookie } });
+    assert.match(andamento.body, /<section id="backup-trabalho" class="card mb-4" >/);
+    assert.match(andamento.body, /action="\/admin\/backup\/cancelar"[^>]*data-confirm=[^>]*>(?![^<]*hidden)/);
+    const json = (await web.inject({ method: 'GET', url: '/admin/backup/estado.json', headers: { cookie: adminCookie } })).json();
+    assert.equal(json.trabalho.etapas.length, 2);
+    assert.equal(json.trabalho.estimativa, 33000000);
+    const cancelado = await post('/admin/backup/cancelar', { _csrf: csrf }, adminCookie);
+    assert.equal(cancelado.headers.location, '/admin/backup?ok=backup_cancel_requested');
+    assert.equal(backupFalso.pedidos.at(-1).url, '/trabalho/cancelar');
+    backupFalso.estado.trabalho.cancelavel = false;
+    assert.match((await post('/admin/backup/cancelar', { _csrf: csrf }, adminCookie)).body, /troca do banco não pode ficar pela metade/);
+    backupFalso.estado.trabalho = null;
+    assert.equal((await web.inject({ method: 'GET', url: '/admin/backup/cancelar', headers: { cookie: adminCookie } })).headers.location, '/admin/backup');
+
     const cofre = await web.inject({ method: 'GET', url: '/admin/backup/cofre.json', headers: { cookie: adminCookie } });
     assert.equal(cofre.json().arquivos[0].caminho, 'mensal/obd-2026-12-01.dump.age');
 
