@@ -226,6 +226,8 @@ O backup se configura e acompanha na página **Backup** do painel (só Super Adm
 ```bash
 # No .env: BACKUP_API_KEY (openssl rand -hex 32). As pastas são do uid 1000:
 sudo install -d -m 700 -o 1000 -g 1000 /usr/local/obdBackup /var/lib/obd-backup
+# O contêiner lê o .env para guardar uma cópia cifrada (o dono continua o root):
+sudo chgrp 1000 .env && sudo chmod 640 .env
 docker compose up -d --build backup api web
 ```
 
