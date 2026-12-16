@@ -494,6 +494,15 @@
       {{/each}}
     </dl>
     {{/if}}
+    {{#if adapter.ready.length}}
+    <h3 class="h6 mt-3 mb-1">Pronto para viajar {{#if adapter.readyMissing}}<span class="badge text-bg-warning ms-1">{{adapter.readyMissing}} pendente{{#unless (eq adapter.readyMissing 1)}}s{{/unless}}</span>{{else}}<span class="badge text-bg-success ms-1">Tudo pronto</span>{{/if}}</h3>
+    <ul class="list-unstyled small mb-2 ready-list">
+      {{#each adapter.ready}}
+      <li>{{#if ok}}<i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>{{else}}<i class="fa-solid {{#if optional}}fa-circle-minus text-body-secondary{{else}}fa-triangle-exclamation text-warning{{/if}} me-1" aria-hidden="true"></i>{{/if}}{{label}}{{#if optional}} <span class="text-body-secondary">(opcional)</span>{{/if}}<span class="visually-hidden">: {{#if ok}}ok{{else}}pendente{{/if}}</span></li>
+      {{/each}}
+    </ul>
+    <p class="small text-body-secondary mb-2">Mude no app, em Ajustes. Com o vínculo com o Android, a captura começa sozinha em segundo plano quando o carro conecta.</p>
+    {{/if}}
     <h3 class="h6 mt-3 mb-1">Última falha do adaptador</h3>
     {{#if adapter.fault}}
     <p class="small mb-1">Recebida em {{date adapter.fault.at}}{{#if adapter.fault.task}}, na tarefa <strong>{{adapter.fault.task}}</strong>{{/if}}{{#if adapter.fault.firmware}}, firmware {{adapter.fault.firmware}}{{/if}}.</p>

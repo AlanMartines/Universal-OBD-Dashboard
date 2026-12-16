@@ -8,6 +8,10 @@
     "title": "Adicionado",
     "items": [
      {
+      "title": "App: vínculo com o Android (CompanionDeviceManager)",
+      "text": "Em *Ajustes → Conexões → Vínculo com o Android*, o adaptador OBD, a escuta CAN ou a multimídia do carro (já pareados) são vinculados ao app numa janela do próprio Android. Com um vínculo, a captura começa sozinha em segundo plano quando o carro conecta, sem a notificação \"Toque para iniciar\" do Android 12 ou mais novo, e o app sai da economia de bateria. O pareamento e a conexão continuam como estão; dá para desvincular na mesma tela. O \"Pronto para viajar\" ganha o item (opcional) e passa a ir ao painel, na página do veículo, com os mesmos textos."
+     },
+     {
       "title": "Painel: backup e restauração pela página Backup (Super Admin)",
       "text": "Um contêiner novo, backup, faz o backup diário do banco no horário escolhido, cifra com a chave pública do dono (age: nem o servidor abre os backups; o botão \"Gerar chaves\" mostra a chave privada uma única vez), guarda os diários, semanais e mensais, envia ao cofre (Backblaze B2 ou qualquer armazenamento S3), confere o envio e, no B2, a trava contra apagar (Object Lock em Compliance). Uma vez por mês, baixa do cofre o backup mais novo e confere a soma. Falhas e cofre sem a trava avisam os Super Admins por e-mail e, se configurado, um serviço de healthcheck externo. A restauração escolhe um backup da lista (do servidor ou do cofre) ou um arquivo enviado e pede a chave privada (ou a frase, nos backups antigos): guarda o estado atual, cria o banco do backup ao lado e só então troca, com botão Desfazer. Num servidor novo, basta subir o painel, entrar com o Super Admin inicial, configurar o cofre e restaurar. A configuração e a chave do cofre ficam no volume do contêiner, fora do banco; a chave de decriptação nunca é gravada."
      }

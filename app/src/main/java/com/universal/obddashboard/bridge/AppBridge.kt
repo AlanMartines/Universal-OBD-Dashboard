@@ -16,9 +16,10 @@ import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.obd.AlertLevel
 import com.universal.obddashboard.obd.BluetoothSerialManager
+import com.universal.obddashboard.obd.CompanionLink
+import com.universal.obddashboard.service.TravelReadiness
 import com.universal.obddashboard.obd.DashboardOverride
 import com.universal.obddashboard.obd.BleScanner
-import com.universal.obddashboard.obd.ObdAdapters
 import com.universal.obddashboard.obd.ProfileParser
 import com.universal.obddashboard.obd.UserAlarm
 import com.universal.obddashboard.telemetry.PerformanceTimers
@@ -454,24 +455,8 @@ class AppBridge(private val activity: MainActivity) {
      */
     @JavascriptInterface
     fun getReadiness(): String {
-        val ctx = activity
-        val pm = activity.getSystemService(android.os.PowerManager::class.java)
         val p = runCatching { activity.currentProfile() }.getOrNull()
-        val serial = BluetoothSerialManager(ctx)
-        val names = AppSettings.adapterNames(ctx, p?.profile?.adapter?.deviceNames.orEmpty())
-        // BLE ("ble:<MAC>", achado pela busca): não precisa de pareamento
-        val adapterFound = ObdAdapters.bleAddress(names) != null || serial.findBondedDevice(names) != null
-        fun item(id: String, label: String, ok: Boolean, hint: String) =
-            JSONObject().put("id", id).put("label", label).put("ok", ok).put("hint", hint)
-        return JSONArray()
-            .put(item("bluetooth", "Permissão de Bluetooth", activity.hasBluetoothPermission(), "Necessária para falar com o adaptador OBD."))
-            .put(item("adapter", "Adaptador OBD pareado e escolhido", adapterFound, "Pareie o adaptador no Android (ou, se for BLE, procure-o em Conexões) e escolha-o em Bluetooth, abaixo."))
-            .put(item("notifications", "Notificações", activity.notificationsEnabled(), "Mostram que a captura está rodando e os alertas do motor."))
-            .put(item("location", "Localização (GPS)", activity.granted(Manifest.permission.ACCESS_FINE_LOCATION), "Trajeto, distância e velocidade pelo GPS."))
-            .put(item("bgLocation", "Localização \"o tempo todo\"", activity.hasBackgroundLocation(), "Mantém o GPS quando a captura começa sozinha."))
-            .put(item("battery", "Sem restrição de bateria", pm.isIgnoringBatteryOptimizations(activity.packageName), "Evita que o sistema corte a captura com a tela desligada. Na Xiaomi: Economia de bateria → Sem restrições e Início automático."))
-            .put(item("trigger", "Início automático pelo carro", AppSettings.extraTriggerDevices(ctx).isNotEmpty(), "Opcional: marque a multimídia do carro como gatilho em Bluetooth, abaixo."))
-            .toString()
+        return TravelReadiness.toJson(TravelReadiness.items(activity, p?.profile?.adapter?.deviceNames.orEmpty())).toString()
     }
 
     /** {"permission": bool, "devices": [{name, address}]} — dispositivos já pareados no celular. */
@@ -491,6 +476,43 @@ class AppBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun setAdapterNames(csv: String) = AppSettings.setAdapterNames(activity, csv)
+
+    /**
+     * Ajustes → Conexões → Vínculo com o Android: {supported, devices: [{address, name, role, linked}]} com os
+     * aparelhos escolhidos (adaptador, mesmo o achado pelo nome do perfil; escuta CAN; gatilhos).
+     */
+    @JavascriptInterface
+    fun getCompanion(): String {
+        val ctx = activity
+        val supported = CompanionLink.supported(ctx)
+        val out = JSONObject().put("supported", supported)
+        if (!supported) return out.put("devices", JSONArray()).toString()
+        val p = runCatching { activity.currentProfile() }.getOrNull()
+        val serial = BluetoothSerialManager(ctx)
+        val names = AppSettings.adapterNames(ctx, p?.profile?.adapter?.deviceNames.orEmpty())
+        val adapter = CompanionLink.candidates(names).ifEmpty { listOfNotNull(serial.findBondedDevice(names)?.address) }
+        val roles = linkedMapOf<String, String>()
+        CompanionLink.candidates(adapter).forEach { roles.putIfAbsent(it, "adaptador OBD") }
+        CompanionLink.candidates(AppSettings.canAdapterNames(ctx)).forEach { roles.putIfAbsent(it, "escuta CAN") }
+        CompanionLink.candidates(AppSettings.extraTriggerDevices(ctx)).forEach { roles.putIfAbsent(it, "gatilho") }
+        val bondedNames = serial.bondedDevices().orEmpty().associate { (CompanionLink.normalize(it.address) ?: it.address) to it.name }
+        val linked = CompanionLink.linked(ctx).toSet()
+        val list = JSONArray()
+        roles.forEach { (mac, role) ->
+            list.put(JSONObject().put("address", mac).put("name", bondedNames[mac] ?: JSONObject.NULL).put("role", role).put("linked", mac in linked))
+        }
+        return out.put("devices", list).toString()
+    }
+
+    /** Abre a janela do Android para vincular o aparelho; responde {address} ou o erro (cancelado, não achou). */
+    @JavascriptInterface
+    fun linkCompanion(requestId: String, address: String) = activity.answerAsync(requestId) {
+        val mac = activity.linkCompanion(address) ?: throw java.io.IOException("Vínculo cancelado.")
+        JSONObject().put("address", mac).toString()
+    }
+
+    @JavascriptInterface
+    fun unlinkCompanion(address: String): Boolean = CompanionLink.unlink(activity, address)
 
     /**
      * Ajustes → Conexões → Procurar adaptador BLE: responde no fim (window.onBridgeResult) com

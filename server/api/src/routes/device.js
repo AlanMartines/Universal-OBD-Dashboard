@@ -453,6 +453,20 @@ export default function deviceRoutes(app, { pool, live, limit }) {
               modelYear: { type: ['integer', 'null'], minimum: 1950, maximum: 2100 },
             },
           },
+          // "Pronto para viajar" do app (Ajustes): só o id e se está ok; os textos ficam no painel
+          ready: {
+            type: 'array',
+            maxItems: 12,
+            items: {
+              type: 'object',
+              required: ['id', 'ok'],
+              additionalProperties: false,
+              properties: {
+                id: { type: 'string', enum: ['bluetooth', 'adapter', 'notifications', 'location', 'bgLocation', 'battery', 'companion', 'trigger'] },
+                ok: { type: 'boolean' },
+              },
+            },
+          },
           appExits: {
             type: 'array',
             maxItems: 10,

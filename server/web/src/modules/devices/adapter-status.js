@@ -49,6 +49,19 @@ export function vehicleYearLabel(status) {
 }
 
 /** Monta o cartão; null se o app ainda não mandou nada. */
+/** "Pronto para viajar": os mesmos textos dos Ajustes do app; os opcionais não contam como pendência. */
+const READY = {
+  bluetooth: 'Permissão de Bluetooth',
+  adapter: 'Adaptador OBD pareado e escolhido',
+  notifications: 'Notificações',
+  location: 'Localização (GPS)',
+  bgLocation: 'Localização "o tempo todo"',
+  battery: 'Sem restrição de bateria',
+  companion: 'Vínculo com o Android',
+  trigger: 'Início automático pelo carro',
+};
+const READY_OPTIONAL = new Set(['companion', 'trigger']);
+
 export function buildAdapterStatus(status) {
   if (!status?.updatedAt) return null;
   const a = status.adapter ?? null;
@@ -87,7 +100,12 @@ export function buildAdapterStatus(status) {
     const [label, kind] = APP_EXIT[e.reason] ?? [e.reason, 'system'];
     return { at: e.at, label, kind, description: e.description ?? '', appVersion: e.appVersion ?? null };
   });
+  const ready = (status.ready ?? []).filter((r) => READY[r.id]).map((r) => ({
+    id: r.id, label: READY[r.id], ok: r.ok === true, optional: READY_OPTIONAL.has(r.id),
+  }));
   return {
+    ready,
+    readyMissing: ready.filter((r) => !r.ok && !r.optional).length,
     updatedAt: status.updatedAt,
     appVersion: status.appVersion ?? null,
     seenAt: a?.seenAt ?? null,

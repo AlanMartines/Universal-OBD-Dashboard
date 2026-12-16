@@ -1911,6 +1911,23 @@ describe('saúde do adaptador e do app', () => {
     assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).value, 'Própria.');
     assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).warn, false);
     assert.equal(senha({ firmware: '2.6' }), undefined);
+    // Pronto para viajar: os mesmos textos dos Ajustes do app; opcional não conta como pendência; id estranho fica fora
+    const pronto = buildAdapterStatus({
+      updatedAt: '2026-12-16T12:00:00Z',
+      ready: [{ id: 'battery', ok: false }, { id: 'companion', ok: false }, { id: 'bluetooth', ok: true }, { id: 'outro', ok: false }],
+    });
+    assert.deepEqual(pronto.ready.map((r) => r.label), ['Sem restrição de bateria', 'Vínculo com o Android', 'Permissão de Bluetooth']);
+    assert.equal(pronto.readyMissing, 1);
+    assert.equal(pronto.ready[1].optional, true);
+    assert.deepEqual(buildAdapterStatus({ updatedAt: '2026-12-16T12:00:00Z' }).ready, []);
+  });
+
+  test('Pronto para viajar: rótulos iguais aos do app', async () => {
+    const kt = readFileSync(new URL('../../../app/src/main/java/com/universal/obddashboard/service/TravelReadiness.kt', import.meta.url), 'utf8');
+    const app = Object.fromEntries([...kt.matchAll(/Item\(\s*"(\w+)",\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => [m[1], m[2].replace(/\\"/g, '"')]));
+    const painel = readFileSync(new URL('../src/modules/devices/adapter-status.js', import.meta.url), 'utf8');
+    assert.equal(Object.keys(app).length, 8);
+    for (const [id, label] of Object.entries(app)) assert.ok(painel.includes(`${id}: '${label}'`), `${id}: ${label}`);
   });
 });
 

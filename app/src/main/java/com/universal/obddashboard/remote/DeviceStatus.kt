@@ -84,8 +84,13 @@ object DeviceStatus {
         val fault = lastFault(c, vehicleId)
         val exits = appExits(c)
         val vehicle = com.universal.obddashboard.Vehicles.get(c, vehicleId)?.let { vehicleJson(it.manufactureYear, it.modelYear) }
-        if (adapter == null && fault == null && exits.length() == 0 && vehicle == null) return null
-        return build(adapter, fault, exits, appVersion, vehicle)
+        // "Pronto para viajar" (o mesmo de Ajustes): o painel mostra o que falta para a captura começar e seguir sozinha
+        val ready = runCatching {
+            val names = com.universal.obddashboard.obd.ProfileParser.loadSelected(c).profile.adapter.deviceNames
+            com.universal.obddashboard.service.TravelReadiness.toStatus(com.universal.obddashboard.service.TravelReadiness.items(c, names))
+        }.getOrNull()
+        if (adapter == null && fault == null && exits.length() == 0 && vehicle == null && ready == null) return null
+        return build(adapter, fault, exits, appVersion, vehicle).apply { if (ready != null) put("ready", ready) }
     }
 
     /** Manda se o estado firme mudou desde o último envio, ou a cada [SEND_EVERY_MS]. */

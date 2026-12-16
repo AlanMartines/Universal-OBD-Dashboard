@@ -7,6 +7,7 @@ const READY_ACTIONS = {
   battery: () => bridge.openAppSettings(),
   adapter: () => showInSettings($('adapter-select')),
   trigger: () => showInSettings($('trigger-list')),
+  companion: () => showInSettings($('companion-card')),
 };
 
 function renderReadiness() {
@@ -38,7 +39,7 @@ function renderReadiness() {
     row.appendChild(hint);
     box.appendChild(row);
   });
-  const missing = items.filter((it) => !it.ok && it.id !== 'trigger').length;
+  const missing = items.filter((it) => !it.ok && it.id !== 'trigger' && it.id !== 'companion').length;
   const pill = $('ready-summary');
   pill.textContent = missing ? `${missing} pendente${missing > 1 ? 's' : ''}` : 'Tudo pronto';
   pill.className = 'pill ' + (missing ? 'pill-warn' : 'pill-ok');
@@ -112,6 +113,7 @@ function loadBluetooth(s) {
     auto.textContent = 'Permita o Bluetooth em Permissões para listar os pareados';
   }
   renderTriggers();
+  renderCompanion();
 }
 
 /** Gatilhos: caixas para os pareados (exceto o adaptador); o campo de texto guarda o resto. */
@@ -175,9 +177,64 @@ $('scan-ble').addEventListener('click', async () => {
 $('save-bt').addEventListener('click', () => {
   bridge.setAdapterNames($('adapter-names').value);
   bridge.setExtraTriggers($('extra-triggers').value);
+  renderCompanion();
   $('bt-result').textContent = 'Salvo. Vale a partir da próxima captura.';
   toast('Bluetooth salvo. Vale a partir da próxima captura.');
 });
+
+/* ---------------------------------------------------------------- Vínculo com o Android (CompanionDeviceManager) */
+/** Aparelhos escolhidos (adaptador, escuta, gatilhos) e se cada um já está vinculado ao app no Android. */
+function renderCompanion() {
+  const data = parse(bridge.getCompanion(), { supported: false, devices: [] });
+  const card = $('companion-card');
+  card.hidden = !data.supported;
+  if (!data.supported) return;
+  const box = $('companion-list');
+  box.replaceChildren();
+  (data.devices || []).forEach((d) => {
+    const row = document.createElement('div');
+    row.className = 'companion-row';
+    const name = document.createElement('span');
+    name.className = 'companion-name';
+    name.textContent = `${d.name || 'Sem nome'} (${d.role})`;
+    const mac = document.createElement('span');
+    mac.className = 'mac';
+    mac.textContent = d.address;
+    name.appendChild(mac);
+    const pill = document.createElement('span');
+    pill.className = 'pill ' + (d.linked ? 'pill-ok' : '');
+    pill.textContent = d.linked ? 'Vinculado' : 'Sem vínculo';
+    const b = document.createElement('button');
+    b.className = 'btn btn-small';
+    b.type = 'button';
+    b.textContent = d.linked ? 'Desvincular' : 'Vincular';
+    b.addEventListener('click', () => (d.linked ? unlinkCompanion(d) : linkCompanion(d, b)));
+    row.append(name, pill, b);
+    box.appendChild(row);
+  });
+}
+
+async function linkCompanion(d, b) {
+  b.disabled = true;
+  $('companion-result').textContent = 'Confirme na janela do Android. O aparelho precisa estar ligado (chave do carro).';
+  try {
+    await nativeAsync((id) => bridge.linkCompanion(id, d.address));
+    $('companion-result').textContent = `${d.name || d.address} vinculado: a captura pode começar sozinha em segundo plano.`;
+    toast('Aparelho vinculado ao Android.');
+  } catch (e) {
+    $('companion-result').textContent = e.message || 'Não deu para vincular.';
+  } finally {
+    renderCompanion();
+    renderReadiness();
+  }
+}
+
+function unlinkCompanion(d) {
+  const ok = bridge.unlinkCompanion(d.address);
+  $('companion-result').textContent = ok ? `${d.name || d.address} desvinculado (o pareamento continua).` : 'Não deu para desvincular.';
+  renderCompanion();
+  renderReadiness();
+}
 
 /* ---------------------------------------------------------------- Escuta CAN (ESP32) */
 function loadCanCard(s) {
@@ -218,6 +275,7 @@ $('can-save').addEventListener('click', () => {
     return;
   }
   okOrToast(bridge.setCanAdapter($('can-adapter').value), $('can-adapter').value ? 'Escuta CAN salva. Vale a partir da próxima captura.' : 'Escuta CAN desligada.');
+  renderCompanion();
 });
 
 $('can-test').addEventListener('click', async () => {

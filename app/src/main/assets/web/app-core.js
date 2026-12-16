@@ -21,6 +21,10 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   listProfiles: () => '[]', selectProfile: () => 'ok', importProfile: () => '{"ok":false,"error":"sem app"}',
   getSettings: () => '{"ethanolPct":0}', getAppInfo: () => '{"versionName":"pré-visualização","versionCode":0,"buildType":"debug"}', setEthanolPercent() {}, setGasolineEthanolPercent() {}, setFuelLevel() {}, markTankFull: () => 48,
   setAdapterNames() {}, setExtraTriggers() {},
+  getCompanion: () => JSON.stringify({ supported: true, devices: [
+    { address: '00:1D:A5:68:98:8B', name: 'OBDII', role: 'adaptador OBD', linked: true },
+    { address: 'A4:5E:60:11:22:33', name: 'Multimídia do carro', role: 'gatilho', linked: false }] }),
+  linkCompanion: () => '{}', unlinkCompanion: () => true,
   scanBleAdapters: () => JSON.stringify({ devices: [{ name: 'OBDII BLE', address: '00:11:22:33:44:55', rssi: -58 }] }), getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
   exportAllDiagnostics: () => 'Exportação disponível só no app', exportCandump: () => 'Exportação disponível só no app', exportCanDbc: () => 'Exportação disponível só no app',
