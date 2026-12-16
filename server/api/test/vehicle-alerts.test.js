@@ -148,9 +148,10 @@ test('áreas e horário: avisos da saída e do horário, só depois de cadastrar
   assert.doesNotMatch(mails.at(-1).body, /-10[.,]0|-20[.,]0/, 'sem a posição');
   assert.equal(await checkVehicleAlerts(pool), 0, 'uma vez por viagem');
 
-  // Horário: faixa do dia inteiro menos 1 minuto (qualquer hora do teste cai nela)
-  const agoraMin = (await import('../src/alert-areas.js')).localMinute(Date.now());
-  const quiet = { from: (agoraMin + 1) % 1440, to: agoraMin };
+  // Horário: o dia inteiro menos os minutos da viagem 2 (de t a t + 4 s). As leituras dela estão no futuro e
+  // podem passar da hora em que a regra é salva; se o minuto virasse no meio, ela também avisaria (2 em vez de 1).
+  const { localMinute } = await import('../src/alert-areas.js');
+  const quiet = { from: (localMinute(t + 4000) + 1) % 1440, to: localMinute(t) };
   assert.equal((await internal(app, 'POST', '/internal/account/alert-quiet', { token: dona, body: { quiet: { from: 60, to: 60 } } })).statusCode, 400);
   assert.equal((await internal(app, 'POST', '/internal/account/alert-quiet', { token: dona, body: { quiet } })).statusCode, 200);
   const conta = (await internal(app, 'GET', '/internal/account', { token: dona })).json();
