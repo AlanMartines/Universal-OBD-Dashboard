@@ -4,12 +4,12 @@
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS node
 # O pmtiles compilado com um Go atual e com as dependências atualizadas (o binário oficial e as
 # dependências da v1.31.2 têm falhas conhecidas, apontadas pelo Trivy). Fonte presa pelo commit. Estático.
-FROM golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS pmtiles
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS pmtiles
 ARG PMTILES_COMMIT=a3e4951ea6a0477b784c27c1dcbfd9c130878c5a
 RUN git init -q /src && cd /src \
  && git fetch -q --depth 1 https://github.com/protomaps/go-pmtiles "$PMTILES_COMMIT" && git checkout -q FETCH_HEAD \
- && go get github.com/go-jose/go-jose/v4@v4.1.9 go.opentelemetry.io/otel/sdk@v1.47.0 golang.org/x/crypto@v0.59.0 \
-      golang.org/x/net@v0.63.0 golang.org/x/text@v0.44.0 google.golang.org/grpc@v1.85.0 \
+ && go get github.com/go-jose/go-jose/v4@v4.1.9 go.opentelemetry.io/otel/sdk@v1.47.0 golang.org/x/crypto@v0.60.0 \
+      golang.org/x/net@v0.64.0 golang.org/x/text@v0.44.0 google.golang.org/grpc@v1.85.0 \
  && go mod tidy \
  && mkdir /out && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/go-pmtiles .
 

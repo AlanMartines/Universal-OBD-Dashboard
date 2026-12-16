@@ -34,7 +34,9 @@ export async function auditar(acao, alvo, quem) {
 export async function ping(cfg, sufixo, fetchImpl = fetch) {
   if (!cfg.healthcheck) return;
   try {
-    await fetchImpl(`${cfg.healthcheck.replace(/\/+$/, '')}/${sufixo}`, { signal: AbortSignal.timeout(10000) });
+    const url = new URL(`${cfg.healthcheck.replace(/\/+$/, '')}/${encodeURIComponent(sufixo)}`);
+    if (url.protocol !== 'https:') throw new Error('healthcheck sem https');
+    await fetchImpl(url, { signal: AbortSignal.timeout(10000) });
   } catch {
     console.error(`backup: o ping ao healthcheck externo falhou (${sufixo})`);
   }

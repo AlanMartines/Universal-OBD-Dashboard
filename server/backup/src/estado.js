@@ -41,7 +41,7 @@ export async function executar(tipo, quem, fn) {
   if (trabalho) throw Object.assign(new Error('já há um trabalho em andamento'), { status: 409 });
   await carregarEstado();
   trabalho = { tipo, quem, inicio: new Date().toISOString(), fase: 'começando' };
-  const fase = (texto) => { trabalho.fase = texto; console.log(`backup: ${tipo}: ${texto}`); };
+  const fase = (texto) => { trabalho.fase = texto; console.log(`backup: ${tipo}: ${String(texto).replace(/[\r\n\u0000-\u001f]+/g, ' ')}`); };
   const registro = { tipo, quem, inicio: trabalho.inicio };
   try {
     Object.assign(registro, await fn(fase), { ok: true });

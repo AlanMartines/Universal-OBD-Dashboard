@@ -28,8 +28,8 @@ test('o que o painel vê não tem a chave nem o endereço do aviso externo', () 
     destino: { bucket: 'obd-backup-cofre', chaveId: '0012ab', chave: 'K001segredo' }, healthcheck: 'https://hc.exemplo.org/ping/abc',
   });
   const texto = JSON.stringify(publico(cfg));
-  assert.ok(!texto.includes('K001segredo'));
-  assert.ok(!texto.includes('hc.exemplo.org'));
+  assert.doesNotMatch(texto, /K001segredo/);
+  assert.doesNotMatch(texto, /hc\.exemplo\.org/);
   assert.equal(publico(cfg).destino.chaveConfigurada, true);
   assert.equal(publico(cfg).healthcheckConfigurado, true);
 });
