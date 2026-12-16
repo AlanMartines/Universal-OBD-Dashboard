@@ -468,6 +468,24 @@ for (const escuro of [false, true]) {
       if (fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
     });
   }
+  // Ajustes → Conexões, com o cartão Vínculo com o Android (a ponte simulada tem um vinculado e um sem vínculo)
+  for (const largura of [412, 840, 1280]) {
+    await conferir(`app-${tema}-conexoes-${largura}`, async () => {
+      await aba.ir(appUrl, { escuro, largura, altura: 1100 });
+      await aba.avaliar(FECHA_ROTEIRO);
+      await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+      await aba.avaliar(`document.querySelector('[data-tab=settings]').click(), document.querySelector('.settings-item[data-sub=conexoes]').click(), true`);
+      await esperar(300);
+      await aba.avaliar(`document.getElementById('companion-card').scrollIntoView(), true`);
+      const linhas = await aba.avaliar(`document.querySelectorAll('#companion-list .companion-row').length`);
+      if (linhas !== 2) throw new Error(`o cartão do vínculo mostrou ${linhas} aparelhos`);
+      if (await aba.avaliar(`document.documentElement.scrollWidth > innerWidth`)) throw new Error('a tela rola para o lado');
+      if (largura > 412) {
+        const fundos = await aba.avaliar(`[...document.querySelectorAll('#sub-conexoes .sub-body > .col')].map((c) => Math.round([...c.children].filter((x) => x.offsetHeight > 0).at(-1).getBoundingClientRect().bottom))`);
+        if (fundos.length === 2 && new Set(fundos).size !== 1) throw new Error(`colunas terminam em ${fundos.join(' e ')}`);
+      }
+    });
+  }
   // Firmware do ESP32 pelo Bluetooth: a pergunta "Firmware novo…" e o cartão em Ajustes → Conexões → Escuta CAN,
   // com a ponte simulada dizendo que o ESP32 tem a 2.5, aceita atualização e o app traz a 2.6
   const FW_NOVO = `bridge.getSettings = () => JSON.stringify({ ethanolPct: 0, canSignals: 5, canAdapterNames: 'ESP32-CAN' }),

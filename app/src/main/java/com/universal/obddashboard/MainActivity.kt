@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -43,6 +44,7 @@ import com.universal.obddashboard.bridge.HistoryBridge
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.db.HistoryKeeper
 import com.universal.obddashboard.fuel.FuelLog
+import com.universal.obddashboard.obd.CompanionLink
 import com.universal.obddashboard.obd.LoadedProfile
 import com.universal.obddashboard.obd.ProfileParser
 import com.universal.obddashboard.obd.Readiness
@@ -53,9 +55,11 @@ import com.universal.obddashboard.telemetry.Leg
 import com.universal.obddashboard.telemetry.TripComputerStore
 import com.universal.obddashboard.telemetry.TripMark
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -120,6 +124,32 @@ class MainActivity : ComponentActivity() {
                 pushJs("window.onBackupRestored && window.onBackupRestored($result)")
             }
         }
+
+    /** Vínculo com o Android: a janela do sistema responde aqui; quem pediu espera em [linkCompanion]. */
+    private var companionWaiter: CompletableDeferred<String?>? = null
+    private val companionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+            companionWaiter?.complete(if (r.resultCode == RESULT_OK) CompanionLink.fromResult(r.data) else null)
+            companionWaiter = null
+        }
+
+    /**
+     * Pede ao Android o vínculo do aparelho (já pareado) e espera a confirmação.
+     * @return o endereço vinculado, ou null se a pessoa cancelou. @throws java.io.IOException se o Android recusou
+     */
+    internal suspend fun linkCompanion(address: String): String? {
+        val waiter = CompletableDeferred<String?>()
+        withContext(Dispatchers.Main) {
+            companionWaiter?.complete(null)
+            companionWaiter = waiter
+            CompanionLink.request(
+                this@MainActivity, address, ContextCompat.getMainExecutor(this@MainActivity),
+                launch = { companionLauncher.launch(IntentSenderRequest.Builder(it).build()) },
+                failed = { waiter.completeExceptionally(java.io.IOException(it)) },
+            )
+        }
+        return waiter.await()
+    }
 
     /** "Permitir o tempo todo": no Android 11+ o sistema abre a tela de ajustes da permissão. */
     internal val backgroundLocationLauncher =

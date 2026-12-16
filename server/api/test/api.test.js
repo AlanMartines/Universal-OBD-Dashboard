@@ -2049,6 +2049,12 @@ describe('API', () => {
       const anos = await app.inject({ method: 'POST', url, headers, payload: { ...body, vehicle: { manufactureYear: 2012, modelYear: 2013 } } });
       assert.equal(anos.statusCode, 200, anos.body);
       assert.deepEqual((await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json().vehicle, { manufactureYear: 2012, modelYear: 2013 });
+      // Pronto para viajar do app: só id da lista e ok
+      const pronto = await app.inject({ method: 'POST', url, headers, payload: { ...body, ready: [{ id: 'companion', ok: true }, { id: 'battery', ok: false }] } });
+      assert.equal(pronto.statusCode, 200, pronto.body);
+      assert.deepEqual((await internal(app, 'GET', `/internal/devices/${carro.id}/status`, { token: dono })).json().ready, [{ id: 'companion', ok: true }, { id: 'battery', ok: false }]);
+      assert.equal((await app.inject({ method: 'POST', url, headers, payload: { ready: [{ id: 'outro', ok: true }] } })).statusCode, 400, 'id fora da lista');
+      assert.equal((await app.inject({ method: 'POST', url, headers, payload: { ready: [{ id: 'battery', ok: true, hint: 'x' }] } })).statusCode, 400, 'só id e ok');
       const placa = await app.inject({ method: 'POST', url, headers, payload: { vehicle: { modelYear: 2013, plate: 'ABC1D23' } } });
       assert.equal(placa.statusCode, 400);
       const anoRuim = await app.inject({ method: 'POST', url, headers, payload: { vehicle: { modelYear: 1800 } } });

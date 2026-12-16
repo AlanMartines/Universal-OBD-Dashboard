@@ -109,6 +109,8 @@ class AutoDisconnectReceiver : BroadcastReceiver() {
             .setColor(context.getColor(R.color.ic_launcher_background))
             .setContentTitle("${name ?: "Veículo"} conectado")
             .setContentText("Toque para iniciar a captura de telemetria")
+            // O Android segurou o início em segundo plano: com o vínculo (Ajustes → Conexões), começa sozinho
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Toque para iniciar a captura de telemetria. Para começar sozinho, vincule o adaptador ou a multimídia em Ajustes → Conexões → Vínculo com o Android."))
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()

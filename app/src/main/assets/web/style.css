@@ -435,6 +435,11 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .trigger-list:empty::before { content: "Nenhum outro dispositivo pareado."; }
 .trigger-list label.check { margin-bottom: 6px; }
 .trigger-list .mac { color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }
+.companion-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.companion-list:empty::before { content: "Escolha antes o adaptador, a escuta ou um gatilho em Bluetooth, acima."; color: var(--muted); font-size: 0.8rem; }
+.companion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.companion-row .companion-name { flex: 1 1 12rem; min-width: 0; }
+.companion-row .mac { display: block; color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }
 .rec { color: var(--red); font-weight: 700; }
 
 /* ---------- Formulários ---------- */
