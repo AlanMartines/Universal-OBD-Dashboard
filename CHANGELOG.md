@@ -18,6 +18,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Corrigido
 
 - Painel, página Backup: depois de "Gerar chaves" ou "Conferir a trava", salvar a configuração pedia a senha e voltava para uma página inexistente (404), perdendo o que tinha sido preenchido. A página agora pede a senha antes de preencher (configuração, chaves e restauração ficam travadas até lá), e os endereços das ações levam de volta à página.
+- Painel, backup: com o banco de verdade, o backup parava em "copiando o banco" e não saía mais (a conferência das tabelas lê só o começo do dump e fechava o cano cheio, deixando o dump parado). A conferência agora recebe só o começo, sem segurar o resto; pastas de trabalho de um backup interrompido são limpas quando o serviço sobe.
 
 
 ## [0.9.131] - 2026-12-15

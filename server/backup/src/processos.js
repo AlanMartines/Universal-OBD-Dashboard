@@ -70,3 +70,37 @@ export function psql(sql, { db = BANCO.db, vars = {} } = {}) {
   for (const [k, v] of Object.entries(vars)) args.push('-v', `${k}=${v}`);
   return rodar('psql', args, { entrada: sql }).then((r) => r.out.trim());
 }
+
+/**
+ * Divide um fluxo entre o destino [principal] (recebe tudo, respeitando o ritmo dele) e um [curioso] que só lê o
+ * começo e pode fechar quando quiser (o pg_restore --list lê o índice do dump e sai). O curioso recebe no máximo
+ * [limite] bytes, sem esperar por ele: com dois pipe(), um destino que fecha com o cano cheio deixava a origem
+ * parada para sempre (o backup travava em "copiando o banco" com o banco de verdade).
+ */
+export function repartir(origem, principal, curioso, limite = 4 * 1024 * 1024) {
+  let aberto = true;
+  let enviados = 0;
+  const fechar = () => {
+    if (!aberto) return;
+    aberto = false;
+    curioso.end();
+  };
+  curioso.on('error', () => { aberto = false; });
+  curioso.on('close', () => { aberto = false; });
+  origem.on('data', (pedaco) => {
+    if (aberto) {
+      curioso.write(pedaco);
+      enviados += pedaco.length;
+      if (enviados >= limite) fechar();
+    }
+    if (!principal.write(pedaco)) {
+      origem.pause();
+      principal.once('drain', () => origem.resume());
+    }
+  });
+  origem.on('end', () => {
+    fechar();
+    principal.end();
+  });
+  origem.on('error', (e) => principal.destroy(e));
+}

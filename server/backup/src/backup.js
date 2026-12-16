@@ -9,7 +9,7 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFil
 import { join } from 'node:path';
 import { destinoPronto } from './config.js';
 import { baixar, conferirEnvio, conferirTrava, enviar } from './cofre.js';
-import { BANCO, iniciar, rodar } from './processos.js';
+import { BANCO, iniciar, repartir, rodar } from './processos.js';
 import { PASTAS, antesParaApagar, datasParaApagar, local } from './regras.js';
 
 export const PASTA = process.env.BACKUP_DIR || '/backups';
@@ -23,11 +23,8 @@ async function dumpCifrado(destinatario, arquivo) {
   let indice = '';
   lista.stdout.on('data', (c) => { if (indice.length < 4e6) indice += c; });
   age.stdout.resume();
-  dump.stdout.pipe(age.stdin);
-  dump.stdout.pipe(lista.stdin);
   // O --list lê só o índice e fecha o cano cedo: o pg_dump segue para o age sem ele.
-  lista.stdin.on('error', () => dump.stdout.unpipe(lista.stdin));
-  lista.stdin.on('close', () => dump.stdout.unpipe(lista.stdin));
+  repartir(dump.stdout, age.stdin, lista.stdin);
   const [d, a] = await Promise.all([dump.fim, age.fim]);
   await lista.fim;
   if (d.codigo !== 0) throw new Error(`pg_dump saiu com ${d.codigo}: ${d.err}`);

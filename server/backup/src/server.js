@@ -19,7 +19,7 @@
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -225,6 +225,10 @@ async function agenda() {
 if (TOKEN.length < 32) console.error('backup: BACKUP_API_KEY ausente ou curta (mínimo 32 caracteres); o painel não vai conseguir falar com este serviço');
 // Sobras de um envio interrompido (o arquivo enviado e os baixados para restaurar).
 await rm(join(PASTA, '.envio'), { recursive: true, force: true }).catch(() => {});
+// Pastas de trabalho de um backup interrompido (o contêiner parou no meio): nada nelas vale.
+for (const nome of await readdir(PASTA).catch(() => [])) {
+  if (nome.startsWith('.tmp.')) await rm(join(PASTA, nome), { recursive: true, force: true }).catch(() => {});
+}
 setInterval(() => agenda().catch((e) => console.error(`backup: agenda: ${e.message}`)), 60 * 1000).unref();
 setTimeout(() => agenda().catch(() => {}), 15 * 1000).unref();
 
