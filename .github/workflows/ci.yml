@@ -149,6 +149,11 @@ jobs:
         working-directory: server/mapas
         run: npm test
 
+      # Contêiner de backup: também só a biblioteca padrão do Node.
+      - name: Testes do serviço de backup
+        working-directory: server/backup
+        run: npm test
+
       # Abre as páginas do painel e a tela do app no Chrome do runner e falha com erro de JavaScript,
       # erro no console ou tela em branco (pega o que os testes acima não veem, como o modelo 3D).
       - name: Telas no navegador
@@ -192,7 +197,8 @@ jobs:
           docker build -q -t obd-api:ci server/api
           docker build -q -t obd-web:ci server/web
           docker build -q -t obd-mapas:ci server/mapas
-          for img in obd-api:ci obd-web:ci obd-mapas:ci; do
+          docker build -q -t obd-backup:ci server/backup
+          for img in obd-api:ci obd-web:ci obd-mapas:ci obd-backup:ci; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY" image \
               --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img"
           done

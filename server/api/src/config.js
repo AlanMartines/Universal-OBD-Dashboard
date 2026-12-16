@@ -55,5 +55,8 @@ export function loadConfig(env = process.env) {
     osrmUrl: serviceUrl(env.OSRM_URL, 'OSRM_URL'),
     // Contêiner que baixa e prepara os mapas pela página Mapas. Vazio: a página avisa que não está configurado.
     mapsUrl: serviceUrl(env.MAPAS_URL, 'MAPAS_URL'),
+    // Contêiner do backup (página Backup). Sem endereço ou sem a chave, a página avisa que não está configurado.
+    backupUrl: serviceUrl(env.BACKUP_URL, 'BACKUP_URL'),
+    backupKey: env.BACKUP_API_KEY ? secret(env, 'BACKUP_API_KEY') : '',
   };
 }

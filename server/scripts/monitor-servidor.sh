@@ -80,7 +80,7 @@ if [ -r "$BACKUP_DIR/ULTIMO_OK" ]; then
   ultimo="$(date -d "$(cat "$BACKUP_DIR/ULTIMO_OK")" +%s 2>/dev/null || echo 0)"
   idade=$(( ($(date +%s) - ultimo) / 3600 ))
   if [ "$idade" -ge "$BACKUP_MAX_HORAS" ]; then
-    PROBLEMAS[backup]="Último backup do banco bem-sucedido há ${idade} h ($(cat "$BACKUP_DIR/ULTIMO_OK")). Veja /var/log/obd-backup.log."
+    PROBLEMAS[backup]="Último backup do banco bem-sucedido há ${idade} h ($(cat "$BACKUP_DIR/ULTIMO_OK")). Veja a página Backup do painel."
   fi
 else
   PROBLEMAS[backup]="Nenhum backup do banco registrado em $BACKUP_DIR (falta o ULTIMO_OK)."

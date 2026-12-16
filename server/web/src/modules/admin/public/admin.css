@@ -32,3 +32,7 @@
 
 /* Página Mapas: campos um embaixo do outro (Tipo de mapa, Continente, País, Região, Estado / UF) */
 .mapas-campos { display: grid; gap: 1rem; max-width: 40rem; }
+
+/* ---------- Página Backup ---------- */
+.backup-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+.backup-quebra { overflow-wrap: anywhere; }

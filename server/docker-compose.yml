@@ -63,6 +63,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       OSRM_URL: ${OSRM_URL:-http://osrm:5000}
       MAPAS_URL: ${MAPAS_URL:-http://mapas:28473}
+      BACKUP_URL: ${BACKUP_URL:-http://backup:28474}
+      BACKUP_API_KEY: ${BACKUP_API_KEY:?defina BACKUP_API_KEY no .env}
     networks: [backend, app, routing, mapas]
     read_only: true
     tmpfs:
@@ -164,6 +166,41 @@ services:
     pids_limit: 256
     # Processar o encaixe pede mais memória que servi-lo; áreas grandes podem precisar de mais.
     mem_limit: ${MAPAS_MEM:-16g}
+
+  # Backup e restauração do banco, configurados na página Backup do painel (só Super Admin). Faz o dump, cifra
+  # para a chave pública do dono (age), guarda os diários, semanais e mensais, envia ao cofre (B2 ou S3, pelo
+  # rclone), confere o envio e a trava (Object Lock) e, uma vez por mês, baixa do cofre e confere a soma. A
+  # restauração cria o banco ao lado do atual e troca os nomes (o anterior fica para desfazer). Sem acesso ao
+  # Docker e sem porta publicada: a API fala com ele pela rede "backend", com o BACKUP_API_KEY; a rede
+  # "download" é só a saída para o cofre. A configuração (com a chave do cofre) fica no volume dele, fora do banco.
+  backup:
+    container_name: ${COMPOSE_PROJECT_NAME}-backup
+    hostname: ${COMPOSE_PROJECT_NAME}-backup
+    <<: *hardening
+    build: ./backup
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      DB_NAME: ${DB_NAME:-obd}
+      DB_OWNER: ${DB_OWNER:-obd_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:-obd_app}
+      BACKUP_API_KEY: ${BACKUP_API_KEY:?defina BACKUP_API_KEY no .env}
+    volumes:
+      - ${BACKUP_DATA_DIR:-/usr/local/obdBackup}:/backups
+      - ${BACKUP_CONF_DIR:-/var/lib/obd-backup}:/config
+      # O .env vai cifrado junto em cada backup (para um servidor novo) e, na restauração, só os nomes das
+      # variáveis que mudam são comparados.
+      - ${BACKUP_ENV_FILE:-./.env}:/fontes/env:ro
+    networks: [backend, download]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    pids_limit: 64
+    mem_limit: 512m
 
   # Tarefas periódicas isoladas: se parar, API e painel seguem funcionando.
   worker:

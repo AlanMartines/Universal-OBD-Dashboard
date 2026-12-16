@@ -13,8 +13,9 @@ Recebe do app Universal OBD os dados já tratados e mostra tudo em um painel web
 | `db` | PostgreSQL, sem porta publicada | `backend` |
 | `mapas` | Baixa e prepara os mapas pedidos na página Mapas; sem acesso ao Docker | `mapas`, `download` |
 | `osrm` | Encaixe do percurso nas ruas; sem mapa, fica parado e quase não gasta memória | `routing` |
+| `backup` | Backup, envio ao cofre e restauração do banco, pela página Backup; sem acesso ao Docker | `backend`, `download` |
 
-A `web` não alcança o banco. A `api`, o `worker`, o `db` e o `osrm` não têm saída para a internet; só o `mailer`, a `web` e o `mapas` têm (o `mapas` só baixa dos servidores da lista que fica no código dele). O HTTPS fica no seu proxy reverso.
+A `web` não alcança o banco. A `api`, o `worker`, o `db` e o `osrm` não têm saída para a internet; só o `mailer`, a `web`, o `mapas` e o `backup` têm (o `mapas` só baixa dos servidores da lista que fica no código dele; o `backup` só fala com o cofre configurado). O HTTPS fica no seu proxy reverso.
 
 ## Área pública
 
@@ -208,63 +209,58 @@ Resposta: `{ "received", "stored", "rejected" }`.
 
 ## Backup do banco
 
-`scripts/backup-banco.sh` faz um backup diário cifrado do PostgreSQL, e `scripts/testar-restauracao.sh` confere todo mês se ele de fato restaura.
+O backup se configura e acompanha na página **Backup** do painel (só Super Admin), e quem faz o trabalho é o contêiner `backup`. Ele não tem acesso ao Docker nem porta publicada: a `api` fala com ele pela rede `backend`, com o `BACKUP_API_KEY`.
 
-- **O que vai:** o dump do banco (`pg_dump -Fc`), os papéis (`pg_dumpall --globals-only`) e uma cópia do `.env`. Tudo é cifrado com GPG (AES-256) antes de tocar o disco.
-- **Conferência:** cada backup é decifrado por inteiro e listado pelo `pg_restore` antes de entrar na pasta.
-- **Logs:** os logs dos contêineres das últimas 24 h também entram, cifrados (levam IPs e nomes de usuário), na pasta `logs/`, por 30 dias. Se o servidor cair, os logs não se perdem com ele.
-- **Retenção:** 7 diários, 4 semanais (domingo) e 6 mensais (dia 1), em `/usr/local/obdBackup`, espelhados por `rclone` num armazenamento externo. O `--max-delete` impede que uma pasta local vazia apague o remoto.
-- **Teste de restauração:** sobe um Postgres descartável, sem rede, restaura o backup mais recente e confere as tabelas, as migrações e os usuários contra a produção.
+- **O que vai:** o dump do banco (`pg_dump -Fc`), os papéis (`pg_dumpall --globals-only`, sem as senhas) e uma cópia do `.env`.
+- **Cifra:** tudo é cifrado com o [age](https://age-encryption.org) para a **chave pública** configurada, antes de tocar o disco. A chave privada fica só com o dono (num gerenciador de senhas): nem o servidor abre os backups. O botão "Gerar chaves" cria o par e mostra a privada uma única vez; dá também para colar a pública de um par próprio (`age-keygen`).
+- **Conferência:** o mesmo fluxo do dump passa pelo `pg_restore --list`; sem tabelas com dados, nada é trocado.
+- **Retenção:** diários, semanais (domingo) e mensais (dia 1º), por padrão 7, 4 e 6, em `/usr/local/obdBackup` (`BACKUP_DATA_DIR`). O `ULTIMO_OK` dessa pasta é o que o monitor do servidor confere.
+- **Cofre:** a pasta é espelhada pelo `rclone` no Backblaze B2 ou em qualquer armazenamento compatível com S3. O `--max-delete 20` impede que uma pasta local vazia apague o remoto. Depois de cada envio, o `rclone check` confere que tudo chegou igual.
+- **Trava (Object Lock):** no B2, o painel confere depois de cada envio se o bucket continua com a trava padrão em modo Compliance e com pelo menos os dias pedidos. Sem a trava, o backup segue, mas vai um e-mail aos Super Admins.
+- **Teste mensal:** no primeiro backup a partir do dia 2, o dump mais novo é baixado do cofre e a soma (SHA-256) é comparada com a daqui. A restauração completa fica para o dono, de tempos em tempos, com a chave privada (pela própria página, na homologação).
+- **Avisos:** falhas vão por e-mail aos Super Admins (fila do `mailer`). Com o aviso externo configurado na página (Healthchecks.io ou outro, de preferência em **outra** máquina), o serviço recebe `/start` no começo e `/0` ou `/1` no fim, e avisa se o backup não rodar. O endereço do aviso funciona como senha e nunca sai do contêiner.
+- **Configuração:** guardada só no volume do contêiner (`BACKUP_CONF_DIR`, padrão `/var/lib/obd-backup`, fora da pasta do projeto: se ela for copiada para a nuvem, a chave do cofre não vai junto), fora do banco: a restauração não leva o destino nem as chaves. A chave do cofre entra pela página e nunca volta para ela.
 
 ### Instalação
 
 ```bash
-sudo install -d -m 700 /etc/obd-backup
-# Frase do GPG: guarde uma cópia num gerenciador de senhas. Sem ela, o backup não abre.
-sudo sh -c 'umask 077; openssl rand -base64 48 | tr -d "\n" > /etc/obd-backup/senha'
-# Destino do rclone (um remoto já configurado em "rclone config")
-sudo sh -c 'umask 077; echo "REMOTO=meu-remoto:bucket/obd" > /etc/obd-backup/backup.conf'
+# No .env: BACKUP_API_KEY (openssl rand -hex 32). As pastas são do uid 1000:
+sudo install -d -m 700 -o 1000 -g 1000 /usr/local/obdBackup /var/lib/obd-backup
+docker compose up -d --build backup api web
 ```
 
-A frase e a configuração ficam em `/etc/obd-backup`, fora da pasta do projeto: se a pasta pessoal também for copiada para a nuvem, a chave não viaja junto com os arquivos cifrados.
+No cofre (exemplo do Backblaze B2):
 
-No `crontab -e` do root (ajuste o caminho):
+1. Crie um bucket privado só para o backup, com **Object Lock** ligado e a trava padrão em **Compliance**, por exemplo de 30 dias. Em Compliance, nem o dono da conta encurta a trava nem apaga um arquivo antes do prazo.
+2. Nas regras de ciclo de vida do bucket, guarde as versões antigas por um dia a mais que a trava (31 dias), para o espaço não crescer sem fim.
+3. Crie uma chave de aplicação **só para esse bucket**, com leitura e gravação.
+4. Na página Backup: armazenamento, bucket, pasta, ID da chave e chave; gere as chaves (ou cole a pública); ligue o backup automático e o horário.
 
-```cron
-30 2 * * * /bin/bash /caminho/server/scripts/backup-banco.sh >> /var/log/obd-backup.log 2>&1
-30 4 2 * * /bin/bash /caminho/server/scripts/testar-restauracao.sh >> /var/log/obd-backup.log 2>&1
-```
+### Restaurar
 
-Para rodar à mão sem enviar: `SEM_ENVIO=1 sudo scripts/backup-banco.sh`.
+Na página Backup: escolha um backup da lista (deste servidor ou do cofre) ou envie um arquivo `.dump.age`, e informe a chave privada. Os backups antigos, feitos com frase (`.dump.gpg`), restauram com a frase.
 
-### Aviso de fora do servidor (opcional)
+1. A chave é conferida antes de mexer em qualquer coisa.
+2. O estado atual vai para `antes-de-restaurar/` (guarda os 3 últimos).
+3. O banco do backup é criado ao lado do atual (`<banco>_restauracao`) e, só depois de conferido, os dois trocam de nome. O atual fica guardado como `<banco>_antes`, e o botão **Desfazer** o traz de volta.
+4. A API aplica as migrações da versão em uso, se o backup for de uma versão mais velha.
+5. Usuários, sessões e configurações passam a ser os do backup: entre de novo com o usuário e a senha daquele dia.
 
-O monitor do servidor avisa quando o backup atrasa, mas ele roda na mesma máquina: se o servidor inteiro cair, ninguém avisa. Um serviço de healthcheck externo (por exemplo, o Healthchecks.io, grátis ou instalado em **outra** máquina) inverte isso: o script avisa o serviço a cada rodada, e é o serviço que manda o alerta quando o aviso **não** chega no prazo ou chega com erro.
+A chave só passa pela memória e por um arquivo temporário do contêiner, apagado no fim. Nunca vai à auditoria, ao banco nem ao registro.
 
-1. No serviço, crie um check para o backup: agenda `30 2 * * *` (cron, no fuso do servidor) e tolerância de 1 h. Ligue a ele o seu canal de alerta (e-mail, Telegram etc.).
-2. Copie a URL de ping do check e ponha no `/etc/obd-backup/backup.conf`:
+**Servidor novo** (recuperação de desastre): suba o painel com um `.env` novo e entre com o Super Admin inicial (`ADMIN_USERNAME` e `ADMIN_PASSWORD`). Na página Backup, configure o cofre, carregue a lista do cofre e restaure com a chave privada. Se a página avisar que a `TOTP_ENCRYPTION_KEY` do backup é outra, o 2FA das contas restauradas só abre com a antiga: decifre o `.env` do backup (`age -d -i chave.txt obd-AAAA-MM-DD.env.age`), copie o valor para o `.env` novo e rode `docker compose up -d`. Os mapas não entram no backup: baixe-os de novo pela página Mapas.
 
-   ```bash
-   sudo sh -c 'umask 077; echo "HC_URL_BACKUP=https://<serviço>/ping/<id-do-check>" >> /etc/obd-backup/backup.conf'
-   ```
-
-Com a variável, o `backup-banco.sh` manda `/start` no começo e `/<código de saída>` no fim (`/0` deu certo, outro número é falha), com `curl -fsS -m 10 --retry 3`. Sem ela, nada muda. Se o serviço estiver fora do ar, o backup segue normalmente e só registra um aviso no log. A URL funciona como senha (quem a tem manda pings falsos): fica só no arquivo de configuração, fora do Git, e nunca aparece no log.
-
-### Restaurar na produção
-
-Só em caso de perda do banco. Pare o que escreve nele, recrie o banco vazio e restaure:
+**Sem o painel** (o contêiner `backup` decifra; a chave entra pela entrada padrão):
 
 ```bash
-docker compose stop api worker web
-F=/usr/local/obdBackup/diario/obd-AAAA-MM-DD.dump.gpg
+docker compose stop api worker web mailer
+F=diario/obd-AAAA-MM-DD.dump.age
 docker compose exec -T db dropdb -U obd_owner obd
 docker compose exec -T db createdb -U obd_owner obd
-gpg --batch --pinentry-mode loopback --passphrase-file /etc/obd-backup/senha -d "$F" \
+cat chave.txt | docker compose run --rm -T --no-deps --entrypoint sh backup -c 'cat > /tmp/k; age -d -i /tmp/k "/backups/$0"' "$F" \
   | docker compose exec -T db pg_restore -U obd_owner -d obd --exit-on-error
-docker compose start api worker web
+docker compose start api worker web mailer
 ```
-
-Num servidor novo, restaure antes o `.env` (`gpg -d obd-AAAA-MM-DD.env.gpg > .env`), suba só o `db` e siga os mesmos passos. O papel da aplicação é criado pelo `db/init` com a senha do `.env`.
 
 ## Monitor do servidor
 
@@ -303,16 +299,17 @@ Um segundo painel no mesmo servidor, para testar uma versão (migrações, atual
   ```
 - **Sem e-mail:** a homologação não tem SMTP. Alertas e redefinições ficam na fila e somem em um dia.
 - **Configuração:** em `/etc/obd-homolog/homolog.env`, fora do Git, com segredos próprios. A chave do 2FA é a da produção, para o login com 2FA funcionar com os dados copiados.
+- **Backup próprio:** pastas em `/var/lib/obd-homolog/backup` e `backup-conf`, criadas pelo `subir`; a página Backup da homologação serve para testar uma restauração completa.
 
 ```bash
 sudo scripts/homologacao.sh preparar             # uma vez: cria a configuração
 sudo scripts/homologacao.sh subir                # master; ou uma ref, ex.: origin/feat/x depois de um git fetch
-sudo scripts/homologacao.sh copiar-producao      # banco da homologação = backup cifrado mais recente da produção
+sudo scripts/homologacao.sh copiar-producao      # banco da homologação = backup mais recente da produção (pede a chave privada)
 sudo scripts/homologacao.sh estado
 sudo scripts/homologacao.sh parar                # o banco da homologação fica
 ```
 
-O `copiar-producao` usa o backup do `scripts/backup-banco.sh`, nunca o banco da produção ao vivo, e apaga da cópia as sessões, os desafios de 2FA, os links e os e-mails pendentes. Depois dele, o login é o mesmo da produção. O `subir` seguinte aplica nesse banco as migrações da versão em teste.
+O `copiar-producao` usa o backup mais recente da produção (pasta `diario/`), nunca o banco da produção ao vivo: assim ele também prova que o backup restaura. Pede a chave privada (ou a frase, nos `.gpg` antigos) sem mostrar nem guardar, decifra dentro da imagem do backup da homologação, sem rede, e apaga da cópia as sessões, os desafios de 2FA, os links e os e-mails pendentes. Depois dele, o login é o mesmo da produção. O `subir` seguinte aplica nesse banco as migrações da versão em teste.
 
 ## Testes
 

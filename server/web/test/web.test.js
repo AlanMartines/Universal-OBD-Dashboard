@@ -10,6 +10,8 @@ import { runInNewContext } from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
+import { mudancaDoFormulario } from '../src/modules/admin/backup.js';
+import { BACKUP_KEY, falsoBackup } from './backup-falso.mjs';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
 import { buildMaintenance, buildReport, fuelReference, TRIPS_LIMIT, vsReference } from '../src/modules/devices/routes.js';
 import { fixed, KML_NS, number, tripCsv, tripFileName, tripGpx, tripKml, tripVbo, vboTime } from '../src/modules/devices/trip-export.js';
@@ -29,6 +31,17 @@ function collectFiles(dir) {
 }
 
 describe('funções puras', () => {
+  test('backup: o formulário vira a mudança com os tipos certos; segredo em branco não vai', () => {
+    const m = mudancaDoFormulario({ ativo: 'on', horario: '02:30', diarios: '7', semanais: '', tipo: 's3', endpoint: ' https://s3.exemplo.org ', chave: '', healthcheck: '', apagarHealthcheck: 'on' });
+    assert.equal(m.ativo, true);
+    assert.deepEqual(m.manter, { diarios: 7 });
+    assert.equal(m.destino.tipo, 's3');
+    assert.equal(m.destino.endpoint, 'https://s3.exemplo.org');
+    assert.ok(!('chave' in m.destino) && !('healthcheck' in m));
+    assert.deepEqual(m.apagar, ['healthcheck']);
+    assert.equal(mudancaDoFormulario({}).ativo, false);
+  });
+
   test('site estático da placa em 3D (GitHub Pages): cinco páginas, só caminhos relativos', () => {
     const out = join(mkdtempSync(join(tmpdir(), 'pages-')), 'site');
     execFileSync(process.execPath, [join(HERE, '../scripts/pages-placa.mjs'), out]);
@@ -465,7 +478,7 @@ describe('exportar viagem (CSV e GPX, formato do app)', () => {
 });
 
 describe('fluxo pelo navegador', () => {
-  let apiCtx; let apiUrl; let web; let mapDir;
+  let apiCtx; let apiUrl; let web; let mapDir; let backupFalso;
 
   const browser = (cookie) => ({ ...(cookie ? { cookie } : {}), origin: ORIGIN, 'sec-fetch-site': 'same-origin' });
   const cookieOf = (res) => res.headers['set-cookie']?.split(';')[0];
@@ -484,7 +497,9 @@ describe('fluxo pelo navegador', () => {
   let adminRecovery = [];   // códigos de recuperação do Super Admin, da troca do autenticador
 
   before(async () => {
-    apiCtx = await startApi();
+    backupFalso = falsoBackup();
+    await new Promise((r) => backupFalso.server.listen(0, '127.0.0.1', r));
+    apiCtx = await startApi({ BACKUP_URL: `http://127.0.0.1:${backupFalso.server.address().port}`, BACKUP_API_KEY: BACKUP_KEY });
     mapDir = mkdtempSync(join(tmpdir(), 'obd-mapa-'));
     writeFileSync(join(mapDir, 'brasil.pmtiles'), 'ABCDEFGH');
     apiUrl = await apiCtx.app.listen({ port: 0, host: '127.0.0.1' });
@@ -499,6 +514,7 @@ describe('fluxo pelo navegador', () => {
     await web.close();
     await apiCtx.app.close();
     await apiCtx.pool.end();
+    backupFalso.server.close();
   });
 
   test('veículos: um card por carro, com os números e o link da página', async () => {
@@ -1565,6 +1581,65 @@ describe('fluxo pelo navegador', () => {
     const human = await post('/cadastro', { username: 'humano', password: 'frase longa de quem preencheu', confirm: 'frase longa de quem preencheu', formToken: aged });
     assert.equal(human.statusCode, 303);
     await post('/admin/cadastro', { _csrf: csrf, open: 'false' }, adminCookie);
+  });
+
+  test('página Backup: situação, configuração, chave gerada uma vez e restauração (lista e arquivo)', async () => {
+    const page = await web.inject({ method: 'GET', url: '/admin/backup', headers: { cookie: adminCookie } });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /href="\/admin\/backup"[^>]*class="active"/);
+    assert.match(page.body, /16\/12 às 02:30/);
+    assert.match(page.body, /value="local:diario\/obd-2026-12-15\.dump\.age"/);
+    assert.match(page.body, /Banco anterior guardado/);
+    assert.match(page.body, /Configurada: em branco mantém/);
+    assert.ok(!/<script(?![^>]*src=)/.test(page.body) && !/ style=/.test(page.body), 'sem script nem estilo embutido');
+    const csrf = field(page.body, '_csrf');
+
+    // A senha foi confirmada no teste anterior (vale 10 min)
+    const salvo = await post('/admin/backup/config', {
+      _csrf: csrf, ativo: 'on', horario: '03:10', fuso: 'America/Sao_Paulo', diarios: '10', semanais: '4', mensais: '6',
+      tipo: 'b2', bucket: 'balde-teste', pasta: 'OBD', chaveId: '0012ab', chave: '', travaDias: '30', destinatario: '', healthcheck: '',
+    }, adminCookie);
+    assert.equal(salvo.headers.location, '/admin/backup?ok=backup_saved');
+    const put = backupFalso.pedidos.find((p) => p.method === 'PUT');
+    assert.equal(put.body.ativo, true);
+    assert.equal(put.body.manter.diarios, 10);
+    assert.equal(put.body.travaDias, 30);
+    assert.ok(!('chave' in put.body.destino), 'chave em branco mantém a atual');
+
+    const chaves = await post('/admin/backup/chaves', { _csrf: csrf }, adminCookie);
+    assert.equal(chaves.statusCode, 200);
+    assert.match(chaves.body, /AGE-SECRET-KEY-1PRIVADADETESTE/);
+    assert.equal(chaves.headers['cache-control'], 'no-store');
+    assert.ok(!(await web.inject({ method: 'GET', url: '/admin/backup', headers: { cookie: adminCookie } })).body.includes('PRIVADADETESTE'), 'aparece uma vez só');
+
+    const cofre = await web.inject({ method: 'GET', url: '/admin/backup/cofre.json', headers: { cookie: adminCookie } });
+    assert.equal(cofre.json().arquivos[0].caminho, 'mensal/obd-2026-12-01.dump.age');
+
+    const rest = await post('/admin/backup/restaurar', { _csrf: csrf, arquivo: 'remoto:mensal/obd-2026-12-01.dump.age', chave: 'AGE-SECRET-KEY-1X' }, adminCookie);
+    assert.equal(rest.headers.location, '/admin/backup?ok=restore_started');
+    assert.deepEqual(backupFalso.pedidos.at(-1).body, { origem: 'remoto', caminho: 'mensal/obd-2026-12-01.dump.age', chave: 'AGE-SECRET-KEY-1X' });
+    const ruim = await post('/admin/backup/restaurar', { _csrf: csrf, arquivo: 'local:../../etc/passwd', chave: 'x' }, adminCookie);
+    assert.equal(ruim.statusCode, 400);
+
+    // Arquivo enviado: corpo cru, CSRF no cabeçalho; chega inteiro ao contêiner
+    const corpo = Buffer.alloc(200000, 3);
+    const envio = (headers) => web.inject({
+      method: 'POST', url: '/admin/backup/restaurar-arquivo', payload: corpo,
+      headers: { ...browser(adminCookie), 'content-type': 'application/octet-stream', 'x-nome': 'meu.dump.age', 'x-chave': Buffer.from('AGE-SECRET-KEY-1Y').toString('base64'), ...headers },
+    });
+    assert.equal((await envio({ 'x-csrf-token': 'errado' })).statusCode, 403);
+    const ok = await envio({ 'x-csrf-token': csrf });
+    assert.equal(ok.statusCode, 202);
+    const p = backupFalso.pedidos.at(-1);
+    assert.equal(p.url, '/restauracoes/envio');
+    assert.equal(p.bytes, 200000);
+    assert.equal(p.nome, 'meu.dump.age');
+    assert.equal(Buffer.from(p.chave, 'base64').toString(), 'AGE-SECRET-KEY-1Y');
+    assert.equal((await envio({ 'x-csrf-token': csrf, 'x-nome': '../x.sh' })).statusCode, 400);
+
+    const log = (await apiCtx.pool.query('SELECT action, target FROM audit_log WHERE action LIKE \'restauracao%\' OR action LIKE \'backup%\'')).rows;
+    assert.ok(log.some((r) => r.action === 'restauracao_pedida' && r.target === 'arquivo enviado: meu.dump.age'));
+    assert.ok(!JSON.stringify(log).includes('AGE-SECRET-KEY'), 'chave nunca na auditoria');
   });
 });
 
