@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DUMP, ENVIO, antesParaApagar, datasParaApagar, devido, diferencasEnv, interpretarTrava, local, proxima,
+  DUMP, ENVIO, antesParaApagar, datasParaApagar, devido, diferencasEnv, interpretarTrava, local, maisRecente, proxima,
 } from '../src/regras.js';
 
 test('retenção: fica só a quantidade pedida de datas, as mais novas', () => {
@@ -54,4 +54,14 @@ test('o .env só devolve os nomes que mudam, nunca os valores', () => {
   const atual = 'TOTP_ENCRYPTION_KEY=bbb\nAPP_URL=https://a\nPOSTGRES_PASSWORD=y\n';
   assert.deepEqual(diferencasEnv(backup, atual), ['TOTP_ENCRYPTION_KEY']);
   assert.deepEqual(diferencasEnv(backup, backup), []);
+});
+
+test('teste do cofre usa o dump gravado por último, não o último pelo nome', () => {
+  const arq = [
+    { nome: 'obd-2026-12-16.dump.gpg', mtime: 1000 }, { nome: 'obd-2026-12-16.dump.age', mtime: 5000 },
+    { nome: 'obd-2026-12-16.env.age', mtime: 9000 }, { nome: 'obd-2026-12-15.dump.age', mtime: 100 },
+  ];
+  assert.equal(maisRecente(arq), 'obd-2026-12-16.dump.age');
+  assert.equal(maisRecente([{ nome: 'a.dump.gpg', mtime: 1 }, { nome: 'a.dump.age', mtime: 1 }]), 'a.dump.age');
+  assert.equal(maisRecente([{ nome: 'obd.env.age', mtime: 1 }]), null);
 });

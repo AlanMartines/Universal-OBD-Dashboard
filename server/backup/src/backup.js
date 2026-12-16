@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { destinoPronto } from './config.js';
 import { baixar, conferirEnvio, conferirTrava, enviar } from './cofre.js';
 import { BANCO, iniciar, repartir, rodar } from './processos.js';
-import { PASTAS, antesParaApagar, datasParaApagar, local } from './regras.js';
+import { PASTAS, antesParaApagar, datasParaApagar, local, maisRecente } from './regras.js';
 
 export const PASTA = process.env.BACKUP_DIR || '/backups';
 const ENV_ARQ = process.env.BACKUP_ENV_FILE || '/fontes/env';
@@ -49,9 +49,19 @@ async function cifrarTexto(destinatario, texto, arquivo) {
 
 /** Tamanho do backup mais novo guardado aqui: a estimativa do próximo (o banco muda pouco de um dia para o outro). */
 async function ultimoTamanho() {
-  const dumps = (await nomes(join(PASTA, 'diario'))).filter((n) => /\.dump\.(age|gpg)$/.test(n)).sort();
-  if (!dumps.length) return null;
-  return (await stat(join(PASTA, 'diario', dumps.at(-1))).catch(() => null))?.size ?? null;
+  const ultimo = await diarioMaisNovo();
+  if (!ultimo) return null;
+  return (await stat(join(PASTA, 'diario', ultimo)).catch(() => null))?.size ?? null;
+}
+
+/** O dump diário gravado por último (pela hora do arquivo, não pelo nome). */
+async function diarioMaisNovo() {
+  const arquivos = [];
+  for (const nome of await nomes(join(PASTA, 'diario'))) {
+    const s = await stat(join(PASTA, 'diario', nome)).catch(() => null);
+    if (s) arquivos.push({ nome, mtime: s.mtimeMs });
+  }
+  return maisRecente(arquivos);
 }
 
 async function nomes(pasta) {
@@ -141,8 +151,7 @@ async function sha256(arquivo) {
 
 /** Teste mensal: o dump mais novo baixa do cofre e tem a mesma soma do daqui. */
 export async function testarCofre(cfg, fase) {
-  const dumps = (await nomes(join(PASTA, 'diario'))).filter((n) => /\.dump\.(age|gpg)$/.test(n)).sort();
-  const ultimo = dumps.at(-1);
+  const ultimo = await diarioMaisNovo();
   if (!ultimo) throw new Error('nenhum backup diário para testar');
   const tmp = await mkdtemp(join(PASTA, '.tmp.'));
   try {

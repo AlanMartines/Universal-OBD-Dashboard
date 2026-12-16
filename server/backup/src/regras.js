@@ -16,6 +16,16 @@ export const DUMP = /^(diario|semanal|mensal|antes-de-restaurar)\/obd-(\d{4}-\d{
 export const ENVIO = /^[A-Za-z0-9._-]{1,120}\.(age|gpg)$/;
 
 /** Datas (AAAA-MM-DD) a apagar para manter só as `manter` mais novas, como o script antigo fazia. */
+/**
+ * O dump para o teste do cofre: o gravado por último (pela hora do arquivo). Pelo nome, um `.gpg` antigo do
+ * mesmo dia passava na frente do `.age` novo. Empate na hora: o `.age`. `arquivos` = [{ nome, mtime (ms) }].
+ */
+export function maisRecente(arquivos) {
+  const dumps = arquivos.filter((a) => /\.dump\.(age|gpg)$/.test(a.nome));
+  if (!dumps.length) return null;
+  return dumps.reduce((m, a) => (a.mtime > m.mtime || (a.mtime === m.mtime && a.nome.endsWith('.age') && !m.nome.endsWith('.age')) ? a : m)).nome;
+}
+
 export function datasParaApagar(nomes, manter) {
   const datas = [...new Set(nomes.map((n) => /^obd-(\d{4}-\d{2}-\d{2})[.-]/.exec(n)?.[1]).filter(Boolean))].sort().reverse();
   return datas.slice(manter);

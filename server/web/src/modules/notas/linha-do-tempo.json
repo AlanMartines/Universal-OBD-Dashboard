@@ -43,6 +43,10 @@
     "items": [
      {
       "title": "",
+      "text": "Painel, backup: o teste mensal do cofre e a estimativa do andamento escolhiam o backup pelo nome, e um .gpg antigo do mesmo dia passava na frente do .age novo; agora vale o gravado por último."
+     },
+     {
+      "title": "",
       "text": "Painel, página Backup: depois de \"Gerar chaves\" ou \"Conferir a trava\", salvar a configuração pedia a senha e voltava para uma página inexistente (404), perdendo o que tinha sido preenchido. A página agora pede a senha antes de preencher (configuração, chaves e restauração ficam travadas até lá), e os endereços das ações levam de volta à página."
      },
      {
