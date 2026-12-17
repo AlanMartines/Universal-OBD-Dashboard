@@ -531,7 +531,7 @@ void velTexto(uint32_t bps, char *buf, size_t tam) {
 uint32_t velDeTexto(const char *t) {
   char limpo[8];
   size_t n = 0;
-  for (; t[n] && n < sizeof(limpo) - 1; n++) limpo[n] = t[n] == ',' ? '.' : t[n];
+  for (; n < sizeof(limpo) - 1 && t[n]; n++) limpo[n] = t[n] == ',' ? '.' : t[n];
   if (t[n]) return 0;
   limpo[n] = 0;
   char buf[8];
