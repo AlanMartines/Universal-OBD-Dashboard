@@ -1911,6 +1911,15 @@ describe('saúde do adaptador e do app', () => {
     assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).value, 'Própria.');
     assert.equal(senha({ firmware: '2.7', senhaPadrao: false }).warn, false);
     assert.equal(senha({ firmware: '2.6' }), undefined);
+    // Velocidade da rede (firmware 3.1): os mesmos textos do cartão do app
+    const vel = (adapter) => buildAdapterStatus({ updatedAt: '2026-12-16T12:00:00Z', adapter }).rows.find((r) => r.label === 'Velocidade da rede');
+    assert.equal(vel({ firmware: '3.1', bitrateKbps: 50, bitrateMode: 'auto' }).value, '50 kbps (automática)');
+    assert.equal(vel({ firmware: '3.1', bitrateKbps: 33.3, bitrateMode: 'fixa' }).value, '33,3 kbps (fixa)');
+    assert.equal(vel({ firmware: '3.1', bitrateKbps: 50, bitrateMode: 'procurando' }).value, 'Procurando a velocidade da rede');
+    assert.equal(vel({ firmware: '3.0' }), undefined);
+    // Os mesmos textos no app (app-painel.js)
+    const painelApp = readFileSync(new URL('../../../app/src/main/assets/web/app-painel.js', import.meta.url), 'utf8');
+    for (const t of ["auto: 'automática'", "fixa: 'fixa'", 'Procurando a velocidade da rede']) assert.ok(painelApp.includes(t), t);
     // Pronto para viajar: os mesmos textos dos Ajustes do app; opcional não conta como pendência; id estranho fica fora
     const pronto = buildAdapterStatus({
       updatedAt: '2026-12-16T12:00:00Z',

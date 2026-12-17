@@ -434,6 +434,9 @@ export default function deviceRoutes(app, { pool, live, limit }) {
               otaVoltou: { type: 'boolean' },
               // Senha do Bluetooth da escuta (firmware 2.7): só se ainda é a de fábrica; a senha nunca vem
               senhaPadrao: { type: 'boolean' },
+              // Velocidade da escuta (firmware 3.1): achada sozinha, fixada no app ou ainda procurando
+              bitrateKbps: { type: 'number', minimum: 1, maximum: 1000 },
+              bitrateMode: { type: 'string', enum: ['auto', 'fixa', 'procurando'] },
             },
           },
           fault: {

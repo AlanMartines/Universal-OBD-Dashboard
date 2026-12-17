@@ -267,6 +267,8 @@ function loadCanCard(s) {
   if (typeof renderFirmwareCard === 'function') renderFirmwareCard();
   // Senha do Bluetooth da escuta (app-senha.js)
   if (typeof renderSenhaCard === 'function') renderSenhaCard();
+  // Velocidade da rede da escuta (app-velocidade.js)
+  if (typeof renderVelocidadeCard === 'function') renderVelocidadeCard();
 }
 
 $('can-save').addEventListener('click', () => {

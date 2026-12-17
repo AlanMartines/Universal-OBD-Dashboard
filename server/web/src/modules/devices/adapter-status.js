@@ -61,6 +61,11 @@ const READY = {
   trigger: 'Início automático pelo carro',
 };
 const READY_OPTIONAL = new Set(['companion', 'trigger']);
+// Velocidade da rede da escuta (firmware 3.1): os mesmos textos do app (app-painel.js)
+const VEL_MODO = { auto: 'automática', fixa: 'fixa' };
+export function velocidadeTexto(kbps) {
+  return `${Number.isInteger(kbps) ? String(kbps) : kbps.toFixed(1).replace('.', ',')} kbps`;
+}
 
 export function buildAdapterStatus(status) {
   if (!status?.updatedAt) return null;
@@ -76,6 +81,9 @@ export function buildAdapterStatus(status) {
     // Senha do Bluetooth da escuta (firmware 2.7): os mesmos textos do cartão do app; a senha nunca vem ao painel
     if (a.senhaPadrao === true) rows.push(['Senha do Bluetooth', 'Padrão de fábrica (1234): troque no app.', true]);
     else if (a.senhaPadrao === false) rows.push(['Senha do Bluetooth', 'Própria.']);
+    // Velocidade da rede (firmware 3.1): os mesmos textos do cartão do app
+    if (a.bitrateMode === 'procurando') rows.push(['Velocidade da rede', 'Procurando a velocidade da rede']);
+    else if (a.bitrateKbps) rows.push(['Velocidade da rede', velocidadeTexto(a.bitrateKbps) + (VEL_MODO[a.bitrateMode] ? ` (${VEL_MODO[a.bitrateMode]})` : '')]);
     if (a.bootReason) rows.push(['Último início', BOOT_REASON[a.bootReason] ?? a.bootReason, BOOT_ABNORMAL.has(a.bootReason)]);
     if (a.uptimeS != null) rows.push(['Ligado há', duration(a.uptimeS)]);
     if (a.abnormalRestarts) rows.push(['Reinícios anormais (desde a energia)', String(a.abnormalRestarts), true]);

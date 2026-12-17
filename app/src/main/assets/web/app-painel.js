@@ -107,6 +107,12 @@ let runningSince = null;
 /** Etiqueta do OBD sempre; a do CAN só com a escuta em uso (perfil com sinais e ESP32 escolhido). */
 /* Estado do adaptador de escuta (ESP32), das linhas "# ..." do firmware: aba Sensores. */
 const ESP_SENSOR = { ok: 'ok', ausente: 'não encontrado', 'sem resposta': 'sem resposta' };
+// Velocidade da rede da escuta (firmware 3.1): os mesmos textos do painel
+const VEL_MODO = { auto: 'automática', fixa: 'fixa' };
+/** 33.3 → "33,3 kbps"; 50 → "50 kbps". */
+function velocidadeTexto(kbps) {
+  return (Number.isInteger(kbps) ? String(kbps) : kbps.toFixed(1).replace('.', ',')) + ' kbps';
+}
 function renderEspCard(s) {
   const i = s.running ? s.canInfo : null;
   $('esp-card').hidden = !i;
@@ -118,7 +124,8 @@ function renderEspCard(s) {
   $('esp-pill').className = 'pill ' + cls;
   const parts = [
     'Firmware ' + (i.firmware || '?'),
-    i.bitrateKbps ? i.bitrateKbps + ' kbps' : null,
+    // Velocidade da rede (firmware 3.1: achada sozinha, fixa ou ainda procurando)
+    i.bitrateMode === 'procurando' ? 'Procurando a velocidade da rede' : i.bitrateKbps ? velocidadeTexto(i.bitrateKbps) + (VEL_MODO[i.bitrateMode] ? ' (' + VEL_MODO[i.bitrateMode] + ')' : '') : null,
     i.framesPerSec != null ? fmt(i.framesPerSec, 0) + ' quadros/s' : null,
     i.frames != null ? fmt(i.frames, 0) + ' quadros no ESP32' : null,
     'App recebeu ' + fmt(i.appFrames, 0),
@@ -350,6 +357,8 @@ function onTelemetry(s) {
   if (typeof fwOnState === 'function') fwOnState(s, wasRunning);
   // Senha do Bluetooth da escuta: o cartão acompanha a conexão (aceita, recusada)
   if (typeof senhaOnState === 'function') senhaOnState(s);
+  // Velocidade da rede da escuta: o cartão acompanha a procura e a conexão
+  if (typeof velocidadeOnState === 'function') velocidadeOnState(s);
   // Ajustes: com a captura rodando, o nível acompanha a estimativa (exceto enquanto é editado).
   const fl = $('fuel-level');
   if (s.running && s.derived && s.derived.fuelRemainingL != null && document.activeElement !== fl) fl.value = s.derived.fuelRemainingL.toFixed(1);

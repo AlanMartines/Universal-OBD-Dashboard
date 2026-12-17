@@ -248,7 +248,8 @@ class BluetoothSerialManager(private val context: Context) : ObdLink {
 
     /**
      * Só para a senha do Bluetooth do ESP32 da escuta CAN (firmware 2.7; [com.universal.obddashboard.can.EscutaSenha]):
-     * uma linha de controle (`SENHA ...` ou `SENHA-NOVA ...`), sem passar pelo [ObdReadOnly]. Nunca usar com o adaptador
+     * uma linha de controle (`SENHA ...`, `SENHA-NOVA ...` ou, no firmware 3.1, `VELOCIDADE ...`, que só muda como o
+     * ESP32 escuta), sem passar pelo [ObdReadOnly]. Nunca usar com o adaptador
      * OBD: quem chama só escreve depois de o ESP32 pedir a senha na própria conexão (`# senha pedida`), linha que o
      * ELM327 nunca manda. Bloqueia a thread que chama (a do leitor de linhas da escuta, ou uma de IO); a linha nunca vai
      * ao log.

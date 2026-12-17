@@ -97,6 +97,8 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   getEscutaSenha: () => JSON.stringify({ estado: 'aceita', esperaS: null, padrao: false, pedeSenha: true, conectada: true, podeTrocar: true, appPadrao: false, configurado: true }),
   setEscutaSenhaApp: () => '{"ok":true,"mensagem":"Senha salva. O app usa esta senha na próxima conexão com a escuta."}',
   trocarEscutaSenha: () => '{"ok":false,"mensagem":"Troca da senha disponível só no app."}',
+  getEscutaVelocidade: () => JSON.stringify({ kbps: 50, modo: 'auto', perfilKbps: 50, conectada: true, podeMudar: true, firmware: '3.1' }),
+  mudarEscutaVelocidade: () => '{"ok":false,"mensagem":"Mudança da velocidade disponível só no app."}',
   resetTripA: () => 'ok', getTripSummary: () => JSON.stringify({ ok: true, samples: 400, km: 12.3, liters: 1.1, kmPerL: 11.2, cost: 7.1, costPerKm: 0.58, movingS: 1320, idleS: 300, idleFuelL: 0.08, idleCost: 0.5, avgMovingKmh: 33, fuelCutKm: 0.9, ecoPct: [55, 20, 25], durationS: 1680, maxSpeedKmh: 74, maxCoolantC: 96, imu: { maxBrakeG: 0.38, maxAccelG: 0.21, maxLateralG: 0.29, bumps: 3 }, driving: { score: { score: 78, rpa: 0.19, idlePct: 18, highRpmPct: 4, events: 2, kmlDiffPct: -6, 'p.rpa': 9.7, 'p.idle': 0.9, 'p.rpm': 3.2, 'p.events': 5, 'p.kml': 4.8 }, events: [{ at: 0, type: 1, g: 0.41, kmh: 52 }, { at: 0, type: 3, g: 0.38, kmh: 40 }], runs: [{ at: 0, band: '0-100', s: 15.2, m: null }] } }),
 };
 

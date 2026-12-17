@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Firmware 3.1 da escuta CAN: velocidade automática da rede.** O ESP32 acha sozinho a velocidade da rede do carro (33,3, 50, 83,3, 95,2, 100, 125, 250 ou 500 kbps), sempre em listen-only (sem ACK, sem quadro de erro, sem transmitir): começa pela última que deu certo e, se a rede tiver atividade só com erros, passa para a próxima até receber quadros válidos. A escolhida fica na memória do ESP32 para o próximo início; rede parada não muda nada. Linhas novas: `# velocidade procurando` e `# listen-only 50 kbps auto` (ou `fixa`); na `# saude`, `kbps=` e `vel=`. Um comando novo, `VELOCIDADE AUTO` ou `VELOCIDADE <kbps>` (só com a senha aceita), fixa uma velocidade; ele muda só como o ESP32 escuta, e nada sai para a rede.
+- **App: velocidade da rede da escuta.** Em *Ajustes → Conexões → Escuta CAN*, o quadro "Velocidade da rede" mostra a velocidade e como ela foi escolhida (achada sozinha, fixa ou procurando) e avisa quando ela não bate com a do perfil do carro; durante uma captura, com a senha aceita, dá para fixar uma velocidade ou voltar à automática. O cartão do ESP32 e a página do veículo no painel mostram o mesmo texto ("50 kbps (automática)").
+
 ## [0.9.132] - 2026-12-16
 
 ### Adicionado
