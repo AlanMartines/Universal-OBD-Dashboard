@@ -129,6 +129,31 @@ describe('galeria de perfis (/projeto/perfis)', () => {
     assert.equal((await web.inject({ method: 'GET', url: '/modules/projeto/perfis/perfil.schema.json' })).statusCode, 200);
   });
 
+  test('importação de DBC: página pública, sem script nem estilo embutido, com o módulo do conversor', async () => {
+    const res = await web.inject({ method: 'GET', url: '/projeto/perfis/dbc' });
+    assert.equal(res.statusCode, 200);
+    const html = res.body;
+    assert.match(html, /Importar DBC/);
+    assert.match(html, /nada é enviado ao servidor/);
+    assert.match(html, /prováveis/);
+    assert.match(html, /<script type="module" src="\/modules\/projeto\/dbc-pagina\.mjs/);
+    assert.match(html, /thead class="table-dark"/);
+    assert.ok(!/<script(?![^>]*src=)/.test(html), 'sem script embutido');
+    assert.ok(!/ style=/.test(html), 'sem estilo embutido');
+    assert.ok(html.includes('aria-current="page"') && html.includes('href="/projeto/perfis"'), 'menu marca Perfis');
+    for (const v of ['33.3', '50', '500']) assert.ok(html.includes(`value="${v}"`), v);
+    // as mesmas velocidades do firmware 3.1 e do app (EscutaVelocidade.VALORES)
+    const app = readFileSync(new URL('../../../app/src/main/java/com/universal/obddashboard/can/EscutaVelocidade.kt', import.meta.url), 'utf8');
+    const doApp = /VALORES = listOf\(([^)]*)\)/.exec(app)[1].match(/"[^"]+"/g).map((x) => x.slice(1, -1));
+    assert.deepEqual([...html.matchAll(/<option value="([\d.]+)">/g)].map((m) => m[1]), doApp);
+    for (const arq of ['dbc.mjs', 'dbc-pagina.mjs']) {
+      const js = await web.inject({ method: 'GET', url: `/modules/projeto/${arq}` });
+      assert.equal(js.statusCode, 200, arq);
+      assert.ok(!js.body.includes('innerHTML'), `${arq} sem innerHTML`);
+    }
+    assert.match((await web.inject({ method: 'GET', url: '/projeto/perfis' })).body, /href="\/projeto\/perfis\/dbc"/);
+  });
+
   test('o menu das páginas do projeto leva à galeria', async () => {
     for (const url of ['/projeto', '/sobre', '/projeto/veiculos', '/projeto/veiculos/fiat-uno-vivace-2012']) {
       const res = await web.inject({ method: 'GET', url });

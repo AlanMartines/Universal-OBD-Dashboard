@@ -1,0 +1,262 @@
+{
+  "_comentario": "Gerado de docs/exemplos/carro-exemplo.dbc (fictício). Valores de referência decodificados pelo cantools 46; o teste do painel confere o conversor e o do app (CanBitsTest) o decodificador.",
+  "avisos": [
+    "DIAG_EXT.ConsumoInst ficou de fora: valor em ponto flutuante (IEEE), que o app não lê"
+  ],
+  "signals": [
+    {
+      "id": "rotacao_motor",
+      "name": "Rotação do motor",
+      "frame": "1A0",
+      "start_bit": 0,
+      "bit_length": 16,
+      "factor": 0.25,
+      "unit": "rpm",
+      "decimals": 2,
+      "min": 0,
+      "max": 16383.75,
+      "status": "provavel"
+    },
+    {
+      "id": "temp_agua",
+      "name": "Temperatura da água",
+      "frame": "1A0",
+      "start_bit": 23,
+      "bit_length": 8,
+      "byte_order": "motorola",
+      "offset": -40,
+      "unit": "°C",
+      "min": -40,
+      "max": 215,
+      "status": "provavel"
+    },
+    {
+      "id": "torque_real",
+      "name": "TorqueReal",
+      "frame": "1A0",
+      "start_bit": 24,
+      "bit_length": 12,
+      "signed": true,
+      "factor": 0.5,
+      "unit": "Nm",
+      "decimals": 1,
+      "min": -1024,
+      "max": 1023.5,
+      "status": "provavel"
+    },
+    {
+      "id": "pedal_pct",
+      "name": "PedalPct",
+      "frame": "1A0",
+      "start_bit": 47,
+      "bit_length": 10,
+      "byte_order": "motorola",
+      "factor": 0.1,
+      "unit": "%",
+      "decimals": 1,
+      "min": 0,
+      "max": 100,
+      "status": "provavel"
+    },
+    {
+      "id": "pagina",
+      "name": "Pagina",
+      "frame": "2B0",
+      "start_bit": 0,
+      "bit_length": 4,
+      "min": 0,
+      "max": 15,
+      "status": "provavel"
+    },
+    {
+      "id": "nivel_tanque",
+      "name": "Nível do tanque",
+      "frame": "2B0",
+      "start_bit": 8,
+      "bit_length": 8,
+      "factor": 0.5,
+      "multiplex": {
+        "start_bit": 0,
+        "bit_length": 4,
+        "value": 1
+      },
+      "unit": "%",
+      "decimals": 1,
+      "min": 0,
+      "max": 100,
+      "status": "provavel"
+    },
+    {
+      "id": "hodometro",
+      "name": "Hodometro",
+      "frame": "2B0",
+      "start_bit": 8,
+      "bit_length": 24,
+      "multiplex": {
+        "start_bit": 0,
+        "bit_length": 4,
+        "value": 2
+      },
+      "unit": "km",
+      "min": 0,
+      "max": 16777215,
+      "status": "provavel"
+    },
+    {
+      "id": "freio_mao",
+      "name": "Freio de mão puxado",
+      "frame": "2B0",
+      "start_bit": 4,
+      "bit_length": 1,
+      "min": 0,
+      "max": 1,
+      "status": "provavel"
+    },
+    {
+      "id": "tensao_bateria",
+      "name": "TensaoBateria",
+      "frame": "18FEF100",
+      "start_bit": 7,
+      "bit_length": 16,
+      "byte_order": "motorola",
+      "factor": 0.001,
+      "unit": "V",
+      "decimals": 3,
+      "min": 0,
+      "max": 65.535,
+      "status": "provavel"
+    }
+  ],
+  "quadros": [
+    {
+      "linha": "t1A08401F8238FF800000",
+      "valores": {
+        "rotacao_motor": 2000,
+        "temp_agua": 90,
+        "torque_real": -100,
+        "pedal_pct": 51.2
+      }
+    },
+    {
+      "linha": "t1A083C978B215EEA9A79",
+      "valores": {
+        "rotacao_motor": 9679,
+        "temp_agua": 99,
+        "torque_real": -239.5,
+        "pedal_pct": 93.8
+      }
+    },
+    {
+      "linha": "t1A08A094109B03E8D678",
+      "valores": {
+        "rotacao_motor": 9512,
+        "temp_agua": -24,
+        "torque_real": 461.5,
+        "pedal_pct": 93.1
+      }
+    },
+    {
+      "linha": "t1A08428D3B31FEB7788A",
+      "valores": {
+        "rotacao_motor": 9040.5,
+        "temp_agua": 19,
+        "torque_real": -231.5,
+        "pedal_pct": 73.3
+      }
+    },
+    {
+      "linha": "t1A08D68C7965A3DC263B",
+      "valores": {
+        "rotacao_motor": 9013.5,
+        "temp_agua": 81,
+        "torque_real": 434.5,
+        "pedal_pct": 88
+      }
+    },
+    {
+      "linha": "t2B0811C8000000000000",
+      "valores": {
+        "pagina": 1,
+        "freio_mao": 1,
+        "nivel_tanque": 100
+      }
+    },
+    {
+      "linha": "t2B080240E20100000000",
+      "valores": {
+        "pagina": 2,
+        "freio_mao": 0,
+        "hodometro": 123456
+      }
+    },
+    {
+      "linha": "t2B08A126DEED8563BD03",
+      "valores": {
+        "pagina": 1,
+        "freio_mao": 0,
+        "nivel_tanque": 19
+      }
+    },
+    {
+      "linha": "t2B0822C2F5970A4DC707",
+      "valores": {
+        "pagina": 2,
+        "freio_mao": 0,
+        "hodometro": 9958850
+      }
+    },
+    {
+      "linha": "t2B087298B8EBE063B6C9",
+      "valores": {
+        "pagina": 2,
+        "freio_mao": 1,
+        "hodometro": 15448216
+      }
+    },
+    {
+      "linha": "t2B0862BACD9371F6EF22",
+      "valores": {
+        "pagina": 2,
+        "freio_mao": 0,
+        "hodometro": 9686458
+      }
+    },
+    {
+      "linha": "T18FEF1008337C000000000000",
+      "valores": {
+        "tensao_bateria": 13.18
+      }
+    },
+    {
+      "linha": "T18FEF10081809227E3742F7AC",
+      "valores": {
+        "tensao_bateria": 6.153
+      }
+    },
+    {
+      "linha": "T18FEF10086FC7A0DA4D6B81D5",
+      "valores": {
+        "tensao_bateria": 28.615
+      }
+    },
+    {
+      "linha": "T18FEF1008629259889568953B",
+      "valores": {
+        "tensao_bateria": 25.234
+      }
+    },
+    {
+      "linha": "T18FEF1008E756AEEAED07DB47",
+      "valores": {
+        "tensao_bateria": 59.222
+      }
+    },
+    {
+      "linha": "t2B0813FF000000000000",
+      "valores": {
+        "pagina": 3,
+        "freio_mao": 1
+      }
+    }
+  ]
+}

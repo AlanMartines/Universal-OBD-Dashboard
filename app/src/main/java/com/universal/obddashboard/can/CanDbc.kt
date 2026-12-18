@@ -15,6 +15,8 @@ import kotlin.math.abs
  * na ordem da fórmula (A é o mais significativo: big-endian, Motorola no DBC). A fórmula original vai no comentário de
  * cada sinal, com a situação (confirmado/provável); quando ela não é uma reta, o comentário avisa.
  *
+ * Sinais na forma por bits (de um DBC importado) vão direto, com o multiplex quando houver.
+ *
  * Só leitura: o arquivo descreve o que a escuta recebe, e o app não transmite nada na rede.
  */
 object CanDbc {
@@ -56,14 +58,25 @@ object CanDbc {
             val hexId = if (extended) "%08X".format(frameId) else "%03X".format(frameId)
             sb.append("BO_ ").append(dbcId).append(" ID_").append(hexId).append(": 8 ").append(NODE).append('\n')
             val laid = list.map { it to layout(it) }.sortedWith(compareBy({ it.second.startBit }, { it.first.def.id }))
+            // Quadro multiplexado: um seletor (M) por quadro, o do primeiro sinal que tem multiplex.
+            val selector = list.firstNotNullOfOrNull { it.def.multiplex }
+            if (selector != null) {
+                val max = if (selector.bitLength >= 63) Long.MAX_VALUE else (1L shl selector.bitLength) - 1
+                sb.append(" SG_ MUX_").append(hexId).append(" M : ").append(selector.startBit).append('|')
+                    .append(selector.bitLength).append('@').append(if (selector.byteOrder == CanBits.MOTOROLA) '0' else '1')
+                    .append("+ (1,0) [0|").append(max).append("] \"\" ").append(NODE).append('\n')
+            }
             for ((s, l) in laid) {
+                val m = s.def.multiplex?.takeIf {
+                    it.startBit == selector?.startBit && it.bitLength == selector.bitLength && it.byteOrder == selector.byteOrder
+                }
                 val rawMax = if (l.signed) (1L shl (l.size - 1)) - 1 else (1L shl l.size) - 1
                 val rawMin = if (l.signed) -(1L shl (l.size - 1)) else 0L
                 val a = rawMin * l.factor + l.offset
                 val b = rawMax * l.factor + l.offset
                 val min = s.def.min ?: minOf(a, b)
                 val max = s.def.max ?: maxOf(a, b)
-                sb.append(" SG_ ").append(name(s.def.id)).append(" : ")
+                sb.append(" SG_ ").append(name(s.def.id)).append(if (m != null) " m${m.value}" else "").append(" : ")
                     .append(l.startBit).append('|').append(l.size).append('@').append(if (l.bigEndian) '0' else '1')
                     .append(if (l.signed) '-' else '+')
                     .append(" (").append(num(l.factor)).append(',').append(num(l.offset)).append(") [")
@@ -76,9 +89,13 @@ object CanDbc {
                     else -> s.def.status
                 }
                 val comment = buildString {
-                    append(s.def.name).append(". Situação: ").append(status).append(". Fórmula do perfil: ")
-                        .append(s.def.formula).append(" (bytes ").append(s.def.start).append(" a ")
-                        .append(s.def.start + s.def.length - 1).append(").")
+                    append(s.def.name).append(". Situação: ").append(status).append('.')
+                    val start = s.def.start
+                    if (s.bits == null && start != null) {
+                        append(" Fórmula do perfil: ").append(s.def.formula).append(" (bytes ").append(start).append(" a ")
+                            .append(start + s.def.length - 1).append(").")
+                    }
+                    if (s.def.multiplex != null && m == null) append(" Vale só com o seletor ${s.def.multiplex.value} de outro campo do quadro.")
                     l.note?.let { append(' ').append(it) }
                 }
                 comments += "CM_ SG_ $dbcId ${name(s.def.id)} \"" + text(comment) + "\";"
@@ -97,6 +114,10 @@ object CanDbc {
      * o menos significativo do último byte.
      */
     fun layout(s: CompiledCanSignal): Layout {
+        s.bits?.let { b ->
+            // Forma por bits: o perfil já diz tudo o que o DBC quer.
+            return Layout(b.startBit, b.length, b.motorola, s.def.signed, round(s.def.factor), round(s.def.offset))
+        }
         val nBits = s.def.length * 8
         val eval = { raw: Long -> evalRaw(s, raw) }
         // Quais bits mudam o resultado, a partir de alguns valores de base.
@@ -114,7 +135,7 @@ object CanDbc {
         val fieldMax = if (size >= 63) Long.MAX_VALUE else (1L shl size) - 1
         val samples = listOf(0L, 1L, 2L, 3L, fieldMax / 3, fieldMax / 2, fieldMax - 1, fieldMax).filter { it in 0..fieldMax }.distinct()
 
-        val byteOf = { bit: Int -> s.def.start + (s.def.length - 1 - bit / 8) }
+        val byteOf = { bit: Int -> (s.def.start ?: 0) + (s.def.length - 1 - bit / 8) }
         val sameByte = lo / 8 == hi / 8
         val startBit = if (sameByte) byteOf(lo) * 8 + lo % 8 else byteOf(hi) * 8 + hi % 8
 
@@ -145,8 +166,9 @@ object CanDbc {
     }
 
     private fun evalRaw(s: CompiledCanSignal, raw: Long): Double {
+        val expr = s.expr ?: return Double.NaN
         val bytes = IntArray(s.def.length) { i -> ((raw ushr ((s.def.length - 1 - i) * 8)) and 0xFF).toInt() }
-        return FormulaEvaluator.evaluateBytes(s.expr, bytes)
+        return FormulaEvaluator.evaluateBytes(expr, bytes)
     }
 
     private fun differs(a: Double, b: Double) = when {

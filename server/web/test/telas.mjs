@@ -23,6 +23,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SAIDA = join(HERE, 'telas-capturas');
 const APP_WEB = join(HERE, '../../../app/src/main/assets/web/index.html');
 const CHROME = process.env.CHROME_BIN || 'google-chrome';
+const EXEMPLO_DBC = join(HERE, '../../../docs/exemplos/carro-exemplo.dbc');
 const LOOKS = ['minimal', 'capsule', 'hud', 'sport', 'classic', 'horizon'];
 const ABAS_APP = ['panel', 'fuel', 'summary', 'history', 'settings', 'sensors'];
 
@@ -228,6 +229,43 @@ for (const escuro of [false, true]) {
   // Área pública
   for (const [nome, caminho] of [['login', '/login'], ['projeto', '/projeto'], ['sobre', '/sobre'], ['notas', '/projeto/notas'], ['veiculos', '/projeto/veiculos'], ['veiculo-carro', '/projeto/veiculos/fiat-uno-vivace-2012'], ['veiculo-notas', '/projeto/veiculos/fiat-uno-vivace-2012#notas'], ['veiculo-ligacao', '/projeto/veiculos/fiat-uno-vivace-2012#ligacao']]) {
     await conferir(`${tema}-${nome}`, () => aba.ir(u(caminho), { escuro }));
+  }
+  // Perfis e importação de DBC nas quatro larguras: nada rola para o lado e os cards da mesma linha terminam juntos.
+  // Na de DBC, o exemplo fictício entra pelo campo de arquivo e dois sinais são escolhidos.
+  const ALINHADOS = `(() => {
+    const linhas = {};
+    for (const c of document.querySelectorAll('.row > .col > .card')) {
+      const r = c.getBoundingClientRect();
+      (linhas[Math.round(r.top)] ??= []).push(Math.round(r.bottom));
+    }
+    return JSON.stringify({ rola: document.documentElement.scrollWidth > innerWidth, linhas: Object.values(linhas) });
+  })()`;
+  const confereLinhas = (r) => {
+    if (r.rola) throw new Error('a página rola para o lado');
+    for (const l of r.linhas) if (Math.max(...l) - Math.min(...l) > 2) throw new Error(`cards desalinhados: ${JSON.stringify(r.linhas)}`);
+  };
+  for (const largura of [390, 840, 1280, 1920]) {
+    await conferir(`${tema}-perfis-${largura}`, async () => {
+      await aba.ir(u('/projeto/perfis'), { escuro, largura });
+      confereLinhas(JSON.parse(await aba.avaliar(ALINHADOS)));
+    });
+    await conferir(`${tema}-perfis-dbc-${largura}`, async () => {
+      await aba.ir(u('/projeto/perfis/dbc'), { escuro, largura });
+      const { root } = await aba.cmd('DOM.getDocument');
+      const { nodeId } = await aba.cmd('DOM.querySelector', { nodeId: root.nodeId, selector: '#dbc-arquivo' });
+      await aba.cmd('DOM.setFileInputFiles', { nodeId, files: [EXEMPLO_DBC] });
+      await esperar(1000);
+      const r = JSON.parse(await aba.avaliar(`(() => {
+        const cbs = [...document.querySelectorAll('#dbc-corpo input[type=checkbox]')];
+        cbs.filter((c) => !c.disabled).slice(0, 2).forEach((c) => c.click());
+        return JSON.stringify({ n: cbs.length, fora: cbs.filter((c) => c.disabled).length,
+          sit: document.getElementById('dbc-situacao').textContent, baixar: document.getElementById('dbc-baixar').disabled });
+      })()`));
+      if (r.n !== 10 || r.fora !== 1) throw new Error(`sinais na tabela: ${r.n}, de fora: ${r.fora}`);
+      if (r.baixar || !/^2 sinais no perfil dbc_carro_exemplo/.test(r.sit)) throw new Error(`resultado: ${r.sit}`);
+      confereLinhas(JSON.parse(await aba.avaliar(ALINHADOS)));
+      await aba.avaliar(`document.getElementById('dbc-sinais').scrollIntoView(), true`);
+    });
   }
   // Modelo 3D, nas quatro variações: o aviso de erro não pode aparecer
   for (const [nome, caminho] of [['placa-tja', '/projeto/placa'], ['placa-sn65', '/projeto/placa?versao=sn65'], ['placa-pcb', '/projeto/placa?placa=pcb'], ['placa-pcb-sn65', '/projeto/placa?placa=pcb&versao=sn65']]) {

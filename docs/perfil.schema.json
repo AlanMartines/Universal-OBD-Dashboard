@@ -329,27 +329,51 @@
       "patternProperties": { "^_": {} },
       "description": "Sinais da rede CAN lidos pelo adaptador de escuta (ESP32, só escuta). Só sinais confirmados no carro.",
       "properties": {
-        "bitrate_kbps": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000, "description": "Só informativo: a velocidade da rede fica no firmware do adaptador." },
+        "bitrate_kbps": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1000, "description": "Só informativo (ex.: 50 ou 33.3): a velocidade da rede fica no firmware do adaptador, que também a acha sozinho (firmware 3.1)." },
         "signals": { "type": "array", "items": { "$ref": "#/$defs/canSignal" } }
       }
     },
     "canSignal": {
       "type": "object",
-      "required": ["id", "frame", "start", "formula"],
+      "description": "Um sinal em uma de duas formas: por bytes (start, length e formula com A, B, C…) ou por bits, como no DBC (start_bit, bit_length, byte_order, signed, factor, offset e multiplex).",
+      "required": ["id", "frame"],
+      "oneOf": [
+        { "description": "Por bytes.", "required": ["start", "formula"], "properties": { "start": true, "formula": true, "start_bit": false, "bit_length": false, "byte_order": false, "signed": false, "factor": false, "offset": false, "multiplex": false } },
+        { "description": "Por bits, como no DBC.", "required": ["start_bit", "bit_length"], "properties": { "start_bit": true, "bit_length": true, "start": false, "length": false, "formula": false } }
+      ],
       "additionalProperties": false,
       "patternProperties": { "^_": {} },
       "properties": {
         "id": { "$ref": "#/$defs/identifier" },
         "name": { "type": "string", "minLength": 1 },
         "frame": { "type": "string", "pattern": "^\\s*[0-9A-Fa-f]{1,8}\\s*$", "description": "ID do quadro em hexadecimal, ex.: 2A0 (11 bits) ou 18DAF110 (29 bits)." },
-        "start": { "type": "integer", "minimum": 0, "maximum": 7, "description": "Primeiro byte usado (vira A na fórmula)." },
+        "start": { "type": "integer", "minimum": 0, "maximum": 7, "description": "Por bytes: primeiro byte usado (vira A na fórmula)." },
         "length": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1, "description": "Quantos bytes (A, B, C…); start + length até 8." },
         "formula": { "$ref": "#/$defs/formula" },
+        "start_bit": { "type": "integer", "minimum": 0, "maximum": 63, "description": "Por bits: bit inicial na numeração do DBC (bit 0 = o menos significativo do byte 0); no Motorola, o bit mais significativo do campo." },
+        "bit_length": { "type": "integer", "minimum": 1, "maximum": 64, "description": "Por bits: tamanho do campo em bits." },
+        "byte_order": { "enum": ["intel", "motorola"], "default": "intel", "description": "Por bits: intel (little-endian, @1 no DBC) ou motorola (big-endian, @0)." },
+        "signed": { "type": "boolean", "default": false, "description": "Por bits: valor com sinal (complemento de dois)." },
+        "factor": { "type": "number", "default": 1, "not": { "const": 0 }, "description": "Por bits: valor = bruto × factor + offset." },
+        "offset": { "type": "number", "default": 0 },
+        "multiplex": { "$ref": "#/$defs/canMultiplex" },
         "unit": { "type": "string", "default": "" },
         "decimals": { "$ref": "#/$defs/decimals" },
         "min": { "$ref": "#/$defs/nullableNumber" },
         "max": { "$ref": "#/$defs/nullableNumber" },
         "status": { "description": "Situação do mapeamento do sinal: \"confirmado\" (conferido no carro) ou \"provavel\" (aguarda conferência). Vai para os comentários do DBC exportado; sem o campo, a situação fica \"não informada\".", "enum": ["confirmado", "provavel"] }
+      }
+    },
+    "canMultiplex": {
+      "type": "object",
+      "description": "Quadro multiplexado: o sinal só vale quando o campo seletor (o M do DBC) tem este valor.",
+      "required": ["start_bit", "bit_length", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "start_bit": { "type": "integer", "minimum": 0, "maximum": 63 },
+        "bit_length": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "byte_order": { "enum": ["intel", "motorola"], "default": "intel" },
+        "value": { "type": "integer", "minimum": 0 }
       }
     },
     "maintenanceItem": {

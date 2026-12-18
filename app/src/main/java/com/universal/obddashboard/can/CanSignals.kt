@@ -12,21 +12,37 @@ import kotlin.math.abs
  */
 @Serializable
 data class CanListenSettings(
-    /** Só informativo: a velocidade da rede fica no firmware do adaptador. */
-    @SerialName("bitrate_kbps") val bitrateKbps: Int? = null,
+    /** Só informativo (ex.: 50 ou 33.3): a velocidade da rede fica no firmware do adaptador, que também a acha sozinho. */
+    @SerialName("bitrate_kbps") val bitrateKbps: Double? = null,
     val signals: List<CanSignalDefinition> = emptyList(),
 )
 
+/**
+ * Um sinal da rede CAN, em uma de duas formas:
+ * - **por bytes:** [start], [length] e [formula] com A, B, C… (o jeito de mapear à mão);
+ * - **por bits**, como no DBC: [startBit], [bitLength], [byteOrder], [signed], [factor] e [offset] (o que vem de um
+ *   DBC importado). Valor = bruto × fator + deslocamento.
+ */
 @Serializable
 data class CanSignalDefinition(
     val id: String,
     val name: String = id,
     /** ID do quadro em hexadecimal, ex.: "2A0" (11 bits) ou "18DAF110" (29 bits). */
     val frame: String,
-    /** Primeiro byte usado (0 a 7) e quantos bytes: viram A, B, C… na fórmula. */
-    val start: Int,
+    /** Forma por bytes: primeiro byte usado (0 a 7) e quantos bytes; viram A, B, C… na fórmula. */
+    val start: Int? = null,
     val length: Int = 1,
-    val formula: String,
+    val formula: String? = null,
+    /** Forma por bits: bit inicial na numeração do DBC (no Motorola, o bit mais significativo). */
+    @SerialName("start_bit") val startBit: Int? = null,
+    @SerialName("bit_length") val bitLength: Int? = null,
+    /** "intel" (little-endian, @1 no DBC) ou "motorola" (big-endian, @0). */
+    @SerialName("byte_order") val byteOrder: String = CanBits.INTEL,
+    val signed: Boolean = false,
+    val factor: Double = 1.0,
+    val offset: Double = 0.0,
+    /** Quadro multiplexado: o sinal só vale quando o campo seletor tem este valor. */
+    val multiplex: CanMultiplex? = null,
     val unit: String = "",
     val decimals: Int = 0,
     val min: Double? = null,
@@ -35,7 +51,79 @@ data class CanSignalDefinition(
     val status: String? = null,
 )
 
-class CompiledCanSignal(val def: CanSignalDefinition, val frameId: Int, val expr: Expr)
+/** Campo seletor de um quadro multiplexado (o "M" do DBC) e o valor em que o sinal vale. */
+@Serializable
+data class CanMultiplex(
+    @SerialName("start_bit") val startBit: Int,
+    @SerialName("bit_length") val bitLength: Int,
+    @SerialName("byte_order") val byteOrder: String = CanBits.INTEL,
+    val value: Long,
+)
+
+/**
+ * Sinal pronto para decodificar: [expr] na forma por bytes; [bits] (e [mux], se houver) na forma por bits.
+ */
+class CompiledCanSignal(
+    val def: CanSignalDefinition,
+    val frameId: Int,
+    val expr: Expr?,
+    val bits: CanBits.Field? = null,
+    val mux: CanBits.Field? = null,
+)
+
+/**
+ * Campos de bits no quadro, na numeração do DBC: o bit 0 é o menos significativo do byte 0, o bit 8 o do byte 1, e
+ * assim por diante. No Intel, o bit inicial é o menos significativo do campo e ele sobe; no Motorola, o inicial é o
+ * mais significativo e o campo desce dentro do byte e passa para o bit 7 do byte seguinte.
+ */
+object CanBits {
+    const val INTEL = "intel"
+    const val MOTOROLA = "motorola"
+
+    /** Posições dos bits do campo, do mais significativo ao menos. */
+    class Field(val startBit: Int, val length: Int, val motorola: Boolean, val positions: IntArray)
+
+    /** null se o campo sai dos 64 bits (8 bytes) do quadro ou se a ordem não é intel/motorola. */
+    fun field(startBit: Int, length: Int, byteOrder: String): Field? {
+        val motorola = when (byteOrder) {
+            INTEL -> false
+            MOTOROLA -> true
+            else -> return null
+        }
+        if (startBit !in 0..63 || length !in 1..64) return null
+        val pos = IntArray(length)
+        if (motorola) {
+            var p = startBit
+            for (i in 0 until length) {
+                if (p !in 0..63) return null
+                pos[i] = p
+                p = if (p % 8 == 0) p + 15 else p - 1
+            }
+        } else {
+            if (startBit + length > 64) return null
+            for (i in 0 until length) pos[i] = startBit + length - 1 - i
+        }
+        return Field(startBit, length, motorola, pos)
+    }
+
+    /** Valor bruto (sem sinal) do campo; null se o quadro é curto demais para ele. */
+    fun raw(data: IntArray, f: Field): Long? {
+        var r = 0L
+        for (p in f.positions) {
+            val byte = p / 8
+            if (byte >= data.size) return null
+            r = (r shl 1) or ((data[byte] shr (p % 8)) and 1).toLong()
+        }
+        return r
+    }
+
+    /** Bruto → número, com o sinal (complemento de dois) quando [signed]. */
+    fun number(raw: Long, length: Int, signed: Boolean): Double = when {
+        signed && length < 64 && (raw ushr (length - 1)) and 1L == 1L -> (raw - (1L shl length)).toDouble()
+        signed || length < 64 -> raw.toDouble()
+        else -> raw.toULong().toDouble()
+    }
+}
 
 /** Linha slcan do firmware: "t2A04016200DE" ou "T18DAF11080102…". Estado ("#…") e RTR viram null. */
 object Slcan {
@@ -175,12 +263,24 @@ class CanDecoder(signals: List<CompiledCanSignal>) {
         val list = byFrame[frame.id] ?: return emptyMap()
         val out = HashMap<String, Double>()
         for (s in list) {
-            if (s.def.start < 0 || s.def.start + s.def.length > frame.data.size) continue
-            val v = FormulaEvaluator.evaluateBytes(s.expr, frame.data.copyOfRange(s.def.start, s.def.start + s.def.length))
+            val v = value(s, frame.data) ?: continue
             if (!v.isFinite()) continue
             if ((s.def.min != null && v < s.def.min) || (s.def.max != null && v > s.def.max)) continue
             out[s.def.id] = v
         }
         return out
+    }
+
+    private fun value(s: CompiledCanSignal, data: IntArray): Double? {
+        val bits = s.bits
+        if (bits != null) {
+            s.mux?.let { m -> if (CanBits.raw(data, m) != s.def.multiplex?.value) return null }
+            val raw = CanBits.raw(data, bits) ?: return null
+            return CanBits.number(raw, bits.length, s.def.signed) * s.def.factor + s.def.offset
+        }
+        val start = s.def.start ?: return null
+        val expr = s.expr ?: return null
+        if (start < 0 || start + s.def.length > data.size) return null
+        return FormulaEvaluator.evaluateBytes(expr, data.copyOfRange(start, start + s.def.length))
     }
 }

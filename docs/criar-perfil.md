@@ -108,10 +108,16 @@ Só para carros com a rede CAN mapeada, com um adaptador de escuta ESP32 (veja [
 ```
 
 - **`frame`:** ID do quadro em hexadecimal. **`start`** e **`length`:** os bytes usados, que viram `A`, `B`, `C`… na fórmula.
+- **Forma por bits (como no DBC):** no lugar de `start`, `length` e `formula`, o sinal pode vir com `start_bit` e `bit_length` (bit 0 = o menos significativo do byte 0), `byte_order` (`intel`, o padrão, ou `motorola`, em que `start_bit` é o bit mais significativo), `signed`, `factor` e `offset` (valor = bruto × `factor` + `offset`). Em quadro multiplexado, `multiplex` diz o campo seletor e o valor em que o sinal vale. Uma forma ou a outra, nunca as duas:
+
+  ```json
+  { "id": "temp_agua", "name": "Temperatura da água", "frame": "1A0", "start_bit": 23, "bit_length": 8, "byte_order": "motorola", "offset": -40, "unit": "°C" }
+  ```
 - **`min` e `max`:** leituras fora da faixa são descartadas.
 - **Papéis:** `fuel_level_pct` ancora o combustível restante, `odometer` vira o hodômetro do Total e `can_speed` diz se o carro está parado quando o ELM327 não informa.
 - **Só sinais confirmados:** um sinal ainda provável não deve entrar, porque o app passa a mostrá-lo como real.
-- **Velocidade da rede:** fica no firmware do adaptador. `bitrate_kbps` é só informativo.
+- **Velocidade da rede:** fica no firmware do adaptador, que também a acha sozinho (firmware 3.1). `bitrate_kbps` é só informativo e aceita fração (33.3, 83.3, 95.2).
+- **Importar um DBC:** a página **Importar DBC** do painel (`/projeto/perfis/dbc`, aberta a todos) lê o arquivo no navegador, deixa escolher os sinais e entrega o perfil para colar no app; o mesmo conversor roda na linha de comando: `node server/web/scripts/dbc-para-perfil.mjs carro.dbc --lista` (mensagens e sinais) e `... --perfil base.json --saida novo.json --quadros 1A0 --sinais TempAgua` (junta os escolhidos num perfil e confere com o validador). Os sinais chegam como `provavel`. Exemplo fictício: [`docs/exemplos/carro-exemplo.dbc`](exemplos/carro-exemplo.dbc).
 
 Para mapear a rede de um carro novo, use o **Roteiro de captura** do app ([can-escuta.md](can-escuta.md#com-o-app-e-o-esp32-roteiro-de-captura)). O roteiro genérico serve a qualquer perfil. Se o carro precisar de passos próprios, crie `app/src/main/assets/capture-scripts/<profile_id>.json` no mesmo formato do [`generic.json`](../app/src/main/assets/capture-scripts/generic.json): ele substitui o genérico para esse perfil. Cada passo tem um formato só:
 

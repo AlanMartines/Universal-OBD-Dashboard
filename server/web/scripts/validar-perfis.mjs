@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { posicoes } from '../src/modules/projeto/public/dbc.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const RAIZ = resolve(here, '../../..');
@@ -25,7 +26,7 @@ function compilar() {
   return validarSchema;
 }
 
-/** O que o ProfileParser recusa e o schema não alcança: esteira sem declaração, saída repetida, bytes do quadro. */
+/** O que o ProfileParser recusa e o schema não alcança: esteira sem declaração, saída repetida, bytes e bits do quadro. */
 function regrasDoParser(p) {
   const erros = [];
   const esteiras = p.lanes ? Object.keys(p.lanes) : ESTEIRAS_PADRAO;
@@ -48,6 +49,13 @@ function regrasDoParser(p) {
   }
   for (const s of p.can_listen?.signals ?? []) {
     if (Number.isInteger(s.start) && (s.start + (s.length ?? 1)) > 8) erros.push(`Sinal CAN '${s.id}': start + length passa dos 8 bytes do quadro`);
+    if (s.start_bit != null && !posicoes(s.start_bit, s.bit_length, s.byte_order ?? 'intel')) {
+      erros.push(`Sinal CAN '${s.id}': start_bit/bit_length/byte_order passam dos 8 bytes do quadro`);
+    }
+    const m = s.multiplex;
+    if (m && (!posicoes(m.start_bit, m.bit_length, m.byte_order ?? 'intel') || (m.bit_length < 53 && m.value >= 2 ** m.bit_length))) {
+      erros.push(`Sinal CAN '${s.id}': multiplex fora do quadro ou valor que não cabe no seletor`);
+    }
     saida(s.id, `Sinal CAN '${s.id}'`);
   }
   return erros;

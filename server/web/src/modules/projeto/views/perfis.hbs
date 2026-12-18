@@ -53,7 +53,7 @@
   </div>
 </section>
 
-<div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+<div class="row row-cols-1 row-cols-lg-3 g-3 mb-3">
   <div class="col d-flex">
     <section class="card w-100">
       <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-code me-2" aria-hidden="true"></i>Formato oficial</h2></div>
@@ -74,6 +74,16 @@
         <p>Fez o perfil do seu carro? Mande pelo formulário: carro, ano, motor, central, protocolo, o JSON e o que você conferiu no carro.</p>
         <p class="mb-3"><i class="fa-solid fa-triangle-exclamation me-1 text-warning" aria-hidden="true"></i>O formulário é público: não cole VIN (chassi), placa, hodômetro nem localização.</p>
         <a class="btn btn-sm btn-primary" href="{{formUrl}}" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1" aria-hidden="true"></i>Enviar um perfil</a>
+      </div>
+    </section>
+  </div>
+  <div class="col d-flex">
+    <section class="card w-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-import me-2" aria-hidden="true"></i>Importar DBC</h2></div>
+      <div class="card-body">
+        <p>Tem o DBC da rede CAN do seu carro (do opendbc, do fabricante ou feito no SavvyCAN)? Escolha os sinais e saia com um perfil pronto para colar no app.</p>
+        <p class="mb-3">O arquivo é lido no seu navegador, sem ir ao servidor, e os sinais chegam como prováveis até você conferir no carro.</p>
+        <a class="btn btn-sm btn-primary" href="/projeto/perfis/dbc"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Importar DBC</a>
       </div>
     </section>
   </div>
