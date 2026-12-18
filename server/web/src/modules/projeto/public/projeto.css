@@ -151,3 +151,25 @@
   padding-left: 1rem;
   font-size: 0.85rem;
 }
+
+/* Importação de DBC (/projeto/perfis/dbc): filtro com largura boa no celular e tabela longa com rolagem própria */
+.dbc-filtro {
+  flex: 1 1 14rem;
+  max-width: 28rem;
+}
+
+.dbc-tabela-caixa {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.dbc-tabela-caixa thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.dbc-mensagem th {
+  background: var(--bs-tertiary-bg);
+  font-weight: 600;
+}

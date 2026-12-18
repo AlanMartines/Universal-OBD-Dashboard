@@ -1,5 +1,5 @@
 // Área pública do projeto: apresentação (/projeto), propósito (/sobre), a placa da escuta CAN em 3D (/projeto/placa) e
-// a galeria dos perfis de carro (/projeto/perfis).
+// a galeria dos perfis de carro (/projeto/perfis) com a importação de DBC (/projeto/perfis/dbc).
 // Não pede login e não mostra dado de ninguém: só o que já está no repositório público.
 import { readFileSync } from 'node:fs';
 
@@ -46,6 +46,18 @@ export default function projetoRoutes(app) {
     comCan: perfis.filter((p) => p.can).length,
     formUrl: PERFIL_FORM_URL,
     guiaUrl: PERFIL_GUIA_URL,
+  }));
+
+  // Importação de DBC: o arquivo é lido no navegador (public/dbc.mjs, o mesmo módulo do scripts/dbc-para-perfil.mjs);
+  // nada é enviado ao servidor. Sai um perfil para colar no app (Ajustes → Veículo → Importar perfil JSON).
+  app.get('/projeto/perfis/dbc', async (_request, reply) => reply.view('modules/projeto/views/dbc.hbs', {
+    ...PAGE,
+    title: 'Importar DBC',
+    opendbcUrl: 'https://github.com/commaai/opendbc',
+    activeTab: 'perfis',
+    pageModules: ['/modules/projeto/dbc-pagina.mjs'],
+    guiaUrl: PERFIL_GUIA_URL,
+    velocidades: ['33.3', '50', '83.3', '95.2', '100', '125', '250', '500'].map((v) => ({ valor: v, texto: v.replace('.', ',') })),
   }));
 
   // ?versao=sn65 mostra a versão alternativa, com o SN65HVD230 no lugar do TJA1050; qualquer outro valor, a principal.

@@ -1,0 +1,38 @@
+VERSION ""
+
+
+NS_ :
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	SIG_VALTYPE_
+
+BS_:
+
+BU_: MOTOR PAINEL
+
+BO_ 416 MOTOR_1: 8 MOTOR
+ SG_ RotacaoMotor : 0|16@1+ (0.25,0) [0|16383.75] "rpm" PAINEL
+ SG_ TempAgua : 23|8@0+ (1,-40) [-40|215] "°C" PAINEL
+ SG_ TorqueReal : 24|12@1- (0.5,0) [-1024|1023.5] "Nm" PAINEL
+ SG_ PedalPct : 47|10@0+ (0.1,0) [0|100] "%" PAINEL
+
+BO_ 688 PAINEL_INFO: 8 PAINEL
+ SG_ Pagina M : 0|4@1+ (1,0) [0|15] "" MOTOR
+ SG_ NivelTanque m1 : 8|8@1+ (0.5,0) [0|100] "%" MOTOR
+ SG_ Hodometro m2 : 8|24@1+ (1,0) [0|16777215] "km" MOTOR
+ SG_ FreioMao : 4|1@1+ (1,0) [0|1] "" MOTOR
+
+BO_ 2566844672 DIAG_EXT: 8 MOTOR
+ SG_ TensaoBateria : 7|16@0+ (0.001,0) [0|65.535] "V" PAINEL
+ SG_ ConsumoInst : 16|32@1+ (1,0) [0|0] "L/h" PAINEL
+
+CM_ "Carro de exemplo fictício do Universal OBD Dashboard: nada aqui é de um carro de verdade.";
+CM_ BO_ 416 "Motor (exemplo)";
+CM_ SG_ 416 RotacaoMotor "Rotação do motor";
+CM_ SG_ 416 TempAgua "Temperatura da água";
+CM_ SG_ 688 NivelTanque "Nível do tanque";
+CM_ SG_ 688 FreioMao "Freio de mão puxado";
+VAL_ 688 FreioMao 0 "Solto" 1 "Puxado" ;
+SIG_VALTYPE_ 2566844672 ConsumoInst : 1;

@@ -1,0 +1,75 @@
+<section class="projeto-hero mb-3">
+  <h1 class="h2 mb-2">Importar DBC</h1>
+  <p class="lead mb-0">Um arquivo DBC descreve as mensagens da rede CAN de um carro: em que quadro e em que bits está cada sinal, e como converter. Escolha os sinais e saia com um perfil pronto para colar no app, que passa a lê-los pela escuta CAN.</p>
+</section>
+
+<div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+  <div class="col d-flex">
+    <section class="card w-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-import me-2" aria-hidden="true"></i>Arquivos</h2></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label" for="dbc-arquivo">Arquivo DBC</label>
+          <input class="form-control" type="file" id="dbc-arquivo" accept=".dbc,text/plain">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="dbc-perfil">Perfil para completar <span class="text-body-secondary">(opcional)</span></label>
+          <input class="form-control" type="file" id="dbc-perfil" accept=".json,application/json">
+          <div class="form-text">Sem ele, os sinais entram num perfil novo, feito do genérico.</div>
+        </div>
+        <div>
+          <label class="form-label" for="dbc-kbps">Velocidade da rede</label>
+          <select class="form-select" id="dbc-kbps">
+            <option value="">Não informar (automática)</option>
+            {{#each velocidades}}<option value="{{valor}}">{{texto}} kbps</option>{{/each}}
+          </select>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="col d-flex">
+    <section class="card w-100">
+      <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Antes de usar</h2></div>
+      <div class="card-body">
+        <p><i class="fa-solid fa-lock me-1 text-success" aria-hidden="true"></i>O arquivo é lido no seu navegador: nada é enviado ao servidor.</p>
+        <p><i class="fa-solid fa-triangle-exclamation me-1 text-warning" aria-hidden="true"></i>Os sinais chegam como <strong>prováveis</strong>: o DBC pode ser de outra versão do carro ou de uma rede que a tomada OBD não mostra (muitos carros recentes isolam a rede atrás de um gateway). Confira cada valor no carro antes de confiar.</p>
+        <p>Só leitura: a escuta CAN só recebe, e nada é transmitido para o carro.</p>
+        <p class="mb-0">Ficam de fora os sinais em ponto flutuante, os que saem dos 8 bytes do quadro e os de multiplex estendido. Os DBCs abertos do <a href="{{opendbcUrl}}" target="_blank" rel="noopener">opendbc</a> servem de ponto de partida. Formato do resultado: <a href="{{guiaUrl}}" target="_blank" rel="noopener">Como criar o perfil</a>.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="card mb-3" id="dbc-sinais" hidden>
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <h2 class="h6 fw-semibold mb-0 me-auto"><i class="fa-solid fa-list-check me-2" aria-hidden="true"></i>Mensagens e sinais</h2>
+    <span class="small text-body-secondary"><span class="font-telemetry" id="dbc-contagem">0</span> escolhidos</span>
+  </div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      <input class="form-control form-control-sm dbc-filtro" type="search" id="dbc-filtro" placeholder="Filtrar por quadro, mensagem ou sinal" aria-label="Filtrar por quadro, mensagem ou sinal">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="dbc-marcar">Marcar os visíveis</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="dbc-desmarcar">Desmarcar todos</button>
+    </div>
+    <div class="table-responsive dbc-tabela-caixa">
+      <table class="table table-sm table-striped table-hover align-top mb-0">
+        <thead class="table-dark"><tr><th scope="col"><span class="visually-hidden">Escolher</span></th><th scope="col">Quadro</th><th scope="col">Sinal</th><th scope="col">Bits</th><th scope="col">Conversão</th><th scope="col">Unidade</th></tr></thead>
+        <tbody id="dbc-corpo"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="card mb-3" id="dbc-resultado" hidden>
+  <div class="card-header"><h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-file-code me-2" aria-hidden="true"></i>Resultado</h2></div>
+  <div class="card-body">
+    <ul class="small text-warning-emphasis mb-3" id="dbc-avisos" hidden></ul>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-sm btn-primary" id="dbc-baixar"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Baixar o perfil</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="dbc-copiar"><i class="fa-regular fa-copy me-1" aria-hidden="true"></i>Copiar o perfil</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="dbc-baixar-bloco"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Só o bloco can_listen</button>
+    </div>
+    <p class="small mb-1" id="dbc-situacao" role="status"></p>
+    <p class="small text-body-secondary mb-0">No app: <strong>Ajustes → Veículo → Perfis de veículo</strong>, cole o perfil em <strong>Importar perfil JSON</strong> e toque em <strong>Validar e importar</strong>. Com o perfil escolhido e o ESP32 ligado, os sinais aparecem na captura.</p>
+  </div>
+</section>

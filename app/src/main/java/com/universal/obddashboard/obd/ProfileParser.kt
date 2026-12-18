@@ -2,6 +2,7 @@ package com.universal.obddashboard.obd
 
 import android.content.Context
 import com.universal.obddashboard.AppSettings
+import com.universal.obddashboard.can.CanBits
 import com.universal.obddashboard.can.CanListenSettings
 import com.universal.obddashboard.can.CompiledCanSignal
 import kotlinx.serialization.SerialName
@@ -533,10 +534,29 @@ object ProfileParser {
             val ctx = "Sinal CAN '${s.id}'"
             val frameId = s.frame.trim().takeIf { Regex("^[0-9A-Fa-f]{1,8}$").matches(it) }?.toInt(16)
                 ?: throw ProfileException("$ctx: frame deve ser o ID em hexadecimal")
-            if (s.start !in 0..7 || s.length !in 1..8 || s.start + s.length > 8) throw ProfileException("$ctx: start/length fora dos 8 bytes do quadro")
+            val compiled = if (s.startBit != null || s.bitLength != null) {
+                if (s.start != null || s.formula != null) {
+                    throw ProfileException("$ctx: use start/formula (por bytes) ou start_bit/bit_length (por bits), não os dois")
+                }
+                val bits = CanBits.field(s.startBit ?: -1, s.bitLength ?: 0, s.byteOrder)
+                    ?: throw ProfileException("$ctx: start_bit/bit_length/byte_order fora dos 8 bytes do quadro")
+                if (!s.factor.isFinite() || s.factor == 0.0 || !s.offset.isFinite()) throw ProfileException("$ctx: factor/offset inválidos")
+                val mux = s.multiplex?.let { m ->
+                    val f = CanBits.field(m.startBit, m.bitLength, m.byteOrder)
+                        ?: throw ProfileException("$ctx: multiplex fora dos 8 bytes do quadro")
+                    if (m.value < 0 || (m.bitLength < 63 && m.value >= (1L shl m.bitLength))) throw ProfileException("$ctx: multiplex.value não cabe no campo")
+                    f
+                }
+                CompiledCanSignal(s, frameId, null, bits, mux)
+            } else {
+                val start = s.start ?: throw ProfileException("$ctx: falta start (ou start_bit/bit_length)")
+                if (start !in 0..7 || s.length !in 1..8 || start + s.length > 8) throw ProfileException("$ctx: start/length fora dos 8 bytes do quadro")
+                if (s.multiplex != null) throw ProfileException("$ctx: multiplex só na forma por bits")
+                CompiledCanSignal(s, frameId, compileFormula(s.formula ?: throw ProfileException("$ctx: falta formula"), ctx))
+            }
             if (outputs.containsKey(s.id)) throw ProfileException("Saída '${s.id}' duplicada ($ctx)")
             outputs[s.id] = OutputMeta(s.id, s.name, s.unit, s.decimals, s.min, s.max, CAN_LANE)
-            CompiledCanSignal(s, frameId, compileFormula(s.formula, ctx))
+            compiled
         }
         return LoadedProfile(profile, commands, alerts, outputs, canSignals)
     }
