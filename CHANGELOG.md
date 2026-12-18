@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.134] - 2026-12-18
+
 ### Adicionado
 - **Importação de DBC.** Uma página nova do painel, *Importar DBC* (`/projeto/perfis/dbc`, aberta a todos, com o atalho na galeria de perfis), lê um arquivo DBC no navegador, sem enviar nada ao servidor: mostra as mensagens e os sinais, deixa escolher os que interessam e entrega o perfil pronto (ou só o bloco `can_listen`) para colar no app em *Ajustes → Veículo → Importar perfil JSON*. Sem perfil escolhido, os sinais entram num perfil novo feito do genérico. O mesmo conversor roda na linha de comando (`server/web/scripts/dbc-para-perfil.mjs`, com `--lista`, `--quadros`, `--sinais`, `--kbps` e `--perfil`/`--saida`, conferindo o resultado com o validador). Os sinais chegam como prováveis; ficam de fora os de ponto flutuante, os que saem dos 8 bytes e os de multiplex estendido. Exemplo fictício em `docs/exemplos/carro-exemplo.dbc`.
 - **Perfil: sinal da rede CAN por bits, como no DBC.** Além da forma por bytes com fórmula (`start`, `length`, `formula`), o sinal pode vir com `start_bit`, `bit_length`, `byte_order` (`intel` ou `motorola`), `signed`, `factor` e `offset`, e com `multiplex` nos quadros multiplexados. O app decodifica as duas formas, e o DBC exportado pelo app leva a forma por bits sem perder nada. Conferido contra o cantools: 10.710 valores de sinais em 890 quadros aleatórios de DBCs abertos, sem diferença.
