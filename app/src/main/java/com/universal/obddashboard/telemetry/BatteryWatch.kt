@@ -2,7 +2,8 @@ package com.universal.obddashboard.telemetry
 
 /**
  * Bateria pelo divisor do ESP32 (firmware 1.6), conferida com a tensão que a rede do carro (ou o ELM327) informa:
- * - [restV]: tensão em repouso, lida pelo ESP32 assim que ligou, antes da partida;
+ * - [restV]: tensão em repouso, lida pelo ESP32 assim que ligou, antes da partida. Se ele acordou com o motor já ligado
+ *   (alternador carregando) ou no meio da partida, a leitura não é repouso e fica de fora;
  * - [crankV]: a menor tensão desde que ele ligou, depois de o motor pegar (a queda da partida);
  * - [diffV]: média que esquece devagar de ESP32 − carro, com as duas leituras frescas.
  *
@@ -18,7 +19,18 @@ package com.universal.obddashboard.telemetry
  */
 class BatteryWatch {
 
-    var restV: Double? = null; private set
+    /** Repouso aceito; uma leitura baixa só aparece enquanto o motor não ligou, ou depois da linha "# partida" deste início. */
+    val restV: Double? get() = rest?.takeIf { restTrusted || !engineSeen }
+    /** O mesmo, só com o que já dá para confiar: é o que vai para o pré-diagnóstico. */
+    val restForHealth: Double? get() = rest?.takeIf { restTrusted }
+    private var rest: Double? = null
+    /** Leitura de repouso do início atual do ESP32 (muda quando ele reinicia). */
+    private var rawRest: Double? = null
+    /** Este início do ESP32 viu a partida inteira: mandou a linha "# partida". */
+    private var crankLineThisBoot = false
+    private var crankLines: Boolean? = null
+    private val restTrusted: Boolean
+        get() = rest?.let { it >= REST_SURE_V || crankLineThisBoot || crankLines == false } == true
     var crankV: Double? = null; private set
     var diffV: Double? = null; private set
     /** Partida pela linha "# partida" (firmware 2.4): tempo total girando (s), tentativas, recuperação (s) e o pico (V). */
@@ -37,12 +49,27 @@ class BatteryWatch {
     /** Fator sugerido (multiplica o fator em uso), depois de [GAIN_READY_S] de dados firmes; null antes. */
     val gainAuto: Double? get() = ratio?.takeIf { ratioS >= GAIN_READY_S }
 
-    /** [espRest] e [espLowest] vêm da linha do ESP32; [engineOn] da votação do motor. */
-    fun update(espV: Double?, espRest: Double?, espLowest: Double?, carV: Double?, engineOn: Boolean?, dtS: Double = 0.2) {
-        if (espRest != null) restV = espRest
+    /**
+     * [espRest] e [espLowest] vêm da linha do ESP32; [engineOn] da votação do motor. [crankLines]: o firmware manda a linha
+     * "# partida" (2.4 em diante; null enquanto a versão não chegou). Com ela, só ela diz a tensão da partida: a menor
+     * desde que o ESP32 ligou pode ser de meia partida, quando ele acorda no meio dela.
+     */
+    fun update(
+        espV: Double?, espRest: Double?, espLowest: Double?, carV: Double?, engineOn: Boolean?, dtS: Double = 0.2,
+        crankLines: Boolean? = false,
+    ) {
+        if (crankLines != null) this.crankLines = crankLines
+        if (espRest != null && espRest != rawRest) {
+            rawRest = espRest
+            // Acima disto o alternador já carregava quando o ESP32 ligou: fica o repouso de antes, se houver
+            if (espRest < EngineVote.ALTERNATOR_V) {
+                rest = espRest
+                crankLineThisBoot = false
+            }
+        }
         if (engineOn == true) engineSeen = true
         // A menor tensão só é a da partida depois que o motor pegou
-        if (engineSeen && espLowest != null && crankLineMin == null) crankV = espLowest
+        if (engineSeen && espLowest != null && crankLineMin == null && this.crankLines == false) crankV = espLowest
         if (espV != null && carV != null && carV in 6.0..17.5) {
             val d = espV - carV
             diffV = diffV?.let { it + (d - it) * GAIN } ?: d
@@ -62,6 +89,7 @@ class BatteryWatch {
 
     /** Uma linha "# partida" (já com o fator da bateria). A mesma linha repetida pelo firmware não conta de novo. */
     fun onCrank(minV: Double, peakV: Double, durationS: Double, recoverS: Double) {
+        crankLineThisBoot = true
         val key = listOf(minV, peakV, durationS, recoverS)
         if (key in crankSeen) return
         if (crankDone) {   // nova partida depois de uma que pegou (o motor parou e ligou de novo)
@@ -78,6 +106,8 @@ class BatteryWatch {
     }
 
     companion object {
+        /** Repouso daqui para cima vale sozinho. Abaixo pode ser bateria fraca ou meia partida: só a linha da partida confirma. */
+        const val REST_SURE_V = 12.0
         /**
          * Carga estimada pela tensão em repouso (tabela BCI, Battery University BU-903, 12 V a ~26 °C): vale de verdade
          * com a bateria parada há 4 h ou mais; logo depois de rodar, a tensão de superfície dá um número alto demais.

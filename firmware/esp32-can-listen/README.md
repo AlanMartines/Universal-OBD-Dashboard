@@ -4,6 +4,15 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), na velocida
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 3.2: descanso só com a rede parada
+
+Numa viagem com a 3.0, o ESP32 entrou em descanso duas vezes com o motor ligado e a rede cheia de quadros, e a escuta ficou cerca de 9 s sem ler em cada uma. O supervisor lia o relógio e, logo depois, o instante do último quadro; se a tarefa do CAN recebia um quadro entre as duas leituras, esse instante ficava 1 ms na frente, e a conta sem sinal dava cerca de 49 dias sem rede.
+
+- A conta agora passa por `passouDesde()`: um instante na frente do relógio vale zero. O prazo da senha do Bluetooth, que tinha a mesma conta, também usa essa função.
+- O teste `tools/can-capture/test_firmware_tempo.py` tira a função do `.ino` e a confere no computador.
+
+As linhas são as mesmas da 3.1. Da 2.9 em diante, a 3.2 vai pelo app.
+
 ## Versão 3.1: velocidade automática da rede
 
 Até a 3.0, a escuta ficava sempre em 50 kbit/s, a velocidade da rede do painel do Uno. A 3.1 acha a velocidade sozinha, sempre em listen-only: o TWAI não manda ACK nem quadro de erro, e nada é transmitido durante a procura.

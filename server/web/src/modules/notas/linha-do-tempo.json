@@ -1,5 +1,33 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "fixed",
+    "title": "Corrigido",
+    "items": [
+     {
+      "title": "Firmware 3.2 da escuta CAN: descanso indevido com o motor ligado",
+      "text": "Um quadro que chegava no instante exato da conferência fazia o tempo sem rede parecer enorme, e o ESP32 descansava no meio da viagem (cerca de 9 s sem leitura até voltar). A mesma conta no prazo da senha do Bluetooth também foi corrigida."
+     },
+     {
+      "title": "Painel: saúde do ESP32 e do app e correções do percurso",
+      "text": "O painel recusava os dois envios do app (/api/v1/device-status e /api/v1/track-corrections), que não estavam na lista de rotas do aparelho; nada disso aparecia na página do veículo."
+     },
+     {
+      "title": "App, pré-diagnóstico: tensão em repouso e da partida",
+      "text": "Quando o ESP32 acorda no meio da partida ou com o motor já ligado, a leitura não é mais tomada como repouso, e a menor tensão de uma partida incompleta não vale como a da partida. Uma bateria fraca continua aparecendo: a linha da partida completa confirma o repouso baixo."
+     },
+     {
+      "title": "App, pré-diagnóstico: desvio do sensor MAP",
+      "text": "A medida com o motor parado espera 3 segundos depois de desligar e não conta durante a partida, porque o coletor ainda tem vácuo; antes, viagens saíam marcadas com até −30 kPa de desvio."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.134",
   "date": "2026-12-18",
   "sections": [

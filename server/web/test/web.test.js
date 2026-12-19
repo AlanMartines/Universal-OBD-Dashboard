@@ -821,6 +821,15 @@ describe('fluxo pelo navegador', () => {
     });
     assert.deepEqual(sent.json(), { received: 1, stored: 1, rejected: 0 });
 
+    // Saúde do ESP32 e correções do percurso: passam pelo painel como as outras rotas do aparelho
+    const doAparelho = (url, payload, headers = { authorization: `Bearer ${deviceToken}` }) => web.inject({ method: 'POST', url, headers, payload });
+    const saude = await doAparelho('/api/v1/device-status', { appVersion: '0.9.135', adapter: { firmware: '3.2', bitrateKbps: 50, bitrateMode: 'auto' } });
+    assert.equal(saude.statusCode, 200, saude.body);
+    const correcoes = await doAparelho('/api/v1/track-corrections', { corrections: [] });
+    assert.notEqual(correcoes.statusCode, 502, correcoes.body);
+    assert.equal((await doAparelho('/api/v1/device-status', { appVersion: '0.9.135' }, {})).statusCode, 401);
+    assert.equal((await doAparelho('/api/v1/track-corrections', { corrections: [] }, {})).statusCode, 401);
+
     const panel = await web.inject({ method: 'GET', url: '/painel', headers: { cookie: adminCookie } });
     assert.ok(panel.body.includes('&quot;do&quot; carro &amp; cia'));
     assert.ok(!panel.body.includes('"do" carro'));

@@ -1,4 +1,7 @@
-export const DEVICE_ROUTES = ['/api/v1/devices/register', '/api/v1/telemetry', '/api/v1/live', '/api/v1/fuel-ups', '/api/v1/maintenance'];
+export const DEVICE_ROUTES = [
+  '/api/v1/devices/register', '/api/v1/telemetry', '/api/v1/live', '/api/v1/fuel-ups', '/api/v1/maintenance',
+  '/api/v1/track-corrections', '/api/v1/device-status',
+];
 
 export default function gatewayRoutes(app, { config }) {
   // Só estas rotas da API são públicas. Nada mais é encaminhado.

@@ -270,7 +270,7 @@ class TelemetryEngine(
             phoneImu.notReverse()
         }
         // Pressão do sensor ambiente do ESP32 (hPa → kPa), quando houver: carga ao vivo, vácuo e desvio do MAP
-        val loadPct = estimatedLoad.update(rpm, v(roles.map), v(Slcan.CABIN_PRESSURE)?.div(10.0))
+        val loadPct = estimatedLoad.update(rpm, v(roles.map), v(Slcan.CABIN_PRESSURE)?.div(10.0), dtS)
         val fuelUsed = trip?.fuelUsedL ?: 0.0
         // Sensor de movimento: a velocidade de verdade (com o fator aprendido), da melhor fonte; a aceleração sai dela
         if (carReading != null && carReading.timestamp != lastCarSpeedAt) {
@@ -435,7 +435,8 @@ class TelemetryEngine(
         // Temperatura de fora pela admissão
         ambient.update(dtS, v(roles.intakeTemp), v(roles.coolantTemp) ?: state.value(PhoneSensors.CAN_COOLANT, now), speed)
         // Bateria pelo ESP32, conferida com a da rede
-        battery.update(espVolts, state.value(Slcan.ESP_BATT_REST, now), state.value(Slcan.ESP_BATT_LOWEST, now), carVolts, engine.on, dtS)
+        battery.update(espVolts, state.value(Slcan.ESP_BATT_REST, now), state.value(Slcan.ESP_BATT_LOWEST, now), carVolts, engine.on, dtS,
+            crankLines = state.canInfo?.firmware?.let { firmwareAtLeast(it, 2, 4) })
         // Partida pela linha própria do ESP32 (firmware 2.4): uma por partida, guardada até a próxima
         state.readings[Slcan.ESP_CRANK_MIN]?.takeIf { it.timestamp >= createdAt }?.let { r ->
             val get = { id: String -> state.readings[id]?.takeIf { it.timestamp == r.timestamp }?.value }
@@ -461,7 +462,7 @@ class TelemetryEngine(
                 acOn = flag(CAN_AC),
                 loadsOn = flag(CAN_LIGHTS) == true || flag(CAN_DEFOG) == true,
                 mapOffsetKpa = estimatedLoad.mapOffsetKpa,
-                battRestV = battery.restV,
+                battRestV = battery.restForHealth,
                 // Antes do firmware 1.7 o "menor" é uma leitura de 10 ms: pega o pico do motor de partida engatando
                 // (7 a 9 V numa bateria boa), não a tensão sustentada da partida. Só vale do 1.7 em diante.
                 battCrankV = battery.crankV.takeIf { firmwareAtLeast(state.canInfo?.firmware, 1, 7) },

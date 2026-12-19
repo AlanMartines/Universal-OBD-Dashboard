@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.1.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.2.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -217,7 +217,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "3.1"
+#define VERSAO "3.2"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -1894,6 +1894,13 @@ void senhaTroca(const char *nova) {
   sendLine(senhaPropria ? "# senha trocada senha=propria" : "# senha trocada senha=padrao");
 }
 
+// Tempo desde um instante que outra tarefa grava (3.2). Ela pode gravar depois de o `agora` ser lido: o instante fica na
+// frente, e a conta sem sinal daria ~49 dias (foi o que fez o ESP32 descansar com o motor ligado). Aí passou zero.
+uint32_t passouDesde(uint32_t agora, uint32_t instante) {
+  int32_t dif = (int32_t)(agora - instante);
+  return dif > 0 ? (uint32_t)dif : 0;
+}
+
 // Supervisor: pede a senha a cada conexão nova e derruba quem não entrou a tempo ou errou.
 void senhaVigia() {
   if (btAbriu.exchange(false)) {
@@ -1907,7 +1914,7 @@ void senhaVigia() {
     return;
   }
   uint32_t now = millis();
-  if ((senhaDerrubaEm && (int32_t)(now - senhaDerrubaEm) >= 0) || now - btAbertoEm.load() > SENHA_PRAZO_MS) {
+  if ((senhaDerrubaEm && (int32_t)(now - senhaDerrubaEm) >= 0) || passouDesde(now, btAbertoEm.load()) > SENHA_PRAZO_MS) {
     senhaDerrubaEm = 0;
     bt.disconnect();
   }
@@ -2078,10 +2085,10 @@ void loop() {
   usbEntrada();
   otaConfirma();
   uint32_t now = millis();
-  uint32_t ultimo = ultimoQuadro;
-  if (!ledsVermelhoAtivo(now)) leds(!(bt.hasClient() && btAutorizado) ? SEM_APP : now - ultimo < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
+  uint32_t semQuadro = passouDesde(now, ultimoQuadro.load());
+  if (!ledsVermelhoAtivo(now)) leds(!(bt.hasClient() && btAutorizado) ? SEM_APP : semQuadro < CAPTURA_MS ? CAPTURANDO : SEM_REDE, now);
   // Só dorme com a linha em repouso; se o RX estiver preso em nível baixo, acordaria na hora.
-  if (REST_ENABLED && now - ultimo >= IDLE_MS && gpio_get_level(RX_PIN) == 1) rest();
+  if (REST_ENABLED && semQuadro >= IDLE_MS && gpio_get_level(RX_PIN) == 1) rest();
 
   if (now - lastStats >= STATS_MS) {
     lastStats = now;

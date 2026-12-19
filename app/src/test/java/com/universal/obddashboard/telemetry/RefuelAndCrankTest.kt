@@ -65,6 +65,50 @@ class RefuelAndCrankTest {
     }
 
     @Test
+    fun restReadInTheMiddleOfTheCrankIsNotRest() {
+        val b = BatteryWatch()
+        // O ESP32 acordou na partida: 8,77 V de "repouso" e de "menor", sem linha "# partida"
+        b.update(8.8, 8.77, 8.77, null, engineOn = false, crankLines = null)
+        assertNull(b.restForHealth)
+        b.update(14.0, 8.77, 8.77, 14.1, engineOn = true, crankLines = true)
+        assertNull(b.restV)
+        assertNull(b.restForHealth)
+        assertNull("menor de meia partida", b.crankV)
+    }
+
+    @Test
+    fun chargingVoltageIsNotRestAndKeepsTheOneBefore() {
+        val b = BatteryWatch()
+        b.update(12.5, 12.43, 12.40, null, engineOn = false, crankLines = true)
+        b.onCrank(9.19, 8.9, 0.8, 3.2)
+        b.update(14.1, 12.43, 9.19, 14.1, engineOn = true, crankLines = true)
+        // O ESP32 reiniciou com o motor ligado
+        b.update(14.1, 14.09, 14.0, 14.1, engineOn = true, crankLines = true)
+        assertEquals(12.43, b.restV!!, 1e-9)
+        assertEquals(12.43, b.restForHealth!!, 1e-9)
+        assertEquals(9.19, b.crankV!!, 1e-9)
+        val started = BatteryWatch()
+        started.update(13.7, 13.73, 12.84, 13.8, engineOn = true, crankLines = true)
+        assertNull(started.restV)
+        assertNull(started.crankV)
+    }
+
+    @Test
+    fun weakBatteryIsStillReportedWhenTheCrankIsComplete() {
+        val b = BatteryWatch()
+        b.update(11.7, 11.6, 11.6, null, engineOn = false, crankLines = true)
+        assertEquals("na tela, antes da partida", 11.6, b.restV!!, 1e-9)
+        assertNull("no pré-diagnóstico, só depois de confirmar", b.restForHealth)
+        b.onCrank(8.4, 7.6, 2.2, 4.0)
+        b.update(14.0, 11.6, 8.4, 14.0, engineOn = true, crankLines = true)
+        assertEquals(11.6, b.restForHealth!!, 1e-9)
+        assertEquals(8.4, b.crankV!!, 1e-9)
+        // Outro início do ESP32, no meio de uma partida: a linha do início anterior não confirma o repouso novo
+        b.update(9.0, 9.0, 9.0, null, engineOn = true, crankLines = true)
+        assertNull(b.restForHealth)
+    }
+
+    @Test
     fun stateOfChargeFromRestVoltage() {
         assertEquals(100.0, BatteryWatch.socPct(12.70)!!, 1e-9)
         assertEquals(50.0, BatteryWatch.socPct(12.24)!!, 1e-9)

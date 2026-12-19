@@ -16,7 +16,7 @@ class DrivingInsightsTest {
     @Test fun loadUsesPressureMeasuredWithEngineStopped() {
         val load = EstimatedLoad(null)
         assertNull("sem referência ainda", load.update(900.0, 50.0))
-        assertNull("motor parado não tem carga", load.update(0.0, 95.0))
+        assertNull("motor parado não tem carga", load.update(0.0, 95.0, dtS = 3.0))
         assertEquals(95.0, load.atmosphericKpa!!, 0.0)
         assertEquals(50.0, load.update(2000.0, 47.5)!!, 1e-9)
         assertEquals("nunca passa de 100%", 100.0, load.update(2000.0, 120.0)!!, 0.0)
@@ -33,13 +33,35 @@ class DrivingInsightsTest {
         assertEquals(50.0, load.update(2000.0, 45.0, 90.0)!!, 1e-9)
         assertEquals("vácuo = atmosférica − MAP", 45.0, load.vacuumKpa!!, 1e-9)
         // Motor parado: o MAP deveria bater com o sensor; a diferença é o desvio do MAP
-        assertNull(load.update(0.0, 92.0, 90.0))
+        assertNull(load.update(0.0, 92.0, 90.0, dtS = 3.0))
         assertNull("sem vácuo com o motor parado", load.vacuumKpa)
         assertEquals(2.0, load.mapOffsetKpa!!, 1e-9)
         load.update(0.0, 91.0, 90.0)
         assertEquals("desvio suavizado", 1.8, load.mapOffsetKpa!!, 1e-9)
         assertEquals("com o sensor, o MAP parado não vira referência", 90.0, load.atmosphericKpa!!, 0.0)
         assertNull("leitura do sensor fora da faixa é ignorada", EstimatedLoad(null).update(2000.0, 45.0, 0.0))
+    }
+
+    @Test fun mapOffsetWaitsForTheManifoldToFill() {
+        val load = EstimatedLoad(94.0)
+        // Chave ligada antes da partida: ainda não há vácuo, vale na hora
+        load.update(0.0, 93.0, 94.0)
+        assertEquals(-1.0, load.mapOffsetKpa!!, 1e-9)
+        // Motor de partida girando: o vácuo começa, não é desvio do sensor
+        load.update(109.0, 82.0, 94.0)
+        load.update(900.0, 40.0, 94.0)
+        // Desligou: o último MAP ainda é o de marcha lenta alta (viagem com −30 kPa de "desvio")
+        repeat(14) { load.update(0.0, 64.0, 94.0) }   // 2,8 s
+        assertEquals(-1.0, load.mapOffsetKpa!!, 1e-9)
+        repeat(5) { load.update(0.0, 93.0, 94.0) }
+        assertEquals(-1.0, load.mapOffsetKpa!!, 1e-9)
+        // Sem o sensor ambiente, o mesmo cuidado com a referência guardada
+        val semSensor = EstimatedLoad(94.0)
+        semSensor.update(900.0, 40.0)
+        semSensor.update(0.0, 64.0)
+        assertEquals(94.0, semSensor.atmosphericKpa!!, 0.0)
+        repeat(20) { semSensor.update(0.0, 93.0) }
+        assertEquals(93.0, semSensor.atmosphericKpa!!, 0.0)
     }
 
     private fun drive(vararg points: Pair<Long, Double>): List<TimedRun> {

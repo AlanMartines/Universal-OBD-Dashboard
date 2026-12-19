@@ -21,13 +21,22 @@ class EstimatedLoad(atmosphericKpa: Double?) {
     var mapOffsetKpa: Double? = null
         private set
 
-    /** @param ambientKpa pressão do sensor ambiente (kPa), se houver leitura recente. */
-    fun update(rpm: Double?, mapKpa: Double?, ambientKpa: Double? = null): Double? {
+    /** Segundos seguidos com o motor parado; null se ele ainda não girou (chave ligada antes da partida). */
+    private var stoppedS: Double? = null
+
+    /**
+     * @param ambientKpa pressão do sensor ambiente (kPa), se houver leitura recente.
+     * @param dtS tempo desde a chamada anterior: o MAP parado só vale [SETTLE_S] depois de o motor parar.
+     */
+    fun update(rpm: Double?, mapKpa: Double?, ambientKpa: Double? = null, dtS: Double = 0.2): Double? {
         val ambient = ambientKpa?.takeIf { it in ATMOSPHERIC_RANGE }
         if (ambient != null) atmosphericKpa = ambient
         vacuumKpa = null
+        if (rpm != null) stoppedS = if (rpm > 0) 0.0 else stoppedS?.plus(dtS)
         if (rpm == null || mapKpa == null) return null
         if (rpm < ENGINE_RUNNING_RPM) {
+            // Na partida e logo depois de desligar, o coletor ainda tem vácuo (e o último MAP pode ser do motor ligado)
+            if (rpm > 0 || stoppedS?.let { it < SETTLE_S } == true) return null
             if (ambient != null) {
                 if (mapKpa in ATMOSPHERIC_RANGE) {
                     val d = mapKpa - ambient
@@ -47,6 +56,8 @@ class EstimatedLoad(atmosphericKpa: Double?) {
         const val ENGINE_RUNNING_RPM = 300.0
         val ATMOSPHERIC_RANGE = 50.0..110.0
         const val OFFSET_SMOOTHING = 0.2
+        /** O coletor volta à pressão do ar em 1 a 2 s; o resto é folga para chegar uma leitura nova do MAP. */
+        const val SETTLE_S = 3.0
     }
 }
 
