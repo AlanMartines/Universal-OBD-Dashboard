@@ -95,7 +95,7 @@ Por favor, não teste em contas, aparelhos ou veículos de outras pessoas e não
 
 - CI com permissões mínimas e GitHub Actions presas por SHA.
 - **CodeQL** (consultas `security-extended`) no Kotlin, no JavaScript e nos workflows, a cada push, PR e toda semana.
-- **gitleaks** no histórico inteiro, para achar segredos.
+- **gitleaks** no histórico inteiro, para achar segredos (fica fora só o `graphify-out/graph.json`, gerado dos próprios arquivos do projeto).
 - **trivy** no repositório (dependências e configuração) e nas imagens da api, web e mapas.
 - **Dependabot** semanal (Gradle, npm, Actions, Dockerfiles e a imagem do banco no compose).
 - Nada real em testes e documentação: VIN, MAC, coordenadas, hodômetro, e-mail ou domínio.

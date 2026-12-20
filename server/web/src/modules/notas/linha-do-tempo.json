@@ -22,6 +22,10 @@
      {
       "title": "App, pré-diagnóstico: desvio do sensor MAP",
       "text": "A medida com o motor parado espera 3 segundos depois de desligar e não conta durante a partida, porque o coletor ainda tem vácuo; antes, viagens saíam marcadas com até −30 kPa de desvio."
+     },
+     {
+      "title": "CI: verificação de segurança dentro do tempo",
+      "text": "A busca de segredos pula o graph.json do Graphify, gerado dos próprios arquivos do projeto, que a levava a mais de 15 minutos, e as imagens do painel são verificadas num job próprio, em paralelo."
      }
     ]
    }

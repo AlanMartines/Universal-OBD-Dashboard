@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Painel: saúde do ESP32 e do app e correções do percurso.** O painel recusava os dois envios do app (`/api/v1/device-status` e `/api/v1/track-corrections`), que não estavam na lista de rotas do aparelho; nada disso aparecia na página do veículo.
 - **App, pré-diagnóstico: tensão em repouso e da partida.** Quando o ESP32 acorda no meio da partida ou com o motor já ligado, a leitura não é mais tomada como repouso, e a menor tensão de uma partida incompleta não vale como a da partida. Uma bateria fraca continua aparecendo: a linha da partida completa confirma o repouso baixo.
 - **App, pré-diagnóstico: desvio do sensor MAP.** A medida com o motor parado espera 3 segundos depois de desligar e não conta durante a partida, porque o coletor ainda tem vácuo; antes, viagens saíam marcadas com até −30 kPa de desvio.
+- **CI: verificação de segurança dentro do tempo.** A busca de segredos pula o `graph.json` do Graphify, gerado dos próprios arquivos do projeto, que a levava a mais de 15 minutos, e as imagens do painel são verificadas num job próprio, em paralelo.
 
 ## [0.9.134] - 2026-12-18
 

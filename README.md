@@ -265,7 +265,7 @@ Todo push no `master` e todo PR rodam no GitHub Actions ([ci.yml](.github/workfl
 - O job **smoke**, que instala num emulador o APK otimizado pelo R8 (variante `smoke`: release com a chave de debug) e confere que o app abre sem travar.
 - O job **servidor**, com os testes da `api` e do `web` contra um PostgreSQL descartável.
 - O job **seguranca**:
-  - procura segredos em todo o histórico com o gitleaks; os falsos positivos conferidos ficam no [.gitleaksignore](.gitleaksignore);
+  - procura segredos em todo o histórico com o gitleaks (menos no `graph.json` do Graphify, gerado dos próprios arquivos); os falsos positivos conferidos ficam no [.gitleaksignore](.gitleaksignore);
   - procura falhas conhecidas (altas e críticas, com correção disponível) nas dependências, nos Dockerfiles e nas imagens do painel com o Trivy.
 
 O fluxo só tem permissão de leitura no repositório. As Actions são presas pelo hash do commit, e as ferramentas de segurança rodam pelas imagens oficiais presas por digest.

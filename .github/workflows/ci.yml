@@ -168,8 +168,8 @@ jobs:
           path: server/web/test/telas-capturas/
           if-no-files-found: ignore
 
-  # Segredos no histórico, dependências e imagens com falhas conhecidas. Ferramentas em imagens
-  # oficiais presas por digest, sem Action de terceiros.
+  # Segredos no histórico e dependências com falhas conhecidas (as imagens ficam no job seguinte).
+  # Ferramentas em imagens oficiais presas por digest, sem Action de terceiros.
   seguranca:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -183,14 +183,30 @@ jobs:
           fetch-depth: 0
 
       # Histórico inteiro; achados falsos ficam no .gitleaksignore, pela impressão digital.
+      # O graph.json do Graphify fica fora: é gerado dos próprios arquivos do projeto e entra quase
+      # inteiro (8 MB) a cada commit, o que levava a busca a mais de 15 minutos.
       - name: Segredos (gitleaks)
-        run: docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1
+        run: |
+          docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS" git /repo \
+            --redact --no-banner --exit-code 1 \
+            --log-opts="--full-history --all --diff-filter=tuxdb -- . :(exclude)graphify-out/graph.json"
 
       - name: Dependências e Dockerfiles (trivy)
         run: |
           docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY" fs \
             --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
             --skip-dirs node_modules /repo
+
+  # Falhas conhecidas nas imagens do painel, em paralelo com a busca de segredos.
+  imagens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRIVY: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Imagens do painel (trivy)
         run: |
