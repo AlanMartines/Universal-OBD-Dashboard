@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.135] - 2026-12-19
+
 ### Corrigido
 - **Firmware 3.2 da escuta CAN: descanso indevido com o motor ligado.** Um quadro que chegava no instante exato da conferência fazia o tempo sem rede parecer enorme, e o ESP32 descansava no meio da viagem (cerca de 9 s sem leitura até voltar). A mesma conta no prazo da senha do Bluetooth também foi corrigida.
 - **Painel: saúde do ESP32 e do app e correções do percurso.** O painel recusava os dois envios do app (`/api/v1/device-status` e `/api/v1/track-corrections`), que não estavam na lista de rotas do aparelho; nada disso aparecia na página do veículo.
