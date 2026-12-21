@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Dependências (Dependabot #98, #99, #105, #106, #107 e #109)",
+      "text": "nodemailer 10.6.4 e sharp 0.35.6 na API, @fastify/static 11 no painel, imagem do Node 24.23.0, KSP 2.3.15 no app e setup-node 7.2.0 no CI. A análise do CodeQL passa à 4.39.7, que corrige uma falha de exposição de tokens. O Kotlin 2.5.0 (#108) espera o CodeQL aceitar essa versão."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.136",
   "date": "2026-12-21",
   "sections": [
