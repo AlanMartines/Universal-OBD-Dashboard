@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.136] - 2026-12-21
+
 ### Adicionado
 - **Comparativo de combustíveis (tela Resumo do app e do painel).** O quadro "Gasolina × etanol" virou o *Comparativo de combustíveis*: etanol, gasolina comum e gasolina aditivada lado a lado, com km/l, custo por km pago, tanques medidos e quanto do tempo o ar-condicionado ficou ligado. Cada tanque é cruzado com as viagens gravadas no período: cidade ou estrada (estrada quando 40% ou mais dos km foram a 60 km/h ou mais; sem viagens, pelos km por dia), tempo parado e ar ligado. A comparação vale entre tanques de uso parecido (cidade com cidade; senão estrada com estrada), e os de troca de combustível ficam de fora. Com os preços do posto digitados, mostra o mais barato por km, quanto os outros custam a mais a cada 1.000 km, até que preço o etanol compensa e quantos tanques de um rendem os de outro. A lista "Tanques usados" mostra o que entrou e por quê.
 - **App: ar-condicionado e km de estrada em cada viagem** (banco do app na versão 10). As viagens antigas são completadas pelas amostras gravadas na primeira vez que o Resumo abre.
