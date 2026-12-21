@@ -10,6 +10,10 @@
      {
       "title": "Dependências (Dependabot #98, #99, #105, #106, #107 e #109)",
       "text": "nodemailer 10.6.4 e sharp 0.35.6 na API, @fastify/static 11 no painel, imagem do Node 24.23.0, KSP 2.3.15 no app e setup-node 7.2.0 no CI. A análise do CodeQL passa à 4.39.7, que corrige uma falha de exposição de tokens. O Kotlin 2.5.0 (#108) espera o CodeQL aceitar essa versão."
+     },
+     {
+      "title": "Dependências (Dependabot #129)",
+      "text": "nodemailer 10.6.7, argon2 0.45.3 e @simplewebauthn/server 14.2.0 na API."
      }
     ]
    },
@@ -20,6 +24,16 @@
      {
       "title": "Painel: resumos parados depois de reiniciar o servidor",
       "text": "Ao subir, o worker refazia o resumo de saúde de todo o período guardado numa consulta só, que passou do limite de 15 segundos com o banco maior; sem ela, o resumo das viagens, o pré-diagnóstico e a limpeza também não rodavam. Agora a saúde vai em blocos de 3 dias e as viagens em blocos de 25, com o mesmo resultado, e a falha de um resumo não para os outros. A limpeza só apaga amostras quando todos os resumos deram certo."
+     }
+    ]
+   },
+   {
+    "kind": "security",
+    "title": "Segurança",
+    "items": [
+     {
+      "title": "Fastify 5.12.9 na API e no painel",
+      "text": "corrige duas falhas altas (ação protegida executada quando o cliente desconecta depois do login recusado; memória esgotada por envio em pedaços minúsculos) e duas médias. No painel, glob 14.0.9 e semver 7.8.6 corrigem falhas médias."
      }
     ]
    }

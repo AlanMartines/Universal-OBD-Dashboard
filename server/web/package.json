@@ -23,7 +23,7 @@
     "@protomaps/basemaps": "^5.7.2",
     "bootstrap": "^5.3.9",
     "chart.js": "^4.6.2",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "handlebars": "^4.7.10",
     "jquery": "^4.1.0",
     "jquery-validation": "^1.22.1",
