@@ -36,6 +36,13 @@ interface TripDao {
     @Query("SELECT COALESCE(SUM(fuel_used_l), 0) FROM trips WHERE start_time >= :from AND start_time < :to AND vehicle_id = :vehicleId")
     suspend fun fuelUsedBetween(from: Long, to: Long, vehicleId: String): Double
 
+    /** Amostras de uma viagem para o comparativo de combustíveis (viagens gravadas antes da v10 do banco). */
+    @Query("SELECT timestamp, rpm, speed_obd_kmh AS speed, extra_json AS extra FROM telemetry_log WHERE trip_id = :tripId ORDER BY timestamp")
+    suspend fun useSamples(tripId: Long): List<UseSample>
+
+    @Query("UPDATE trips SET ac_s = :acS, fast_km = :fastKm WHERE id = :id")
+    suspend fun setUse(id: Long, acS: Double?, fastKm: Double?)
+
     /** Consumo instantâneo gravado no período (para comparar com o abastecimento real). */
     @Query(
         """SELECT l.timestamp, l.fuel_lph AS lph FROM telemetry_log l JOIN trips t ON t.id = l.trip_id
@@ -208,6 +215,9 @@ interface TripDao {
 
 /** Amostra de consumo instantâneo (L/h) da caixa preta. */
 data class FuelSample(val timestamp: Long, val lph: Double?)
+
+/** Amostra do histórico para o uso da viagem (ar-condicionado vem no extra_json, como can_ac). */
+data class UseSample(val timestamp: Long, val rpm: Double?, val speed: Double?, val extra: String?)
 
 /** Soma de distância (km) e combustível (L) de um conjunto de viagens. */
 data class Totals(val km: Double, val liters: Double)

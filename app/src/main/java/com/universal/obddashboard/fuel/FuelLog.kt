@@ -91,19 +91,30 @@ object FuelLog {
         return out
     }
 
+    /**
+     * Custo do combustível queimado entre dois tanques cheios: o que se pagou nos parciais mais o tanque que fechou.
+     * Se o tanque fecha com outro combustível (gasolina → etanol, comum → aditivada), os litros dele repõem o que foi
+     * queimado e valem pelo preço do abastecimento que abriu o intervalo, não pelo do novo. Sem preço: null.
+     */
+    fun burnedCost(start: FuelUpEntity, end: FuelUpEntity, between: List<FuelUpEntity>): Double? {
+        if (between.any { it.totalPrice == null }) return null
+        val partial = between.sumOf { it.totalPrice!! }
+        val endCost = if (end.fuelType != start.fuelType) ConsumptionReport.pricePerL(start)?.times(end.liters) else end.totalPrice
+        return endCost?.let { partial + it }
+    }
+
     fun intervals(list: List<FuelUpEntity>): List<Interval> {
         val sorted = list.sortedBy { it.timestamp }
         val out = mutableListOf<Interval>()
         var start: FuelUpEntity? = null
         var liters = 0.0
-        var cost: Double? = 0.0
         var types = mutableSetOf<String>()
+        val between = mutableListOf<FuelUpEntity>()
         for (f in sorted) {
             val s = start
             if (s != null) {
                 liters += f.liters
-                cost = if (cost != null && f.totalPrice != null) cost + f.totalPrice else null
-                if (!f.fullTank) types += f.fuelType
+                if (!f.fullTank) { types += f.fuelType; between += f }
             }
             if (f.fullTank) {
                 if (s != null && s.odometerKm != null && f.odometerKm != null && f.odometerKm > s.odometerKm && liters > 0) {
@@ -113,12 +124,12 @@ object FuelLog {
                         kinds.all(::isGasoline) -> GASOLINE
                         else -> MIX
                     }
-                    out += Interval(s, f, f.odometerKm - s.odometerKm, liters, cost, type)
+                    out += Interval(s, f, f.odometerKm - s.odometerKm, liters, burnedCost(s, f, between), type)
                 }
                 start = f
                 liters = 0.0
-                cost = 0.0
                 types = mutableSetOf()
+                between.clear()
             }
         }
         return out

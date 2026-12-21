@@ -259,24 +259,53 @@
       </section>
     </div>
     <div class="col-12 col-lg-6 d-flex">
-      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-fuel-title" id="summary-fuel" data-resumo="{{resumo.data}}">
-        <h2 class="h6 mb-3" id="summary-fuel-title"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Gasolina × etanol</h2>
-        <div class="row row-cols-2 g-2 mb-2">
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasolina</span>{{> telemetryValue v=resumo.gasoline.kmPerL}}<span class="small text-body-secondary">{{resumo.gasoline.sub}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Etanol</span>{{> telemetryValue v=resumo.ethanol.kmPerL}}<span class="small text-body-secondary">{{resumo.ethanol.sub}}</span></div></div>
-        </div>
-        <p class="small mb-2">{{resumo.verdict}}</p>
-        <div class="row g-2 mb-2">
-          <div class="col-6"><label class="form-label small mb-1" for="summary-price-g">Gasolina no posto (R$/L)</label><input class="form-control form-control-sm" id="summary-price-g" type="number" min="0" step="0.01" inputmode="decimal"></div>
-          <div class="col-6"><label class="form-label small mb-1" for="summary-price-e">Etanol no posto (R$/L)</label><input class="form-control form-control-sm" id="summary-price-e" type="number" min="0" step="0.01" inputmode="decimal"></div>
-        </div>
-        <p class="small mb-2" id="summary-price-result" aria-live="polite"></p>
-        <p class="small text-body-secondary mb-0 stat-panel-foot">Consumo medido entre tanques cheios, separado pelo combustível do tanque (metade ou mais da bomba de etanol conta como etanol). Sem tanque fechado de um deles, entra o tanque atual como estimativa.</p>
+      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-chart-title">
+        <h2 class="h6 mb-1" id="summary-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo de cada tanque</h2>
+        <p class="small text-body-secondary mb-3">km/l de cada tanque cheio, pelo combustível do tanque: gasolina em verde, etanol em amarelo.</p>
+        {{#if resumo.hasChart}}
+        <div class="report-chart"><canvas id="summary-chart" role="img" aria-label="Gráfico de km/l de cada tanque, por combustível"></canvas></div>
+        {{else}}
+        {{> emptyState icon="fa-chart-column" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
+        {{/if}}
       </section>
     </div>
   </div>
   <div class="row g-3 mb-3">
-    <div class="col-12 col-lg-6 d-flex">
+    <div class="col-12">
+      <section class="stat-panel w-100" aria-labelledby="summary-fuel-title" id="summary-fuel" data-resumo="{{resumo.data}}">
+        <h2 class="h6 mb-1" id="summary-fuel-title"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Comparativo de combustíveis</h2>
+        {{#if resumo.compare}}
+        <p class="small text-body-secondary mb-2">{{resumo.compare.basis}}</p>
+        <div class="row row-cols-1 row-cols-md-3 g-2 mb-2">
+          {{#each resumo.compare.rows}}
+          <div class="col d-flex"><div class="fuel-stat w-100"><span class="small text-body-secondary">{{name}}</span>{{> telemetryValue v=value}}<span class="small text-body-secondary">{{sub}}</span>
+            <label class="form-label small mt-2 mb-1" for="summary-price-{{type}}">{{name}} no posto (R$/L)</label><input class="form-control form-control-sm" id="summary-price-{{type}}" data-fuel="{{type}}" type="number" min="0" step="0.01" inputmode="decimal"{{#if priceValue}} value="{{priceValue}}"{{/if}}></div></div>
+          {{/each}}
+        </div>
+        <div class="small mb-2" id="summary-price-result" aria-live="polite"></div>
+        {{#each resumo.compare.notes}}<p class="small text-body-secondary mb-1">{{this}}</p>{{/each}}
+        <details class="mt-2">
+          <summary class="small">Tanques usados</summary>
+          <div class="table-responsive mt-2">
+            <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+              <thead class="table-dark"><tr><th scope="col">Período</th><th scope="col">Combustível</th><th scope="col">Resumo</th></tr></thead>
+              <tbody data-nums>
+                {{#each resumo.compare.tanks}}
+                <tr{{#unless used}} class="text-body-secondary"{{/unless}}><td data-label="Período">{{label}}</td><td data-label="Combustível" class="no-num">{{name}}{{#unless used}} (fora){{/unless}}</td><td data-label="Resumo"><div>{{#each parts}}<span class="me-3 d-inline-block">{{this}}</span>{{/each}}</div></td></tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p class="small text-body-secondary mb-0 mt-2">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, troca de combustível). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
+        {{else}}
+        {{> emptyState icon="fa-scale-balanced" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
+        {{/if}}
+      </section>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-12 d-flex">
       <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-usage-title">
         <h2 class="h6 mb-3" id="summary-usage-title"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Uso</h2>
         <div class="table-responsive stat-panel-grow">
@@ -289,17 +318,6 @@
             </tbody>
           </table>
         </div>
-      </section>
-    </div>
-    <div class="col-12 col-lg-6 d-flex">
-      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-chart-title">
-        <h2 class="h6 mb-1" id="summary-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo de cada tanque</h2>
-        <p class="small text-body-secondary mb-3">km/l de cada tanque cheio, pelo combustível do tanque: gasolina em verde, etanol em amarelo.</p>
-        {{#if resumo.hasChart}}
-        <div class="report-chart"><canvas id="summary-chart" role="img" aria-label="Gráfico de km/l de cada tanque, por combustível"></canvas></div>
-        {{else}}
-        {{> emptyState icon="fa-chart-column" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
-        {{/if}}
       </section>
     </div>
   </div>

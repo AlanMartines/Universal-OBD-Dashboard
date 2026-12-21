@@ -7,9 +7,11 @@ import com.universal.obddashboard.Vehicles
 import com.universal.obddashboard.MainActivity
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.db.FuelUpEntity
+import com.universal.obddashboard.db.TripEntity
 import com.universal.obddashboard.export.TripExportFiles
 import com.universal.obddashboard.fuel.ConsumptionReport
 import com.universal.obddashboard.fuel.FuelCalibration
+import com.universal.obddashboard.fuel.FuelComparison
 import com.universal.obddashboard.fuel.FuelLog
 import com.universal.obddashboard.orNull
 import com.universal.obddashboard.remote.RemoteSettings
@@ -29,6 +31,8 @@ class FuelBridge(private val activity: MainActivity) {
     private companion object {
         /** Viagens lidas para o Resumo (gravadas e apagadas, cada lista). */
         const val REPORT_TRIPS = 5000
+        /** Viagens antigas completadas pelas amostras a cada abertura do Resumo (o resto, nas próximas). */
+        const val BACKFILL_PER_CALL = 300
     }
 
     /**
@@ -43,11 +47,17 @@ class FuelBridge(private val activity: MainActivity) {
         val capacity = runCatching { activity.currentProfile().profile.fuel?.tankCapacityL }.getOrNull() ?: 48.0
         val now = System.currentTimeMillis()
         // Viagens gravadas e as já apagadas (resumo guardado), sem repetir
-        val live = db.tripDao().recentTrips(REPORT_TRIPS, vehicle)
-            .map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
+        val liveTrips = withUse(db, db.tripDao().recentTrips(REPORT_TRIPS, vehicle))
+        val live = liveTrips.map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
         val ids = live.map { it.id }.toSet()
-        val kept = db.keptHistoryDao().recent(REPORT_TRIPS, vehicle).filter { it.id !in ids }
-            .map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
+        val keptTrips = db.keptHistoryDao().recent(REPORT_TRIPS, vehicle).filter { it.id !in ids }
+        val kept = keptTrips.map { ConsumptionReport.TripLite(it.id, it.startTime, it.endTime, it.distanceKm, it.fuelUsedL) }
+        val comparison = FuelComparison.build(
+            list,
+            liveTrips.map { FuelComparison.TripUse(it.startTime, it.distanceKm, it.engineS, it.idleS, it.acS, it.fastKm) } +
+                keptTrips.map { FuelComparison.TripUse(it.startTime, it.distanceKm, it.engineS, it.idleS, it.acS, it.fastKm) },
+            capacity,
+        )
         val since = list.maxOfOrNull { it.timestamp }
         val liters = since?.let {
             FuelCalibration.integrateLiters(db.tripDao().fuelSamples(it, now, vehicle)) + db.fuelTallyDao().litersBetween(it, now, vehicle)
@@ -82,6 +92,7 @@ class FuelBridge(private val activity: MainActivity) {
             .put("total", usage(r.total))
             .put("kmPerDay30", r.kmPerDay30.orNull())
             .put("capacityL", capacity)
+            .put("comparison", comparisonJson(comparison))
             .put(
                 "chart",
                 JSONArray().apply {
@@ -89,6 +100,52 @@ class FuelBridge(private val activity: MainActivity) {
                 },
             )
             .toString()
+    }
+
+    /**
+     * Viagens gravadas antes do banco v10 não têm o ar-condicionado nem os km de estrada: calcula pelas amostras
+     * (uma vez por viagem; as sem amostra ficam sem) e guarda. A viagem em andamento fica de fora.
+     */
+    private suspend fun withUse(db: AppDatabase, trips: List<TripEntity>): List<TripEntity> {
+        var budget = BACKFILL_PER_CALL
+        return trips.map { t ->
+            if (t.endTime == null || (t.acS != null && t.fastKm != null) || budget <= 0) return@map t
+            budget--
+            val (ac, fast) = FuelComparison.useFromSamples(db.tripDao().useSamples(t.id))
+            if (ac == null && fast == null) return@map t
+            val acS = t.acS ?: ac
+            val fastKm = t.fastKm ?: fast
+            db.tripDao().setUse(t.id, acS, fastKm)
+            t.copy(acS = acS, fastKm = fastKm)
+        }
+    }
+
+    private fun comparisonJson(c: FuelComparison.Comparison): JSONObject {
+        fun stats(s: FuelComparison.FuelStats) = JSONObject().put("tanks", s.tanks).put("km", s.km).put("liters", s.liters)
+            .put("kmPerL", s.kmPerL.orNull()).put("costPerKm", s.costPerKm.orNull()).put("acPct", s.acPct.orNull())
+            .put("idlePct", s.idlePct.orNull()).put("avgKmh", s.avgKmh.orNull()).put("lastPricePerL", s.lastPricePerL.orNull())
+            .put("estimatedFrom", s.estimatedFrom ?: JSONObject.NULL)
+        return JSONObject()
+            .put("basis", c.basis ?: JSONObject.NULL)
+            .put("fuels", JSONObject().apply { c.fuels.forEach { (k, v) -> put(k, stats(v)) } })
+            .put("ethanolRatio", JSONObject().apply { c.ethanolRatio.forEach { (k, v) -> put(k, v) } })
+            .put("acNote", c.acNote?.let { JSONObject().put("fuel", it.fuel).put("other", it.other).put("points", it.points) } ?: JSONObject.NULL)
+            .put("excludedMix", c.excludedMix)
+            .put("excludedUse", c.excludedUse)
+            .put(
+                "tanks",
+                JSONArray().apply {
+                    c.tanks.forEach { t ->
+                        put(
+                            JSONObject().put("from", t.from).put("to", t.to).put("km", t.km).put("liters", t.liters)
+                                .put("cost", t.cost.orNull()).put("kmPerL", t.kmPerL).put("type", t.type).put("ethanolPct", t.ethanolPct)
+                                .put("use", t.use ?: JSONObject.NULL).put("useSource", t.useSource ?: JSONObject.NULL)
+                                .put("coverage", t.coverage).put("idlePct", t.idlePct.orNull()).put("acPct", t.acPct.orNull())
+                                .put("fastPct", t.fastPct.orNull()).put("avgKmh", t.avgKmh.orNull()),
+                        )
+                    }
+                },
+            )
     }
 
     /** {items, summary, intervals (com litros estimados pelo app no período), ve} */

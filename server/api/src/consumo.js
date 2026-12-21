@@ -1,6 +1,8 @@
 // Resumo (tanque atual, gasolina × etanol e uso): as mesmas contas do app (ConsumptionReport.kt), com os
 // mesmos nomes. Os abastecimentos vêm do app; os km e litros do uso, das amostras e do resumo diário do painel.
 
+import { burnedCost } from './fuel.js';
+
 const GASOLINE = new Set(['gasoline', 'gasoline_premium']);
 /** Tanque com essa % ou mais de etanol da bomba conta como etanol (FuelCalibration.ETHANOL_CLASS_MIN_PCT). */
 const ETHANOL_CLASS_MIN_PCT = 50;
@@ -17,7 +19,7 @@ function ethanolPctOf(f) {
 }
 
 /** % de etanol no tanque logo depois de cada abastecimento (parcial sem o nível de antes conta como tanque vazio). */
-function tankEthanolAfterEach(sorted, capacityL) {
+export function tankEthanolAfterEach(sorted, capacityL) {
   let pct = 0;
   return sorted.map((f) => {
     const before = f.fullTank ? Math.max(0, capacityL - f.liters) : 0;
@@ -47,21 +49,21 @@ export function consumptionReport(items, usage, odometerNowKm, litersSinceFuelUp
   const intervals = [];
   let start = -1;
   let liters = 0;
-  let cost = 0;
+  let between = [];
   sorted.forEach((f, i) => {
     if (start >= 0) {
       liters += f.liters;
-      cost = cost !== null && f.totalPrice != null ? cost + f.totalPrice : null;
+      if (!f.fullTank) between.push(f);
     }
     if (f.fullTank) {
       const s = sorted[start];
       if (s && s.odometerKm != null && f.odometerKm != null && f.odometerKm > s.odometerKm && liters > 0) {
         const km = f.odometerKm - s.odometerKm;
-        intervals.push({ from: s.ts, to: f.ts, km, liters, cost, kmPerL: km / liters, fuel: fuelOf(tankPct[start]) });
+        intervals.push({ from: s.ts, to: f.ts, km, liters, cost: burnedCost(s, f, between), kmPerL: km / liters, fuel: fuelOf(tankPct[start]) });
       }
       start = i;
       liters = 0;
-      cost = 0;
+      between = [];
     }
   });
 

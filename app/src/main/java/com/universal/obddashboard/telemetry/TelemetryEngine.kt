@@ -3,6 +3,7 @@ package com.universal.obddashboard.telemetry
 import android.location.Location
 import com.universal.obddashboard.can.Slcan
 import com.universal.obddashboard.db.TripEntity
+import com.universal.obddashboard.fuel.FuelComparison
 import com.universal.obddashboard.maintenance.OilLife
 import com.universal.obddashboard.obd.CompiledAlert
 import com.universal.obddashboard.obd.FormulaEvaluator
@@ -251,6 +252,7 @@ class TelemetryEngine(
             coolant = v(roles.coolantTemp),
             volts = v(roles.batteryVolts),
             fuelLph = lph,
+            acOn = state.value(CAN_AC, now)?.let { it >= 0.5 },
         )
 
         stats.add(dtS, speed, rpm, lph)
@@ -776,6 +778,10 @@ class TripAccumulator(
     var idleS = 0.0; private set
     var coldS = 0.0; private set
     var highRpmS = 0.0; private set
+    /** Comparativo de combustíveis: tempo com o motor e o ar ligados (só se o ar foi lido) e km a 60 km/h ou mais. */
+    var acS = 0.0; private set
+    private var acKnown = false
+    var fastKm = 0.0; private set
 
     private var lastFix: GpsFix? = null
     private var lastGoodFixAt = 0L
@@ -793,6 +799,9 @@ class TripAccumulator(
         idleS = e.idleS
         coldS = e.coldS
         highRpmS = e.highRpmS
+        acS = e.acS ?: 0.0
+        acKnown = e.acS != null
+        fastKm = e.fastKm ?: 0.0
     }
 
     @Synchronized
@@ -821,6 +830,8 @@ class TripAccumulator(
         fuelLph: Double?,
         /** Velocidade para a distância sem GPS (rede CAN do painel ou OBD), sem fator; [obdSpeedFactor] é o dela. */
         distanceSpeed: Double? = obdSpeed,
+        /** Ar-condicionado ligado (rede CAN do painel); null = sem a leitura. */
+        acOn: Boolean? = null,
     ) {
         // Sem GPS confiável recente, integra a velocidade do carro.
         if (now - lastGoodFixAt > 5000 && distanceSpeed != null) distanceKm += distanceSpeed * obdSpeedFactor * dtS / 3600.0
@@ -835,6 +846,8 @@ class TripAccumulator(
             if (speed != null && speed < OilLife.IDLE_MAX_KMH) idleS += dtS
             if (coolant != null && coolant < OilLife.COLD_BELOW_C) coldS += dtS
             if (rpm >= OilLife.HIGH_RPM) highRpmS += dtS
+            acOn?.let { acKnown = true; if (it) acS += dtS }
+            if (speed != null && speed >= FuelComparison.FAST_KMH) fastKm += speed * dtS / 3600.0
         }
     }
 
@@ -855,6 +868,8 @@ class TripAccumulator(
         idleS = idleS,
         coldS = coldS,
         highRpmS = highRpmS,
+        acS = acS.takeIf { acKnown },
+        fastKm = fastKm,
         vehicleId = vehicleId,
     )
 
