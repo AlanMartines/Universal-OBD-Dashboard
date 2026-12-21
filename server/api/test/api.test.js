@@ -339,6 +339,24 @@ describe('API', () => {
       assert.equal(summary.current.fuel, 'gasoline');
       assert.equal(summary.ethanol.kmPerL, null);
       assert.equal(typeof summary.total.trips, 'number');
+      // Comparativo: comum com parcial de aditivada é tanque misturado (fora da comparação)
+      assert.equal(summary.comparison.tanks.length, 1);
+      assert.equal(summary.comparison.tanks[0].type, 'mix');
+      assert.equal(summary.comparison.excludedMix, 1);
+      assert.equal(summary.comparison.basis, null);
+      // O uso do tanque sai das amostras da viagem: 20 s a 80 km/h com o ar ligado, cada amostra até a seguinte
+      const tripTs = t0 + day / 2;
+      for (let i = 0; i < 3; i++) {
+        await pool.query(
+          `INSERT INTO telemetry_samples (device_id, seq, ts, trip_id, metrics) VALUES ($1, $2, $3, 9001, $4)`,
+          [dev.id, 990000 + i, new Date(tripTs + i * 10000), { speed: 80, rpm: 2500, can_ac: 1 }],
+        );
+      }
+      const used = (await internal(app, 'GET', `/internal/devices/${dev.id}/summary`, { token: alice })).json().comparison.tanks[0];
+      assert.equal(used.acPct, 1);
+      assert.equal(used.fastPct, 1);
+      assert.equal(used.idlePct, 0);
+      await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1 AND trip_id = 9001', [dev.id]);
       // Edição no celular (parcial vira cheio) e exclusão: a lista nova vale
       assert.equal((await send([full1, { ...part, fullTank: true, odometerKm: 1200 }])).statusCode, 200);
       data = await read();

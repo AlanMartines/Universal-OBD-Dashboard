@@ -166,6 +166,19 @@ describe('resumo do dispositivo', () => {
       ratio: 0.74, ratioEstimated: true, ethanolMaxPrice: 4.85, cheaper: 'ethanol', savingPct: 0.15,
       week: u, month: u, total: u, kmPerDay30: 34, capacityL: 48, retentionDays: 90,
       chart: [{ from: Date.parse('2026-11-05T12:00:00Z'), to: Date.parse('2026-11-16T12:00:00Z'), kmPerL: 9.95, fuel: 'gasoline' }],
+      comparison: {
+        basis: 'city', excludedMix: 1, excludedUse: 2, acNote: { fuel: 'ethanol', other: 'gasoline_premium', points: 16.2 },
+        ethanolRatio: { gasoline: 0.75, gasoline_premium: 0.75 },
+        fuels: {
+          ethanol: { tanks: 2, km: 690, liters: 94, kmPerL: 7.34, costPerKm: 0.57, acPct: 0.38, idlePct: 0.22, avgKmh: 30, lastPricePerL: 4.19, estimatedFrom: null },
+          gasoline: { tanks: 0, km: 0, liters: 0, kmPerL: 9.79, costPerKm: null, acPct: null, idlePct: null, avgKmh: null, lastPricePerL: null, estimatedFrom: 'gasoline_premium' },
+          gasoline_premium: { tanks: 2, km: 777, liters: 79.4, kmPerL: 9.79, costPerKm: 0.67, acPct: 0.22, idlePct: 0.2, avgKmh: 31, lastPricePerL: 6.55, estimatedFrom: null },
+        },
+        tanks: [
+          { from: Date.parse('2026-11-05T21:00:00Z'), to: Date.parse('2026-11-16T21:00:00Z'), km: 388, liters: 39, cost: 255.3, kmPerL: 9.95, type: 'gasoline_premium', ethanolPct: 0, use: 'city', useSource: 'trips', coverage: 0.95, idlePct: 0.2, acPct: 0.19, fastPct: 0.12, avgKmh: 32 },
+          { from: Date.parse('2026-10-23T12:00:00Z'), to: Date.parse('2026-10-24T12:00:00Z'), km: 468, liters: 37.4, cost: 231.3, kmPerL: 12.51, type: 'gasoline_premium', ethanolPct: 0, use: 'road', useSource: 'kmPerDay', coverage: 0, idlePct: null, acPct: null, fastPct: null, avgKmh: null },
+        ],
+      },
     });
     assert.equal(r.current.fuel, 'Etanol');
     assert.equal(r.current.since, 'Desde o abastecimento de 28/11, 11:42 (Etanol).');
@@ -173,13 +186,36 @@ describe('resumo do dispositivo', () => {
     assert.deepEqual(r.current.kmPerL, { value: '7,2', unit: 'km/l' });
     assert.deepEqual(r.current.cost, { value: 'R$ 94,20', unit: '' });
     assert.equal(r.current.compare, 'Rendendo 74% do que a gasolina rendeu (9,7 km/l nos tanques fechados).');
-    assert.equal(r.ethanol.sub, 'estimado (tanque atual) · R$ 0,58/km');
-    assert.equal(r.gasoline.sub, '2 tanques · R$ 0,68/km');
-    assert.ok(r.verdict.startsWith('Neste carro o etanol rende 74% da gasolina (estimativa, falta fechar um tanque).'));
-    assert.ok(r.verdict.includes('o etanol compensa até R$ 4,85/L'));
+    // Comparativo de combustíveis: as frases do arquivo compartilhado com o app
+    assert.equal(r.compare.basis, 'Tanques rodados na cidade, lado a lado.');
+    assert.deepEqual(r.compare.rows.map((x) => [x.name, x.value.value, x.priceValue]),
+      [['Etanol', '7,3', '4.19'], ['Gasolina comum', '9,8', ''], ['Gasolina aditivada', '9,8', '6.55']]);
+    assert.equal(r.compare.rows[0].sub, '2 tanques, 690 km · R$ 0,57/km pago · ar ligado 38% do tempo');
+    assert.equal(r.compare.rows[1].sub, 'sem tanque medido; usa o km/l da gasolina aditivada');
+    assert.ok(r.compare.notes[0].startsWith('O etanol rodou com o ar ligado bem mais que a gasolina aditivada (16 pontos'));
+    assert.equal(r.compare.notes[1], 'Fora da comparação: 2 tanques de outro uso ou sem viagens gravadas e 1 tanque de troca de combustível.');
+    // Do mais novo ao mais antigo, com a data no fuso do painel (21h UTC = 18h no Brasil, ainda dia 05)
+    assert.deepEqual(r.compare.tanks.map((t) => [t.label, t.used]), [['23/10–24/10', false], ['05/11–16/11', true]]);
+    assert.ok(r.compare.tanks[0].parts.includes('estrada (pelos km por dia)'));
+    const T = globalThis.FuelCompareText;
+    const cmp = JSON.parse(r.data).comparison;
+    assert.deepEqual(T.simulate(cmp, { ethanol: 4.19, gasoline_premium: 6.55 }), [
+      'Mais barato por km: o etanol, R$ 0,57/km.',
+      'Gasolina aditivada: R$ 0,67/km, R$ 98,21 a mais a cada 1.000 km.',
+      'Neste carro o etanol rende 75% da gasolina aditivada: compensa até R$ 4,91/L com ela a R$ 6,55/L.',
+      '3 tanques de etanol rendem o mesmo que 2,3 de gasolina aditivada.',
+    ]);
+    assert.deepEqual(T.simulate(cmp, { ethanol: 4.19 }), ['Digite o preço de pelo menos dois combustíveis para comparar.']);
     assert.equal(r.usage[2].note, 'Viagens e tempo dirigindo: dos últimos 90 dias guardados no painel.');
     assert.deepEqual(JSON.parse(r.data).chart, [{ label: '05/11–16/11', kmPerL: 10, fuel: 'gasoline' }]);
     assert.equal(buildResumo(null), null);
+  });
+
+  test('textos do comparativo iguais no app e no painel', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const app = await readFile(new URL('../../../app/src/main/assets/web/comparativo-texto.js', import.meta.url), 'utf8');
+    const web = await readFile(new URL('../src/modules/devices/public/comparativo-texto.js', import.meta.url), 'utf8');
+    assert.equal(web, app, 'copie app/src/main/assets/web/comparativo-texto.js para o painel');
   });
 });
 

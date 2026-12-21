@@ -103,6 +103,19 @@ class MigrationSchemaTest {
         assertEquals(14, AppDatabase.MIGRATION_8_9_SQL.size)
     }
 
+    @Test fun migration9to10AddsTheFuelComparisonColumns() {
+        val v9 = entities(9)
+        val v10 = entities(10)
+        assertEquals(v9.keys, v10.keys)
+        val changed = setOf("trips", "trip_archive")
+        for (t in v9.keys - changed) assertEquals(t, v9[t], v10[t])
+        fun cols(e: Map<String, JsonObject>, t: String) =
+            e[t]!!["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+        assertEquals(cols(v9, "trips") + listOf("ac_s", "fast_km"), cols(v10, "trips"))
+        assertEquals(cols(v9, "trip_archive") + listOf("ac_s", "fast_km"), cols(v10, "trip_archive"))
+        assertEquals(4, AppDatabase.MIGRATION_9_10_SQL.size)
+    }
+
     @Test fun existingTablesAreUnchanged() {
         val v1 = entities(1)
         val v2 = entities(2)

@@ -32,7 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "obd_blackbox.db"
-        const val VERSION = 9
+        const val VERSION = 10
 
         @Volatile private var instance: AppDatabase? = null
 
@@ -144,8 +144,21 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_8_9_SQL.forEach { db.execSQL(it) }
         }
 
+        /** v10: comparativo de combustíveis (tempo com o ar ligado e km a 60 km/h ou mais em cada viagem). */
+        val MIGRATION_9_10_SQL = listOf(
+            "ALTER TABLE `trips` ADD COLUMN `ac_s` REAL",
+            "ALTER TABLE `trips` ADD COLUMN `fast_km` REAL",
+            "ALTER TABLE `trip_archive` ADD COLUMN `ac_s` REAL",
+            "ALTER TABLE `trip_archive` ADD COLUMN `fast_km` REAL",
+        )
+
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_9_10_SQL.forEach { db.execSQL(it) }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+            MIGRATION_9_10,
         )
 
         /** Fecha o banco para o backup ser restaurado; o próximo [get] reabre (e migra, se preciso). */

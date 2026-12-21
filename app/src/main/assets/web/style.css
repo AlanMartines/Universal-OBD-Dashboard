@@ -615,6 +615,9 @@ input[readonly] { opacity: .7; }
 .computer .pc-now { margin: 8px 0 10px; }
 .computer .pc-now b { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
 .pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Comparativo de combustíveis: um combustível embaixo do outro (o card ocupa meia tela na tela larga) */
+.pc-grid-3 { grid-template-columns: 1fr; }
+#rs-cmp-result p, #rs-cmp-notes p { margin: 6px 0 0; }
 .pc-cell { background: var(--card-2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pc-cell .label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .pc-cell b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }

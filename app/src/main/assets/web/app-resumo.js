@@ -82,27 +82,8 @@ async function loadSummary() {
         : '';
   }
 
-  // Gasolina × etanol
-  const side = (k, s) => {
-    rsText(`rs-${k}-kml`, s.kmPerL != null ? `${fmt(s.kmPerL, 1)} km/l` : null, 'sem tanque medido');
-    $(`rs-${k}-sub`).textContent = s.kmPerL == null ? ''
-      : [s.estimated ? 'estimado (tanque atual)' : `${s.tanks} ${s.tanks === 1 ? 'tanque' : 'tanques'}`,
-        s.costPerKm != null ? `${brl(s.costPerKm)}/km` : null].filter(Boolean).join(' · ');
-  };
-  side('g', r.gasoline);
-  side('e', r.ethanol);
-  const v = [];
-  if (r.ratio != null) {
-    v.push(`Neste carro o etanol rende ${fmt(r.ratio * 100, 0)}% da gasolina${r.ratioEstimated ? ' (estimativa, falta fechar um tanque)' : ''}.`);
-    if (r.ethanolMaxPrice != null) v.push(`Com a gasolina a ${brl(r.gasoline.lastPricePerL)}, o etanol compensa até ${brl(r.ethanolMaxPrice)}/L.`);
-    if (r.cheaper) v.push(`Pelos últimos preços pagos, ${r.cheaper === 'ethanol' ? 'o etanol' : 'a gasolina'} sai ${fmt(r.savingPct * 100, 0)}% mais barato por km.`);
-  } else {
-    v.push('Para comparar, falta medir os dois: um tanque de cada combustível (ou 50 km do tanque atual).');
-  }
-  $('rs-verdict').textContent = v.join(' ');
-  if (!$('rs-price-g').value && r.gasoline.lastPricePerL != null) $('rs-price-g').value = r.gasoline.lastPricePerL.toFixed(2);
-  if (!$('rs-price-e').value && r.ethanol.lastPricePerL != null) $('rs-price-e').value = r.ethanol.lastPricePerL.toFixed(2);
-  rsPriceCheck();
+  // Comparativo de combustíveis (textos em comparativo-texto.js, os mesmos do painel)
+  rsCompare(r.comparison);
 
   // Consumo de cada tanque: barras na mesma escala
   const chart = $('rs-chart');
@@ -134,22 +115,54 @@ async function loadSummary() {
   });
 }
 
+const RS_TYPES = ['ethanol', 'gasoline', 'gasoline_premium'];
+
+function rsCompare(c) {
+  const T = window.FuelCompareText;
+  $('rs-cmp-basis').textContent = c ? T.basis(c) : '';
+  if (!c) return;
+  T.rows(c).forEach((row) => {
+    rsText(`rs-cmp-${row.type}`, row.kmPerL, row.missing);
+    $(`rs-cmp-${row.type}-sub`).textContent = row.sub || '\u00a0';
+    const input = $(`rs-price-${row.type}`);
+    if (!input.value && row.price != null) input.value = row.price.toFixed(2);
+  });
+  rsLines('rs-cmp-notes', T.notes(c));
+  const list = $('rs-cmp-tanks');
+  list.replaceChildren();
+  T.tanks(c).forEach((t) => {
+    const el = document.createElement('div');
+    el.className = 'item' + (t.used ? '' : ' muted');
+    const b = document.createElement('b');
+    b.className = 'no-num';
+    b.textContent = `${t.label} · ${t.name}${t.used ? '' : ' (fora)'}`;
+    const kv = document.createElement('div');
+    kv.className = 'kv';
+    t.parts.forEach((p) => { const sp = document.createElement('span'); sp.textContent = p; kv.appendChild(sp); });
+    el.append(b, kv);
+    list.appendChild(el);
+  });
+  if (!list.children.length) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'Aparece a partir de dois tanques cheios com hodômetro.';
+    list.appendChild(p);
+  }
+  rsPriceCheck();
+}
+
+/** Uma frase por parágrafo (textContent, sem HTML). */
+function rsLines(id, lines) {
+  const box = $(id);
+  box.replaceChildren(...lines.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+}
+
 /** Preços digitados no posto: qual sai mais barato por km com o consumo medido. */
 function rsPriceCheck() {
-  const r = rsData;
-  const out = $('rs-price-result');
-  const g = parseFloat($('rs-price-g').value);
-  const e = parseFloat($('rs-price-e').value);
-  if (!r || r.ratio == null || !(g > 0) || !(e > 0)) {
-    out.textContent = r && r.ratio == null ? '' : 'Digite os dois preços do posto para comparar.';
-    return;
-  }
-  const rel = e / g;
-  const gKm = g / r.gasoline.kmPerL;
-  const eKm = e / r.ethanol.kmPerL;
-  const best = eKm < gKm ? 'etanol' : 'gasolina';
-  const diff = 1 - Math.min(gKm, eKm) / Math.max(gKm, eKm);
-  out.textContent = `Etanol a ${fmt(rel * 100, 0)}% da gasolina: abasteça com ${best} (${brl(Math.min(gKm, eKm))}/km, ${fmt(diff * 100, 0)}% mais barato por km). Limite para o etanol: ${brl(g * r.ratio)}/L.`;
+  const c = rsData && rsData.comparison;
+  if (!c) { $('rs-cmp-result').replaceChildren(); return; }
+  const prices = {};
+  RS_TYPES.forEach((t) => { prices[t] = parseFloat($(`rs-price-${t}`).value); });
+  rsLines('rs-cmp-result', window.FuelCompareText.simulate(c, prices));
 }
-$('rs-price-g').addEventListener('input', rsPriceCheck);
-$('rs-price-e').addEventListener('input', rsPriceCheck);
+RS_TYPES.forEach((t) => $(`rs-price-${t}`).addEventListener('input', rsPriceCheck));

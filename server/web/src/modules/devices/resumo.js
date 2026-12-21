@@ -1,6 +1,9 @@
 // Aba Resumo: os textos da tela Resumo do app (app-resumo.js), com os mesmos nomes, a partir do
 // /internal/devices/:id/summary (contas em server/api/src/consumo.js, iguais às do ConsumptionReport.kt).
 
+// Textos do comparativo de combustíveis: o mesmo arquivo do app (window.FuelCompareText no navegador e no Node)
+import './public/comparativo-texto.js';
+
 const TZ = 'America/Sao_Paulo';
 const FUEL = { gasoline: 'Gasolina', ethanol: 'Etanol' };
 const FUEL_TYPE = { gasoline: 'Gasolina', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura' };
@@ -53,19 +56,15 @@ export function buildResumo(r) {
     };
   }
 
-  const side = (s) => ({
-    kmPerL: s.kmPerL != null ? med(s.kmPerL, 'km/l', 1) : txt('sem tanque medido'),
-    sub: s.kmPerL == null ? '' : [s.estimated ? 'estimado (tanque atual)' : plural(s.tanks, 'tanque', 'tanques'),
-      s.costPerKm != null ? `${brl(s.costPerKm)}/km` : null].filter(Boolean).join(' · '),
-  });
-  const verdict = [];
-  if (r.ratio != null) {
-    verdict.push(`Neste carro o etanol rende ${num(r.ratio * 100)}% da gasolina${r.ratioEstimated ? ' (estimativa, falta fechar um tanque)' : ''}.`);
-    if (r.ethanolMaxPrice != null) verdict.push(`Com a gasolina a ${brl(r.gasoline.lastPricePerL)}, o etanol compensa até ${brl(r.ethanolMaxPrice)}/L.`);
-    if (r.cheaper) verdict.push(`Pelos últimos preços pagos, ${r.cheaper === 'ethanol' ? 'o etanol' : 'a gasolina'} sai ${num(r.savingPct * 100)}% mais barato por km.`);
-  } else {
-    verdict.push('Para comparar, falta medir os dois: um tanque de cada combustível (ou 50 km do tanque atual).');
-  }
+  // Comparativo de combustíveis: as frases fixas aqui; a conta com os preços digitados, no navegador
+  const T = globalThis.FuelCompareText;
+  const cmp = r.comparison;
+  const compare = cmp ? {
+    basis: T.basis(cmp),
+    rows: T.rows(cmp).map((row) => ({ ...row, priceValue: row.price != null ? row.price.toFixed(2) : '', value: row.kmPerL != null ? med(cmp.fuels[row.type].kmPerL, 'km/l', 1) : txt(row.missing) })),
+    notes: T.notes(cmp),
+    tanks: T.tanks(cmp, TZ),
+  } : null;
 
   return {
     // Mesmo card numérico da Visão geral: número grande e unidade à parte
@@ -80,13 +79,10 @@ export function buildResumo(r) {
       usageRow('Tudo', r.total, `Viagens e tempo dirigindo: dos últimos ${r.retentionDays} dias guardados no painel.`),
     ],
     current,
-    gasoline: side(r.gasoline),
-    ethanol: side(r.ethanol),
-    verdict: verdict.join(' '),
+    compare,
     // Para o script da página (preços do posto e gráfico): só números
     data: JSON.stringify({
-      ratio: r.ratio, gKmPerL: r.gasoline.kmPerL, eKmPerL: r.ethanol.kmPerL,
-      gPrice: r.gasoline.lastPricePerL, ePrice: r.ethanol.lastPricePerL,
+      comparison: cmp ? { fuels: cmp.fuels, ethanolRatio: cmp.ethanolRatio } : null,
       chart: r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel })),
     }),
     hasChart: r.chart.length > 0,

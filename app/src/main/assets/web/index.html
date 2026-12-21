@@ -151,18 +151,25 @@
         <p class="small muted card-foot">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
       </div>
       <div class="card">
-        <span class="label">Gasolina × etanol</span>
-        <div class="pc-grid">
-          <div class="pc-cell"><span class="label">Gasolina</span><b id="rs-g-kml">--</b><small id="rs-g-sub">&nbsp;</small></div>
-          <div class="pc-cell"><span class="label">Etanol</span><b id="rs-e-kml">--</b><small id="rs-e-sub">&nbsp;</small></div>
+        <span class="label">Comparativo de combustíveis</span>
+        <p id="rs-cmp-basis" class="small muted"></p>
+        <div class="pc-grid pc-grid-3">
+          <div class="pc-cell"><span class="label">Etanol</span><b id="rs-cmp-ethanol">--</b><small id="rs-cmp-ethanol-sub">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Gasolina comum</span><b id="rs-cmp-gasoline">--</b><small id="rs-cmp-gasoline-sub">&nbsp;</small></div>
+          <div class="pc-cell"><span class="label">Gasolina aditivada</span><b id="rs-cmp-gasoline_premium">--</b><small id="rs-cmp-gasoline_premium-sub">&nbsp;</small></div>
         </div>
-        <p id="rs-verdict" class="small"></p>
         <div class="row">
-          <label class="grow">Gasolina no posto (R$/L) <input id="rs-price-g" type="number" min="0" step="0.01" inputmode="decimal"></label>
-          <label class="grow">Etanol no posto (R$/L) <input id="rs-price-e" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="grow">Etanol no posto (R$/L) <input id="rs-price-ethanol" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="grow">Gasolina comum no posto (R$/L) <input id="rs-price-gasoline" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="grow">Gasolina aditivada no posto (R$/L) <input id="rs-price-gasoline_premium" type="number" min="0" step="0.01" inputmode="decimal"></label>
         </div>
-        <p id="rs-price-result" class="small"></p>
-        <p class="small muted card-foot">Consumo medido entre tanques cheios, separado pelo combustível do tanque (metade ou mais da bomba de etanol conta como etanol). Sem tanque fechado de um deles, entra o tanque atual como estimativa.</p>
+        <div id="rs-cmp-result" class="small" aria-live="polite"></div>
+        <div id="rs-cmp-notes" class="small muted"></div>
+        <details class="small">
+          <summary>Tanques usados</summary>
+          <div id="rs-cmp-tanks" class="list"></div>
+        </details>
+        <p class="small muted card-foot">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, troca de combustível). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
       </div>
       <div class="card">
         <span class="label">Uso</span>
@@ -1322,6 +1329,7 @@
   <script src="app-painel.js"></script>
   <script src="app-historico.js"></script>
   <script src="app-abastecimentos.js"></script>
+  <script src="comparativo-texto.js"></script>
   <script src="app-resumo.js"></script>
   <script src="app-manutencao.js"></script>
   <script src="app-ajustes.js"></script>

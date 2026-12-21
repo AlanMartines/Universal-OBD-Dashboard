@@ -1,0 +1,444 @@
+{
+ "_sobre": "Casos do comparativo de combustíveis: os mesmos no app (FuelComparisonTest) e no painel (comparativo.test.js). Valores genéricos.",
+ "capacityL": 48,
+ "fuelUps": [
+  {
+   "id": 1,
+   "ts": 1772366400000,
+   "odometerKm": 10000,
+   "liters": 40,
+   "totalPrice": 240,
+   "pricePerLiter": 6,
+   "fuelType": "gasoline_premium",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 2,
+   "ts": 1772452800000,
+   "odometerKm": 10450,
+   "liters": 36,
+   "totalPrice": 216,
+   "pricePerLiter": 6,
+   "fuelType": "gasoline_premium",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 3,
+   "ts": 1773403200000,
+   "odometerKm": 10850,
+   "liters": 40,
+   "totalPrice": 248,
+   "pricePerLiter": 6.2,
+   "fuelType": "gasoline_premium",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 4,
+   "ts": 1774440000000,
+   "odometerKm": 11230,
+   "liters": 40,
+   "totalPrice": 248,
+   "pricePerLiter": 6.2,
+   "fuelType": "gasoline_premium",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 5,
+   "ts": 1775476800000,
+   "odometerKm": 11610,
+   "liters": 40,
+   "totalPrice": 160,
+   "pricePerLiter": 4,
+   "fuelType": "ethanol",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 6,
+   "ts": 1776168000000,
+   "odometerKm": 11800,
+   "liters": 10,
+   "totalPrice": 41,
+   "pricePerLiter": 4.1,
+   "fuelType": "ethanol",
+   "ethanolPct": null,
+   "fullTank": false
+  },
+  {
+   "id": 7,
+   "ts": 1776686400000,
+   "odometerKm": 11910,
+   "liters": 32,
+   "totalPrice": 131.2,
+   "pricePerLiter": 4.1,
+   "fuelType": "ethanol",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 8,
+   "ts": 1777723200000,
+   "odometerKm": 12200,
+   "liters": 40,
+   "totalPrice": 168,
+   "pricePerLiter": 4.2,
+   "fuelType": "ethanol",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 9,
+   "ts": 1778414400000,
+   "odometerKm": 12480,
+   "liters": 25,
+   "totalPrice": 137.5,
+   "pricePerLiter": 5.5,
+   "fuelType": "gasoline",
+   "ethanolPct": null,
+   "fullTank": true
+  },
+  {
+   "id": 10,
+   "ts": 1779278400000,
+   "odometerKm": 12850,
+   "liters": 40,
+   "totalPrice": 224,
+   "pricePerLiter": 5.6,
+   "fuelType": "gasoline",
+   "ethanolPct": null,
+   "fullTank": true
+  }
+ ],
+ "trips": [
+  {
+   "start": 1772542800000,
+   "km": 95,
+   "engineS": 14400,
+   "idleS": 2880,
+   "acS": 1800,
+   "fastKm": 10
+  },
+  {
+   "start": 1772802000000,
+   "km": 95,
+   "engineS": 14400,
+   "idleS": 2880,
+   "acS": 1800,
+   "fastKm": 10
+  },
+  {
+   "start": 1773061200000,
+   "km": 95,
+   "engineS": 14400,
+   "idleS": 2880,
+   "acS": 1800,
+   "fastKm": 10
+  },
+  {
+   "start": 1773320400000,
+   "km": 95,
+   "engineS": 14400,
+   "idleS": 2880,
+   "acS": 1800,
+   "fastKm": 10
+  },
+  {
+   "start": 1773493200000,
+   "km": 120,
+   "engineS": 18000,
+   "idleS": 3600,
+   "acS": 3600,
+   "fastKm": 15
+  },
+  {
+   "start": 1773838800000,
+   "km": 120,
+   "engineS": 18000,
+   "idleS": 3600,
+   "acS": 3600,
+   "fastKm": 15
+  },
+  {
+   "start": 1774184400000,
+   "km": 120,
+   "engineS": 18000,
+   "idleS": 3600,
+   "acS": 3600,
+   "fastKm": 15
+  },
+  {
+   "start": 1775566800000,
+   "km": 70,
+   "engineS": 10800,
+   "idleS": 2520,
+   "acS": 5400,
+   "fastKm": 6
+  },
+  {
+   "start": 1775912400000,
+   "km": 70,
+   "engineS": 10800,
+   "idleS": 2520,
+   "acS": 5400,
+   "fastKm": 6
+  },
+  {
+   "start": 1776258000000,
+   "km": 70,
+   "engineS": 10800,
+   "idleS": 2520,
+   "acS": 5400,
+   "fastKm": 6
+  },
+  {
+   "start": 1776603600000,
+   "km": 70,
+   "engineS": 10800,
+   "idleS": 2520,
+   "acS": 5400,
+   "fastKm": 6
+  },
+  {
+   "start": 1776776400000,
+   "km": 90,
+   "engineS": 14400,
+   "idleS": 3240,
+   "acS": 7200,
+   "fastKm": 5
+  },
+  {
+   "start": 1777122000000,
+   "km": 90,
+   "engineS": 14400,
+   "idleS": 3240,
+   "acS": 7200,
+   "fastKm": 5
+  },
+  {
+   "start": 1777467600000,
+   "km": 90,
+   "engineS": 14400,
+   "idleS": 3240,
+   "acS": 7200,
+   "fastKm": 5
+  },
+  {
+   "start": 1777813200000,
+   "km": 85,
+   "engineS": 12600,
+   "idleS": 2520,
+   "acS": null,
+   "fastKm": null
+  },
+  {
+   "start": 1778072400000,
+   "km": 85,
+   "engineS": 12600,
+   "idleS": 2520,
+   "acS": null,
+   "fastKm": null
+  },
+  {
+   "start": 1778331600000,
+   "km": 85,
+   "engineS": 12600,
+   "idleS": 2520,
+   "acS": null,
+   "fastKm": null
+  }
+ ],
+ "expected": {
+  "basis": "city",
+  "excludedMix": 1,
+  "excludedUse": 3,
+  "acNote": {
+   "fuel": "ethanol",
+   "other": "gasoline_premium",
+   "points": 33.846154
+  },
+  "ethanolRatio": {
+   "gasoline": 0.737961,
+   "gasoline_premium": 0.737961
+  },
+  "fuels": {
+   "ethanol": {
+    "tanks": 2,
+    "km": 590,
+    "liters": 82,
+    "kmPerL": 7.195122,
+    "costPerKm": 0.57661,
+    "acPct": 0.5,
+    "idlePct": 0.229237,
+    "avgKmh": 29.745406,
+    "lastPricePerL": 4.2,
+    "estimatedFrom": null
+   },
+   "gasoline": {
+    "tanks": 0,
+    "km": 0,
+    "liters": 0,
+    "kmPerL": 9.75,
+    "costPerKm": null,
+    "acPct": null,
+    "idlePct": null,
+    "avgKmh": null,
+    "lastPricePerL": 5.6,
+    "estimatedFrom": "gasoline_premium"
+   },
+   "gasoline_premium": {
+    "tanks": 2,
+    "km": 780,
+    "liters": 80,
+    "kmPerL": 9.75,
+    "costPerKm": 0.635897,
+    "acPct": 0.161538,
+    "idlePct": 0.2,
+    "avgKmh": 29.839744,
+    "lastPricePerL": 6.2,
+    "estimatedFrom": null
+   }
+  },
+  "tanks": [
+   {
+    "from": 1772366400000,
+    "to": 1772452800000,
+    "km": 450,
+    "liters": 36,
+    "cost": 216,
+    "kmPerL": 12.5,
+    "type": "gasoline_premium",
+    "ethanolPct": 0,
+    "use": "road",
+    "useSource": "kmPerDay",
+    "coverage": 0,
+    "idlePct": null,
+    "acPct": null,
+    "fastPct": null,
+    "avgKmh": null
+   },
+   {
+    "from": 1772452800000,
+    "to": 1773403200000,
+    "km": 400,
+    "liters": 40,
+    "cost": 248,
+    "kmPerL": 10,
+    "type": "gasoline_premium",
+    "ethanolPct": 0,
+    "use": "city",
+    "useSource": "trips",
+    "coverage": 0.95,
+    "idlePct": 0.2,
+    "acPct": 0.125,
+    "fastPct": 0.105263,
+    "avgKmh": 29.6875
+   },
+   {
+    "from": 1773403200000,
+    "to": 1774440000000,
+    "km": 380,
+    "liters": 40,
+    "cost": 248,
+    "kmPerL": 9.5,
+    "type": "gasoline_premium",
+    "ethanolPct": 0,
+    "use": "city",
+    "useSource": "trips",
+    "coverage": 0.947368,
+    "idlePct": 0.2,
+    "acPct": 0.2,
+    "fastPct": 0.125,
+    "avgKmh": 30
+   },
+   {
+    "from": 1774440000000,
+    "to": 1775476800000,
+    "km": 380,
+    "liters": 40,
+    "cost": 248,
+    "kmPerL": 9.5,
+    "type": "gasoline_premium",
+    "ethanolPct": 0,
+    "use": null,
+    "useSource": null,
+    "coverage": 0,
+    "idlePct": null,
+    "acPct": null,
+    "fastPct": null,
+    "avgKmh": null
+   },
+   {
+    "from": 1775476800000,
+    "to": 1776686400000,
+    "km": 300,
+    "liters": 42,
+    "cost": 172.2,
+    "kmPerL": 7.142857,
+    "type": "ethanol",
+    "ethanolPct": 83.333333,
+    "use": "city",
+    "useSource": "trips",
+    "coverage": 0.933333,
+    "idlePct": 0.233333,
+    "acPct": 0.5,
+    "fastPct": 0.085714,
+    "avgKmh": 30.434783
+   },
+   {
+    "from": 1776686400000,
+    "to": 1777723200000,
+    "km": 290,
+    "liters": 40,
+    "cost": 168,
+    "kmPerL": 7.25,
+    "type": "ethanol",
+    "ethanolPct": 100,
+    "use": "city",
+    "useSource": "trips",
+    "coverage": 0.931034,
+    "idlePct": 0.225,
+    "acPct": 0.5,
+    "fastPct": 0.055556,
+    "avgKmh": 29.032258
+   },
+   {
+    "from": 1777723200000,
+    "to": 1778414400000,
+    "km": 280,
+    "liters": 25,
+    "cost": 105,
+    "kmPerL": 11.2,
+    "type": "ethanol",
+    "ethanolPct": 100,
+    "use": null,
+    "useSource": null,
+    "coverage": 0.910714,
+    "idlePct": 0.2,
+    "acPct": null,
+    "fastPct": null,
+    "avgKmh": 30.357143
+   },
+   {
+    "from": 1778414400000,
+    "to": 1779278400000,
+    "km": 370,
+    "liters": 40,
+    "cost": 224,
+    "kmPerL": 9.25,
+    "type": "mix",
+    "ethanolPct": 47.916667,
+    "use": null,
+    "useSource": null,
+    "coverage": 0,
+    "idlePct": null,
+    "acPct": null,
+    "fastPct": null,
+    "avgKmh": null
+   }
+  ]
+ }
+}

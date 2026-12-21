@@ -175,6 +175,22 @@ async function subirPainel() {
       ],
     },
   });
+  // Abastecimentos (valores genéricos) para o comparativo de combustíveis: dois tanques de aditivada e dois de etanol
+  const dia = 86_400_000;
+  const abastecer = (id, dias, odometerKm, liters, preco, fuelType) => ({
+    id, ts: agora - dias * dia, odometerKm, liters, totalPrice: Math.round(liters * preco * 100) / 100, pricePerLiter: preco,
+    fuelType, ethanolPct: null, fullTank: true,
+  });
+  await api.app.inject({
+    method: 'POST', url: '/api/v1/fuel-ups', headers: { authorization: `Bearer ${dev.deviceToken}` },
+    payload: {
+      items: [
+        abastecer(1, 60, 48000, 40, 6.2, 'gasoline_premium'), abastecer(2, 48, 48400, 40, 6.2, 'gasoline_premium'),
+        abastecer(3, 36, 48780, 40, 6.3, 'gasoline_premium'), abastecer(4, 24, 49160, 40, 4.1, 'ethanol'),
+        abastecer(5, 12, 49450, 40, 4.2, 'ethanol'), abastecer(6, 2, 49740, 40, 4.2, 'ethanol'),
+      ],
+    },
+  });
   // Link da oficina (o dono acabou de entrar, então a confirmação de senha vale)
   const link = await internal(api.app, 'POST', `/internal/devices/${dev.id}/shares`, { token: dono, body: { days: 3, label: 'Oficina' } });
   // Um backup em andamento, para a página Backup mostrar o cartão das etapas
@@ -373,12 +389,27 @@ for (const escuro of [false, true]) {
       if (!v.largura || v.largura !== `${v.pct}%` || !v.aviso || !v.oleo) throw new Error(`vida do óleo: ${r}`);
     });
   }
-  for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844]]) {
+  for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844], ['tablet-resumo', 840, 1000], ['largo-resumo', 1920, 1080]]) {
     await conferir(`${tema}-${nome}`, async () => {
       await aba.ir(u(`/dispositivos/${painel.dev.id}#resumo`), { escuro, largura, altura, ...dono });
       await esperar(800);
-      const ok = await aba.avaliar(`document.getElementById('pane-summary').classList.contains('active') && /Gasolina × etanol/.test(document.getElementById('pane-summary').innerText)`);
+      const ok = await aba.avaliar(`document.getElementById('pane-summary').classList.contains('active') && /Comparativo de combustíveis/.test(document.getElementById('pane-summary').innerText)`);
       if (!ok) throw new Error('a aba Resumo não abriu');
+    });
+    // O comparativo de combustíveis, rolado até ele, com os tanques abertos e o cálculo pelos preços já feito
+    await conferir(`${tema}-${nome}-comparativo`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#resumo`), { escuro, largura, altura, ...dono });
+      await esperar(800);
+      const r = await aba.avaliar(`(() => {
+        const box = document.getElementById('summary-fuel');
+        box.querySelector('details').open = true;
+        box.scrollIntoView();
+        const lado = box.getBoundingClientRect();
+        return JSON.stringify({ linhas: document.getElementById('summary-price-result').children.length, fora: lado.right > innerWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1 });
+      })()`);
+      const v = JSON.parse(r);
+      if (!v.linhas) throw new Error('o comparativo não calculou com os preços');
+      if (v.fora) throw new Error(`comparativo saindo da tela: ${r}`);
     });
   }
   await conferir(`${tema}-percurso`, async () => {
@@ -482,6 +513,26 @@ for (const escuro of [false, true]) {
       await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
       await aba.avaliar(`document.querySelector('[data-tab=${tab}]').click(), true`);
       await esperar(300);
+    });
+  }
+  // Resumo → Comparativo de combustíveis, no celular e na tela larga (três colunas), com o cálculo pelos preços
+  for (const largura of [412, 840]) {
+    await conferir(`app-${tema}-resumo-comparativo-${largura}`, async () => {
+      await aba.ir(appUrl, { escuro, largura, altura: 860 });
+      await aba.avaliar(FECHA_ROTEIRO);
+      await aba.avaliar(`document.documentElement.dataset.appTheme = ${escuro ? "''" : "'light'"}, true`);
+      await aba.avaliar(`document.querySelector('[data-tab=summary]').click(), true`);
+      await esperar(400);
+      const r = await aba.avaliar(`(() => {
+        const card = document.getElementById('rs-cmp-basis').closest('.card');
+        card.querySelector('details').open = true;
+        card.scrollIntoView();
+        return JSON.stringify({ linhas: document.getElementById('rs-cmp-result').children.length, tanques: document.getElementById('rs-cmp-tanks').children.length,
+          fora: document.documentElement.scrollWidth > innerWidth + 1 });
+      })()`);
+      const v = JSON.parse(r);
+      if (!v.linhas || !v.tanques) throw new Error(`comparativo vazio: ${r}`);
+      if (v.fora) throw new Error(`comparativo saindo da tela: ${r}`);
     });
   }
   // Ajustes → Painel e alertas, com o cartão "Ao dirigir" (avisos falados e telas travadas)

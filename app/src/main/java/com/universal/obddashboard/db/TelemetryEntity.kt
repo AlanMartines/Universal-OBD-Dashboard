@@ -28,6 +28,9 @@ data class TripEntity(
     @ColumnInfo(name = "idle_s", defaultValue = "0") val idleS: Double = 0.0,
     @ColumnInfo(name = "cold_s", defaultValue = "0") val coldS: Double = 0.0,
     @ColumnInfo(name = "high_rpm_s", defaultValue = "0") val highRpmS: Double = 0.0,
+    /** Comparativo de combustíveis: segundos com o motor e o ar ligados (null = sem a leitura do ar) e km a 60 km/h ou mais. */
+    @ColumnInfo(name = "ac_s") val acS: Double? = null,
+    @ColumnInfo(name = "fast_km") val fastKm: Double? = null,
 )
 
 /**

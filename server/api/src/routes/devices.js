@@ -1,6 +1,7 @@
 import { createMatcher } from '../map-match.js';
 import { consumptionReport } from '../consumo.js';
 import { fuelSummary } from '../fuel.js';
+import { fuelComparison, FAST_KMH } from '../comparativo.js';
 import { maintenanceOverview } from '../maintenance.js';
 import { audit, FUEL_REMOVED_DAYS, HEALTH_TZ } from '../db.js';
 import { fail } from '../errors.js';
@@ -483,15 +484,25 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
            FROM fuel_ups WHERE device_id = $1 AND removed_at IS NULL ORDER BY ts`,
         [device.id],
       ),
-      // Viagens montadas das amostras guardadas: distância e combustível somados no tempo (como a aba Viagens)
+      // Viagens montadas das amostras guardadas: distância e combustível somados no tempo (como a aba Viagens).
+      // Para o comparativo de combustíveis, o uso de cada viagem: cada amostra vale até a seguinte (em até 30 s) com o
+      // motor ligado, as mesmas regras do app (FuelComparison.useFromSamples).
       pool.query(
         `WITH s AS (
            SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
-                  extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt
+                  (metrics->>'rpm')::float AS rpm, (metrics->>'can_ac')::float AS ac,
+                  extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt,
+                  extract(epoch FROM lead(ts) OVER (PARTITION BY trip_id ORDER BY ts) - ts) AS dn
              FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL)
          SELECT min(ts) AS started, max(ts) AS ended,
                 coalesce(sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END), 0) AS km,
-                coalesce(sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END), 0) AS liters
+                coalesce(sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END), 0) AS liters,
+                coalesce(sum(CASE WHEN dn > 0 AND dn <= 30 AND rpm > 300 THEN dn END), 0) AS engine_s,
+                coalesce(sum(CASE WHEN dn > 0 AND dn <= 30 AND rpm > 300 AND coalesce(speed, 0) < 1 THEN dn END), 0) AS idle_s,
+                CASE WHEN bool_or(ac IS NOT NULL) THEN
+                  coalesce(sum(CASE WHEN dn > 0 AND dn <= 30 AND rpm > 300 AND ac >= 0.5 THEN dn END), 0) END AS ac_s,
+                CASE WHEN bool_or(speed IS NOT NULL) THEN
+                  coalesce(sum(CASE WHEN dn > 0 AND dn <= 30 AND rpm > 300 AND speed >= ${FAST_KMH} THEN speed * dn / 3600 END), 0) END AS fast_km
            FROM s GROUP BY trip_id`,
         [device.id],
       ),
@@ -532,8 +543,12 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     };
     const litersSince = since === null ? 0 : list.filter((x) => x.start >= since).reduce((s, x) => s + x.liters, 0);
     const capacity = info.rows[0].tank > 0 ? info.rows[0].tank : 48;
+    const uses = trips.rows.map((r) => ({
+      start: r.started.getTime(), km: r.km, engineS: r.engine_s, idleS: r.idle_s, acS: r.ac_s, fastKm: r.fast_km,
+    }));
     return {
       ...consumptionReport(items, usage, info.rows[0].odometer, litersSince, capacity, now),
+      comparison: fuelComparison(items, uses, capacity),
       retentionDays: config.retentionDays,
     };
   });

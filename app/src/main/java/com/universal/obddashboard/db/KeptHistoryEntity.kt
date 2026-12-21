@@ -27,10 +27,13 @@ data class TripArchiveEntity(
     @ColumnInfo(name = "idle_s", defaultValue = "0") val idleS: Double = 0.0,
     @ColumnInfo(name = "cold_s", defaultValue = "0") val coldS: Double = 0.0,
     @ColumnInfo(name = "high_rpm_s", defaultValue = "0") val highRpmS: Double = 0.0,
+    /** Comparativo de combustíveis (ver TripEntity). */
+    @ColumnInfo(name = "ac_s") val acS: Double? = null,
+    @ColumnInfo(name = "fast_km") val fastKm: Double? = null,
 ) {
     companion object {
         fun of(t: TripEntity) = TripArchiveEntity(
-            t.id, t.vehicleId, t.startTime, t.endTime, t.distanceKm, t.fuelUsedL, t.engineS, t.idleS, t.coldS, t.highRpmS,
+            t.id, t.vehicleId, t.startTime, t.endTime, t.distanceKm, t.fuelUsedL, t.engineS, t.idleS, t.coldS, t.highRpmS, t.acS, t.fastKm,
         )
     }
 }

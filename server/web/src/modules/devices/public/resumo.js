@@ -1,5 +1,6 @@
-/* Aba Resumo: preços do posto (qual sai mais barato por km) e gráfico de km/l de cada tanque.
-   Os dados vêm no atributo data-resumo (sem script embutido); as frases são as da tela Resumo do app. */
+/* Aba Resumo: preços do posto no comparativo de combustíveis (qual sai mais barato por km) e gráfico de km/l de cada
+   tanque. Os dados vêm no atributo data-resumo (sem script embutido); as frases vêm de comparativo-texto.js, o mesmo
+   arquivo do app. */
 (function () {
   'use strict';
 
@@ -8,29 +9,21 @@
   var data;
   try { data = JSON.parse(box.dataset.resumo); } catch (e) { return; }
 
-  function num(v, d) { return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  function brl(v) { return 'R$ ' + num(v, 2); }
-
-  var g = document.getElementById('summary-price-g');
-  var e = document.getElementById('summary-price-e');
+  var inputs = Array.prototype.slice.call(box.querySelectorAll('input[data-fuel]'));
   var out = document.getElementById('summary-price-result');
-  if (data.gPrice != null) g.value = data.gPrice.toFixed(2);
-  if (data.ePrice != null) e.value = data.ePrice.toFixed(2);
 
   function check() {
-    var gp = parseFloat(g.value);
-    var ep = parseFloat(e.value);
-    if (data.ratio == null) { out.textContent = ''; return; }
-    if (!(gp > 0) || !(ep > 0)) { out.textContent = 'Digite os dois preços do posto para comparar.'; return; }
-    var gKm = gp / data.gKmPerL;
-    var eKm = ep / data.eKmPerL;
-    var best = eKm < gKm ? 'etanol' : 'gasolina';
-    var diff = 1 - Math.min(gKm, eKm) / Math.max(gKm, eKm);
-    out.textContent = 'Etanol a ' + num((ep / gp) * 100, 0) + '% da gasolina: abasteça com ' + best + ' (' + brl(Math.min(gKm, eKm)) +
-      '/km, ' + num(diff * 100, 0) + '% mais barato por km). Limite para o etanol: ' + brl(gp * data.ratio) + '/L.';
+    if (!data.comparison || !window.FuelCompareText || !out) return;
+    var prices = {};
+    inputs.forEach(function (i) { prices[i.dataset.fuel] = parseFloat(i.value); });
+    out.replaceChildren.apply(out, window.FuelCompareText.simulate(data.comparison, prices).map(function (t) {
+      var p = document.createElement('p');
+      p.className = 'mb-1';
+      p.textContent = t;
+      return p;
+    }));
   }
-  g.addEventListener('input', check);
-  e.addEventListener('input', check);
+  inputs.forEach(function (i) { i.addEventListener('input', check); });
   check();
 
   var canvas = document.getElementById('summary-chart');
