@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { loadConfig } from '../src/config.js';
-import { bootstrap, purgeExpired, rollupHealth } from '../src/db.js';
+import { bootstrap, HEALTH_BLOCK_DAYS, purgeExpired, rollupHealth } from '../src/db.js';
+import { rollupTrips, TRIPS_BLOCK } from '../src/trips.js';
 import { rollupHealthTrips } from '../src/health-trips.js';
 import sharp from 'sharp';
 import { resetPassword } from '../bin/user-reset-password.js';
@@ -1353,7 +1354,7 @@ describe('API', () => {
     });
 
     test('viagem guardada em trips: segue na lista, na página e no mapa depois da limpeza das amostras', async () => {
-      const { rollupTrips, simplifyRoute } = await import('../src/trips.js');
+      const { simplifyRoute } = await import('../src/trips.js');
       assert.ok(await rollupTrips(pool, 3) >= 2);
       assert.equal(await rollupTrips(pool, 3), 0, 'sem amostra nova, nada a regravar');
       await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1 AND trip_id = 1', [dev.id]);
@@ -1425,7 +1426,6 @@ describe('API', () => {
       assert.equal(b['100-0'].best.m, 46, 'frenagem: a menor distância, não o menor tempo');
       assert.equal(b['100-0'].last.m, 48);
       assert.equal(b['60-100'].best, null);
-      const { rollupTrips } = await import('../src/trips.js');
       await rollupTrips(pool, 3);
       await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1 AND trip_id = 3', [dev.id]);
       const depois = Object.fromEntries((await ver()).bands.map((x) => [x.band, x]));
@@ -1627,7 +1627,6 @@ describe('API', () => {
       // Viagem 702: sem rotação (só GPS): conta só pelos km
       await send(app, d.deviceToken, [sample(20, { ts: now - 50_000, tripId: 702, metrics: { speed: 36 } }),
         sample(21, { ts: now - 40_000, tripId: 702, metrics: { speed: 36 } })]);
-      const { rollupTrips } = await import('../src/trips.js');
       await rollupTrips(pool, 3);
       const { rows } = await pool.query(
         'SELECT trip_id, km, engine_s, idle_s, cold_s, high_rpm_s FROM trips WHERE device_id = $1 ORDER BY trip_id', [d.id]);
@@ -1718,6 +1717,36 @@ describe('API', () => {
       const outro = await userToken(app, admin, 'saudeoutro');
       assert.equal((await internal(app, 'GET', `/internal/devices/${d.id}/health`, { token: outro })).statusCode, 404);
       assert.equal((await internal(app, 'GET', `/internal/devices/${d.id}/health?days=2`, { token: dono })).statusCode, 400);
+    });
+
+    test('período longo vai em blocos: nenhum dia falta e a viagem que passa da meia-noite entre dois blocos conta inteira', async () => {
+      const dono = await userToken(app, admin, 'saudeblocos');
+      const d = await pairDevice(app, dono, 'dddddddd-3333-4333-8333-dddddddddddd');
+      // 72 km/h, uma amostra a cada 2 s (0,04 km por intervalo), de `start` a `end` segundos da meia-noite
+      const ins = (daysAgo, trip, start, end) => pool.query(
+        `INSERT INTO telemetry_samples (device_id, seq, ts, trip_id, metrics)
+         SELECT $1, $3 * 1000 + g, ((now() AT TIME ZONE 'America/Sao_Paulo')::date - make_interval(days => $2)) AT TIME ZONE 'America/Sao_Paulo'
+                + make_interval(secs => g * 2), $3, '{"rpm":2000,"speed":72}'::jsonb
+           FROM generate_series($4::int / 2, $5::int / 2) g`,
+        [d.id, daysAgo, trip, start, end],
+      );
+      for (let day = 1; day <= 10; day += 1) await ins(day, 100 + day, 43200, 43210);   // meio-dia: 6 amostras, 0,2 km
+      assert.equal((10 - 7) % HEALTH_BLOCK_DAYS, 0, 'a meia-noite de 7 dias atrás é a divisa de dois blocos');
+      await ins(7, 200, -10, 10);   // 5 amostras num dia (0,16 km) e 6 no outro (0,24 km)
+      await rollupHealth(pool, 10);
+      const { rows } = await pool.query(
+        `SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date - day AS ago, samples, km FROM health_daily WHERE device_id = $1 ORDER BY day`,
+        [d.id],
+      );
+      assert.deepEqual(rows.map((r) => r.ago), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+      assert.deepEqual(rows.map((r) => r.samples), [6, 6, 11, 12, 6, 6, 6, 6, 6, 6]);
+      assert.deepEqual(rows.map((r) => Math.round(r.km * 100) / 100), [0.2, 0.2, 0.36, 0.44, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]);
+      // As viagens também vão em blocos: mais viagens do que cabem numa consulta, todas guardadas
+      for (let t = 0; t < TRIPS_BLOCK + 5; t += 1) await ins(2, 1000 + t, 50000 + t * 60, 50010 + t * 60);
+      await rollupTrips(pool, 11);
+      const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM trips WHERE device_id = $1', [d.id]);
+      assert.equal(n, 11 + TRIPS_BLOCK + 5);
+      await pool.query('DELETE FROM telemetry_samples WHERE device_id = $1', [d.id]);
     });
   });
 

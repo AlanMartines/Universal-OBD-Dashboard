@@ -123,6 +123,9 @@ export function simplifyRoute(points, max = TRIP_ROUTE_MAX, gapS = 60) {
 
 const round = (v, d) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 
+/** Viagens por consulta ao resumir: todas de uma vez chegavam perto do limite de tempo do banco. */
+export const TRIPS_BLOCK = 25;
+
 /**
  * Fecha em `trips` as viagens com amostras nos últimos [days] dias (todas as amostras delas, não só as do período).
  * Viagem com menos amostras do que já foi guardado (limpeza parcial) não sobrescreve o resumo completo.
@@ -136,11 +139,17 @@ export async function rollupTrips(pool, days) {
   );
   let saved = 0;
   for (const { device_id: deviceId } of devices) {
-    const { rows: trips } = await pool.query(
-      TRIP_AGGREGATE(`trip_id IN (SELECT DISTINCT trip_id FROM telemetry_samples
-        WHERE device_id = $1 AND trip_id IS NOT NULL AND ts >= now() - make_interval(days => $2))`),
+    const { rows: ids } = await pool.query(
+      `SELECT DISTINCT trip_id FROM telemetry_samples
+        WHERE device_id = $1 AND trip_id IS NOT NULL AND ts >= now() - make_interval(days => $2) ORDER BY trip_id`,
       [deviceId, days],
     );
+    const trips = [];
+    for (let i = 0; i < ids.length; i += TRIPS_BLOCK) {
+      const block = ids.slice(i, i + TRIPS_BLOCK).map((r) => r.trip_id);
+      const { rows } = await pool.query(TRIP_AGGREGATE('trip_id = ANY($2::bigint[])'), [deviceId, block]);
+      trips.push(...rows);
+    }
     const { rows: known } = await pool.query(
       'SELECT trip_id, samples, engine_s FROM trips WHERE device_id = $1 AND trip_id = ANY($2::bigint[])',
       [deviceId, trips.map((t) => t.trip_id)],

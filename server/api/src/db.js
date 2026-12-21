@@ -100,11 +100,25 @@ export const FUEL_REMOVED_DAYS = 30;
 /** Fuso dos dias do resumo de saúde (o mesmo das datas do painel). */
 export const HEALTH_TZ = 'America/Sao_Paulo';
 
+/** Dias por consulta no resumo de saúde: o período inteiro numa consulta só passava do limite de tempo do banco. */
+export const HEALTH_BLOCK_DAYS = 3;
+
 /**
  * Resume as amostras dos últimos [days] dias em health_daily (um registro por dia e veículo), refazendo
  * os dias que já existiam. Roda antes da limpeza, para o histórico de saúde não se perder com as amostras.
+ * Vai em blocos de HEALTH_BLOCK_DAYS dias inteiros, do mais antigo ao mais novo, com o mesmo resultado de uma vez só.
  */
 export async function rollupHealth(pool, days) {
+  // O dia de hoje sai uma vez só: se a meia-noite passar no meio, nenhum dia fica entre dois blocos
+  const { rows: [{ today }] } = await pool.query(`SELECT (now() AT TIME ZONE '${HEALTH_TZ}')::date::text AS today`);
+  for (let from = days; from >= 0; from -= HEALTH_BLOCK_DAYS) {
+    const to = from - HEALTH_BLOCK_DAYS;
+    await rollupHealthBlock(pool, today, from, to >= 0 ? to : null);
+  }
+}
+
+/** Dias de [from] (inclusive) a [to] (exclusive) dias antes de [today]; sem [to], até a amostra mais nova. */
+async function rollupHealthBlock(pool, today, from, to) {
   await pool.query(
     `WITH s AS (
        SELECT device_id, (ts AT TIME ZONE '${HEALTH_TZ}')::date AS day, ts, trip_id,
@@ -115,7 +129,9 @@ export async function rollupHealth(pool, days) {
               (metrics->>'mil_on')::float AS mil, (metrics->>'dtc_count')::float AS dtc,
               extract(epoch FROM ts - lag(ts) OVER (PARTITION BY device_id, trip_id ORDER BY ts)) AS dt
          FROM telemetry_samples
-        WHERE ts >= ((now() AT TIME ZONE '${HEALTH_TZ}')::date - make_interval(days => $1)) AT TIME ZONE '${HEALTH_TZ}')
+        -- um minuto antes do bloco, só para o intervalo da primeira amostra da viagem que passa da meia-noite
+        WHERE ts >= ($1::date - make_interval(days => $2)) AT TIME ZONE '${HEALTH_TZ}' - interval '1 minute'
+          AND ($3::int IS NULL OR ts < ($1::date - make_interval(days => $3)) AT TIME ZONE '${HEALTH_TZ}'))
      INSERT INTO health_daily AS h (device_id, day, samples, km, liters, coolant_warm_avg, coolant_max, stft_warm_avg,
             stft_idle_avg, idle_rpm_avg, volts_off_avg, volts_off_min, volts_running_avg, lambda_post_avg, lambda_post_sd,
             mil_on, dtc_max, updated_at)
@@ -133,7 +149,7 @@ export async function rollupHealth(pool, days) {
             avg(lambda) FILTER (WHERE coolant >= 80 AND speed BETWEEN 40 AND 120),
             stddev_samp(lambda) FILTER (WHERE coolant >= 80 AND speed BETWEEN 40 AND 120),
             coalesce(bool_or(mil > 0), false), max(dtc)::int, now()
-       FROM s GROUP BY device_id, day
+       FROM s WHERE day >= $1::date - $2::int GROUP BY device_id, day
      ON CONFLICT (device_id, day) DO UPDATE SET
             samples = EXCLUDED.samples, km = EXCLUDED.km, liters = EXCLUDED.liters,
             coolant_warm_avg = EXCLUDED.coolant_warm_avg, coolant_max = EXCLUDED.coolant_max,
@@ -143,7 +159,7 @@ export async function rollupHealth(pool, days) {
             mil_on = EXCLUDED.mil_on, dtc_max = EXCLUDED.dtc_max, updated_at = now()
       -- dia já sem amostras suficientes (limpeza parcial) não sobrescreve o resumo completo de antes
       WHERE EXCLUDED.samples >= h.samples OR h.day >= (now() AT TIME ZONE '${HEALTH_TZ}')::date - 2`,
-    [days],
+    [today, from, to],
   );
 }
 

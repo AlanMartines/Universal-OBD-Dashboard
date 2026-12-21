@@ -4,31 +4,31 @@ import { createPool, purgeExpired, rollupHealth } from './db.js';
 import { rollupTrips } from './trips.js';
 import { rollupHealthTrips } from './health-trips.js';
 import { checkVehicleAlerts } from './vehicle-alerts.js';
+import { createCycle } from './worker-cycle.js';
 
 const HEARTBEAT = '/tmp/worker-alive';
 const retentionDays = Number(process.env.RETENTION_DAYS || 90);
 const intervalMs = Number(process.env.PURGE_INTERVAL_MINUTES || 60) * 60000;
 const pool = createPool(process.env.DATABASE_URL);
 
-// Na primeira volta resume tudo o que ainda existe; depois, só os últimos dias (o de hoje muda a cada hora).
-let rollupDays = retentionDays + 1;
+// Antes da limpeza, os resumos: guardam o dia, a viagem (com o percurso simplificado) e o pré-diagnóstico de cada
+// viagem (health_trips, que o painel compara com as mesmas regras do app) antes de as amostras sumirem.
+const cycle = createCycle({
+  steps: [
+    ['saude', (days) => rollupHealth(pool, days)],
+    ['viagens', (days) => rollupTrips(pool, days)],
+    ['pre-diagnostico', (days) => rollupHealthTrips(pool, days)],
+  ],
+  purge: () => purgeExpired(pool, retentionDays),
+  fullDays: retentionDays + 1,
+  // Falha pontual não derruba o serviço: tenta de novo no próximo ciclo.
+  onError: (step, error) => console.error(JSON.stringify({ msg: 'falha na limpeza', step, error: error.message })),
+});
 
 async function tick() {
-  try {
-    // Antes da limpeza: o resumo de saúde guarda o dia antes de as amostras sumirem.
-    await rollupHealth(pool, rollupDays);
-    // As viagens também: o resumo e o percurso simplificado ficam em `trips` depois da limpeza.
-    await rollupTrips(pool, rollupDays);
-    // E o pré-diagnóstico de cada viagem (health_trips), que o painel compara com as mesmas regras do app.
-    await rollupHealthTrips(pool, rollupDays);
-    rollupDays = 3;
-    await purgeExpired(pool, retentionDays);
-    writeFileSync(HEARTBEAT, String(Date.now()));
-    console.log(JSON.stringify({ msg: 'limpeza concluida', at: new Date().toISOString() }));
-  } catch (error) {
-    // Falha pontual não derruba o serviço: tenta de novo no próximo ciclo.
-    console.error(JSON.stringify({ msg: 'falha na limpeza', error: error.message }));
-  }
+  if (!await cycle()) return;
+  writeFileSync(HEARTBEAT, String(Date.now()));
+  console.log(JSON.stringify({ msg: 'limpeza concluida', at: new Date().toISOString() }));
 }
 
 // Alertas do carro por e-mail: a cada poucos minutos, à parte da limpeza (uma falha não espera a próxima hora).
