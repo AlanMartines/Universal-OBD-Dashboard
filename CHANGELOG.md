@@ -9,6 +9,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Alterado
 - **Dependências (Dependabot #98, #99, #105, #106, #107 e #109):** nodemailer 10.6.4 e sharp 0.35.6 na API, `@fastify/static` 11 no painel, imagem do Node 24.23.0, KSP 2.3.15 no app e `setup-node` 7.2.0 no CI. A análise do CodeQL passa à 4.39.7, que corrige uma falha de exposição de tokens. O Kotlin 2.5.0 (#108) espera o CodeQL aceitar essa versão.
 - **Dependências (Dependabot #129):** nodemailer 10.6.7, argon2 0.45.3 e @simplewebauthn/server 14.2.0 na API.
+- **Dependências (Dependabot, 23/12):** `@fastify/helmet` 13.2.1, `@fastify/multipart` 10.1.10, fonte Inter 5.3.2, Chart.js 4.6.3 e MapLibre GL 6.22.0 no painel; `setup-gradle` 6.5.0 no CI.
 
 ### Corrigido
 - **Painel: resumos parados depois de reiniciar o servidor.** Ao subir, o `worker` refazia o resumo de saúde de todo o período guardado numa consulta só, que passou do limite de 15 segundos com o banco maior; sem ela, o resumo das viagens, o pré-diagnóstico e a limpeza também não rodavam. Agora a saúde vai em blocos de 3 dias e as viagens em blocos de 25, com o mesmo resultado, e a falha de um resumo não para os outros. A limpeza só apaga amostras quando todos os resumos deram certo.
