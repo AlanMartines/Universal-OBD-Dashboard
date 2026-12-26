@@ -4,6 +4,17 @@ Escuta passiva da rede CAN com ESP32 clássico (DevKit de 30 pinos), na velocida
 
 Só escuta: o TWAI fica em Listen-Only, sem fila de transmissão, e o TX do transceptor fica preso no nível recessivo.
 
+## Versão 3.3: erros da rede classificados
+
+Desde 23/12, cada viagem passou a mostrar de 0 a 3 erros de barramento, sem nenhum quadro perdido. Para saber se é ruído na recepção em um fio (ventoinha, compressor do ar, partida) ou outra coisa, a 3.3 diz de que tipo é cada erro:
+
+- A cada alerta de erro, o firmware lê o registrador de captura do erro do controlador (ECC, só leitura; o driver não o lê depois de iniciar): tipo (bit, forma, enchimento ou outro), direção e segmento do quadro. O modo só escuta não muda.
+- Na `# saude`: `erro_bit`, `erro_forma`, `erro_stuff` e `erro_outro` (desde o início da escuta), e `erro_seg` e `erro_dir` do último erro.
+- Linha nova `# erro_can tipo=stuff dir=rx seg=8 total=3`, no máximo uma por segundo. Ela fica gravada no diagnóstico do app, com a hora, para cruzar com o que o carro fazia.
+- O `alertas_erro` continua contando leituras de alerta (uma rajada de erros conta uma); o total real é o `erros=` da `# stats`. No modo só escuta o `rx_rec` fica sempre em 0 (os contadores de erro do controlador ficam parados).
+
+As linhas antigas não mudam. Vai pelo app, como a 3.2.
+
 ## Versão 3.2: descanso só com a rede parada
 
 Numa viagem com a 3.0, o ESP32 entrou em descanso duas vezes com o motor ligado e a rede cheia de quadros, e a escuta ficou cerca de 9 s sem ler em cada uma. O supervisor lia o relógio e, logo depois, o instante do último quadro; se a tarefa do CAN recebia um quadro entre as duas leituras, esse instante ficava 1 ms na frente, e a conta sem sinal dava cerca de 49 dias sem rede.
@@ -290,7 +301,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.2` e, com o carro ligado, `# listen-only 50 kbps auto` (sem rede, fica em `# velocidade procurando`). O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.3` e, com o carro ligado, `# listen-only 50 kbps auto` (sem rede, fica em `# velocidade procurando`). O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 

@@ -32,6 +32,16 @@ python3 tools/can-capture/mapa_conferencia.py --conferir # só confere (o CI rod
 
 Um bit que muda e não está no mapa aparece como "não verificado".
 
+## Descoberta de sinais
+
+Compara cada byte (e cada par de bytes, nas duas ordens) dos quadros com as leituras do OBD das mesmas gravações (rotação, velocidade, temperaturas, tensão, borboleta, MAP, carga), com atraso de -2 a +2 s, pela correlação de Spearman; descarta o que fica parado e os contadores e ajusta escala e deslocamento. Com `--dbc`, grava o melhor candidato de cada leitura num DBC para importar na página DBC do painel (`/projeto/perfis/dbc`). É uma pista, não prova: confira no Roteiro antes de pôr no perfil.
+
+```bash
+python3 tools/can-capture/descobrir_sinais.py GRAVAÇÕES... [--ref rpm --ref speed] [--top 5] [--min 0.9] [--dbc candidatos.dbc]
+```
+
+Nas gravações do Uno ela reencontra sozinha a velocidade (0x2A0, bytes 0–1, ÷16), a rotação (0x281 byte 6, ×32), a água (0x281 byte 3) e a tensão (0x3E0 byte 1).
+
 ## Sessão guiada no carro
 
 ```bash

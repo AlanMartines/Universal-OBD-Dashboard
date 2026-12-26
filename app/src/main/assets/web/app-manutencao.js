@@ -170,10 +170,10 @@ const HL_CHECK = {
   idle_rpm: (v, f) => (f ? `A rotação oscila ±${fmt(v, 0)} rpm em marcha lenta quente: corpo de borboleta sujo, ar falso ou vela/cabo.` : `Rotação estável em marcha lenta (±${fmt(v, 0)} rpm).`),
   idle_level: (v, f) => (f ? `Marcha lenta quente em ${fmt(v, 0)} rpm, longe do que o manual do motor pede ou do normal deste carro: corpo de borboleta sujo, pedal do acelerador ou ar falso.` : `Marcha lenta quente em ${fmt(v, 0)} rpm.`),
   stft_idle: (v, f) => (f
-    ? `Em marcha lenta a injeção ${v > 0 ? 'acrescenta' : 'tira'} ${fmt(Math.abs(v), 1)}% de combustível, fora do normal. Se for só na marcha lenta, o mais comum é ar falso (mangueira, junta do coletor, válvula do cânister).`
+    ? `Em marcha lenta a injeção ${v > 0 ? 'acrescenta' : 'tira'} ${fmt(Math.abs(v), 1)}% de combustível, fora do normal (${v > 0 ? 'mistura pobre: o mais comum é ar falso' : 'mistura rica: cânister, bico pingando ou pressão alta'}).`
     : `Mistura em marcha lenta com correção de ${fmt(v, 1)}%.`),
   stft_cruise: (v, f) => (f
-    ? `Rodando, a injeção ${v > 0 ? 'acrescenta' : 'tira'} ${fmt(Math.abs(v), 1)}% de combustível, fora do normal. Se acontecer também na marcha lenta, aponta combustível ou injeção (bomba, filtro, bicos, pressão) ou um sensor.`
+    ? `Rodando, a injeção ${v > 0 ? 'acrescenta' : 'tira'} ${fmt(Math.abs(v), 1)}% de combustível, fora do normal (mistura ${v > 0 ? 'pobre' : 'rica'}).`
     : `Mistura rodando com correção de ${fmt(v, 1)}%.`),
   o2_post: (v, f) => (f
     ? `A sonda depois do catalisador fica em ${fmt(v, 2)} V, baixa demais com o motor quente: costuma ser ar entrando no escapamento antes dela (junta ou furo) ou a própria sonda.`
@@ -205,17 +205,80 @@ function hlDriftText(id, d) {
   const [unit, digits, mult] = HL_DRIFT_UNIT[id] || ['', 2, 1];
   return ` Mudando aos poucos: o normal deste carro era ${fmt(d.from * mult, digits)}${unit} e as últimas viagens ficam em ${fmt(d.to * mult, digits)}${unit}.`;
 }
-/** Carga estimada pela tensão em repouso (tabela BCI; vale com a bateria parada há horas). */
-function hlSoc(v) {
+/** Carga estimada pela tensão em repouso (%; tabela BCI, vale com a bateria parada há horas), como socPct do painel. */
+function hlSocPct(v) {
   const t = [[11.89, 0], [12.06, 25], [12.24, 50], [12.45, 75], [12.65, 100]];
-  if (v == null || v < 10 || v > 13.5) return '';
-  let p = 100;
-  if (v <= t[0][0]) p = 0;
-  else if (v < t[4][0]) {
-    const i = t.findIndex((x) => x[0] >= v);
-    p = t[i - 1][1] + (v - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]);
+  if (v == null || v < 10 || v > 13.5) return null;
+  if (v <= t[0][0]) return 0;
+  if (v >= t[4][0]) return 100;
+  const i = t.findIndex((x) => x[0] >= v);
+  return t[i - 1][1] + (v - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]);
+}
+function hlSoc(v) {
+  const p = hlSocPct(v);
+  return p == null ? '' : ` (carga ≈ ${fmt(p, 0)}%, se a bateria estava parada há horas)`;
+}
+/** Limite da mediana da mistura (health-rules.json, rollingRules) e o que conta como normal rodando no padrão. */
+const HL_MIX_LIMIT = 15;
+const HL_MIX_CALM = 10;
+/**
+ * Padrão da mistura pelas duas faixas (medianas das últimas viagens), igual a mixtureText do painel: o teor de etanol
+ * aprendido errado mexe nas duas faixas; só na marcha lenta aponta uma causa da lenta. null sem padrão.
+ */
+function hlMixtureText(idle, cruise) {
+  const off = (v) => v != null && Math.abs(v) > HL_MIX_LIMIT;
+  const calm = (v) => v != null && Math.abs(v) <= HL_MIX_CALM;
+  const pct = (v) => `${fmt(Math.abs(v), 1)}%`;
+  if (off(idle) && calm(cruise)) {
+    return idle < 0
+      ? `Rica só na marcha lenta: a injeção tira ${pct(idle)} parada e ${pct(cruise)} rodando. Teor de etanol aprendido errado mexeria nas duas faixas; só na lenta, o mais comum é a válvula do cânister presa aberta (vapor do tanque entrando na lenta), bico pingando ou pressão de combustível alta. Peça para medir a válvula do cânister (30 a 40 Ω, e se ela veda desligada) e a pressão da linha.`
+      : `Pobre só na marcha lenta: a injeção acrescenta ${pct(idle)} parada e ${pct(cruise)} rodando. O mais comum é ar falso (mangueira de vácuo, junta do coletor, válvula do cânister ou do servofreio), que pesa mais quando entra pouco ar pela borboleta.`;
   }
-  return ` (carga ≈ ${fmt(p, 0)}%, se a bateria estava parada há horas)`;
+  if (off(idle) && off(cruise) && Math.sign(idle) === Math.sign(cruise)) {
+    return idle < 0
+      ? `Rica parada e rodando (a injeção tira ${pct(idle)} e ${pct(cruise)}): pressão de combustível alta, sonda lambda lenta ou teor de etanol aprendido errado (se abasteceu há pouco, rode mais para a central reaprender).`
+      : `Pobre parada e rodando (a injeção acrescenta ${pct(idle)} e ${pct(cruise)}): pressão de combustível baixa (bomba ou filtro), bicos entupidos ou teor de etanol aprendido errado.`;
+  }
+  if (off(cruise) && calm(idle)) {
+    return `Fora do normal só rodando (a injeção ${cruise > 0 ? 'acrescenta' : 'tira'} ${pct(cruise)}, parada ${pct(idle)}): bicos, pressão de combustível com vazão alta (bomba ou filtro) ou sensor de pressão do coletor (MAP) e de temperatura.`;
+  }
+  return null;
+}
+/** Queda na partida com a carga da mesma viagem, igual a crankText do painel: separa falta de carga de bateria fraca. */
+function hlCrankText(v, flagged, restV) {
+  const p = hlSocPct(restV);
+  if (flagged && p != null && p < 75) {
+    return `Caiu a ${fmt(v, 2)} V na partida com a bateria em ≈ ${fmt(p, 0)}% de carga. Com pouca carga essa queda é esperada e não prova bateria fraca: carregue por completo e veja as próximas partidas; abaixo de 9,6 V com ela cheia, aí é a bateria (ou o motor de partida).`;
+  }
+  if (flagged && p != null && p >= 90) {
+    return `Caiu a ${fmt(v, 2)} V na partida com a bateria carregada (≈ ${fmt(p, 0)}%): bateria fraca ou motor de partida puxando demais. Vale o teste de carga.`;
+  }
+  return HL_CHECK.crank_v(v, flagged);
+}
+/** Bateria que vive com pouca carga com o alternador em ordem, igual a batteryText do painel. null fora disso. */
+function hlBatteryText(restMedian, chargingMedian) {
+  const p = hlSocPct(restMedian);
+  if (p == null || p >= 75 || (chargingMedian != null && chargingMedian < 13.5)) return null;
+  const ch = chargingMedian != null ? `, com o alternador carregando bem (${fmt(chargingMedian, 2)} V)` : '';
+  return `A bateria vive com pouca carga: o repouso das últimas viagens fica em ${fmt(restMedian, 2)} V (≈ ${fmt(p, 0)}%)${ch}. Trajetos curtos não repõem o que a partida gasta. Uma carga completa com carregador (ou uma estrada longa) e um teste de carga dizem se a bateria ainda segura carga.`;
+}
+/** Texto de uma checagem: nas de mediana vale a mediana das últimas viagens; a partida usa a carga da mesma viagem. */
+function hlCheckText(c, sub) {
+  const rolling = HL_ROLLING.has(c.id);
+  const v = rolling && c.median != null ? c.median : c.value;
+  if (c.id === 'crank_v') {
+    const rest = sub.checks.find((x) => x.id === 'rest_v');
+    return hlCrankText(v, hlFlagged(c), rest && rest.value != null && rest.at === c.at ? rest.value : null);
+  }
+  const txt = HL_CHECK[c.id] ? HL_CHECK[c.id](v, hlFlagged(c)) : String(v);
+  return rolling && c.median != null && c.recent > 1 ? `${txt} Mediana das últimas ${c.recent} viagens.` : txt;
+}
+/** Linha do padrão da parte (mistura pelas duas faixas, bateria com pouca carga) e se ela marca atenção. */
+function hlPatternLine(sub) {
+  const med = (id) => { const c = sub.checks.find((x) => x.id === id); return c && c.median != null ? c.median : null; };
+  if (sub.id === 'mixture') { const t = hlMixtureText(med('stft_idle'), med('stft_cruise')); return t ? [t, sub.level === 'WATCH' || sub.level === 'ALERT'] : null; }
+  if (sub.id === 'electric') { const t = hlBatteryText(med('rest_v'), med('charging')); return t ? [t, true] : null; }
+  return null;
 }
 let hlData = null;
 
@@ -238,6 +301,8 @@ function hlCentralLines(c) {
 
 function renderHealth() {
   hlData = parse(bridge.getHealth(), null);
+  // O assistente (app-assistente.js) carrega depois: sem ele pronto, o botão fica escondido
+  $('hl-ask').hidden = !(typeof aiReady === 'function' && aiReady());
   const list = $('hl-list');
   list.textContent = '';
   if (!hlData) return;
@@ -273,12 +338,14 @@ function renderHealth() {
       ? hlCentralLines(hlData.central).map((t) => [t, sub.level !== 'OK'])
       : sub.checks.map((c) => {
         if (c.value == null) return [HL_EMPTY[c.id] || 'Sem dados.', false];
-        const txt = HL_CHECK[c.id] ? HL_CHECK[c.id](c.value, hlFlagged(c)) : String(c.value);
+        const txt = hlCheckText(c, sub);
         const rep = c.flagged ? ` Fora do normal em ${c.flagged} das últimas ${c.recent} viagens.`
           : c.drift ? hlDriftText(c.id, c.drift)
             : c.level === 'LEARNING' ? ' Aprendendo o normal deste carro (5 viagens).' : '';
         return [txt + rep, c.level === 'WATCH' || c.level === 'ALERT'];
       });
+    const pattern = hlPatternLine(sub);
+    if (pattern) lines.push(pattern);
     const espLine = sub.id === 'electric' ? hlEspBattLine(hlData.espBatt) : null;
     if (espLine) lines.push([espLine, true]);
     for (const [t, flag] of lines) {
@@ -298,7 +365,9 @@ $('hl-share').addEventListener('click', () => {
   for (const sub of hlData.subsystems) {
     lines.push(`${HL_SUB[sub.id] || sub.id}: ${HL_LEVEL[sub.level][0]}`);
     if (sub.id === 'central') hlCentralLines(hlData.central).forEach((t) => lines.push('- ' + t));
-    else sub.checks.filter((c) => c.value != null).forEach((c) => lines.push('- ' + HL_CHECK[c.id](c.value, hlFlagged(c))));
+    else sub.checks.filter((c) => c.value != null).forEach((c) => lines.push('- ' + hlCheckText(c, sub)));
+    const pattern = sub.id === 'central' ? null : hlPatternLine(sub);
+    if (pattern) lines.push('- ' + pattern[0]);
     if (sub.id === 'electric' && hlEspBattLine(hlData.espBatt)) lines.push('- ' + hlEspBattLine(hlData.espBatt));
   }
   bridge.shareHealth(lines.join('\n'));

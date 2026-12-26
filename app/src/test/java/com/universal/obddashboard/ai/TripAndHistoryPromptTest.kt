@@ -93,4 +93,21 @@ class TripAndHistoryPromptTest {
         assertEquals("Quanto gastei em outubro?", m.last().content)
         assertNotNull(runCatching { HistoryContext.messages("ctx", emptyList(), "   ") }.exceptionOrNull())
     }
+
+    @Test
+    fun healthGoesToTheAskContextWithLevelsAndMedians() {
+        val h = com.universal.obddashboard.telemetry.HealthHistory()
+        val idle = com.universal.obddashboard.telemetry.HealthMonitor.STFT_IDLE
+        listOf(-20.3, -21.9, -25.8).forEachIndexed { i, v ->
+            h.record(i + 1L, t0 + i, mapOf(idle to com.universal.obddashboard.telemetry.HealthMonitor.Observation(v, kotlin.math.abs(v) > 20)))
+        }
+        val ctx = HistoryContext.text(profile, emptyList(), emptyList(), emptyList(), 100.0, null, null, ms, health = h)
+        assertTrue(ctx.contains("## Pré-diagnóstico do app"))
+        assertTrue(ctx.contains("- Mistura: atenção"))
+        assertTrue(ctx.contains("última viagem -25,8 %; mediana das últimas 3 -21,9 %; fora do normal em 3 de 3"))
+        assertTrue(ctx.contains("- Embreagem: sem dados"))
+        // sem o pré-diagnóstico, a seção fica de fora
+        assertFalse(HistoryContext.text(profile, emptyList(), emptyList(), emptyList(), 100.0, null, null, ms).contains("Pré-diagnóstico"))
+        assertTrue(HistoryContext.SYSTEM.contains("não mude o estado dele"))
+    }
 }

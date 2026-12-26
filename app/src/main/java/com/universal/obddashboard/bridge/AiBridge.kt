@@ -186,6 +186,7 @@ class AiBridge(private val activity: MainActivity) {
         val context = HistoryContext.text(
             p, db.tripDao().recentTrips(MainActivity.MAX_TRIPS_FOR_TOTALS, vehicleId), db.fuelUpDao().all(vehicleId), db.tripDao().recentDtcs(200, vehicleId),
             ethanolNow(p), activity.currentFuelLevel(), activity.totalKm.takeIf { AppSettings.odometerRef(activity) != null },
+            health = AppSettings.health(activity, vehicleId),
         )
         val arr = runCatching { JSONArray(historyJson) }.getOrDefault(JSONArray())
         val turns = (0 until arr.length()).mapNotNull { i ->

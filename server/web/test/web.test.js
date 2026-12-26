@@ -15,7 +15,7 @@ import { BACKUP_KEY, falsoBackup } from './backup-falso.mjs';
 import { ago, describeAgent } from '../src/modules/account/user-agent.js';
 import { buildMaintenance, buildReport, fuelReference, TRIPS_LIMIT, vsReference } from '../src/modules/devices/routes.js';
 import { fixed, KML_NS, number, tripCsv, tripFileName, tripGpx, tripKml, tripVbo, vboTime } from '../src/modules/devices/trip-export.js';
-import { buildHealth, checkState, decideHealth, driftOf, HEALTH_RULES, healthFindings, healthState, movingBaseline, stateSummary, wearFindings } from '../src/modules/devices/health.js';
+import { batteryText, buildHealth, checkState, crankText, decideHealth, driftOf, HEALTH_RULES, healthFindings, healthState, mixtureText, movingBaseline, socPct, stateSummary, wearFindings } from '../src/modules/devices/health.js';
 import { rollupHealthTrips } from '../../api/src/health-trips.js';
 // A API real, com banco real: o teste atravessa a mesma fronteira da produção.
 import { ADMIN, KEY, pairDevice, sample, send, startApi } from '../../api/test/helpers.js';
@@ -1824,6 +1824,42 @@ describe('saúde do carro', () => {
     assert.equal(ele.lines[1].text, 'Tensão em repouso: precisa do divisor da bateria no ESP32.');
     assert.deepEqual(stateSummary(st).map((x) => x.level), ['bad', 'ok', 'warn']);
     assert.equal(healthState([], {}), null);
+  });
+
+  test('mistura pelo padrão das duas faixas e partida julgada com a carga da mesma viagem (21ª busca)', () => {
+    // Rica só na marcha lenta (viagens 261, 269 e 272 do Uno): não é ar falso nem etanol, é causa da lenta
+    assert.match(mixtureText(-21.9, -3.1, 15), /^Rica só na marcha lenta: a injeção tira 21,9% parada e 3,1% rodando\..*cânister/);
+    assert.match(mixtureText(18, 2, 15), /^Pobre só na marcha lenta.*ar falso/);
+    assert.match(mixtureText(-18, -17, 15), /^Rica parada e rodando/);
+    assert.match(mixtureText(18, 16, 15), /^Pobre parada e rodando/);
+    assert.match(mixtureText(2, 17, 15), /^Fora do normal só rodando \(a injeção acrescenta 17,0%/);
+    assert.equal(mixtureText(-12, -3, 15), null);
+    assert.equal(mixtureText(-20, null, 15), null);
+    assert.equal(mixtureText(-20, 14, 15), null);   // sinais opostos e rodando fora do "calmo": sem padrão claro
+    // Mesmo estado no pré-diagnóstico: mediana mostrada e a linha do padrão
+    const mix = [...viagens('stft_idle', [-20.3, -21.9, -25.8]), ...viagens('stft_cruise', [-2.3, -3.9, -7.8, -0.8, -3.1])];
+    const m = healthState(mix, {}, 0).subsystems.find((x) => x.id === 'mixture');
+    assert.equal(m.level, 'WATCH');
+    assert.match(m.lines[0].text, /^Em marcha lenta a injeção tira 21,9% de combustível, fora do normal \(mistura rica: cânister, bico pingando ou pressão alta\)\. Mediana das últimas 3 viagens\./);
+    assert.ok(m.lines.at(-1).text.startsWith('Rica só na marcha lenta'));
+    assert.equal(m.lines.at(-1).flag, true);
+    // Bateria: carga pela tensão em repouso
+    assert.equal(socPct(12.45), 75);
+    assert.equal(socPct(11.5), 0);
+    assert.equal(socPct(9), null);   // fora da faixa de repouso
+    assert.equal(socPct(14), null);
+    assert.match(crankText(9.25, true, 12.24), /^Caiu a 9,25 V na partida com a bateria em ≈ 50% de carga\..*não prova bateria fraca/);
+    assert.match(crankText(9.25, true, 12.55), /abaixo do normal deste carro ou de 9,6 V/);   // 88 %: entre os dois, texto de sempre
+    assert.match(crankText(9.25, true, 12.62), /^Caiu a 9,25 V na partida com a bateria carregada \(≈ 96%\): bateria fraca/);
+    assert.match(crankText(9.25, true, null), /abaixo do normal deste carro ou de 9,6 V/);
+    assert.equal(crankText(10.2, false, 12.2), '10,20 V na partida.');
+    assert.match(batteryText(12.24, 13.76), /^A bateria vive com pouca carga: o repouso das últimas viagens fica em 12,24 V \(≈ 50%\), com o alternador carregando bem \(13,76 V\)\./);
+    assert.equal(batteryText(12.5, 13.8), null);
+    assert.equal(batteryText(12.2, 13.1), null);   // alternador fraco: a checagem da carga já avisa
+    const ele = [...viagens('rest_v', [12.24, 12.22, 12.44]), ...viagens('crank_v', [9.13, 9.12, 9.5], (v) => v < 9.6), ...viagens('charging', [13.8, 13.6, 13.4])];
+    const e = healthState(ele, {}, 0).subsystems.find((x) => x.id === 'electric');
+    assert.match(e.lines.find((l) => l.text.startsWith('Caiu a')).text, /com a bateria em ≈ 74% de carga/);
+    assert.ok(e.lines.some((l) => l.text.startsWith('A bateria vive com pouca carga')));
   });
 
   test('desgaste lento: últimos 30 dias contra 60 a 180 dias atrás', () => {

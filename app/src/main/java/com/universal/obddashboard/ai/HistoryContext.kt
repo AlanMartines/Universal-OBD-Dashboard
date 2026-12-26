@@ -5,6 +5,8 @@ import com.universal.obddashboard.db.FuelUpEntity
 import com.universal.obddashboard.db.TripEntity
 import com.universal.obddashboard.fuel.FuelLog
 import com.universal.obddashboard.obd.VehicleProfile
+import com.universal.obddashboard.telemetry.HealthHistory
+import com.universal.obddashboard.telemetry.HealthMonitor
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -27,7 +29,9 @@ object HistoryContext {
     const val SYSTEM = "Você é um assistente que responde perguntas do dono sobre o próprio carro, em português do Brasil, " +
         "usando só os dados do histórico abaixo (viagens e consumo estimados pelo app; abastecimentos reais informados pelo dono). " +
         "Seja direto e mostre as contas quando calcular algo. Se os dados não bastarem para responder, diga o que falta. " +
-        "Para dúvidas mecânicas, lembre que o diagnóstico deve ser confirmado por um mecânico. Responda em no máximo 300 palavras."
+        "Para dúvidas mecânicas, lembre que o diagnóstico deve ser confirmado por um mecânico. " +
+        "O pré-diagnóstico do app vem de regras fixas: não mude o estado dele; explique o que os números mostram e o que pode ser. " +
+        "Responda em no máximo 300 palavras."
 
     private val pt = Locale("pt", "BR")
     private fun f(v: Double?, d: Int = 0) = v?.takeIf { it.isFinite() }?.let { String.format(pt, "%.${d}f", it) } ?: "--"
@@ -41,6 +45,8 @@ object HistoryContext {
         fuelLevelL: Double?,
         odometerKm: Double?,
         zone: ZoneId = ZoneId.systemDefault(),
+        /** Pré-diagnóstico do app (estado de cada parte e as medianas das últimas viagens); null fica de fora. */
+        health: HealthHistory? = null,
     ): String = buildString {
         val day = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(zone)
         fun date(ms: Long) = day.format(Instant.ofEpochMilli(ms))
@@ -89,6 +95,52 @@ object HistoryContext {
         dtcs.groupBy { it.code to it.kind }.forEach { (key, list) ->
             val desc = profile.describeDtc(key.first)?.let { " ($it)" } ?: ""
             appendLine("- ${key.first}$desc, ${if (key.second == "PENDING") "pendente" else "confirmado"}: ${list.size}× (última em ${date(list.maxOf { it.detectedAt })})")
+        }
+        health?.let {
+            appendLine()
+            append(healthText(it))
+        }
+    }
+
+    private val LEVELS = mapOf(
+        HealthHistory.Level.NO_DATA to "sem dados", HealthHistory.Level.LEARNING to "aprendendo o normal do carro",
+        HealthHistory.Level.OK to "normal", HealthHistory.Level.WATCH to "atenção", HealthHistory.Level.ALERT to "verificar",
+    )
+    private val PARTS = mapOf(
+        HealthHistory.CENTRAL to "Central (injeção)", HealthHistory.COOLING to "Arrefecimento", HealthHistory.ELECTRIC to "Elétrica",
+        HealthHistory.INTAKE to "Admissão", HealthHistory.IDLE to "Marcha lenta", HealthHistory.MIXTURE to "Mistura",
+        HealthHistory.EXHAUST to "Escape", HealthHistory.SENSORS to "Sensores de temperatura", HealthHistory.CLUTCH to "Embreagem",
+    )
+    /** Nome, unidade e casas de cada checagem no texto da IA. */
+    private val CHECKS = mapOf(
+        HealthMonitor.WARMUP to Triple("aquecimento até 80 °C", "min", 0), HealthMonitor.ROAD_COOL to Triple("esfriou na estrada (1 = sim)", "", 0),
+        HealthMonitor.OVERHEAT to Triple("temperatura máxima", "°C", 0), HealthMonitor.CHARGING to Triple("carga acima de 1.500 rpm", "V", 2),
+        HealthMonitor.REST_V to Triple("bateria em repouso antes da partida", "V", 2), HealthMonitor.CRANK_V to Triple("menor tensão na partida", "V", 2),
+        HealthMonitor.CRANK_S to Triple("tempo da partida", "s", 1), HealthMonitor.IDLE_VACUUM to Triple("MAP em marcha lenta / pressão do ar", "", 2),
+        HealthMonitor.MAP_OFFSET to Triple("desvio do MAP com o motor parado", "kPa", 1), HealthMonitor.IDLE_RPM to Triple("oscilação da marcha lenta", "rpm", 0),
+        HealthMonitor.IDLE_LEVEL to Triple("rotação da marcha lenta quente", "rpm", 0),
+        HealthMonitor.STFT_IDLE to Triple("correção de combustível em marcha lenta quente, sem A/C (negativo = tira combustível, mistura rica)", "%", 1),
+        HealthMonitor.STFT_CRUISE to Triple("correção de combustível rodando leve (negativo = mistura rica)", "%", 1),
+        HealthMonitor.O2_POST to Triple("sonda depois do catalisador", "V", 2), HealthMonitor.TEMP_PLAUS to Triple("ar admitido − água na partida a frio", "°C", 0),
+        HealthMonitor.CLUTCH_SLIP to Triple("patinação da embreagem sob carga", "%", 1),
+    )
+
+    /** Pré-diagnóstico em texto: estado de cada parte e, por checagem, a última viagem e a mediana das últimas. */
+    fun healthText(h: HealthHistory): String = buildString {
+        appendLine("## Pré-diagnóstico do app (regras fixas; sugere verificar, não é diagnóstico)")
+        h.central?.let { c ->
+            appendLine("- Central: luz de injeção ${if (c.milOn) "acesa" else "apagada"}; confirmados ${c.confirmed.ifEmpty { listOf("nenhum") }.joinToString()}; pendentes ${c.pending.ifEmpty { listOf("nenhum") }.joinToString()}")
+        }
+        h.subsystems().filter { it.id != HealthHistory.CENTRAL }.forEach { sub ->
+            appendLine("- ${PARTS[sub.id] ?: sub.id}: ${LEVELS[sub.level]}")
+            sub.checks.filter { it.last != null }.forEach { c ->
+                val (name, unit, d) = CHECKS[c.id] ?: Triple(c.id, "", 2)
+                val u = if (unit.isEmpty()) "" else " $unit"
+                appendLine(
+                    "  - $name: última viagem ${f(c.last!!.value, d)}$u; mediana das últimas ${c.recent} ${f(c.median, d)}$u; " +
+                        "fora do normal em ${c.flaggedRecent} de ${c.recent}" + (c.drift?.let { "; mudando aos poucos de ${f(it.from, d)} para ${f(it.to, d)}$u" } ?: ""),
+                )
+            }
         }
     }
 
