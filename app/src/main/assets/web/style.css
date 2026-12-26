@@ -431,7 +431,7 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .form label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--text); }
 .form label.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .trigger-list { display: flex; flex-direction: column; margin: 6px 0 10px; }
-.trigger-list .form-hint, .trigger-list:empty::before { color: var(--muted); font-size: 0.8rem; }
+.trigger-list:empty::before { color: var(--muted); font-size: 0.8rem; }
 .trigger-list:empty::before { content: "Nenhum outro dispositivo pareado."; }
 .trigger-list label.check { margin-bottom: 6px; }
 .trigger-list .mac { color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }

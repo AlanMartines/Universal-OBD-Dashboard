@@ -131,6 +131,5 @@ class BatteryWatch {
         const val STEADY_V = 0.05
         const val RATIO_MIN = 0.8
         const val RATIO_MAX = 1.25
-        const val CRANK_WEAK_V = 9.6
     }
 }

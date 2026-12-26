@@ -589,7 +589,6 @@ class HealthHistory(
          * (dez viagens seguidas pedindo mais combustível, voltou ao normal depois), o único trecho que daria atenção.
          */
         val ROLLING_RULES = mapOf(HealthMonitor.STFT_IDLE to 15.0, HealthMonitor.STFT_CRUISE to 15.0)
-        val BASELINE_CHECKS = BASELINE_RULES.keys
         const val BASELINE_TRIPS = 5
 
         /**

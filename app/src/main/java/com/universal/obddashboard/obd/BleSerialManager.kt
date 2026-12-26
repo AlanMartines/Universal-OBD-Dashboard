@@ -63,8 +63,6 @@ class BleSerialManager(private val context: Context) : ObdLink {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
-    override fun isConnected(): Boolean = ready
-
     /**
      * Conecta ao adaptador BLE de MAC [address] e prepara a porta serial. @throws IOException se não der (fora de
      * alcance, sem serviço serial, Bluetooth desligado).

@@ -332,11 +332,6 @@ def silk_row(r):
     return ROWS + 1 - r
 
 
-def silk(c, r):
-    """Coordenada impressa, ex.: (16, 24) → 'O01'; nas colunas sem letra, '–01'."""
-    return f'{silk_col(c) or "–"}{silk_row(r):02d}'
-
-
 def board(s, mirror=False, labels=True):
     X = (lambda x: W - x) if mirror else (lambda x: x)
     s.add(f'<rect x="0" y="0" width="{W}" height="{H}" rx="1.5" fill="#efe3c2" stroke="#8d6e63" stroke-width="0.35"/>')

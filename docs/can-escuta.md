@@ -47,7 +47,7 @@ Se a rede estiver silenciosa com a ligação certa, ligue a ignição ou abra um
 Faça isso com o módulo desligado do carro.
 
 - [`firmware/arduino-can-listen`](../firmware/arduino-can-listen/README.md): Arduino Uno + MCP2515. Busca a velocidade sozinho.
-- [`firmware/esp32-can-listen`](../firmware/esp32-can-listen/README.md): ESP32 clássico. A velocidade é fixa no código.
+- [`firmware/esp32-can-listen`](../firmware/esp32-can-listen/README.md): ESP32 clássico. Busca a velocidade sozinho (desde a 3.1) ou usa a escolhida no app.
 
 ## 4. Capture
 

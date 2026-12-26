@@ -290,7 +290,7 @@ Faça isto com a placa desligada do carro.
 2. Abra `esp32-can-listen.ino` e escolha a placa **ESP32 Dev Module**.
 3. Em *Ferramentas → Partition Scheme*, escolha **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** (veja abaixo).
 4. Grave na placa. Se a IDE ficar parada em `Connecting...`, segure o botão BOOT até a gravação começar.
-5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.1` e, com o carro ligado, `# listen-only 50 kbps auto` (sem rede, fica em `# velocidade procurando`). O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
+5. No *Monitor serial* a 500000 baud deve aparecer `# esp32-can-listen 3.2` e, com o carro ligado, `# listen-only 50 kbps auto` (sem rede, fica em `# velocidade procurando`). O pacote testado é o esp32 3.0.7; no 2.x a linha `# inicio` sai sem o `elf=`.
 
 Pelo arduino-cli, o `sketch.yaml` desta pasta fixa o pacote (esp32 3.0.7), a placa e a partição, iguais aos do CI (`.github/workflows/firmware.yml`, que compila os firmwares e passa o cppcheck a cada mudança em `firmware/`):
 
@@ -308,7 +308,7 @@ Desde a 2.6, a partição tem duas áreas de programa de 1,875 MB, para a atuali
 - O firmware de diagnóstico da placa (`firmware/diagnostico-placa`) continua no Huge APP. Depois de usá-lo, grave a escuta de novo pelo cabo, com a partição Minimal SPIFFS.
 - As opções *8M* e *16M* só valem para placas com essa memória; a ESP32 Dev Module (WROOM-32) tem 4 MB.
 
-A velocidade é fixa em `TWAI_TIMING_CONFIG_50KBITS()`, a da rede do Uno Vivace. Em outro carro, ajuste esse valor e o aviso `# listen-only` logo abaixo.
+A velocidade da rede não é mais fixa no código: desde a 3.1, o firmware procura sozinho entre as velocidades conhecidas (`vel=auto` na linha `# saude`) ou usa a escolhida no app.
 
 ## Sensor BMP180 (recomendado)
 

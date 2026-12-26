@@ -26,7 +26,7 @@ import kotlin.math.sin
 class DeadReckoning {
 
     /** Posição estimada agora e a incerteza (m), que cresce com a distância andada sem GPS. */
-    data class Estimate(val latitude: Double, val longitude: Double, val accuracyM: Float, val sinceMs: Long, val distanceM: Double)
+    data class Estimate(val latitude: Double, val longitude: Double, val accuracyM: Float, val distanceM: Double)
 
     /** Um nó da correção: no instante [t], somar ([dLat], [dLon]) ao ponto gravado. */
     data class Knot(val t: Long, val dLat: Double, val dLon: Double)
@@ -150,7 +150,7 @@ class DeadReckoning {
             if (steps.size < MAX_STEPS) steps.add(Step(now, (now - lastFixAt) / 1000.0, d, heading))
         }
         estimate = if (showing(now)) {
-            Estimate(lat!!, lon!!, (BASE_ACCURACY_M + distanceM * ERROR_PER_M).toFloat(), now - lastFixAt, distanceM)
+            Estimate(lat!!, lon!!, (BASE_ACCURACY_M + distanceM * ERROR_PER_M).toFloat(), distanceM)
         } else {
             null
         }

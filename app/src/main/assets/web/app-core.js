@@ -22,7 +22,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   getSettings: () => '{"ethanolPct":0}', getAppInfo: () => '{"versionName":"pré-visualização","versionCode":0,"buildType":"debug"}', setEthanolPercent() {}, setGasolineEthanolPercent() {}, setFuelLevel() {}, markTankFull: () => 48,
   setAdapterNames() {}, setExtraTriggers() {},
   getCompanion: () => JSON.stringify({ supported: true, devices: [
-    { address: '00:1D:A5:68:98:8B', name: 'OBDII', role: 'adaptador OBD', linked: true },
+    { address: 'AA:BB:CC:DD:EE:01', name: 'OBDII', role: 'adaptador OBD', linked: true },
     { address: 'A4:5E:60:11:22:33', name: 'Multimídia do carro', role: 'gatilho', linked: false }] }),
   linkCompanion: () => '{}', unlinkCompanion: () => true,
   scanBleAdapters: () => JSON.stringify({ devices: [{ name: 'OBDII BLE', address: '00:11:22:33:44:55', rssi: -58 }] }), getTrips: () => '[]', getDtcHistory: () => '[]',
@@ -62,7 +62,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     { id: 'bgLocation', label: 'Localização "o tempo todo"', ok: false, hint: 'Mantém o GPS quando a captura começa sozinha.' }]),
   getDiagnostics: () => '{"enabled":false,"files":[]}', setDiagnosticRecording() {},
   getBondedDevices: () => JSON.stringify({ permission: true, devices: [
-    { name: 'OBDII', address: '00:1D:A5:68:98:8B' }, { name: 'Multimídia do carro', address: 'A4:5E:60:11:22:33' },
+    { name: 'OBDII', address: 'AA:BB:CC:DD:EE:01' }, { name: 'Multimídia do carro', address: 'A4:5E:60:11:22:33' },
     { name: 'Fone Bluetooth', address: '5C:F3:70:AA:BB:CC' }] }),
   exportDiagnostic: () => 'Exportação disponível só no app', deleteDiagnostic: () => 'ok', deleteAllDiagnostics: () => '{"deleted":0,"bytes":0,"kept":0}',
   consoleStart: () => 'Console disponível só no app', consoleIdentify: () => 'Console disponível só no app', consoleStop() {},

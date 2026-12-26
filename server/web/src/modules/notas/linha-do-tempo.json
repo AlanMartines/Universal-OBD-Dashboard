@@ -22,6 +22,16 @@
     ]
    },
    {
+    "kind": "removed",
+    "title": "Removido",
+    "items": [
+     {
+      "title": "Limpeza",
+      "text": "código sem uso no app (oito funções, constantes e campos sem chamador), uma função do gerador da placa e o footprint de 2 pinos que a placa SN65 não usa."
+     }
+    ]
+   },
+   {
     "kind": "fixed",
     "title": "Corrigido",
     "items": [
@@ -35,6 +45,10 @@
     "kind": "security",
     "title": "Segurança",
     "items": [
+     {
+      "title": "Endereço Bluetooth real",
+      "text": "trocado por um fictício no simulador da interface e nos testes do app."
+     },
      {
       "title": "Fastify 5.12.9 na API e no painel",
       "text": "corrige duas falhas altas (ação protegida executada quando o cliente desconecta depois do login recusado; memória esgotada por envio em pedaços minúsculos) e duas médias. No painel, glob 14.0.9 e semver 7.8.6 corrigem falhas médias."

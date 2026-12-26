@@ -292,7 +292,7 @@ O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`M
 
 As tags usam o prefixo `v` (ex.: `v0.1.0`) e devem coincidir com `versionName` em `app/build.gradle.kts`. Enquanto a versão for `0.x`, o formato dos perfis ainda pode mudar.
 
-Versão atual: **0.9.102**.
+A versão atual e o que mudou em cada uma estão no [CHANGELOG](CHANGELOG.md) e nos [releases](https://github.com/AlanMartines/Universal-OBD-Dashboard/releases).
 
 ## Como contribuir
 

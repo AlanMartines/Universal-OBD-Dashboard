@@ -169,7 +169,6 @@ private const val KEY_ALERT_VOICE = "alert_voice"
     /** Tabela de eficiência volumétrica aprendida contra a injeção (VeLearner.encode), por veículo; vai no backup. */
     fun veTable(context: Context, vehicleId: String): String? = prefs(context).getString(KEY_VE_TABLE + vehicleId, null)
     fun setVeTable(context: Context, vehicleId: String, encoded: String) = prefs(context).edit { putString(KEY_VE_TABLE + vehicleId, encoded) }
-    fun clearVeTable(context: Context, vehicleId: String) = prefs(context).edit { remove(KEY_VE_TABLE + vehicleId) }
 
     fun speedResetAt(context: Context, vehicleId: String): Long = prefs(context).getLong(KEY_SPEED_RESET_AT + vehicleId, 0L)
 
@@ -283,9 +282,6 @@ private const val KEY_ALERT_VOICE = "alert_voice"
 
     fun selectedProfileId(context: Context): String =
         prefs(context).getString(KEY_PROFILE, null) ?: ProfileParser.DEFAULT_PROFILE_ID
-
-    fun setSelectedProfileId(context: Context, id: String) =
-        prefs(context).edit { putString(KEY_PROFILE, id) }
 
     /** % (em volume) de etanol hidratado no tanque — define a estequiometria do cálculo de consumo. */
     fun ethanolPercent(context: Context, default: Double): Double =

@@ -146,7 +146,7 @@ Para o receptor:
 - Com o CANH polarizado em 3,3 V por 1 kΩ e só o CAN-L ligado, a recepção funcionou a 50 kbit/s, sem perdas nem erros ([ligação](ligacao-can.md)).
 - Os 11,3 V da rede dormindo estão dentro do limite dos pinos do TJA1050 (±27 V) e do SN65HVD230 (−4 a 16 V).
 
-**Mapa da rede:** cada ID, byte e bit, com a situação (confirmado, pendente de validação, não verificado ou constante), a fórmula, a prova e o nome no app, está em [mapa-can.md](mapa-can.md), gerado de [mapa-conferencia.json](mapa-conferencia.json) e do inventário das gravações ([inventario-can.json](inventario-can.json), feito por `tools/can-capture/inventario.py`, só com contagens). A mesma informação está no painel, em `/projeto/conferencia`. As seções abaixo guardam como cada sinal foi achado.
+**Mapa da rede:** cada ID, byte e bit, com a situação (confirmado, pendente de validação, não verificado ou constante), a fórmula, a prova e o nome no app, está em [mapa-can.md](mapa-can.md), gerado de [mapa-conferencia.json](mapa-conferencia.json) e do inventário das gravações ([inventario-can.json](inventario-can.json), feito por `tools/can-capture/inventario.py`, só com contagens). A mesma informação está no painel, em `/projeto/veiculos` (abas Mapa da rede e Medidas). As seções abaixo guardam como cada sinal foi achado.
 
 Setas, pisca-alerta, portas, freio de mão, pedal de freio e cinto não mudam nenhum byte. Os IDs `0x040` e `0x041` aparecem a cada 180 s, sem relação com as ações.
 

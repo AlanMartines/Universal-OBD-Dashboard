@@ -698,7 +698,7 @@ def write_fp_lib():
         shutil.rmtree(x, ignore_errors=True)
         os.makedirs(x)
     BOXES.clear()
-    for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), fp_header(2), fp_header(4), fp_header(5),
+    for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), *(() if SN65 else (fp_header(2),)), fp_header(4), fp_header(5),
                fp_res(), fp_cap(), fp_tvs(), fp_diodo(), fp_tp()):
         FPS[fp.nome] = fp
         open(os.path.join(d, f'{fp.nome}.kicad_mod'), 'w').write(fp.text_sexpr())

@@ -11,10 +11,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Dependências (Dependabot #129):** nodemailer 10.6.7, argon2 0.45.3 e @simplewebauthn/server 14.2.0 na API.
 - **Dependências (Dependabot, 23/12):** `@fastify/helmet` 13.2.1, `@fastify/multipart` 10.1.10, fonte Inter 5.3.2, Chart.js 4.6.3 e MapLibre GL 6.22.0 no painel; `setup-gradle` 6.5.0 no CI.
 
+### Removido
+- **Limpeza:** código sem uso no app (oito funções, constantes e campos sem chamador), uma função do gerador da placa e o footprint de 2 pinos que a placa SN65 não usa.
+
 ### Corrigido
 - **Painel: resumos parados depois de reiniciar o servidor.** Ao subir, o `worker` refazia o resumo de saúde de todo o período guardado numa consulta só, que passou do limite de 15 segundos com o banco maior; sem ela, o resumo das viagens, o pré-diagnóstico e a limpeza também não rodavam. Agora a saúde vai em blocos de 3 dias e as viagens em blocos de 25, com o mesmo resultado, e a falha de um resumo não para os outros. A limpeza só apaga amostras quando todos os resumos deram certo.
 
 ### Segurança
+- **Endereço Bluetooth real** trocado por um fictício no simulador da interface e nos testes do app.
 - **Fastify 5.12.9 na API e no painel:** corrige duas falhas altas (ação protegida executada quando o cliente desconecta depois do login recusado; memória esgotada por envio em pedaços minúsculos) e duas médias. No painel, `glob` 14.0.9 e `semver` 7.8.6 corrigem falhas médias.
 
 ## [0.9.136] - 2026-12-21

@@ -280,8 +280,6 @@ class BluetoothSerialManager(private val context: Context) : ObdLink {
         }
     }
 
-    override fun isConnected() = _state.value is LinkState.Connected
-
     override fun close() {
         closing = true
         readerThread?.interrupt()

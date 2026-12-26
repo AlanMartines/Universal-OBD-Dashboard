@@ -207,9 +207,6 @@ data class DashboardState(
         return if (now - r.timestamp <= maxAgeMs) r.value else null
     }
 
-    val isCapturing: Boolean
-        get() = connection != ConnectionStatus.IDLE && connection != ConnectionStatus.STOPPED
-
     companion object {
         const val STALE_AFTER_MS = 10_000L
     }

@@ -11,7 +11,6 @@ package com.universal.obddashboard.can
 class LinkMeter(private val idleGapMs: Long = 30_000) {
     data class Window(val seconds: Double, val bytes: Long, val lines: Long, val maxGapMs: Long, val dropped: Long) {
         val linesPerSec get() = if (seconds > 0) lines / seconds else 0.0
-        val bytesPerSec get() = if (seconds > 0) bytes / seconds else 0.0
     }
 
     private var bytes = 0L

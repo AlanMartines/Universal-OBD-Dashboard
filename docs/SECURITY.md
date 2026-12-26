@@ -87,8 +87,9 @@ Por favor, não teste em contas, aparelhos ou veículos de outras pessoas e não
 - **Banco:** o papel da aplicação é separado do dono e não tem acesso público. A auditoria pode ficar só com leitura e inserção para a API.
 - **Proxy:** os cabeçalhos `X-Forwarded-*` só valem vindos de endereços confiáveis (`TRUST_PROXY`).
 - **Backup do banco:**
-  - diário e cifrado (GPG, AES-256), sem passar pelo disco em claro;
-  - a restauração é testada todo mês.
+  - diário, cifrado com o age para uma chave pública antes de tocar o disco (a chave privada fica fora do servidor);
+  - espelhado num cofre B2 com trava (Object Lock, modo Compliance);
+  - todo mês, o dump mais novo é baixado do cofre e conferido pela soma SHA-256.
 - **Monitor:** a cada 10 minutos confere disco, memória, contêineres e o atraso do backup, e avisa os Super Admins.
 
 ### Código e dependências
