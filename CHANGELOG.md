@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.137] - 2026-12-26
+
 ### Adicionado
 - **Pré-diagnóstico da mistura pelo padrão das duas faixas (app e painel):** a Mistura compara a correção parada e rodando (medianas das últimas viagens) e diz a causa provável: rica só na marcha lenta aponta cânister, bico pingando ou pressão alta (o teor de etanol errado mexeria nas duas faixas); pobre só na lenta, ar falso; nas duas faixas, pressão, sonda ou etanol; só rodando, bicos, bomba ou sensores. As checagens da mistura mostram a mediana das últimas viagens, que é o que decide.
 - **Bateria: falta de carga ou bateria fraca (app e painel):** a queda na partida é julgada com a carga da mesma viagem (pela tensão em repouso). Abaixo de 75 % de carga, a queda é esperada e não prova bateria fraca; com 90 % ou mais e abaixo de 9,6 V, é a bateria. Novo aviso quando a bateria vive com pouca carga e o alternador carrega bem (trajetos curtos).
