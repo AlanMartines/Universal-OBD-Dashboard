@@ -1,5 +1,5 @@
 /*
- * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.2.
+ * Escuta passiva da rede CAN com ESP32 clássico + transceptor (TJA1050 ou SN65HVD230). Versão 3.3.
  *
  * O controlador TWAI do ESP32 fica em modo Listen-Only: não envia quadros, ACK nem quadros
  * de erro. A fila de transmissão é zero, e este programa nunca chama twai_transmit(). A trava
@@ -116,6 +116,15 @@
  * - Linhas: "# velocidade procurando" ao começar a procura; "# listen-only 50 kbps auto" (ou "fixa") ao escutar numa
  *   velocidade, no lugar do antigo "# listen-only 50 kbps"; na "# saude", kbps=50 vel=auto (fixa ou procurando).
  *
+ * O que muda da 3.2 (erros da rede classificados; as linhas antigas não mudam):
+ * - Cada alerta de erro de barramento lê o registrador de captura do erro (ECC, 0x3FF6B030 no ESP32 clássico, que o
+ *   driver não lê depois de iniciar): tipo (bit, forma, enchimento ou outro), direção e segmento do quadro. Na
+ *   "# saude": erro_bit, erro_forma, erro_stuff, erro_outro (desde o início da escuta) e erro_seg/erro_dir do último.
+ *   O "alertas_erro" continua contando leituras de alerta (uma rajada conta uma); o total real de erros é o "erros="
+ *   da "# stats". No modo só escuta os contadores TEC/REC ficam parados, então o rx_rec fica em 0.
+ * - Linha nova "# erro_can tipo=stuff dir=rx seg=8 total=3", no máximo uma por segundo, para cruzar a hora dos erros com
+ *   o que o carro fazia (ventoinha, compressor do ar). O app grava a linha no diagnóstico e não faz nada com ela.
+ *
  * O que muda da 2.9 (LEDs da atualização pelo app; as linhas são as mesmas):
  * - Enquanto recebe e grava a versão nova, o tricolor alterna azul e verde a cada OTA_LED_MS (o azul da placa acende
  *   junto com o azul), em vez de ficar no estado de "sem app".
@@ -179,6 +188,7 @@
  *     bt_conexoes=1 bt_quedas=0 bt_engasgos=0 bt_espera_max=3ms bt_espera_total=40ms bt_envios=250 bt_bytes=27000
  *     bt_falhas=0 rx_fila=0 rx_estouro=0 rx_rec=0 ota=1 particao=app0 ota_estado=ok ota_voltou=0 senha=padrao
  *     bmp_descartes=0 (2.8) bt_rx_perdidos=0 (2.9) kbps=50 vel=auto (3.1)
+ *     erro_bit=0 erro_forma=0 erro_stuff=0 erro_outro=0 erro_seg=0 erro_dir=rx (3.3)
  * Atualização pelo app (2.6): # ota pronto bloco=4096 / # ota recebido=4096 / # ota verificado / # ota reiniciando /
  *   # ota erro motivo=sha / # ota confirmada
  * Senha do Bluetooth (2.7): # senha pedida v=2.7 / # senha ok senha=padrao / # senha errada / # senha espera s=60 /
@@ -217,7 +227,7 @@
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 
-#define VERSAO "3.2"
+#define VERSAO "3.3"
 
 const gpio_num_t RX_PIN = GPIO_NUM_21;  // recebe do transceptor; TJA1050 passa por divisor de tensão
 const gpio_num_t TX_PIN = GPIO_NUM_22;  // exigido pelo driver; deixar sem ligação
@@ -318,6 +328,10 @@ std::atomic<uint32_t> quadros{0};
 std::atomic<uint32_t> descartados{0};        // quadros que não couberam no buffer de saída
 std::atomic<uint32_t> estadoDescartado{0};   // linhas de estado que não couberam (só com o buffer todo cheio)
 std::atomic<uint32_t> alertasErro{0}, alertasPassivo{0}, alertasFilaCheia{0}, reiniciosCan{0};
+// Erros da rede pelo registrador de captura (3.3): tipo, e direção/segmento do último (ver errosLe)
+std::atomic<uint32_t> errosBit{0}, errosForma{0}, errosStuff{0}, errosOutro{0};
+std::atomic<uint32_t> erroSeg{0}, erroDir{0};
+uint32_t erroLinhaMs = 0;
 std::atomic<uint32_t> i2cRecuperacoes{0};
 volatile size_t bufferMaximo = 0;
 std::atomic<bool> otaAtiva{false};   // gravando a versão nova: só as linhas "# ota" saem
@@ -352,6 +366,32 @@ void sendLine(const char *line) {
     buf[n - 1] = '\n';
   }
   if (!saida(buf, n, true)) estadoDescartado++;
+}
+
+// Registrador de captura do erro do TWAI (ECC; manual técnico do ESP32, 25.5.8): bits 7:6 tipo (0 bit, 1 forma,
+// 2 enchimento, 3 outro), bit 5 direção (1 = recebendo) e 4:0 segmento do quadro. Ele guarda só o primeiro erro até
+// ser lido (ler libera a próxima captura); o driver legado só o lê ao iniciar. Ler um registrador não muda o modo só
+// escuta. Só no ESP32 clássico; nos outros chips o endereço é outro e a classificação fica de fora.
+void errosLe() {
+#if CONFIG_IDF_TARGET_ESP32
+  uint32_t ecc = *(volatile uint32_t *)0x3FF6B030;
+  uint32_t tipo = (ecc >> 6) & 0x3;
+  if (tipo == 0) errosBit++;
+  else if (tipo == 1) errosForma++;
+  else if (tipo == 2) errosStuff++;
+  else errosOutro++;
+  erroDir = (ecc >> 5) & 0x1;
+  erroSeg = ecc & 0x1F;
+  uint32_t agora = millis();
+  if (agora - erroLinhaMs >= 1000) {
+    erroLinhaMs = agora;
+    static const char *const TIPOS[] = {"bit", "forma", "stuff", "outro"};
+    char l[96];
+    snprintf(l, sizeof(l), "# erro_can tipo=%s dir=%s seg=%lu total=%lu", TIPOS[tipo], erroDir ? "rx" : "tx",
+             (unsigned long)erroSeg.load(), (unsigned long)(errosBit + errosForma + errosStuff + errosOutro));
+    sendLine(l);
+  }
+#endif
 }
 
 // Resposta da atualização pelo app: sai mesmo com a saída silenciada.
@@ -688,7 +728,7 @@ void tarefaCan(void *) {
 
     uint32_t alertas = 0;
     if (twai_read_alerts(&alertas, 0) == ESP_OK) {
-      if (alertas & TWAI_ALERT_BUS_ERROR) alertasErro++;
+      if (alertas & TWAI_ALERT_BUS_ERROR) { alertasErro++; errosLe(); }
       if (alertas & TWAI_ALERT_ERR_PASS) alertasPassivo++;
       if (alertas & TWAI_ALERT_RX_QUEUE_FULL) alertasFilaCheia++;
     }
@@ -2106,7 +2146,8 @@ void loop() {
              "fila_cheia=%lu reinicios_can=%lu i2c_rec=%lu falsos_despertares=%lu "
              "motivo=%s reinicios_anormais=%lu bt_conexoes=%lu bt_quedas=%lu bt_engasgos=%lu "
              "bt_espera_max=%lums bt_espera_total=%lums bt_envios=%lu bt_bytes=%lu bt_falhas=%lu "
-             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu bt_rx_perdidos=%lu kbps=%s vel=%s",
+             "rx_fila=%lu rx_estouro=%lu rx_rec=%lu ota=1 particao=%s ota_estado=%s ota_voltou=%d senha=%s bmp_descartes=%lu bt_rx_perdidos=%lu kbps=%s vel=%s "
+             "erro_bit=%lu erro_forma=%lu erro_stuff=%lu erro_outro=%lu erro_seg=%lu erro_dir=%s",
              (unsigned long)(now / 1000), (unsigned long)ESP.getMinFreeHeap(), (unsigned)(bufferMaximo * 100 / SAIDA_TAM),
              (unsigned long)(descartados + estadoDescartado), bt.hasClient() ? 1 : 0, (unsigned long)alertasErro,
              (unsigned long)alertasPassivo, (unsigned long)alertasFilaCheia, (unsigned long)reiniciosCan,
@@ -2118,7 +2159,9 @@ void loop() {
              (unsigned long)st.rx_overrun_count, (unsigned long)st.rx_error_counter, otaParticao(),
              otaPendente ? "pendente" : "ok", otaVoltou ? 1 : 0, senhaPropria ? "propria" : "padrao",
              (unsigned long)bmpDescartes, (unsigned long)btEntradaPerdidos.load(), velAgora,
-             velProcurando ? "procurando" : velFixa ? "fixa" : "auto");
+             velProcurando ? "procurando" : velFixa ? "fixa" : "auto", (unsigned long)errosBit.load(),
+             (unsigned long)errosForma.load(), (unsigned long)errosStuff.load(), (unsigned long)errosOutro.load(),
+             (unsigned long)erroSeg.load(), erroDir ? "rx" : "tx");
     sendLine(line);
   }
   delay(10);

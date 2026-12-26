@@ -472,8 +472,10 @@ class HealthHistory(
      */
     data class Drift(val dir: Int, val from: Double, val to: Double)
 
+    /** [median]: mediana das últimas [REPEAT_WINDOW] viagens (o que vale nas checagens de [ROLLING_RULES] e no padrão da bateria). */
     data class CheckState(
         val id: String, val level: Level, val last: Entry?, val flaggedRecent: Int, val recent: Int, val drift: Drift? = null,
+        val median: Double? = null,
     )
     data class Subsystem(val id: String, val level: Level, val checks: List<CheckState>)
 
@@ -525,10 +527,11 @@ class HealthHistory(
         val recent = eff.takeLast(REPEAT_WINDOW)
         val flagged = recent.count { it.flagged }
         val last = eff.last()
+        val med = HealthMonitor.median(recent.map { it.value })
         // Medidas que variam muito de viagem para viagem: vale a mediana das últimas, não cada viagem
         ROLLING_RULES[id]?.let { limit ->
-            val level = if (recent.size >= REPEAT_MIN && abs(HealthMonitor.median(recent.map { it.value })) > limit) Level.WATCH else Level.OK
-            return CheckState(id, level, last, recent.count { abs(it.value) > limit }, recent.size)
+            val level = if (recent.size >= REPEAT_MIN && abs(med) > limit) Level.WATCH else Level.OK
+            return CheckState(id, level, last, recent.count { abs(it.value) > limit }, recent.size, median = med)
         }
         val drift = drift(id, list)
         val level = when {
@@ -538,7 +541,7 @@ class HealthHistory(
             rule != null && base == null -> Level.LEARNING
             else -> Level.OK
         }
-        return CheckState(id, level, last, flagged, recent.size, drift)
+        return CheckState(id, level, last, flagged, recent.size, drift, med)
     }
 
     fun subsystems(): List<Subsystem> {

@@ -177,7 +177,8 @@ function analyzeTrip(t) {
     saved: (id) => bridge.aiSavedAnswer(id, 'trip', String(t.id)) });
 }
 
-const AI_SUGGESTIONS = ['Quanto gastei de combustível este mês?', 'Por que o consumo variou entre as viagens?', 'O etanol compensa no meu carro?', 'Alguma viagem mostrou sinal de problema no motor?'];
+const AI_HEALTH_QUESTION = 'O que o pré-diagnóstico está mostrando e o que devo verificar primeiro?';
+const AI_SUGGESTIONS = ['Quanto gastei de combustível este mês?', 'Por que o consumo variou entre as viagens?', 'O etanol compensa no meu carro?', AI_HEALTH_QUESTION];
 
 function openAsk() {
   aiOpen({
@@ -198,6 +199,8 @@ $('ai-new').addEventListener('click', () => { aiChat.turns = []; aiChat.question
 $('ai-suggestions').innerHTML = html`${AI_SUGGESTIONS.map((q) => html`<button class="btn btn-small" type="button">${q}</button>`)}`;
 $('ai-suggestions').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('ai-question').value = b.textContent; $('ai-question').focus(); } });
 $('ask-ai').addEventListener('click', openAsk);
+// Do cartão Saúde do carro: abre a conversa com a pergunta do pré-diagnóstico já escrita (o envio continua com o dono)
+$('hl-ask').addEventListener('click', () => { openAsk(); $('ai-question').value = AI_HEALTH_QUESTION; });
 
 $('ai-send').addEventListener('click', () => {
   if (!aiFlow) return;

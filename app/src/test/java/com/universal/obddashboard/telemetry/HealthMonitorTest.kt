@@ -301,6 +301,14 @@ class HealthMonitorTest {
         // mistura rica também conta, e menos de 3 viagens ainda não decidem
         assertEquals(Level.WATCH, history(-16.0, -17.0, -15.5).check(idle).level)
         assertEquals(Level.OK, history(-30.0, -30.0).check(idle).level)
+        // a mediana das últimas viagens vai junto (o texto mostra ela; 21ª busca), também nas outras checagens
+        assertEquals(16.4, lean.check(idle).median!!, 1e-9)
+        assertEquals(-21.9, history(-20.3, -21.9, -25.8).check(idle).median!!, 1e-9)
+        val rest = HealthHistory().apply {
+            listOf(12.24, 12.22, 12.44).forEachIndexed { i, v -> record(i + 1L, i + 1L, mapOf(HealthMonitor.REST_V to HealthMonitor.Observation(v, false))) }
+        }
+        assertEquals(12.24, rest.check(HealthMonitor.REST_V).median!!, 1e-9)
+        assertNull(HealthHistory().check(idle).median)
     }
 
     @Test

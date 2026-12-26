@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Pré-diagnóstico da mistura pelo padrão das duas faixas (app e painel):** a Mistura compara a correção parada e rodando (medianas das últimas viagens) e diz a causa provável: rica só na marcha lenta aponta cânister, bico pingando ou pressão alta (o teor de etanol errado mexeria nas duas faixas); pobre só na lenta, ar falso; nas duas faixas, pressão, sonda ou etanol; só rodando, bicos, bomba ou sensores. As checagens da mistura mostram a mediana das últimas viagens, que é o que decide.
+- **Bateria: falta de carga ou bateria fraca (app e painel):** a queda na partida é julgada com a carga da mesma viagem (pela tensão em repouso). Abaixo de 75 % de carga, a queda é esperada e não prova bateria fraca; com 90 % ou mais e abaixo de 9,6 V, é a bateria. Novo aviso quando a bateria vive com pouca carga e o alternador carrega bem (trajetos curtos).
+- **Perguntar à IA sobre o pré-diagnóstico:** o histórico mandado ao assistente leva o estado de cada parte e as medianas das últimas viagens (só números, sem lugares), e o cartão Saúde do carro ganhou o botão Perguntar à IA. As regras continuam decidindo; a IA só explica.
+- **Firmware 3.3: erros da rede classificados:** cada erro de barramento diz o tipo (bit, forma, enchimento ou outro), a direção e o segmento do quadro, na linha de saúde e numa linha nova com a hora (no máximo uma por segundo), para cruzar com o que o carro fazia. O modo só escuta não muda.
+- **Descoberta de sinais da rede CAN (`tools/can-capture/descobrir_sinais.py`):** compara cada byte dos quadros com as leituras do OBD (correlação por postos com busca de atraso, contadores fora), ajusta escala e deslocamento e grava um DBC para importar na página DBC do painel. Nas gravações do Uno, reencontra sozinha a velocidade, a rotação, a água e a tensão.
+
 ### Alterado
 - **Dependências (Dependabot #98, #99, #105, #106, #107 e #109):** nodemailer 10.6.4 e sharp 0.35.6 na API, `@fastify/static` 11 no painel, imagem do Node 24.23.0, KSP 2.3.15 no app e `setup-node` 7.2.0 no CI. A análise do CodeQL passa à 4.39.7, que corrige uma falha de exposição de tokens. O Kotlin 2.5.0 (#108) espera o CodeQL aceitar essa versão.
 - **Dependências (Dependabot #129):** nodemailer 10.6.7, argon2 0.45.3 e @simplewebauthn/server 14.2.0 na API.
@@ -15,6 +22,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Limpeza:** código sem uso no app (oito funções, constantes e campos sem chamador), uma função do gerador da placa e o footprint de 2 pinos que a placa SN65 não usa.
 
 ### Corrigido
+- **Texto da mistura em marcha lenta:** com a correção negativa (mistura rica), o texto sugeria ar falso, que deixa a mistura pobre.
 - **Painel: resumos parados depois de reiniciar o servidor.** Ao subir, o `worker` refazia o resumo de saúde de todo o período guardado numa consulta só, que passou do limite de 15 segundos com o banco maior; sem ela, o resumo das viagens, o pré-diagnóstico e a limpeza também não rodavam. Agora a saúde vai em blocos de 3 dias e as viagens em blocos de 25, com o mesmo resultado, e a falha de um resumo não para os outros. A limpeza só apaga amostras quando todos os resumos deram certo.
 
 ### Segurança
