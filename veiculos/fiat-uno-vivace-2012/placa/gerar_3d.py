@@ -500,6 +500,64 @@ cyl('led', '#eef3f6', (LED_C[0], LED_C[1], LED_Z), (LED_C[0], LED_C[1], LED_Z + 
 cyl('led', '#eef3f6', (LED_C[0], LED_C[1], LED_Z + 1.0), (LED_C[0], LED_C[1], LED_TOPO), 2.5)                  # corpo
 ball('led', '#eef3f6', (LED_C[0], LED_C[1], LED_TOPO), 2.5)
 
+# ---------------------------------------------------------------- Termômetros DS18B20 (opcional)
+# Conector de 3 pinos macho na linha 1 (colunas 14 a 16): dados (D15), GND e 3V3. Os fios das duas pontas são emendados
+# (solda e termorretrátil) num rabicho de 3 fios com um conector fêmea Dupont de 3 vias. Do rabicho saem os dois cabos
+# redondos, que atravessam a parede direita da caixa por dois furos de 5,5 mm, um em cima do outro, acima da janela do
+# USB. Pontas inox de 6 x 50 mm com termorretrátil na emenda e cabo de cerca de 4,5 mm (fotos do vendedor, 26/12/2026);
+# os cabos estão encurtados no desenho (os de verdade têm 1 m; o de fora ganha uma extensão até o para-choque).
+DS_PONTA = {'d': 6.0, 'l': 50.0, 'termo_d': 6.6, 'termo_l': 12.0}
+DS_CABO_R = 2.25
+DS_EMENDA = {'x0': g.W + 0.5, 'x1': g.W + 4.5, 'y': 6.0, 'z': 15.5, 'r': 1.7}   # depois do batente da tampa (48, 2)
+DS_FUROS = [{'n': 'dentro', 'y': caixa.DS_FURO_Y, 'z': caixa.DS_FURO_Z[0]}, {'n': 'fora', 'y': caixa.DS_FURO_Y, 'z': caixa.DS_FURO_Z[1]}]
+DS_CHAO = caixa.outer()['z0'] + DS_PONTA['termo_d'] / 2       # as pontas ficam deitadas na mesa, à direita da caixa
+dsx = [xy(*cr)[0] for cr in g.DS_PINS.values()]
+_, dsy = xy(*g.DS_PINS['DADOS'])
+box('ds18b20', '#111111', min(dsx) - P / 2, dsy - P / 2, T, 3 * P, P, MALE_H)
+for x in dsx:
+    cyl('ds18b20', GOLD, (x, dsy, -1.0), (x, dsy, T + MALE_H + 6.0), 0.32)
+box('ds18b20', '#1b1b1b', min(dsx) - P / 2, dsy - P / 2, T + MALE_H, 3 * P, P, HOUSING_H)
+
+
+def ds_fio(n):
+    """Do conector sobe, vira para a direita rente à borda de cima do ESP32 (por fora dela) e entra na emenda."""
+    x, y = xy(*g.DS_PINS[n])
+    k = list(g.DS_PINS).index(n)
+    z0 = T + MALE_H + HOUSING_H
+    zf = DS_EMENDA['z'] + (k - 1) * 0.9
+    yf = DS_EMENDA['y'] + (k - 1) * 0.5
+    return [(x, y, z0), (x, y, zf - 0.8), (x + 0.8, yf, zf), (DS_EMENDA['x0'] + 0.5, yf, zf)]
+
+
+def ds_cabo(i):
+    """Da emenda ao furo da parede direita, atravessa a parede e desce até a mesa, onde fica a ponta."""
+    f = DS_FUROS[i]
+    o = caixa.outer()
+    e = DS_EMENDA
+    sai = o['x1'] + 12.0                 # só se afastam depois da torre do parafuso do canto
+    ponta_y = f['y'] - i * 9.0
+    return [(e['x1'] - 0.5, e['y'], e['z']), (e['x1'] + 3.0, e['y'], e['z']), (caixa.INT['x1'] - 6.0, f['y'], f['z']),
+            (o['x1'] + 2.0, f['y'], f['z']), (o['x1'] + 9.5, f['y'], f['z'] - 1.0), (sai + 2.0, ponta_y, f['z'] - 4.0), (sai + 6.0, ponta_y, DS_CHAO),
+            (sai + 22.0, ponta_y, DS_CHAO)]
+
+
+def ds_ponta(i):
+    """Termorretrátil e corpo inox da ponta, deitados na mesa, na direção do cabo: (início do termo, início do inox, ponta)."""
+    x, y, z = ds_cabo(i)[-1]
+    p = DS_PONTA
+    return (x, y, z), (x + p['termo_l'] - 4.0, y, z), (x + p['termo_l'] - 4.0 + p['l'], y, z)
+
+
+for n in g.DS_PINS:
+    tube('ds18b20', {'DADOS': '#f9c623', 'GND': '#212121', '3V3': '#e53935'}[n], ds_fio(n), 0.45)
+cyl('ds18b20', '#111111', (DS_EMENDA['x0'], DS_EMENDA['y'], DS_EMENDA['z']), (DS_EMENDA['x1'], DS_EMENDA['y'], DS_EMENDA['z']), DS_EMENDA['r'])
+for i in range(len(DS_FUROS)):
+    tube('ds18b20', '#1b1b1b', ds_cabo(i), DS_CABO_R)
+    a, b, c = ds_ponta(i)
+    cyl('ds18b20', '#111111', a, b, DS_PONTA['termo_d'] / 2)
+    cyl('ds18b20', '#c9ced3', b, (c[0] - 1.5, c[1], c[2]), DS_PONTA['d'] / 2)
+    ball('ds18b20', '#c9ced3', (c[0] - 1.5, c[1], c[2]), DS_PONTA['d'] / 2 - 0.1)
+
 # ---------------------------------------------------------------- ELM327 e cabo Y (acessórios, soltos atrás da placa)
 # Só para mostrar o kit: não estão ligados. Medidas aproximadas pelas fotos do vendedor (as fotos não vão ao repositório).
 # ELM327 mini em pé, com o plugue para cima; cabo Y com o macho e as duas fêmeas deitados, as bocas para cima, e os
@@ -594,7 +652,7 @@ for _, a, b, _ in g.RES + g.CAPS + g.TVS + g.DIODOS:
     legs |= {a, b}
 for row in (2, 12):
     legs |= {(c, row) for c in range(2, 17)}
-legs |= set(g.BUCK_PINS.values()) | set(g.TRANS_PINS.values()) | set(g.OBD_PADS.values()) | set(g.CAN_HOLES.values()) | set(g.BMP_PINS.values()) | set(g.LSM_PINS.values()) | set(g.MAG_PINS.values())
+legs |= set(g.BUCK_PINS.values()) | set(g.TRANS_PINS.values()) | set(g.OBD_PADS.values()) | set(g.CAN_HOLES.values()) | set(g.BMP_PINS.values()) | set(g.LSM_PINS.values()) | set(g.MAG_PINS.values()) | set(g.LED_HEADER) | set(g.DS_PINS.values())
 legs |= {cr for _, _, cr, _, _ in g.TEST_POINTS}
 for _, _, pts, _ in g.JUMPERS:
     legs |= {p for p in (pts[0], pts[-1]) if is_hole(*p)}
@@ -698,6 +756,12 @@ DET = {
             'conector': [{'n': n, 'p': rr(xy(*cr)), 'esp': g.LED_ESP[n]} for n, cr in g.LED_PINS.items()],
             'pinos': [rr(xy(*cr)) for cr in g.LED_HEADER],
             'fios': [{'n': n, 'cor': g.LED_COL[n], 'pts': [rr(p) for p in led_fio(n)], 'resistor': n != 'COM'} for n in g.LED_PINS]},
+    'ds18b20': {'conector': [{'n': n, 'p': rr(xy(*cr)), 'esp': g.DS_ESP[n], 'cor': g.DS_COL[n], 'fio': g.DS_FIO[n]} for n, cr in g.DS_PINS.items()],
+                'fios': [{'n': n, 'cor': {'DADOS': '#f9c623', 'GND': '#212121', '3V3': '#e53935'}[n], 'pts': [rr(p) for p in ds_fio(n)]} for n in g.DS_PINS],
+                'emenda': {'a': rr((DS_EMENDA['x0'], DS_EMENDA['y'], DS_EMENDA['z'])), 'b': rr((DS_EMENDA['x1'], DS_EMENDA['y'], DS_EMENDA['z'])), 'r': DS_EMENDA['r']},
+                'cabos': [{'n': f['n'], 'r': DS_CABO_R, 'pts': [rr(p) for p in ds_cabo(i)]} for i, f in enumerate(DS_FUROS)],
+                'pontas': [{'n': f['n'], 'termo': rr(ds_ponta(i)[0]), 'inox': rr(ds_ponta(i)[1]), 'fim': rr(ds_ponta(i)[2]), **DS_PONTA}
+                           for i, f in enumerate(DS_FUROS)]},
     'acessorios': {'z0': AC_Z, 'elm': {**ELM, 'c': rr(ELM['c'])}, 'con': CON_Y, 'macho': rr(Y_MACHO),
                    'femeas': [rr(f) for f in Y_FEMEAS], 'fita': FITA, 'fitas': [[rr(p) for p in f] for f in fitas()]},
     'fios_baixo': [{'n': f'{name}: {desc}', 'cor': col, 'pts': [rr(xy(c, r)) for c, r in pts]} for name, col, pts, desc in g.BOTTOM_WIRES],
@@ -775,6 +839,8 @@ def conferir_caixa():
         for p in parts:
             if p[0] == 'led' and 'LED' in (q['n'] or ''):   # o LED atravessa o furo dele
                 continue
+            if p[0] == 'ds18b20' and 'DS18B20' in (q['n'] or ''):   # os cabos atravessam os furos deles
+                continue
             if q.get('e') == 'x' and p[0] == 'fios' and p[1] == 'cyl' and abs(p[3][2] - OBD_Z) < 0.01 and abs(p[4][2] - OBD_Z) < 0.01:
                 # a capa do cabo OBD atravessa o furo da parede: só acusa se for mais grossa que o furo
                 if p[5] > q['ri'] and min(p[3][0], p[4][0]) < q['z'][1] and max(p[3][0], p[4][0]) > q['z'][0]:
@@ -787,7 +853,7 @@ def conferir_caixa():
 
 
 GRID = {'cols': g.COLS, 'rows': g.ROWS, 'mx': round(g.MX, 3), 'my': round(g.MY, 3), 'p': P, 't': T}
-LAYERS = [('esp32', 'ESP32'), ('modulos', f'{g.TRANS_NOME} e RT8272'), ('fusivel', 'Fusível'), ('bmp180', 'BMP180'), ('lsm6ds3', 'LSM6DS3'), ('gy273', 'GY-273 (bússola)'), ('led', 'LED tricolor'), ('fios', 'Fios por cima'), ('acessorios', 'ELM327 e cabo Y'), ('trilhas', 'Trilhas por baixo')]
+LAYERS = [('esp32', 'ESP32'), ('modulos', f'{g.TRANS_NOME} e RT8272'), ('fusivel', 'Fusível'), ('bmp180', 'BMP180'), ('lsm6ds3', 'LSM6DS3'), ('gy273', 'GY-273 (bússola)'), ('led', 'LED tricolor'), ('ds18b20', 'Termômetros DS18B20'), ('fios', 'Fios por cima'), ('acessorios', 'ELM327 e cabo Y'), ('trilhas', 'Trilhas por baixo')]
 
 
 # ---------------------------------------------------------------- Saídas

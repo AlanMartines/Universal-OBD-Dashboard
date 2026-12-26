@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Termômetros DS18B20 na placa (opcional):** conector de 3 pinos na linha 1, à direita do conector do LED (dados no D15, GND e 3V3), e o R8 de 4,7 kΩ embaixo do ESP32, para duas pontas inox à prova d'água (dentro e fora do carro) no mesmo barramento 1-Wire. Estão nos desenhos, no esquema, no modelo 3D (com as pontas e os cabos), na placa ilhada no KiCad e nas duas PCBs de fábrica, com ERC e DRC zerados. A caixa ganhou dois furos de 5,5 mm na parede direita para os cabos. O firmware, o app e o painel passam a ler os sensores quando eles chegarem.
+
 ## [0.9.137] - 2026-12-26
 
 ### Adicionado

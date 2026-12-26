@@ -27,7 +27,7 @@ FONT = 'DejaVu Sans, Arial, sans-serif'
 
 # ---------------------------------------------------------------- peças (rótulo, coluna, linha, rede, diâmetro, quadrada)
 # ESP32: barras nas linhas 2 e 12, colunas 2 a 16 (como na placa ilhada)
-NET_OF_ESP = {'D21': 'CRX', 'GND': 'GND', '3V3': '3V3', 'VIN': '5V', 'D34': 'ADC', 'D25': 'SDA', 'D26': 'SCL'}
+NET_OF_ESP = {'D21': 'CRX', 'GND': 'GND', '3V3': '3V3', 'VIN': '5V', 'D34': 'ADC', 'D25': 'SDA', 'D26': 'SCL', 'D15': 'DQ'}
 NET_OF_ESP.update({gp.LED_ESP[k]: f'LED_{k}' for k in gp.LED_PINS})
 pads = []
 for i, n in enumerate(gp.ESP_TOP):
@@ -38,6 +38,9 @@ LED_AT = {v: k for k, v in gp.LED_PINS.items()}
 for c, r in gp.LED_HEADER:
     k = LED_AT.get((c, r))
     pads.append(({'COM': 'C'}.get(k, k or ''), c, r, f'LED_{k}' if k else 'NC', 1.6, k == 'COM'))
+DS_NET = {'DADOS': 'DQ', 'GND': 'GND', '3V3': '3V3'}   # conector dos termômetros DS18B20 (opcional), na linha 1
+for k, (c, r) in gp.DS_PINS.items():
+    pads.append(({'DADOS': 'DQ'}.get(k, k), c, r, DS_NET[k], 1.6, k == 'DADOS'))
 # R4 (3V3 → CANH) ao lado do USB do ESP32, na coluna 18: na placa ilhada fica na 16, mas aqui o CANH cruzaria o 3V3
 R4 = ((18, 3), (18, 7))
 pads += [('R4', *R4[0], '3V3', 1.6, False), ('', *R4[1], 'CANH', 1.6, False)]
@@ -51,7 +54,7 @@ for k, (c, r) in gp.OBD_PADS.items():
 SN_NET = {'3V3': '3V3', 'GND': 'GND', 'CTX': '3V3', 'CRX': 'CRX', 'CANH': 'CANH', 'CANL': 'CANL'}
 for k, (c, r) in gp.SN_PINS.items():
     pads.append((k, c, r, SN_NET[k], 1.6, k == '3V3'))
-RES_NET = {'R5': ('12VF', 'VBAT'), 'R6': ('VBAT', 'GND'), 'R7': ('VBAT', 'ADC')}   # R7: junção → D34
+RES_NET = {'R5': ('12VF', 'VBAT'), 'R6': ('VBAT', 'GND'), 'R7': ('VBAT', 'ADC'), 'R8': ('DQ', '3V3')}   # R7: junção → D34; R8: pull-up do 1-Wire
 for nome, a, b, _ in gp.RES:
     if nome in RES_NET:
         pads += [(nome, *a, RES_NET[nome][0], 1.6, False), ('', *b, RES_NET[nome][1], 1.6, False)]
@@ -89,6 +92,9 @@ TOP = [
     ('CANL', 0.5, [(18, 23), (18, 24)]),
     ('CRX', 0.3, [(6, 2), (6, 3.5), (14.5, 3.5), (14.5, 10.5)]),
     ('VBAT', 0.3, [(3, 18), (4, 18), (5, 18), (5, 19)]),
+    ('DQ', 0.3, [(14, 1), (14, 2), (14, 3), (12, 3)]),   # conector dos DS18B20 → D15 → R8, como na placa ilhada
+    ('3V3', 0.4, [(16, 1), (16, 2)]),
+    ('3V3', 0.4, [(15, 3), (16, 3), (16, 2)]),           # R8 → 3V3 do ESP32
 ] + [(f'LED_{k}', 0.3, [(c, r), (c, r + 1)]) for k, (c, r) in gp.LED_PINS.items()]   # conector do LED → pinos do ESP32
 BOTTOM = [
     ('CRX', 0.3, [(14.5, 10.5), (14.5, 21.5), (16, 21.5), (16, 23)]),
@@ -110,7 +116,7 @@ SILK = [
 ]
 NET_COL = {'12V': '#ff7043', '12VF': '#ab47bc', '5V': '#ef5350', '3V3': '#ffa726', 'GND': '#90a4ae', 'CANH': '#42a5f5',
            'CANL': '#29b6f6', 'CRX': '#ffee58', 'SDA': '#26c6da', 'SCL': '#66bb6a', 'VBAT': '#a1887f',
-           'ADC': '#6d4c41'}
+           'ADC': '#6d4c41', 'DQ': '#fdd835'}
 
 
 class Svg:

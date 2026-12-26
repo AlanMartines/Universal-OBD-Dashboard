@@ -78,7 +78,7 @@ def g(c, r):
 POWER = ['12V', '12V_FUS', '5V', '3V3', 'GND']
 
 ESP_NET = {'D21': 'CRX' if SN65 else 'CAN_RX_3V3', 'GND': 'GND', '3V3': '3V3', 'VIN': '5V', 'D34': 'VBAT_ADC', 'D25': 'SDA', 'D26': 'SCL',
-           'D18': 'LED_COM', 'TX2': 'LED_R', 'RX2': 'LED_G', 'D4': 'LED_B'}
+           'D18': 'LED_COM', 'TX2': 'LED_R', 'RX2': 'LED_G', 'D4': 'LED_B', 'D15': 'DS_DQ'}
 
 # Peças: ref → (símbolo, valor, footprint, {pino: rede}, posição do pino 1 (c, r), posição do pino 2 ou None, extra)
 # A posição define a colocação; o ângulo sai do pino 1 → pino 2.
@@ -144,13 +144,18 @@ for ref, nome, pins in (('J3', 'GY-273 (bússola)', gp.MAG_PINS), ('J4', 'LSM6DS
 part('J6', 'Conn_01x05', 'LED tricolor (opcional)', 'PinHeader_1x05_H',
      {'1': ('COM', 'LED_COM'), '2': ('NC', None), '3': ('R', 'LED_R'), '4': ('G', 'LED_G'), '5': ('B', 'LED_B')},
      gp.LED_HEADER[0], gp.LED_HEADER[1], 'LED RGB: comum no D18, vermelho no TX2, verde no RX2, azul no D4 (resistores nas pernas)')
+part('J7', 'Conn_01x03', 'DS18B20 (opcional)', 'PinHeader_1x03_H',
+     {'1': ('DQ', 'DS_DQ'), '2': ('GND', 'GND'), '3': ('3V3', '3V3')}, gp.DS_PINS['DADOS'], gp.DS_PINS['GND'],
+     'Termômetros DS18B20 de dentro e de fora (1-Wire no D15, R8 de 4,7 kΩ ao 3V3): fios amarelo, preto e vermelho das pontas')
 RES_NET = {'R1': ('CAN_RX_3V3', 'CAN_RX_5V'), 'R2': ('CAN_RX_3V3', 'RX_DIV'), 'R3': ('RX_DIV', 'GND'),
-           'R4': ('3V3', 'CANH'), 'R5': ('12V_FUS', 'VBAT_DIV'), 'R6': ('VBAT_DIV', 'GND'), 'R7': ('VBAT_DIV', 'VBAT_ADC')}
-RES_VAL = {'R5': '100k', 'R6': '20k', 'R7': '10k'}
+           'R4': ('3V3', 'CANH'), 'R5': ('12V_FUS', 'VBAT_DIV'), 'R6': ('VBAT_DIV', 'GND'), 'R7': ('VBAT_DIV', 'VBAT_ADC'),
+           'R8': ('DS_DQ', '3V3')}
+RES_VAL = {'R5': '100k', 'R6': '20k', 'R7': '10k', 'R8': '4k7'}
 for nome, a, b, desc in gp.RES:
     n1, n2 = RES_NET[nome]
     a, b = POS_RES.get(nome, (a, b))
-    part(nome, 'R', RES_VAL.get(nome, '1k'), 'R_Axial_DIN0207_P10.16mm', {'1': ('~', n1), '2': ('~', n2)}, a, b, desc)
+    passo = round(math.dist(g(*a), g(*b)) / P)   # 4 furos (10,16 mm) ou 3 (7,62 mm, o R8)
+    part(nome, 'R', RES_VAL.get(nome, '1k'), f'R_Axial_DIN0207_P{passo * P:.2f}mm', {'1': ('~', n1), '2': ('~', n2)}, a, b, desc)
 part('C1', 'C', '100n', 'C_Disc_D5.0mm_P5.08mm', {'1': ('~', 'VBAT_DIV'), '2': ('~', 'GND')}, *POS_C1,
      '100 nF cerâmico ("104"): filtro do divisor da bateria')
 for nome, k, a, desc in gp.TVS:   # mesmo lugar na placa ilhada e nas PCBs: em pé entre o RT8272 e o transceptor
@@ -184,6 +189,7 @@ sym_def('SN65HVD230_Module', 'U', [('1', '3V3'), ('2', 'GND'), ('3', 'CTX'), ('4
 sym_def('RT8272_Module', 'U', [('1', 'EN'), ('2', 'IN-'), ('3', 'IN+')], [('4', 'OUT-'), ('5', 'OUT+')], 12.7)
 sym_def('OBD_Pigtail', 'J', [('16', '+12V'), ('4', 'GND_CH'), ('5', 'GND_SIG'), ('14', 'CAN-L')], [], 12.7)
 sym_def('Conn_01x02', 'J', [('1', 'Pin_1'), ('2', 'Pin_2')], [], 5.08)
+sym_def('Conn_01x03', 'J', [(str(i), f'Pin_{i}') for i in range(1, 4)], [], 5.08)
 sym_def('Conn_01x04', 'J', [(str(i), f'Pin_{i}') for i in range(1, 5)], [], 5.08)
 sym_def('Conn_01x05', 'J', [(str(i), f'Pin_{i}') for i in range(1, 6)], [], 5.08)
 sym_def('R', 'R', [('1', '~')], [('2', '~')], 5.08)
@@ -609,9 +615,9 @@ def fp_header(n):
     return fp
 
 
-def fp_res():
-    L = 4 * P
-    fp = Fp('R_Axial_DIN0207_P10.16mm', 'Resistor 1/4 W (DIN0207, 6,3 x 2,5 mm) deitado, pernas a 10,16 mm',
+def fp_res(furos=4):
+    L = furos * P
+    fp = Fp(f'R_Axial_DIN0207_P{L:.2f}mm', f'Resistor 1/4 W (DIN0207, 6,3 x 2,5 mm) deitado, pernas a {L:.2f} mm'.replace('.', ','),
             ref_at=(L / 2, 0), val_at=(L / 2, 2.4), ref_size=0.8)
     fp.pad('1', 0, 0, 1.6, 0.8, square=True)
     fp.pad('2', L, 0, 1.6, 0.8)
@@ -619,7 +625,7 @@ def fp_res():
     fp.poly('F.CrtYd', [(-0.95, -0.95), (a, -0.95), (a, -1.5), (b, -1.5), (b, -0.95), (L + 0.95, -0.95),
                         (L + 0.95, 0.95), (b, 0.95), (b, 1.5), (a, 1.5), (a, 0.95), (-0.95, 0.95)])
     fp.rect('F.Fab', a, -1.25, b, 1.25, 0.1)
-    fp.model(f'{MOD3D}/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal.step')
+    fp.model(f'{MOD3D}/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P{L:.2f}mm_Horizontal.step')
     return fp
 
 
@@ -698,8 +704,8 @@ def write_fp_lib():
         shutil.rmtree(x, ignore_errors=True)
         os.makedirs(x)
     BOXES.clear()
-    for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), *(() if SN65 else (fp_header(2),)), fp_header(4), fp_header(5),
-               fp_res(), fp_cap(), fp_tvs(), fp_diodo(), fp_tp()):
+    for fp in (fp_esp(), fp_sn65() if SN65 else fp_tja(), fp_buck(), fp_fuse(), fp_obd(), *(() if SN65 else (fp_header(2),)), fp_header(3), fp_header(4), fp_header(5),
+               fp_res(), fp_res(3), fp_cap(), fp_tvs(), fp_diodo(), fp_tp()):
         FPS[fp.nome] = fp
         open(os.path.join(d, f'{fp.nome}.kicad_mod'), 'w').write(fp.text_sexpr())
     for nome, boxes in BOXES.items():
@@ -764,6 +770,7 @@ SCH_POS = {   # posição de cada símbolo no A3 (mm, múltiplos de 2,54)
     'R7': (104.14, 220.98), 'D2': (38.1, 205.74),
     'U1': (195.58, 104.14),
     'J3': (287.02, 50.8), 'J4': (287.02, 76.2), 'J5': (287.02, 101.6), 'J6': (287.02, 132.08),
+    'J7': (287.02, 154.94), 'R8': (104.14, 238.76),
 }
 
 
@@ -784,6 +791,7 @@ def write_schematic():
          if SN65 else 'RX do TJA1050 (5 V) → R1 1 kΩ → D21 do ESP32 ← R2 + R3 (2 kΩ) ao GND: 3,33 V no pino. TXD preso em 5 V: o transceptor nunca transmite.'),
         (20.32, 38.1, 'Bateria: 12 V com fusível → R5 100 kΩ → junção (R6 20 kΩ ao GND, C1 100 nF) → R7 10 kΩ → D34 (ADC1), grampeado no 3V3 pelo D2 (1N4007). 12 V = 2,0 V no pino.'),
         (20.32, 43.18, 'Sensores I2C (D25 = SDA, D26 = SCL), alimentados em 5 V (os módulos têm regulador): GY-273, LSM6DS3, BMP180.'),
+        (20.32, 48.26, 'Termômetros DS18B20 (opcional): 1-Wire no D15, R8 4,7 kΩ ao 3V3; as duas pontas (dentro e fora) em paralelo no J7.'),
     ]
     for x, y, t in notas:
         out.append(f'(text "{t}" (exclude_from_sim no) (at {x} {y} 0) (effects (font (size 1.6 1.6)) (justify left)) (uuid "{uid("nota", t)}"))')
@@ -844,7 +852,12 @@ TRACKS = [
     # I2C por baixo (cruza a linha do 5 V): D25 → SDA (coluna 12), D26 → SCL (coluna 13)
     ('SDA', 0.3, 'B', [(9, 12), (9, 14), (12, 14), (12, 17)]),
     ('SCL', 0.3, 'B', [(10, 12), (10, 13), (13, 13), (13, 17)]),
-] + [(f'LED_{k}', 0.3, 'F', [(c, r), (c, r + 1)]) for k, (c, r) in gp.LED_PINS.items()]
+] + [(f'LED_{k}', 0.3, 'F', [(c, r), (c, r + 1)]) for k, (c, r) in gp.LED_PINS.items()] + [
+    # Termômetros DS18B20 (J7, linha 1): dados → D15 → R8 (linha 3, acima do RX/CRX da linha 4); R8 → 3V3
+    ('DS_DQ', 0.3, 'F', [(14, 1), (14, 2), (14, 3), (12, 3)]),
+    ('3V3', 0.6, 'F', [(16, 1), (16, 2)]),
+    ('3V3', 0.6, 'F', [(15, 3), (16, 3)] + ([(16, 2)] if SN65 else [])),
+]
 if SN65:
     TRACKS += [
         # 3V3 do ESP32 → R4 (coluna 18) por cima; → 3V3 e CTX do SN65HVD230 por baixo (coluna 17 e linha 20)
@@ -879,7 +892,8 @@ TEXTOS_F = [   # (texto, coluna, linha, tamanho)
     ('RT8272 5,0 V', 4.6, 14.6, 1.0), ('FUSÍVEL 1,5 A', 5.0, 22.85, 0.9),
     ('OBD 16 4 5', 12.0, 25.55, 0.8), ('14', 18.0, 25.55, 0.8),
     ('GY-273', 17.4, 15.0, 0.8), ('LSM6DS3', 17.4, 16.0, 0.8), ('BMP180', 17.4, 17.0, 0.8),
-    ('LED RGB', 14.6, 1.0, 0.8), ('C', 8, 0.15, 0.8), ('R', 10, 0.15, 0.8), ('G', 11, 0.15, 0.8), ('B', 12, 0.15, 0.8),
+    ('LED RGB', 5.4, 1.0, 0.8), ('DS18B20', 18.2, 1.0, 0.8), ('DQ', 14, 0.15, 0.8), ('G', 15, 0.15, 0.8), ('3V3', 16, 0.15, 0.8),
+    ('C', 8, 0.15, 0.8), ('R', 10, 0.15, 0.8), ('G', 11, 0.15, 0.8), ('B', 12, 0.15, 0.8),
 ] + ([('SN65HVD230', 15.0, 20.9, 1.0)] if SN65 else [('TJA1050', 14.2, 19.6, 1.0), ('CAN H L', 16.5, 22.4, 0.8)])
 TEXTOS_B = [
     ('ESCUTA CAN · UNO VIVACE 2012', 9.0, 5.0, 1.0), (f'somente escuta (listen-only) · {TRANS}', 9.0, 6.0, 0.85),

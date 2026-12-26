@@ -43,6 +43,13 @@ PASSA_R = 1.7                # furo de passagem na tampa (3,4 mm)
 OBD_FURO_R = 2.5
 OBD_FURO_Z = (PISO_Z - FUNDO + TOPO_Z + TAMPA) / 2
 OBD_FURO_LADO = 2 * OBD_FURO_R + 4.0   # quadrado da parede em volta do furo
+# Termômetros DS18B20 (opcional, 26/12/2026): dois furos de 5,5 mm na parede direita, um em cima do outro, para os
+# cabos redondos (cerca de 4,5 mm) das duas pontas. Ficam entre o canto de cima e a janela do USB (y de 0,75 a 10,25),
+# acima do LSM6DS3; o de cima termina abaixo da aba de encaixe da tampa. Passa-fio de borracha opcional (ou cola quente).
+DS_FURO_R = 2.75
+DS_FURO_Y = 5.5
+DS_FURO_LADO = 2 * DS_FURO_R + 4.0
+DS_FURO_Z = (15.0, 15.0 + DS_FURO_LADO)
 
 # Abas para prender no carro (parafuso M4 ou abraçadeira de até 4 mm)
 # Abas para prender no carro: furo para parafuso M4 e, mais para fora, fenda para abraçadeira de nylon (tipo Hellermann)
@@ -160,7 +167,11 @@ def montar(ref):
     # cabo OBD: a parede deixa um quadrado em volta do furo, preenchido por uma placa em pé com o furo de 5 mm
     lado = OBD_FURO_LADO
     obd = (ref['obd_y'], lado, OBD_FURO_Z - lado / 2, OBD_FURO_Z + lado / 2)
-    base += parede('y', INT['x1'], o['x1'], o['y0'], o['y1'], PISO_Z, TOPO_Z, [usb, obd], 'Parede direita (USB e cabo OBD)')
+    ds = (DS_FURO_Y, DS_FURO_LADO, DS_FURO_Z[0] - DS_FURO_LADO / 2, DS_FURO_Z[1] + DS_FURO_LADO / 2)
+    base += parede('y', INT['x1'], o['x1'], o['y0'], o['y1'], PISO_Z, TOPO_Z, [usb, obd, ds], 'Parede direita (USB, cabo OBD e DS18B20)')
+    for zc, rot in zip(DS_FURO_Z, ('de baixo', 'de cima')):
+        base.append(furada(DS_FURO_Y, zc, INT['x1'], o['x1'], DS_FURO_LADO, DS_FURO_LADO, DS_FURO_R,
+                           f'Parede direita: furo {rot} de 5,5 mm, cabo de um DS18B20 (opcional)', eixo='x'))
     base.append(furada(ref['obd_y'], OBD_FURO_Z, INT['x1'], o['x1'], lado, lado, OBD_FURO_R,
                        'Parede direita: furo de 5 mm do cabo OBD', eixo='x'))
     base += parede('y', o['x0'], INT['x0'], o['y0'], o['y1'], PISO_Z, TOPO_Z, [], 'Parede esquerda')
@@ -244,6 +255,8 @@ def montar(ref):
                       for k, v in ABERT.items()},
         'furo_obd': {'centro_y': round(ref['obd_y'], 2), 'centro_z': round(OBD_FURO_Z, 2), 'diametro': round(2 * OBD_FURO_R, 2),
                      'do_fundo': round(OBD_FURO_Z - (PISO_Z - FUNDO), 2)},
+        'furos_ds18b20': {'centro_y': DS_FURO_Y, 'centros_z': list(DS_FURO_Z), 'diametro': round(2 * DS_FURO_R, 2),
+                          'do_fundo': [round(z - (PISO_Z - FUNDO), 2) for z in DS_FURO_Z]},
     }
     return {'base': base, 'tampa': tampa, 'medidas': medidas, 'externa': o, 'interna': {**INT, 'z0': PISO_Z, 'z1': TOPO_Z}}
 
@@ -485,6 +498,9 @@ def write_svg(path, cx, ref):
     fo = med['furo_obd']
     s.rect(X(I['x1']), Y(fo['centro_y'] - fo['diametro'] / 2), PAREDE, fo['diametro'], '#ffffff', '#c62828', 0.25, ' stroke-dasharray="0.8 0.5"')
     s.text(X(o['x1']) + 2, Y(fo['centro_y']) + 0.9, 'OBD (furo)', 2.2, anchor='start', color='#c62828')
+    fd_ = med['furos_ds18b20']
+    s.rect(X(I['x1']), Y(fd_['centro_y'] - fd_['diametro'] / 2), PAREDE, fd_['diametro'], '#ffffff', '#b07d00', 0.25, ' stroke-dasharray="0.8 0.5"')
+    s.text(X(o['x1']) + 2, Y(fd_['centro_y']) + 0.9, 'DS18B20 (2 furos)', 2.2, anchor='start', color='#b07d00')
     # cotas
     s.cota_h(X(o['x0']), X(o['x1']), Y(o['y0']) - 13, f'{_f(med["externa"][0])} (sem abas)', Y(o['y0']))
     s.cota_h(X(I['x0']), X(I['x1']), Y(o['y0']) - 7.5, f'{_f(med["interna"][0])} por dentro', Y(I['y0']))
@@ -529,6 +545,12 @@ def write_svg(path, cx, ref):
     s.cota_h(Yh(fo['centro_y']), Yh(o['y0']), Zv(o['z0']) + 12, f'centro a {_f(fo["centro_y"] - o["y0"])}', Zv(o['z0']))
     s.cota_v(Zv(fo['centro_z']), Zv(o['z0']), Yh(fo['centro_y']) + 4, f'{_f(fo["do_fundo"])} do fundo', Yh(fo['centro_y']))
 
+    for zc, dz in zip(fd_['centros_z'], fd_['do_fundo']):   # furos dos cabos dos DS18B20, um em cima do outro
+        s.circ(Yh(fd_['centro_y']), Zv(zc), fd_['diametro'] / 2, '#ffffff', '#b07d00', 0.25)
+    s.text(Yh(fd_['centro_y']) + 4, Zv(TOPO_Z + TAMPA) - 6.5, f'DS18B20: 2 furos de {_f(fd_["diametro"])}', 2.2, anchor='end', color='#b07d00')
+    s.cota_v(Zv(fd_['centros_z'][0]), Zv(o['z0']), Yh(fd_['centro_y']) + 4.5, f'{_f(fd_["do_fundo"][0])} e {_f(fd_["do_fundo"][1])} do fundo', Yh(fd_['centro_y']))
+    s.cota_h(Yh(fd_['centro_y']), Yh(o['y0']), Zv(o['z0']) + 18, f'centro a {_f(fd_["centro_y"] - o["y0"])}', Zv(o['z0']))
+
     # ---- Corte de lado: alturas internas
     cx0, cy0 = 160.0, 140.0
     s.text(Yh((o['y0'] + o['y1']) / 2), cy0 - 4, 'Alturas', 3.4, weight='bold')
@@ -538,7 +560,8 @@ def write_svg(path, cx, ref):
         f'Por fora: {_f(med["externa"][0])} × {_f(med["externa"][1])} × {_f(med["externa"][2])} mm (sem abas e torres)',
         f'Placa a {_f(-PISO_Z)} mm do fundo, nos 4 apoios dos cantos; batentes na tampa a 0,3 mm dela',
         'Tampa: 4 parafusos M3 × 12 (furo-guia de 2,6 mm nas torres; 3,4 mm na tampa)',
-        'Furos na tampa: 3 mm em cima do LED azul do ESP32 e 5 mm para o LED tricolor',
+        'Tampa fechada (transparente), com o suporte do LED tricolor por dentro',
+        f'Parede direita: 2 furos de {_f(2 * DS_FURO_R)} para os cabos dos DS18B20 (opcional)',
         'Abas: furo de 4,5 mm (parafuso M4) e fenda de 5,4 × 2,2 mm (abraçadeira de até 5 mm)',
         'Sensores dentro, sem apoio: presos com fita dupla-face onde couberem',
         'Imprimir em PETG ou ASA (PLA amolece no carro ao sol), sem suporte',

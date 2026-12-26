@@ -46,7 +46,7 @@ FIO_N = {'J1': 1, 'J2': 2, 'J3': 3, 'F1': 4, 'F2': 5, 'F3': 6, 'F5': 7, 'F6': 8}
 # Pinos de GND que ficam sem ligação na placa porque já são GND dentro do módulo (o desenho não os liga): a conferência
 # da KiCad os aceita como exceção, com o motivo
 DENTRO_DO_MODULO = {('U3', '4'): 'OUT- do RT8272: o mesmo GND do IN- dentro do módulo (só o IN- vai à placa)',
-                    ('U1', '14'): 'GND de cima do ESP32: o mesmo GND do pino de baixo, que vai à placa'}
+                    ('U1', '14'): 'GND de cima do ESP32 (com o GND do conector dos DS18B20, ligado a ele): o mesmo GND do pino de baixo, que vai à placa'}
 # Peças vizinhas que ficam justas na placa ilhada (na PCB de fábrica elas mudaram de furo): cabem, com cuidado
 JUSTAS = {frozenset(('F1', 'R5')): 'perna de baixo do R5 (D03) a cerca de 0,3 mm da parede do porta-fusível; o corpo do R5 fica a 2 mm dele',
           frozenset(('R6', 'C1')): 'disco do C1 (2,5 mm de espessura) quase encostado no corpo do R6 (linhas vizinhas)',
@@ -407,6 +407,21 @@ def excecoes(problemas):
         uuid_fp[fp.m_Uuid.AsString()] = fp.GetReference()
         for pd in fp.Pads():
             uuid_pad[pd.m_Uuid.AsString()] = (fp.GetReference(), pd.GetNumber())
+    # fio estanhado ligado a um desses pinos (o GND do conector dos DS18B20 chega ao GND de cima do ESP32): a mesma exceção
+    ilha = {}
+    trilhas = [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK']
+    for ref, num in DENTRO_DO_MODULO:
+        pos = b.FindFootprintByReference(ref).FindPadByNumber(num).GetPosition()
+        pontos, mudou = {(pos.x, pos.y)}, True
+        while mudou:
+            mudou = False
+            for t in trilhas:
+                u = t.m_Uuid.AsString()
+                a, e = (t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)
+                if u not in ilha and (a in pontos or e in pontos):
+                    ilha[u] = (ref, num)
+                    pontos |= {a, e}
+                    mudou = True
     exc = []
     for v in problemas:
         itens = v.get('items', [])
@@ -414,7 +429,7 @@ def excecoes(problemas):
             continue
         motivo = None
         if v['type'] == 'unconnected_items':
-            motivo = next((DENTRO_DO_MODULO[a] for a in (uuid_pad.get(i['uuid']) for i in itens) if a in DENTRO_DO_MODULO), None)
+            motivo = next((DENTRO_DO_MODULO[a] for a in (uuid_pad.get(i['uuid'], ilha.get(i['uuid'])) for i in itens) if a in DENTRO_DO_MODULO), None)
         elif v['type'] == 'courtyards_overlap':
             motivo = JUSTAS.get(frozenset(uuid_fp.get(i['uuid']) for i in itens))
         if motivo:

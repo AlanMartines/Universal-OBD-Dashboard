@@ -1699,6 +1699,10 @@ function iniciar() {
         tabela(document.getElementById('legenda3d-mag'), 'Cabo do GY-273 (bússola): pino, função e cor do fio', ['Cor', 'Pino', 'Função', 'Fio'],
           X.mag_modulo.cabo.map((f) => ({ ...f, pino: f.n })));
       }
+      if (X.ds18b20) {
+        tabela(document.getElementById('legenda3d-ds'), 'Termômetros DS18B20 (opcional): pino, função e cor do fio', ['Cor', 'Pino', 'Função', 'Fio'],
+          X.ds18b20.conector.map((c) => ({ cor: c.cor, pino: c.n, funcao: c.n === 'DADOS' ? 'Dados 1-Wire, no D15 (R8 de 4,7 kΩ ao 3V3)' : c.n, cor_nome: c.fio })));
+      }
       // LEDs de estado (firmware esp32-can-listen 1.4): só cores puras no tricolor; o azul da placa pisca junto
       if (X.led) {
         const h = document.createElement('h2');
@@ -1772,6 +1776,38 @@ function iniciar() {
     domo.position.copy(W(L.c[0], L.c[1], L.topo));
     led.add(domo);
     poe(led, 'led', 'LED tricolor de 5 mm (opcional), encaixado por dentro da tampa transparente: azul sem o app, verde com o app (2 piscadas capturando), vermelho no erro');
+  }
+
+  // ------------------------------------------------------------ Termômetros DS18B20 (opcional): conector na linha 1, cabos e pontas inox
+  if (X.ds18b20) {
+    const S = X.ds18b20;
+    const xs = S.conector.map((c) => c.p[0]);
+    const ys = S.conector[0].p[1];
+    const xm = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const base = new THREE.Group();
+    base.add(caixa(Math.max(...xs) - Math.min(...xs) + P, A.MALE_H, P, M.preto, xm, ys, A.T));
+    for (const c of S.conector) base.add(cilindro(W(c.p[0], c.p[1], -0.95), W(c.p[0], c.p[1], A.T + A.MALE_H + 6), 0.32, M.ouro, 4));
+    poe(base, 'placa', `Conector dos termômetros DS18B20 (linha 1): ${S.conector.map((c) => `${c.n === 'DADOS' ? 'dados' : c.n} no ${c.esp}`).join(', ')}`);
+    const tubo = (pts, r, mat) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => W(q[0], q[1], q[2])), false, 'centripetal'), 48, r, 10), mat);
+    const fios = new THREE.Group();
+    fios.add(caixa(Math.max(...xs) - Math.min(...xs) + P, A.HOUSING_H, P, M.nylon, xm, ys, A.T + A.MALE_H));
+    for (const f of S.fios) fios.add(tubo(f.pts, 0.45, std(new THREE.Color(f.cor).getHex(), 0.5)));
+    const e = S.emenda;
+    fios.add(cilindro(W(...e.a), W(...e.b), e.r, M.pretoFosco, 16));
+    poe(fios, 'ds18b20', 'DS18B20: rabicho de 3 fios com conector fêmea; os fios das duas pontas emendados com solda e termorretrátil');
+    const inox = std(0xc9ced3, 0.25, 1);
+    for (const [i, c] of S.cabos.entries()) {
+      const g = new THREE.Group();
+      g.add(tubo(c.pts, c.r, M.pretoFosco));
+      const pt = S.pontas[i];
+      g.add(cilindro(W(...pt.termo), W(...pt.inox), pt.termo_d / 2, M.preto, 24));
+      const fim = [pt.fim[0] - 1.5, pt.fim[1], pt.fim[2]];
+      g.add(cilindro(W(...pt.inox), W(...fim), pt.d / 2, inox, 32));
+      const bico = new THREE.Mesh(new THREE.SphereGeometry(pt.d / 2 - 0.1, 24, 12), inox);
+      bico.position.copy(W(...fim));
+      g.add(bico);
+      poe(g, 'ds18b20', `DS18B20 de ${c.n}: ponta inox de ${pt.d} × ${pt.l} mm à prova d'água; cabo de 1 m (encurtado no desenho), pelo furo ${i === 0 ? 'de baixo' : 'de cima'} da parede direita`);
+    }
   }
 
   // ------------------------------------------------------------ caixa de proteção (caixa.py): base e tampa

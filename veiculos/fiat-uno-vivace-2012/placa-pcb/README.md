@@ -44,7 +44,8 @@ python3 veiculos/fiat-uno-vivace-2012/placa-pcb/gerar_kicad_ilhada.py
   conferência, a ligação de cada fio é uma trilha fina numa camada própria (F.Cu por cima, In1.Cu por baixo), meia grade ao lado do fio; as imagens e o 3D saem sem essas trilhas.
 - **Serigrafia:** a numeração impressa na placa comprada (colunas B a Q, linhas 24 a 01), nas duas faces.
 - **Conferência:** ERC, DRC e paridade com o esquemático zerados. Ficam duas exceções, com o motivo no projeto: o OUT−
-  do RT8272 e o GND de cima do ESP32 não vão à placa porque já são GND dentro do módulo. Duas regras aceitam peças
+  do RT8272 não vai à placa porque já é GND dentro do módulo, e o GND de cima do ESP32 só leva o GND ao conector dos
+  DS18B20 (chega ao resto da placa pelo GND de baixo do mesmo módulo). Duas regras aceitam peças
   justas da placa ilhada: a perna de baixo do R5 a uns 0,3 mm da parede do porta-fusível e o disco do C1 quase
   encostado no R6. Outras duas, iguais às da PCB de fábrica, aceitam o TVS D1 em pé: ele passa por baixo da borda da
   placa do TJA1050 (a 10,8 mm) e fica a uns 0,4 mm do laço do TP4.
@@ -108,6 +109,13 @@ embaixo do ESP32: anodo em (4, 11), ligado ao D34 por (5, 11); catodo em (4, 7),
 linha 6 (até a perna do R4 em (16, 3) na versão TJA1050; até a trilha de 3V3 da coluna 17 na SN65HVD230). Redes:
 `VBAT_DIV` (junção de R5, R6, C1 e R7) e `VBAT_ADC` (R7, D2 e D34). Motivo e conta no `../placa/README.md`,
 "[Proteção do D34](../placa/README.md#proteção-do-d34-r7-e-d2)".
+
+**Termômetros DS18B20 (J7 e R8, 26/12/2026, opcional):** nos mesmos furos da placa ilhada, nas duas versões. O J7
+(barra de 3 pinos) fica na linha 1, colunas 14 a 16, à direita do conector do LED: dados, GND e 3V3, cada um ligado ao
+pino do ESP32 logo abaixo pela face de cima (dados no D15). O R8 (4,7 kΩ, footprint de pernas a 7,62 mm) fica deitado
+embaixo do ESP32, de (12, 3) a (15, 3): recebe os dados pela linha 3, acima do RX (ou do CRX) da linha 4, e vai ao 3V3
+em (16, 3) (a perna do R4 na versão TJA1050; na SN65HVD230, uma trilha até o 3V3 do ESP32). Rede: `DS_DQ`. Ligação das
+pontas no `../placa/README.md`, "[Termômetros DS18B20](../placa/README.md#termômetros-ds18b20-opcional)".
 
 ## Encomenda (referência: [PCB Brasil](https://pcbbrasil.com.br/quote))
 

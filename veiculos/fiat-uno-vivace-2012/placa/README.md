@@ -9,6 +9,8 @@ Placa perfurada de ilhas soltas no tamanho padrão de 5 × 7 cm (18 × 24 furos,
 > **Acréscimo de 01/12/2026: D1, um TVS P6KE18A** entre o 12 V com fusível e o GND, em pé entre o RT8272 e o TJA1050 (catodo em **J06**, corpo sobre o anodo em **J05**). Ele protege a placa dos picos de tensão do carro; num pico grande, conduz e queima o fusível. Veja [Proteção contra picos](#proteção-contra-picos-d1-tvs). Os desenhos, o modelo 3D, a placa ilhada no KiCad e as PCBs de fábrica já estão com ele.
 >
 > **Acréscimo de 08/12/2026: proteção do D34**, o R7 (10 kΩ, em série entre a junção do divisor da bateria e o D34) e o D2 (1N4007, do D34 ao 3V3). Num pico, com o D1 grampeando em 25,2 V, a junção chega a 4,2 V, acima dos 3,3 V do pino. Peças do estoque. Veja [Proteção do D34](#proteção-do-d34-r7-e-d2) e, para a placa já soldada, o [retrofit](#retrofit-na-placa-já-soldada). Os desenhos, o modelo 3D, a placa ilhada no KiCad e as PCBs de fábrica já estão com eles.
+>
+> **Acréscimo de 26/12/2026: termômetros DS18B20 (opcional)**, para a temperatura de dentro e de fora do carro: um conector de 3 pinos na linha 1, à direita do conector do LED (**N24**, **O24** e **P24**: dados no D15, GND e 3V3), e o R8 (4,7 kΩ, dos dados ao 3V3) deitado embaixo do ESP32, de **L22** a **O22**. A caixa ganhou dois furos de 5,5 mm na parede direita para os cabos. Veja [Termômetros DS18B20](#termômetros-ds18b20-opcional). Os desenhos, o modelo 3D, a placa ilhada no KiCad e as PCBs de fábrica já estão com eles. O firmware, o app e o painel ainda não leem os sensores: entram quando eles chegarem.
 
 ## Peças da placa: essencial, recomendado e opcional
 
@@ -26,6 +28,7 @@ O app funciona só com o ELM327. Cada peça recomendada acrescenta informação 
 | Recomendado | TVS P6KE18A (D1) | A placa fica protegida só pelo fusível: um pico de tensão do carro pode passar dos 26 V máximos do RT8272. |
 | Recomendado | Pontos de teste (TP1 a TP4) | As medições com o multímetro precisam achar a perna certa de cada peça, com a placa montada. |
 | Opcional | LED tricolor | Sem o aviso visual na tampa; o LED azul do ESP32 continua. |
+| Opcional | Termômetros DS18B20 (2) e R8 4,7 kΩ | Sem a temperatura de dentro e de fora do carro; fica a do BMP180, que é a de dentro da caixa. |
 
 ## Desenho
 
@@ -93,6 +96,10 @@ Pontos principais da versão com o TJA1050 (– = coluna sem letra):
 | Conector do LSM6DS3 | SDA (12,16) = **L09**, SCL (13,16) = **M09**, GND (14,16) = **N09**, VCC (15,16) = **O09** |
 | Conector do BMP180 | SDA (12,17) = **L08**, SCL (13,17) = **M08**, GND (14,17) = **N08**, VCC (15,17) = **O08** |
 | Conector do LED | COM (8,1) = **H24**, R (10,1) = **J24**, G (11,1) = **K24**, B (12,1) = **L24** |
+| Conector dos DS18B20 | dados (14,1) = **N24**, GND (15,1) = **O24**, 3V3 (16,1) = **P24** |
+| R8 (4,7 kΩ, deitado, embaixo do ESP32) | (12,3) = **L22** → (15,3) = **O22** |
+| Dados dos DS18B20 (fio estanhado) | (14,1) = **N24** → (14,2) = **N23** (D15) → (14,3) = **N22** → (12,3) = **L22** |
+| R8 ao 3V3 (fio estanhado) | (15,3) = **O22** → (16,3) = **P22** (perna do R4); GND (15,1) = **O24** → (15,2) = **O23**; 3V3 (16,1) = **P24** → (16,2) = **P23** |
 | TP1 (12 V) | (11,23) = **K02** |
 | TP2 (5 V) | (16,14) = **P11** |
 | TP3 (GND) | (12,13) = **L12** |
@@ -129,6 +136,7 @@ Caixa para impressora 3D, em duas peças (base e tampa), gerada pelo [`caixa.py`
 | Abas para prender no carro | uma de cada lado, rente ao fundo, com 18,5 mm para fora: **furo de 4,5 mm** para parafuso M4 (89 mm entre os furos) e, mais na ponta, **fenda de 5,4 × 2,2 mm** para abraçadeira de nylon (tipo Hellermann) de até 5 mm de largura (104,2 mm entre as fendas). Dá para usar parafuso, abraçadeira ou os dois. Com as abas, a base mede 112 × 99,5 mm na mesa da impressora |
 | Abertura do USB (parede direita) | Janela de 13 × 9,3 mm (a 18,2 mm do fundo da base, com parede por cima desde que a caixa subiu), para o cabo de gravar ou recuperar o firmware sem abrir a caixa. Do lado de fora até o conector do ESP32 são uns 21 mm: o plugue precisa entrar isso |
 | Furo do cabo OBD | Redondo, de 5 mm, na parede direita, na mesma direção do cabo, com o centro no meio da altura (19,75 mm do fundo da base, metade dos 39,5 mm com a tampa) e a 80 mm da borda de cima. Trocou o rasgo com lingueta em 20/11/2026. A capa do cabo mede 5 mm (medida em 20/11): o furo fica justo, por escolha; se não passar na peça impressa, aumente `OBD_FURO_R` em `caixa.py` ou passe uma broca de 5 mm |
+| Furos dos DS18B20 (opcional) | Dois furos de 5,5 mm na parede direita, um em cima do outro (centros a 22,5 e 32 mm do fundo da base), a 9,5 mm da borda de cima, entre o canto e a janela do USB: um para cada cabo de termômetro (cerca de 4,5 mm). Sem os termômetros, feche com um tampão ou um ponto de cola quente |
 | Tampa | Fechada, sem furos: imprima em material transparente (PETG transparente ou natural) para ver os LEDs sem abrir. Por dentro, um suporte de 5,2 mm segura o LED tricolor |
 
 Como montar:
@@ -139,7 +147,8 @@ Como montar:
 4. **BMP180:** fica à direita da placa, mais embaixo, preso do mesmo jeito; o cabo faz o mesmo caminho. A pressão sai igual à de fora. A temperatura, porém, é a de dentro da caixa, com o calor do RT8272 e do ESP32: tende a ficar alguns graus acima da do carro.
 5. **Cabo OBD:** antes de soldar, passe a ponta com os fios soltos pelo furo de 5 mm da parede direita, de fora para dentro (o plugue fica do lado de fora). Os fios vão às ilhas da linha 24.
 6. **Tampa:** encaixe (a aba interna centraliza) e aperte os 4 parafusos. Para trocar o fusível, é só tirar a tampa: ele fica logo embaixo.
-7. **LED tricolor (opcional):** encaixe o LED de 5 mm de baixo para cima no suporte por dentro da tampa, até a aba encostar; o domo fica encostado na tampa, sem sair dela. Os fios descem na frente do conector da linha 1 e passam por baixo do LED. Sem o LED, a tampa transparente já mostra o LED azul do ESP32.
+7. **Termômetros DS18B20 (opcional):** passe os dois cabos pelos furos da parede direita, de fora para dentro, antes de emendar os fios no rabicho do conector (veja [Termômetros DS18B20](#termômetros-ds18b20-opcional)). Por dentro, os cabos correm por cima do LSM6DS3 até a emenda, rente à borda de cima da placa.
+8. **LED tricolor (opcional):** encaixe o LED de 5 mm de baixo para cima no suporte por dentro da tampa, até a aba encostar; o domo fica encostado na tampa, sem sair dela. Os fios descem na frente do conector da linha 1 e passam por baixo do LED. Sem o LED, a tampa transparente já mostra o LED azul do ESP32.
 
 > As alturas dos componentes são estimadas (veja [Modelo 3D](#modelo-3d)). Antes de imprimir, monte a placa e confira com o paquímetro que nada passe de **28 mm acima da face de cima da placa** (o ESP32 nas barras fêmea chega a uns 15,3 mm: barra de 8,3 + plástico dos pinos dele de 2,5 + placa de 1,5 + módulo WROOM de 3,0, medidos em 10/11/2026). Abaixo da placa, nada pode passar de 5 mm (os pinos das barras fêmea saem 3,2 mm).
 
@@ -157,6 +166,7 @@ Como montar:
 - **Conector do LSM6DS3 (acelerômetro e giroscópio):** outra barra de 4 pinos macho, na linha 16, colunas 12 a 15, logo acima da do BMP180, na mesma ordem: SDA, SCL, GND e VCC. É o mesmo barramento I2C: trilhas curtas por baixo ligam cada pino ao da linha 17 (o GND da coluna 14 já passa pelos dois). O módulo (13 × 18 mm, a mesma placa serve para LSM6DS3 ou BMI160) fica na ponta de um cabo de 4 fios, com a barra de 7 pinos virada para baixo, dentro da [caixa](#caixa-de-proteção), no canto de cima à direita. Ele tem regulador: o fio de 5 V vai no **VIN**. No próprio módulo, solde dois fios curtos: **CS no 3V3** (modo I2C) e **SA0 no GND** (endereço 0x6A, sem conflito com o 0x77 do BMP180). A fileira de 5 pinos (OCS, INT2, INT1, SCX, SDX) fica sem ligação por enquanto. Prenda o módulo firme (na caixa, no apoio do fundo, e a caixa firme no carro) para a força G e a inclinação saírem certas. O firmware 1.3 lê o sensor ([firmware](../../../firmware/esp32-can-listen/README.md#sensor-lsm6ds3-recomendado)) e o app aprende sozinho como ele está montado.
 - **Conector do GY-273 (magnetômetro, bússola):** terceira barra de 4 pinos macho, na linha 15, colunas 12 a 15, logo acima da do LSM6DS3, na mesma ordem: SDA, SCL, GND e VCC. Mesmo I2C e mesmos 5 V, por trilhas curtas até a linha 16 (o GND da coluna 14 passa pelos três). O módulo (13 × 18 mm) fica na ponta de um cabo de 4 fios, com a barra de 5 pinos virada para a placa e para baixo, dentro da [caixa](#caixa-de-proteção), entre o LSM6DS3 e o BMP180. Ele tem regulador: o fio de 5 V vai no **VCC**. O **DRDY** fica sem ligação. A placa vem serigrafada HMC5883L, mas o chip costuma ser o QMC5883L (marcado "DA 5883"); o firmware 1.5 acha sozinho qual é ([firmware](../../../firmware/esp32-can-listen/README.md#magnetômetro-recomendado-bússola)).
 - **Conector do LED tricolor (opcional):** barra de 5 pinos macho na linha 1, colunas 8 a 12, logo acima dos pinos do ESP32, cada um ligado ao de baixo por uma trilha curta: comum (8,1) no D18, (9,1) sem ligação (acima do D5), vermelho (10,1) no TX2, verde (11,1) no RX2 e azul (12,1) no D4. O firmware 1.4 põe o D18 em 3,3 V ou 0 V conforme o LED seja anodo ou catodo comum, então a ligação é a mesma para os dois tipos. Solde um resistor de 220 a 330 Ω em cada perna de cor e cubra com termorretrátil; o comum vai direto. Os fios encaixam no conector com conectores fêmea Dupont. Os sinais estão no [README do firmware](../../../firmware/esp32-can-listen/README.md#leds-de-estado).
+- **Conector dos termômetros DS18B20 (opcional):** barra de 3 pinos macho na linha 1, colunas 14 a 16, à direita do conector do LED, cada pino ligado ao de baixo por uma trilha curta: dados (14,1) no D15, GND (15,1) e 3V3 (16,1). O R8 (4,7 kΩ) fica deitado embaixo do ESP32, na linha 3, com as pernas a 3 furos: (12,3) recebe o D15 pela trilha (14,2) → (14,3) → (12,3) e (15,3) vai ao 3V3 pela perna do R4, em (16,3). Veja [Termômetros DS18B20](#termômetros-ds18b20-opcional).
 - **Cabo OBD:** cabo OBD2 **macho** com fios soltos (pigtail de 16 fios), que encaixa numa das fêmeas do cabo Y. Os quatro fios usados entram pela borda de baixo, à direita do suporte do fusível: 16 (11,24), 4 (12,24), 5 (13,24) e 14 (18,24). O fio do pino 6 (CAN-H) **não é ligado**: corte e isole com termorretrátil, porque o CANH da placa fica em 3,3 V pelo R4. Os outros 11 fios são cortados rente e isolados na boca da capa.
 
   | Pino | Função | Cor do fio (tabela do vendedor) | Furo |
@@ -171,6 +181,20 @@ Como montar:
 - **Placa perfurada:** 5 × 7 cm com 18 × 24 furos, o tamanho padrão mais comum. Uma de 4 × 6 cm não serve, porque as barras do ESP32 precisam de 15 colunas.
 
 Antes de ligar o ESP32, regule o RT8272 em **5,0 V** com o fio J3 ainda fora da placa.
+
+### Termômetros DS18B20 (opcional)
+
+Dois DS18B20 em ponta inox à prova d'água (6 × 50 mm, cabo de 1 m com 3 fios) medem a temperatura de dentro e de fora do carro. Eles dividem o mesmo pino (barramento 1-Wire): cada sensor tem um código próprio, gravado de fábrica, e o app pergunta uma vez qual é o de dentro e qual é o de fora. Precisão de ±0,5 °C, sem calibração, e o fio longo não estraga a leitura (é digital).
+
+- **Ligação:** os dois em paralelo no conector da linha 1: **amarelo** nos dados (14,1), **preto** no GND (15,1) e **vermelho** no 3V3 (16,1). O R8 (4,7 kΩ: amarelo, violeta, vermelho) liga os dados ao 3V3. Sem ele o barramento não funciona. Use os 3 fios: a alimentação "parasita", só com dados e GND, é instável com cabo longo.
+- **Rabicho:** emende os fios iguais das duas pontas (solda e termorretrátil) num pedaço de 3 fios com um conector fêmea Dupont de 3 vias, que encaixa no conector da placa. Passe os cabos pelos furos da caixa antes de emendar.
+- **D15:** é um pino de partida do ESP32, mas precisa estar em nível alto ao ligar, e o R8 já o mantém alto. A gravação pelo cabo USB não muda.
+- **Cabo do sensor de fora:** os 1 m de cabo não chegam ao para-choque. Emende uma extensão de 3 fios (2 a 3 m, de preferência par trançado ou cabo de alarme): com 4,7 kΩ e 3,3 V, o barramento aguenta bem uns 10 m no total.
+- **Onde montar:** o de fora atrás do para-choque dianteiro ou embaixo do retrovisor, longe do radiador e do escapamento, protegido do sol direto. O de dentro solto atrás do painel ou perto da saída de ar do teto, longe da caixa e do sol.
+- **Consumo:** parado, cerca de 1 µA cada; na leitura, uns 1,5 mA por menos de 1 s. Não pesa no descanso.
+- **Firmware, app e painel:** ainda não leem os sensores. A leitura entra numa versão do firmware quando eles chegarem, numa tarefa própria (a conversão leva 750 ms), sem atrapalhar a escuta.
+
+**Antes de ligar:** sem nada ligado, entre (14,1) e (16,1) o multímetro marca os 4,7 kΩ do R8; entre (14,1) e o GND, nada.
 
 ### Divisor da bateria
 
@@ -333,6 +357,7 @@ Com a USB ligada no computador ao mesmo tempo (o DevKit separa a USB do VIN por 
 | Conector do LSM6DS3 | SDA (12,16) · SCL (13,16) · GND (14,16) · VCC (15,16) |
 | Conector do GY-273 (bússola) | SDA (12,15) · SCL (13,15) · GND (14,15) · VCC (15,15) |
 | Conector do LED tricolor | comum (8,1) · sem ligação (9,1) · vermelho (10,1) · verde (11,1) · azul (12,1) |
+| Conector dos DS18B20 | dados (14,1) · GND (15,1) · 3V3 (16,1) |
 | Cabo OBD | 16 (11,24) · 4 (12,24) · 5 (13,24) · 14 (18,24) |
 
 **Trilhas de solda (lado de baixo)**
@@ -360,6 +385,7 @@ Com a USB ligada no computador ao mesmo tempo (o DevKit separa a USB do VIN por 
 | LSM6DS3 ligado ao BMP180 | SDA (12,16) – (12,17) · SCL (13,16) – (13,17) · 5 V (15,16) – (15,17) |
 | GY-273 ligado ao LSM6DS3 | SDA (12,15) – (12,16) · SCL (13,15) – (13,16) · 5 V (15,15) – (15,16). O GND (14,15) já está na trilha da coluna 14 |
 | LED tricolor ao ESP32 | (8,1) – (8,2) D18 · (10,1) – (10,2) TX2 · (11,1) – (11,2) RX2 · (12,1) – (12,2) D4 |
+| DS18B20 ao ESP32 e ao R8 | dados (14,1) – (14,2) D15 – (14,3) – (12,3) R8 · GND (15,1) – (15,2) · 3V3 (16,1) – (16,2) · R8 ao 3V3: (15,3) – (16,3) |
 
 As trilhas de 12 V (coluna 8) e de GND (coluna 9) correm lado a lado nas linhas 15 a 22, a de 12 V do OBD (11,24) fica ao lado da ilha do GND (12,24), a de GND da linha 22 corre ao lado da de RX da linha 21, as de GND (coluna 15) e 5 V (coluna 16) nas linhas 12 e 13, a de 5 V (coluna 2) passa ao lado do pino OUT− (1,20), que é GND, as de RX (coluna 17) e CANH (coluna 18) correm lado a lado nas linhas 17 a 21, e o CANH da linha 23 passa logo acima do CAN-L da linha 24, em (16,24) a (18,24): não pode haver solda unindo o CANH e o CAN-L. O SDA (12,17) e o SCL (13,17) ficam logo acima da trilha de 5 V da linha 18, e a solda do D25 (9,12) fica ao lado da trilha de GND (9,13). Confira com lupa e com o multímetro que não encostam.
 
@@ -376,6 +402,7 @@ As trilhas de 12 V (coluna 8) e de GND (coluna 9) correm lado a lado nas linhas 
 | C1 100 nF | (5,19) – (7,19) | junção do D34 → GND (filtro) |
 | R7 10 kΩ | (3,18) – (3,14) | junção → D34 ([proteção do D34](#proteção-do-d34-r7-e-d2)) |
 | D1 P6KE18A | (10,19) – (10,20), em pé | 12 V com fusível (catodo) → GND: [proteção contra picos](#proteção-contra-picos-d1-tvs) |
+| R8 4,7 kΩ | (12,3) – (15,3), pernas a 3 furos | dados dos DS18B20 (D15) → 3V3 ([termômetros DS18B20](#termômetros-ds18b20-opcional)) |
 | D2 1N4007 | (4,7) – (4,11), deitado | D34 (anodo) → 3V3 (catodo, a faixa): [proteção do D34](#proteção-do-d34-r7-e-d2) |
 
 **Fio isolado por cima da placa** (até 29/11/2026, o J1 e o J2 também iam por cima, embaixo do ESP32; viraram trilhas por baixo)

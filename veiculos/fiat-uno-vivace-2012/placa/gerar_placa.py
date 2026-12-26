@@ -254,6 +254,27 @@ if VARIANTE == 'sn65':
 else:
     BOTTOM_WIRES.append(('F6', ORG, [(4, 7), (4.5, 6.5), (15.5, 6.5), (15.5, 3.5), (16, 3)],
                          '3V3 → catodo do D2: da perna do R4 (16,3), por cima da trilha do RX da linha 4'))
+# Termômetros DS18B20 (opcional, 26/12/2026): temperatura de dentro e de fora do carro. Duas pontas inox à prova d'água
+# (6 x 50 mm, cabo de 1 m com 3 fios: vermelho no VCC, preto no GND, amarelo nos dados), em paralelo no mesmo barramento
+# 1-Wire. Conector de 3 pinos macho na linha 1, colunas 14 a 16, logo acima do D15, do GND e do 3V3 do ESP32 (trilha
+# de um furo cada), à direita do conector do LED. O D15 é pino de partida, mas precisa estar alto ao ligar: o R8 (4,7 kΩ,
+# dos dados ao 3V3) já o mantém alto e não atrapalha a gravação pelo cabo. O R8 fica deitado na linha 3, embaixo do
+# ESP32 (como o R1), com as pernas a 3 furos (7,62 mm): (12,3) recebe o D15 pela trilha (14,2) → (14,3) → (12,3), e
+# (15,3) vai ao 3V3 pela trilha (15,3) → (16,3), a perna do R4. As trilhas ficam acima da do RX da linha 4 (na versão
+# SN65HVD230, acima do F4, que corre entre as linhas 3 e 4).
+DS_PINS = {'DADOS': (14, 1), 'GND': (15, 1), '3V3': (16, 1)}
+DS_COL = {'DADOS': YEL, 'GND': BLK, '3V3': ORG}
+DS_ESP = {'DADOS': 'D15', 'GND': 'GND', '3V3': '3V3'}
+DS_FIO = {'DADOS': 'amarelo', 'GND': 'preto', '3V3': 'vermelho'}   # cor do fio na ponta do DS18B20
+DS_MODELO = 'DS18B20'
+RES += [('R8', (12, 3), (15, 3), 'dados dos DS18B20 (D15) → 3V3 (resistor de pull-up do 1-Wire)')]
+RES_VALOR['R8'] = ('4,7 kΩ', ['#f9a825', '#7b1fa2', '#d32f2f', '#c9a227'])   # amarelo, violeta, vermelho, ouro
+TRACKS += [(f'DS18B20 {n} ({DS_ESP[n]})', DS_COL[n], [(c, r), (c, r + 1)]) for n, (c, r) in DS_PINS.items()]
+TRACKS += [
+    ('DS18B20: D15 → R8', YEL, [(14, 2), (14, 3), (12, 3)]),
+    ('DS18B20: R8 → 3V3 (perna do R4)', ORG, [(15, 3), (16, 3)]),
+]
+ESP_USED['D15'] = YEL
 TRANS_COL = {'VCC': RED, 'TX': RED, 'RX': YEL, 'GND': BLK, '3V3': ORG, 'CTX': ORG, 'CRX': YEL, 'CANH': BLU, 'CANL': BLU}
 # RT8272 (HW-108): 21 x 21 mm, fileiras a cerca de 17,8 mm (7 furos), medido em 07/11/2026.
 # Soldado na placa por barra de pinos, com a bobina embaixo à direita: EN, IN-, IN+ na coluna 8 (linhas 14 a 16);
@@ -637,7 +658,20 @@ def led_header(s, labels):
         s.add(f'<rect x="{x - 0.4:.2f}" y="{y - 0.4:.2f}" width="0.8" height="0.8" fill="#d4af37"/>')
         n = nomes.get(cr, '–')
         s.text(x, y - 1.75, n, 0.8, LED_COL.get(n, '#757575'), weight='bold', bg=labels)
-    s.text(max(xs) + 2.0, y - 1.75, 'LED tricolor (opcional)', 0.85, '#5d4037', anchor='start', weight='bold', bg=True)
+    s.text(min(xs) - 2.0, y - 1.75, 'LED tricolor (opcional)', 0.85, '#5d4037', anchor='end', weight='bold', bg=True)   # à direita fica o conector dos DS18B20
+
+
+def ds_header(s, labels):
+    """Conector de 3 pinos dos termômetros DS18B20, na linha 1, à direita do conector do LED (só o contorno na etapa 1)."""
+    xs = [hp(c, r)[0] for c, r in DS_PINS.values()]
+    _, y = hp(*DS_PINS['DADOS'])
+    fill = 'none' if labels else '#212121'
+    s.add(f'<rect x="{min(xs) - 1.27:.2f}" y="{y - 1.27:.2f}" width="{max(xs) - min(xs) + P:.2f}" height="{P:.2f}" rx="0.3" fill="{fill}" stroke="#212121" stroke-width="0.35"/>')
+    for n, (c, r) in DS_PINS.items():
+        x, _ = hp(c, r)
+        s.add(f'<rect x="{x - 0.4:.2f}" y="{y - 0.4:.2f}" width="0.8" height="0.8" fill="#d4af37"/>')
+        s.text(x, y - 1.75, {'DADOS': 'DQ'}.get(n, n), 0.8, DS_COL[n] if n != 'DADOS' else '#b07d00', weight='bold', bg=labels)
+    s.text((min(xs) + max(xs)) / 2, y - 3.3, 'DS18B20 (opcional)', 0.85, '#5d4037', weight='bold', bg=True)
 
 
 def view_top(stage, scale):
@@ -684,6 +718,7 @@ def view_top(stage, scale):
         s.text(MX + 4.6 * P, hp(1, 14.5)[1], 'barras do RT8272', 1.15, '#0d47a1', bg=True)   # à direita do R7 (coluna 3)
         bmp_header(s, labels=True)
         led_header(s, labels=True)
+        ds_header(s, labels=True)
         fuse_footprint(s)
         test_points(s)
         s.text(hp(*FUSE_C)[0], hp(*FUSE_C)[1] + 3.3, f'suporte do fusível: alargar 2 furos para {FUSE_DRILL:.1f} mm'.replace('.', ','), 1.0, PUR, weight='bold', bg=True)
@@ -710,6 +745,7 @@ def view_top(stage, scale):
         bmp_header(s, labels=False)
         esp32_art(s)
         led_header(s, labels=False)
+        ds_header(s, labels=False)
         test_points(s)
         for pin, (c, r) in OBD_PADS.items():
             x, y = hp(c, r)
@@ -776,7 +812,7 @@ def view_bottom(scale):
         legs |= {a, b}
     for row in (2, 12):
         legs |= {(c, row) for c in range(2, 17)}
-    legs |= set(BUCK_PINS.values()) | set(TRANS_PINS.values()) | set(CAN_HOLES.values()) | set(BMP_PINS.values()) | set(LSM_PINS.values()) | set(MAG_PINS.values()) | set(LED_HEADER)
+    legs |= set(BUCK_PINS.values()) | set(TRANS_PINS.values()) | set(CAN_HOLES.values()) | set(BMP_PINS.values()) | set(LSM_PINS.values()) | set(MAG_PINS.values()) | set(LED_HEADER) | set(DS_PINS.values())
     legs |= {cr for _, _, cr, _, _ in TEST_POINTS}
     for c, r in legs:
         x, y = hp(c, r)
@@ -899,6 +935,7 @@ def schematic():
     s.text(136.5, 42, 'nos cabos, longe do calor', 1.5, '#5d4037')
     s.text(136.5, 76.5, 'CS no 3V3 e SA0 no GND, no módulo', 1.4, '#6a1b9a')
     battery_divider_schematic(s, line, dot)
+    ds18b20_schematic(s, line, dot)
     s.text(75, 1, 'Esquema de ligação (fora de escala)', 2.0, '#5d4037', weight='bold')
     return s.svg()
 
@@ -968,6 +1005,37 @@ def battery_divider_schematic(s, line, dot):
         s.add(f'<path d="M{xg - half},{yy} L{xg + half},{yy}" stroke="{BLK}" stroke-width="0.5"/>')
     s.text(xg + 3, y0 + 27.9, 'GND (pinos 4 e 5 do OBD)', 1.5, BLK, anchor='start', weight='bold')
     s.text(x0 + 27, y0 + 30.4, '12 V → 2,00 V no pino · até 18,6 V · consumo ≈ 0,1 mA', 1.4, '#5d4037')
+
+
+def ds18b20_schematic(s, line, dot):
+    """Quadro à parte, embaixo no meio: os dois DS18B20 em paralelo no D15, com o R8 (4,7 kΩ) dos dados ao 3V3."""
+    x0, y0 = 66, 77
+    s.add(f'<rect x="{x0 - 2}" y="{y0 - 2}" width="56" height="33" rx="1.5" fill="#fffdf2" stroke="#b07d00" stroke-width="0.35" stroke-dasharray="1 0.6"/>')
+    s.text(x0 + 26, y0 + 1.6, 'Termômetros DS18B20 (opcional)', 1.8, '#b07d00', weight='bold')
+    y3, yd, yg = y0 + 6, y0 + 14, y0 + 26   # 3V3, dados e GND
+    xr = x0 + 6
+    line([(x0, y3), (x0 + 50, y3)], ORG)
+    s.text(x0, y3 - 1.0, '3V3', 1.5, ORG, anchor='start', weight='bold')
+    line([(xr, y3), (xr, y3 + 1.2)], ORG)
+    s.add(f'<rect x="{xr - 1.2}" y="{y3 + 1.2}" width="2.4" height="5" fill="#fff" stroke="#8d6e63" stroke-width="0.4"/>')
+    s.text(xr + 2, y3 + 4.4, 'R8 4,7 kΩ', 1.5, '#5d4037', anchor='start')
+    line([(xr, y3 + 6.2), (xr, yd)], YEL)
+    dot(xr, y3, ORG)
+    line([(x0, yd), (x0 + 50, yd)], YEL)
+    dot(xr, yd, YEL)
+    s.text(x0, yd - 1.0, 'D15', 1.5, '#b07d00', anchor='start', weight='bold')
+    line([(x0, yg), (x0 + 50, yg)], BLK)
+    s.text(x0, yg + 2.2, 'GND', 1.5, BLK, anchor='start', weight='bold')
+    for k, rot in enumerate(('dentro', 'fora')):
+        bx_ = x0 + 20 + k * 17
+        s.add(f'<rect x="{bx_}" y="{yd + 3}" width="11" height="6" rx="0.8" fill="#eceff1" stroke="#455a64" stroke-width="0.4"/>')
+        s.text(bx_ + 5.5, yd + 5.6, 'DS18B20', 1.3, '#37474f', weight='bold')
+        s.text(bx_ + 5.5, yd + 7.9, rot, 1.3, '#37474f')
+        for dx, yy, col, lab in ((2, y3, ORG, 'VCC'), (5.5, yd, YEL, 'DQ'), (9, yg, BLK, 'GND')):
+            px = bx_ + dx
+            line([(px, yy), (px, yd + 3 if yy < yd + 3 else yd + 9)], col)
+            dot(px, yy, col)
+    s.text(x0 + 26, y0 + 30.4, 'fios da ponta: vermelho 3V3 · amarelo dados · preto GND', 1.4, '#5d4037')
 
 
 def sn65_schematic(s, line, dot, buck, esp, sn):
