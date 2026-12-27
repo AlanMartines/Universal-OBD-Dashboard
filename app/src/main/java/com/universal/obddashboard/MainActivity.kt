@@ -235,6 +235,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(CaptureBridge(this@MainActivity), "AndroidCapture")
             addJavascriptInterface(MaintenanceBridge(this@MainActivity), "AndroidMaintenance")
             addJavascriptInterface(FirmwareBridge(this@MainActivity), "AndroidFirmware")
+            addJavascriptInterface(com.universal.obddashboard.bridge.TpmsBridge(this@MainActivity), "AndroidTpms")
             loadUrl(APP_URL)
         }
 
@@ -421,6 +422,23 @@ class MainActivity : ComponentActivity() {
 
     // ---------------- Serialização para o painel web ----------------
 
+    /** state.tires da tela Pneus; null (a aba some) sem sensor pareado neste veículo. */
+    private fun tiresJson(now: Long): Any {
+        val c = AppSettings.tpmsConfig(this)
+        if (c.sensors.isEmpty()) return JSONObject.NULL
+        val wheels = JSONArray()
+        com.universal.obddashboard.tpms.TpmsState.wheels(c, com.universal.obddashboard.tpms.TpmsReadings::get, now).forEach { w ->
+            wheels.put(
+                JSONObject().put("pos", w.pos).put("kpa", w.kpa.orNull()).put("tempC", w.tempC.orNull())
+                    .put("battV", w.battV.orNull()).put("battPct", w.battPct ?: JSONObject.NULL)
+                    .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm),
+            )
+        }
+        return JSONObject().put("unit", c.unit)
+            .put("targetKpa", JSONObject().put("front", c.targetFrontKpa).put("rear", c.targetRearKpa))
+            .put("wheels", wheels)
+    }
+
     internal fun stateJson(s: DashboardState): JSONObject {
         val now = System.currentTimeMillis()
         val readings = JSONObject()
@@ -440,6 +458,7 @@ class MainActivity : ComponentActivity() {
             .put("statusMessage", s.statusMessage)
             .put("power", s.power.name)
             .put("readings", readings)
+            .put("tires", tiresJson(now))
             .put("readiness", readinessJson(Readiness.fromReadings(s.readings.mapValues { it.value.value })))
             .put(
                 "derived",

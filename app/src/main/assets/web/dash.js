@@ -1379,8 +1379,11 @@ window.Dash = (function () {
   function tireEval(w, target, other) {
     const notes = [];
     if (!w) return { level: 'off', text: 'Não pareado', cold: null, notes };
-    if (w.kpa == null || (w.ageMs != null && w.ageMs > TIRE.lostMs)) return { level: 'off', text: 'Sem sinal', cold: null, notes };
+    // Pareado e sem leitura ainda: o sensor só transmite rodando ou quando a pressão muda
+    if (w.kpa == null) return { level: 'off', text: 'Aguardando', cold: null, notes: ['transmite ao rodar ou quando a pressão muda'] };
     const cold = coldKpa(w.kpa, w.tempC);
+    // Leitura velha: mostra a última, apagada, e nunca como se fosse atual
+    if (w.ageMs != null && w.ageMs > TIRE.lostMs) return { level: 'off', text: 'Sem sinal', cold, stale: true, notes: ['última leitura ' + tireAge(w.ageMs)] };
     let level = 'ok';
     let text = 'Normal';
     if (target) {
@@ -1413,7 +1416,15 @@ window.Dash = (function () {
   const tiresWorst = (s) => (s && s.tires ? tiresEval(s).worst : null);
   /** Idade da leitura: agora, há N s, há N min. */
   const tireAge = (ms) => (ms == null ? '--' : ms < 10000 ? 'agora' : ms < 60000 ? 'há ' + Math.round(ms / 1000) + ' s' : 'há ' + Math.round(ms / 60000) + ' min');
-  const TIRE_STATE_ICON = '<svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" hidden>' + ICONS.tpms + '</svg>';
+  /** Um símbolo por estado, além da cor e do texto (daltonismo): certo, pneu com "!", triângulo e círculo tracejado. */
+  const TIRE_STATE_SVG = {
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    warn: ICONS.tpms,
+    bad: '<path d="M12 3.2L22 20.2H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.4v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    off: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.2 3"/>',
+  };
+  const TIRE_STATE_ICON = Object.keys(TIRE_STATE_SVG)
+    .map((k) => '<svg class="tp-ico" data-ico="' + k + '" viewBox="0 0 24 24" aria-hidden="true" hidden>' + TIRE_STATE_SVG[k] + '</svg>').join('');
 
   const tp = {
     markup() {
@@ -1422,6 +1433,7 @@ window.Dash = (function () {
             <h3>${label}</h3>
             <div class="tp-p"><b data-ui="tp${pos}P">--</b><small data-ui="tp${pos}U"></small></div>
             <p class="tp-state" data-ui="tp${pos}S">${TIRE_STATE_ICON}<span>--</span></p>
+            <p class="tp-target" data-ui="tp${pos}G"></p>
             <div class="tp-rows">
               <span><small>temperatura</small><i data-ui="tp${pos}T">--</i></span>
               <span><small>pilha</small><i data-ui="tp${pos}B">--</i></span>
@@ -1429,14 +1441,25 @@ window.Dash = (function () {
             </div>
             <p class="tp-note" data-ui="tp${pos}N"></p>
           </section>`;
-      const wheel = (pos, x, y) => `<rect class="tp-wheel" data-ui="tpW${pos}" x="${x}" y="${y}" width="17" height="40" rx="6"/>`;
+      // Roda: halo (só no alerta), pneu com a cor do estado e o aro por cima
+      const wheel = (pos, x, y) => `<g class="tp-w" data-ui="tpW${pos}">
+              <rect class="tp-halo" x="${x - 4}" y="${y - 4}" width="25" height="48" rx="9"/>
+              <rect class="tp-wheel" x="${x}" y="${y}" width="17" height="40" rx="6"/>
+              <rect class="tp-rim" x="${x + 4.5}" y="${y + 7}" width="8" height="26" rx="3"/>
+            </g>`;
       return `
         <div class="tp" data-ui="tp">
           <div class="tp-status" data-ui="tpStatus"></div>
           ${TIRE_POS.map(card).join('')}
           <svg class="tp-car" viewBox="0 0 120 230" role="img" aria-label="Carro visto de cima com os quatro pneus">
+            <defs>
+              <radialGradient id="tpShade" cx="50%" cy="50%" r="50%"><stop class="tp-shade-a" offset="0"/><stop class="tp-shade-b" offset="1"/></radialGradient>
+              <linearGradient id="tpSheen" x1="0" y1="0" x2="1" y2="0"><stop class="tp-sheen-a" offset="0"/><stop class="tp-sheen-b" offset=".45"/><stop class="tp-sheen-b" offset="1"/></linearGradient>
+            </defs>
+            <ellipse class="tp-shade" cx="60" cy="118" rx="58" ry="114"/>
             ${wheel('FL', 7, 38)}${wheel('FR', 96, 38)}${wheel('RL', 7, 156)}${wheel('RR', 96, 156)}
             <path class="tp-body" d="M60 6C36 6 22 14 21 34L19 104L20 196C21 214 34 224 60 224C86 224 99 214 100 196L101 104L99 34C98 14 84 6 60 6Z"/>
+            <path class="tp-sheen" d="M60 6C36 6 22 14 21 34L19 104L20 196C21 214 34 224 60 224C86 224 99 214 100 196L101 104L99 34C98 14 84 6 60 6Z"/>
             <path class="tp-glass" d="M30 76C38 66 82 66 90 76L86 102C72 97 48 97 34 102Z"/>
             <path class="tp-glass" d="M33 176C46 180 74 180 87 176L90 194C78 202 42 202 30 194Z"/>
             <path class="tp-line" d="M34 104L33 174M86 104L87 174M36 20C48 16 72 16 84 20"/>
@@ -1454,10 +1477,20 @@ window.Dash = (function () {
         ui['tp' + pos].dataset.state = e.level;
         ui['tpW' + pos].dataset.state = e.level;
         big(ui['tp' + pos + 'P'], fmt(e.cold));
+        ui['tp' + pos + 'P'].toggleAttribute('data-stale', !!e.stale);
         ui['tp' + pos + 'U'].textContent = e.cold == null ? '' : u[2];
         const st = ui['tp' + pos + 'S'];
         st.querySelector('span').textContent = e.text;
-        st.querySelector('.tp-ico').toggleAttribute('hidden', e.level !== 'warn' && e.level !== 'bad');
+        st.querySelectorAll('.tp-ico').forEach((ic) => ic.toggleAttribute('hidden', ic.dataset.ico !== e.level));
+        // Recomendada e a diferença (só com leitura atual)
+        const target = pos[0] === 'F' ? r.tg.front : r.tg.rear;
+        let goal = target ? 'alvo ' + fmt(target) : '';
+        if (goal && e.cold != null && !e.stale) {
+          const d = (e.cold - target) / u[0];
+          const step = Math.pow(10, -u[1]);
+          if (Math.abs(d) >= step / 2) goal += ' · ' + (d > 0 ? '+' : '−') + num(Math.abs(d), u[1]);
+        }
+        ui['tp' + pos + 'G'].textContent = goal ? goal + ' ' + u[2] : '';
         ui['tp' + pos + 'T'].textContent = w && w.tempC != null ? num(w.tempC) + ' °C' : '--';
         ui['tp' + pos + 'B'].textContent = !w ? '--' : w.battPct != null ? num(w.battPct) + ' %' : w.battV != null ? num(w.battV, 1) + ' V' : '--';
         const weak = !!w && ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct));
@@ -1472,8 +1505,11 @@ window.Dash = (function () {
       if (!r.paired) parts.push(['', 'Nenhum sensor pareado']);
       else {
         parts.push([r.paired < 4 ? 'warn' : '', 'Sensores ' + r.paired + '/4']);
-        if (r.worst === 'bad') parts.push(['bad', 'Pare e confira os pneus']);
-        else if (r.worst === 'warn') parts.push(['warn', 'Confira os pneus']);
+        // Diz qual pneu: com um só aviso, a roda e o estado; com mais, quantos
+        const alerts = r.list.filter((e) => e.level === 'bad' || e.level === 'warn');
+        const what = alerts.length === 1 ? alerts[0].label + ': ' + alerts[0].text.toLowerCase() : alerts.length + ' pneus com aviso';
+        if (r.worst === 'bad') parts.push(['bad', 'Pare e confira · ' + what]);
+        else if (r.worst === 'warn') parts.push(['warn', 'Confira · ' + what]);
         else if (r.list.every((e) => e.level === 'ok')) parts.push(['ok', 'Pressão em dia']);
       }
       const key = JSON.stringify(parts);

@@ -138,6 +138,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
     /** Bússola do celular: liga junto com o GPS em alta precisão (captura ativa). */
     private var phoneCompass: PhoneCompassSensor? = null
     private var phoneMotion: PhoneMotionSensor? = null
+    private var tpms: com.universal.obddashboard.tpms.TpmsScanner? = null
     /** Pré-diagnóstico: última gravação (relógio monotônico) e o estado de cada subsistema, que vai ao painel. */
     private var lastHealthSaveMono = 0L
     @Volatile private var healthLevels: Map<String, Double?> = emptyMap()
@@ -208,6 +209,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         closeRecorder()
         scope.cancel()
         stopLocationUpdates()
+        stopTpms()
         closeObdLinks()
         releaseWakeLock()
         AlertVoice.release()
@@ -241,6 +243,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             return
         }
         TelemetryHub.reset(loaded)
+        startTpms()
         idleTimeoutS = CapturePolicy.idleTimeoutS(AppSettings.idleTimeoutMin(this), loaded.profile.powerManagement.idleTimeoutS)
         lastGpsFixMono = SystemClock.elapsedRealtime()
         gpsLostSince = null
@@ -1271,6 +1274,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
 
     /** Sai do primeiro plano e termina o serviço; a tela volta a "Iniciar" já, sem esperar o onDestroy. */
     private fun finishService() {
+        stopTpms()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         isRunning = false
         isStopping = false
@@ -1471,6 +1475,27 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         location?.stop()
         location = null
         stopPhoneCompass()
+    }
+
+    /**
+     * Sensores TPMS de bico pareados neste veículo: escuta os anúncios durante a captura e guarda só os deles. Os
+     * sensores dos outros carros por perto são descartados aqui, sem gravar nada.
+     */
+    private fun startTpms() {
+        val config = AppSettings.tpmsConfig(this, Vehicles.selectedId(this))
+        com.universal.obddashboard.tpms.TpmsReadings.retain(config.sensors.map { it.id })
+        if (config.sensors.isEmpty() || tpms != null) return
+        val scanner = com.universal.obddashboard.tpms.TpmsScanner(this) { id, reading, rssi ->
+            if (config.posOf(id) != null) {
+                com.universal.obddashboard.tpms.TpmsReadings.put(id, com.universal.obddashboard.tpms.TpmsSample(reading, System.currentTimeMillis(), rssi))
+            }
+        }
+        if (scanner.start()) tpms = scanner else Log.w(TAG, "Busca dos sensores TPMS não iniciou (permissão ou Bluetooth)")
+    }
+
+    private fun stopTpms() {
+        tpms?.stop()
+        tpms = null
     }
 
     private fun startPhoneMotion() {

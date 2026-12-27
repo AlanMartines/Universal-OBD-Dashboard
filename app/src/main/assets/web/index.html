@@ -669,6 +669,40 @@
               <div id="companion-list" class="companion-list"></div>
               <p id="companion-result" class="small muted"></p>
             </div>
+            <div class="card form" id="tpms-card">
+              <span class="label">Pressão dos pneus (sensores TPMS de bico)</span>
+              <p class="muted small">Sensores Bluetooth que rosqueiam no bico (SYTPMS, TPMSII e ITPMS). O app só escuta o que eles anunciam e guarda só os deste carro; os dos carros por perto são ignorados. Com um sensor pareado, aparece a tela Pneus.</p>
+              <div class="tpms-grid">
+                <label>Unidade
+                  <select id="tpms-unit">
+                    <option value="psi">psi</option>
+                    <option value="bar">bar</option>
+                    <option value="kpa">kPa</option>
+                  </select>
+                </label>
+                <label><span>Calibragem dianteira, a frio (<span class="tpms-u">psi</span>)</span>
+                  <input id="tpms-front" type="number" inputmode="decimal" step="0.1" min="1">
+                </label>
+                <label><span>Calibragem traseira, a frio (<span class="tpms-u">psi</span>)</span>
+                  <input id="tpms-rear" type="number" inputmode="decimal" step="0.1" min="1">
+                </label>
+              </div>
+              <p class="muted small">Use a da etiqueta na porta do motorista ou do manual (carro com carga normal).</p>
+              <div class="row"><button id="tpms-save" class="btn btn-primary" type="button">Salvar calibragem</button></div>
+              <span class="label">Sensores</span>
+              <p class="muted small">Um por vez: toque em Parear da roda, rosqueie o sensor nela e espere (até 2 minutos). O sensor só transmite com pressão.</p>
+              <div id="tpms-list" class="companion-list"></div>
+              <div class="row" id="tpms-swap-row">
+                <label>Rodízio: trocar
+                  <select id="tpms-swap-a"></select>
+                </label>
+                <label>com
+                  <select id="tpms-swap-b"></select>
+                </label>
+                <button id="tpms-swap" class="btn" type="button">Trocar</button>
+              </div>
+              <p id="tpms-result" class="small" aria-live="polite"></p>
+            </div>
             <div class="card form" id="can-card" hidden>
               <span class="label">Escuta CAN (ESP32) deste veículo</span>
               <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta a rede do carro: ao adaptador, o app manda só a senha do Bluetooth (firmware 2.7 ou mais novo). Os sinais vêm do perfil do veículo.</p>
@@ -1347,6 +1381,7 @@
   <script src="app-firmware.js"></script>
   <script src="app-senha.js"></script>
   <script src="app-velocidade.js"></script>
+<script src="app-pneus.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

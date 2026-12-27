@@ -71,6 +71,7 @@ private const val KEY_ALERT_VOICE = "alert_voice"
     private const val KEY_CAN_ADAPTER = "can_adapter_names"
     /** Firmware do ESP32 do veículo (versão vista, atualização pelo app e a última tentativa), em JSON. */
     private const val KEY_ESP32_FIRMWARE = "esp32_firmware"
+    private const val KEY_TPMS = "tpms_config"
     /** Senha do Bluetooth da escuta (firmware 2.7), por veículo. É uma chave: fica fora do backup ([BACKUP_EXCLUDED_PREFIXES]). */
     private const val KEY_ESP32_SENHA = "esp32_senha"
     /** Última situação da senha dita pelo ESP32 ("padrao" ou "propria"), por veículo; vai no backup (não é a senha). */
@@ -254,6 +255,13 @@ private const val KEY_ALERT_VOICE = "alert_voice"
 
     fun setEsp32Firmware(context: Context, vehicleId: String, m: com.universal.obddashboard.can.ota.OtaMemory) =
         prefs(context).edit { putString(Vehicles.scopedKey(KEY_ESP32_FIRMWARE, vehicleId), m.encode()) }
+
+    /** Pressão dos pneus deste veículo (sensores pareados, unidade e calibragem); vai no backup. */
+    fun tpmsConfig(context: Context, vehicleId: String = vid(context)): com.universal.obddashboard.tpms.TpmsConfig =
+        com.universal.obddashboard.tpms.TpmsConfig.decode(prefs(context).getString(Vehicles.scopedKey(KEY_TPMS, vehicleId), null))
+
+    fun setTpmsConfig(context: Context, c: com.universal.obddashboard.tpms.TpmsConfig, vehicleId: String = vid(context)) =
+        prefs(context).edit { putString(Vehicles.scopedKey(KEY_TPMS, vehicleId), c.encode()) }
 
     /** Senha que o app manda ao ESP32 da escuta do veículo; a de fábrica ([EscutaSenha.PADRAO]) se nunca foi trocada. */
     fun esp32Senha(context: Context, vehicleId: String = vid(context)): String =

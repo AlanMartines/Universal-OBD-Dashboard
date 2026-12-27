@@ -23,6 +23,7 @@ class BridgeContractTest {
         "AndroidCapture" to CaptureBridge::class.java,
         "AndroidMaintenance" to MaintenanceBridge::class.java,
         "AndroidFirmware" to FirmwareBridge::class.java,
+        "AndroidTpms" to TpmsBridge::class.java,
     )
 
     private val web = File("src/main/assets/web")
