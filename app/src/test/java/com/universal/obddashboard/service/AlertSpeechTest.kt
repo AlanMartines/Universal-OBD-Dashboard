@@ -43,4 +43,12 @@ class AlertSpeechTest {
         assertEquals("Reserva estimada: 6,1 litros restantes.", AlertSpeech.spoken("Reserva estimada: 6.1 L restantes."))
         assertEquals("Reserva no painel do carro, FUEL piscando.", AlertSpeech.spoken("Reserva no painel do carro (FUEL piscando)."))
     }
+
+    @Test fun tirePressureUnitsAreSpokenInFull() {
+        assertEquals(
+            "Atenção. Pneu traseiro esquerdo com pressão baixa: 26,1 libras a frio, recomendada 30,0 libras.",
+            AlertSpeech.text(com.universal.obddashboard.obd.AlertLevel.WARNING, "Pneu traseiro esquerdo com pressão baixa: 26,1 psi a frio (recomendada 30,0 psi). Calibre assim que puder."),
+        )
+        assertEquals("190 quilopascais", AlertSpeech.spoken("190 kPa"))
+    }
 }

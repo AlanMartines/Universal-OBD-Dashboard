@@ -106,7 +106,9 @@ class TpmsBridge(private val activity: MainActivity) {
         if (pos !in TpmsConfig.POSITIONS) return "Roda inválida."
         if (TpmsDecoder.Format.entries.none { it.label == format }) return "Formato desconhecido."
         if (!TpmsPairing.validId(id)) return "Sensor inválido."
-        AppSettings.setTpmsConfig(activity, AppSettings.tpmsConfig(activity).pair(pos, id, format))
+        val c = AppSettings.tpmsConfig(activity).pair(pos, id, format)
+        AppSettings.setTpmsConfig(activity, c)
+        forgetOthers(c)
         return "ok"
     }
 
@@ -115,6 +117,7 @@ class TpmsBridge(private val activity: MainActivity) {
         val c = AppSettings.tpmsConfig(activity)
         c.sensorAt(pos)?.let { TpmsReadings.retain(c.sensors.filter { s -> s.pos != pos }.map { s -> s.id }) }
         AppSettings.setTpmsConfig(activity, c.unpair(pos))
+        forgetOthers(c.unpair(pos))
         return "ok"
     }
 
@@ -124,6 +127,14 @@ class TpmsBridge(private val activity: MainActivity) {
         if (a !in TpmsConfig.POSITIONS || b !in TpmsConfig.POSITIONS || a == b) return "Rodas inválidas."
         AppSettings.setTpmsConfig(activity, AppSettings.tpmsConfig(activity).swap(a, b))
         return "ok"
+    }
+
+    /** O histórico (vazamento lento) de quem saiu da configuração é apagado; um sensor novo começa do zero. */
+    private fun forgetOthers(c: TpmsConfig) {
+        val vid = com.universal.obddashboard.Vehicles.selectedId(activity)
+        val t = com.universal.obddashboard.tpms.TpmsMonitor.trend(vid) { AppSettings.tpmsHistory(activity, vid) }
+        t.retain(c.sensors.map { it.id })
+        AppSettings.setTpmsHistory(activity, t.history(), vid)
     }
 
     private companion object {

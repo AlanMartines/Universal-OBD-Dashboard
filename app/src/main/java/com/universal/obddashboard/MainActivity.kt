@@ -427,11 +427,15 @@ class MainActivity : ComponentActivity() {
         val c = AppSettings.tpmsConfig(this)
         if (c.sensors.isEmpty()) return JSONObject.NULL
         val wheels = JSONArray()
+        val vid = Vehicles.selectedId(this)
+        val trend = com.universal.obddashboard.tpms.TpmsMonitor.trend(vid) { AppSettings.tpmsHistory(this, vid) }
         com.universal.obddashboard.tpms.TpmsState.wheels(c, com.universal.obddashboard.tpms.TpmsReadings::get, now).forEach { w ->
+            val (leak, loss) = com.universal.obddashboard.tpms.TpmsMonitor.leak(trend, c.sensorAt(w.pos)!!.id, now)
             wheels.put(
                 JSONObject().put("pos", w.pos).put("kpa", w.kpa.orNull()).put("tempC", w.tempC.orNull())
                     .put("battV", w.battV.orNull()).put("battPct", w.battPct ?: JSONObject.NULL)
-                    .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm),
+                    .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm)
+                    .put("leak", leak).put("lossKpaDay", loss.orNull()),
             )
         }
         return JSONObject().put("unit", c.unit)

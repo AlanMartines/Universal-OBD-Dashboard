@@ -47,6 +47,8 @@ object AlertSpeech {
         s = s.replace(Regex("(\\d)\\s*L/h\\b"), "$1 litros por hora")
         s = s.replace(Regex("(\\d)\\s*L\\b"), "$1 litros")
         s = s.replace(Regex("(\\d)\\s*V\\b"), "$1 volts")
+        s = s.replace(Regex("(\\d)\\s*psi\\b"), "$1 libras")
+        s = s.replace(Regex("(\\d)\\s*kPa\\b"), "$1 quilopascais")
         s = s.replace(Regex("(\\d)\\s*%"), "$1 por cento")
         s = s.replace(Regex("\\bRPM\\b", RegexOption.IGNORE_CASE), "rotações por minuto")
         s = s.replace("±", " mais ou menos ")

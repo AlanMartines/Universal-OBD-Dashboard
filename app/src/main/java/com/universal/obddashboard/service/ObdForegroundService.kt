@@ -139,6 +139,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
     private var phoneCompass: PhoneCompassSensor? = null
     private var phoneMotion: PhoneMotionSensor? = null
     private var tpms: com.universal.obddashboard.tpms.TpmsScanner? = null
+    private var tpmsConfig: com.universal.obddashboard.tpms.TpmsConfig? = null
     /** Pré-diagnóstico: última gravação (relógio monotônico) e o estado de cada subsistema, que vai ao painel. */
     private var lastHealthSaveMono = 0L
     @Volatile private var healthLevels: Map<String, Double?> = emptyMap()
@@ -601,17 +602,18 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 saveHealth(loaded, TelemetryHub.state.value)
             }
             val gpsAlert = gpsLostAlert(loaded, state, now, mono)
+            val (tireAlerts, tireRaised) = tpmsAlerts(now)
             TelemetryHub.update {
-                it.copy(derived = result.derived, alerts = result.alerts + listOfNotNull(gpsAlert), tripDistanceKm = trip?.distanceKm ?: 0.0)
+                it.copy(derived = result.derived, alerts = result.alerts + listOfNotNull(gpsAlert) + tireAlerts, tripDistanceKm = trip?.distanceKm ?: 0.0)
             }
-            result.newlyRaised.forEach { a ->
+            (result.newlyRaised + tireRaised).forEach { a ->
                 recorder?.event("alert") {
                     put("id", a.id)
                     put("level", a.level.name)
                     put("message", a.message)
                 }
             }
-            result.newlyRaised.filter { it.notify && it.level != AlertLevel.INFO }.forEach { notifyAlert(it) }
+            (result.newlyRaised + tireRaised).filter { it.notify && it.level != AlertLevel.INFO }.forEach { notifyAlert(it) }
             powerTick(loaded, state, now)
         }
     }
@@ -1482,15 +1484,42 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
      * sensores dos outros carros por perto são descartados aqui, sem gravar nada.
      */
     private fun startTpms() {
-        val config = AppSettings.tpmsConfig(this, Vehicles.selectedId(this))
-        com.universal.obddashboard.tpms.TpmsReadings.retain(config.sensors.map { it.id })
+        val vid = Vehicles.selectedId(this)
+        val config = AppSettings.tpmsConfig(this, vid)
+        tpmsConfig = config
+        val ids = config.sensors.map { it.id }
+        com.universal.obddashboard.tpms.TpmsReadings.retain(ids)
+        val trend = com.universal.obddashboard.tpms.TpmsMonitor.trend(vid) { AppSettings.tpmsHistory(this, vid) }
+        trend.retain(ids)
+        trend.startCapture()
+        val startedAt = System.currentTimeMillis()
+        com.universal.obddashboard.tpms.TpmsMonitor.captureStartedAt = startedAt
         if (config.sensors.isEmpty() || tpms != null) return
         val scanner = com.universal.obddashboard.tpms.TpmsScanner(this) { id, reading, rssi ->
             if (config.posOf(id) != null) {
-                com.universal.obddashboard.tpms.TpmsReadings.put(id, com.universal.obddashboard.tpms.TpmsSample(reading, System.currentTimeMillis(), rssi))
+                val now = System.currentTimeMillis()
+                com.universal.obddashboard.tpms.TpmsReadings.put(id, com.universal.obddashboard.tpms.TpmsSample(reading, now, rssi))
+                val cold = com.universal.obddashboard.tpms.TireRules.coldKpa(reading.kpa, reading.tempC)
+                if (trend.onReading(id, cold, now, startedAt)) AppSettings.setTpmsHistory(this, trend.history(), vid)
             }
         }
         if (scanner.start()) tpms = scanner else Log.w(TAG, "Busca dos sensores TPMS não iniciou (permissão ou Bluetooth)")
+    }
+
+    /** Avisos dos pneus (1×/s, com os demais): um por roda, com voz e notificação como os do perfil. */
+    private fun tpmsAlerts(now: Long): Pair<List<ActiveAlert>, List<ActiveAlert>> {
+        val config = tpmsConfig ?: return emptyList<ActiveAlert>() to emptyList()
+        if (config.sensors.isEmpty()) return emptyList<ActiveAlert>() to emptyList()
+        val m = com.universal.obddashboard.tpms.TpmsMonitor
+        val trend = m.trend(vehicleId) { AppSettings.tpmsHistory(this, vehicleId) }
+        val captureMs = now - m.captureStartedAt
+        val verdicts = com.universal.obddashboard.tpms.TpmsState.wheels(config, com.universal.obddashboard.tpms.TpmsReadings::get, now).associate { w ->
+            val id = config.sensorAt(w.pos)!!.id
+            val target = if (w.pos[0] == 'F') config.targetFrontKpa else config.targetRearKpa
+            val slow = trend.lossKpaPerDay(id, now)?.takeIf { trend.slowLeak(id, now) }
+            w.pos to m.alerts.verdict(w.pos, w, target, config.unit, trend.fastDrop(id), slow, captureMs)
+        }
+        return m.alerts.evaluate(verdicts, now)
     }
 
     private fun stopTpms() {

@@ -138,7 +138,7 @@ window.ObdSim = (function () {
     };
 
     // Pneus (sensores TPMS): aquecem rodando; a pressão medida sobe com a temperatura e a fria fica igual.
-    // Traseiro esquerdo baixo e traseiro direito com a pilha fraca, para ver os estados.
+    // Traseiro esquerdo baixo e perdendo ar devagar e traseiro direito com a pilha fraca, para ver os estados.
     const tireC = 24 + 16 * (1 - Math.exp(-v.tripKm / 8));
     const hot = (coldKpa, c) => (coldKpa + 101.325) * (c + 273.15) / 293.15 - 101.325;
     const tires = {
@@ -146,7 +146,7 @@ window.ObdSim = (function () {
       wheels: [
         { pos: 'FL', kpa: hot(210, tireC), tempC: Math.round(tireC), battV: 3.0, battPct: 92, ageMs: 4000 },
         { pos: 'FR', kpa: hot(205, tireC + 1), tempC: Math.round(tireC + 1), battV: 2.9, battPct: 86, ageMs: 21000 },
-        { pos: 'RL', kpa: hot(178, tireC - 2), tempC: Math.round(tireC - 2), battV: 2.9, battPct: 80, ageMs: 7000 },
+        { pos: 'RL', kpa: hot(178, tireC - 2), tempC: Math.round(tireC - 2), battV: 2.9, battPct: 80, ageMs: 7000, leak: true, lossKpaDay: 2.1 },
         { pos: 'RR', kpa: hot(207, tireC - 1), tempC: Math.round(tireC - 1), battV: 2.4, battPct: 14, ageMs: 160000 },
       ],
     };

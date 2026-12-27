@@ -16,6 +16,10 @@
       "text": "o app escuta, durante a captura, os anúncios dos sensores SYTPMS (como o B6T), TPMSII e ITPMS, com filtros (funciona com a tela apagada), e guarda só os sensores pareados deste carro; os dos carros por perto são descartados sem gravar. Em Ajustes → Conexões → Pressão dos pneus: unidade (psi, bar ou kPa), calibragem a frio dianteira e traseira, pareamento por roda (um sensor por vez, até 2 minutos, fica o de sinal mais forte e só grava depois de confirmar), remover e rodízio. Tudo vai no backup."
      },
      {
+      "title": "Avisos dos pneus e vazamento lento (app)",
+      "text": "durante a captura, cada pneu com problema gera um aviso falado e uma notificação, com os mesmos limites da tela: muito baixo e quente (críticos), perdendo ar, baixa, alta e sensor sem sinal há 15 min (atenção); pilha fraca só aparece na tela. O aviso precisa durar 30 s, e piorar (de baixa para muito baixa) avisa de novo. Vazamento rápido: a pressão a frio cair 2 psi ou mais em 30 min. Vazamento lento: pela pressão a frio do começo de cada captura ao longo dos dias (4 pontos em 3 dias ou mais), perder 0,2 psi por dia ou mais; calibrar recomeça a conta. A tela mostra a perda por dia. A voz lê psi como \"libras\"."
+     },
+     {
       "title": "Termômetros DS18B20 na placa (opcional)",
       "text": "conector de 3 pinos na linha 1, à direita do conector do LED (dados no D15, GND e 3V3), e o R8 de 4,7 kΩ embaixo do ESP32, para duas pontas inox à prova d'água (dentro e fora do carro) no mesmo barramento 1-Wire. Estão nos desenhos, no esquema, no modelo 3D (com as pontas e os cabos), na placa ilhada no KiCad e nas duas PCBs de fábrica, com ERC e DRC zerados. A caixa ganhou dois furos de 5,5 mm na parede direita para os cabos. O firmware, o app e o painel passam a ler os sensores quando eles chegarem."
      }

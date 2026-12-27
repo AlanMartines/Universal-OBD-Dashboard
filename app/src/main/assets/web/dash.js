@@ -1349,7 +1349,7 @@ window.Dash = (function () {
    * visto de cima com as rodas coloridas pelo estado e um cartão por pneu (pressão a frio, estado escrito, temperatura,
    * pilha e idade da leitura). O app manda state.tires:
    *   { unit: 'psi'|'bar'|'kpa', targetKpa: { front, rear },
-   *     wheels: [{ pos: 'FL'|'FR'|'RL'|'RR', kpa, tempC, battV, battPct, ageMs, leak }] }
+   *     wheels: [{ pos: 'FL'|'FR'|'RL'|'RR', kpa, tempC, battV, battPct, ageMs, leak, lossKpaDay }] }
    * kpa é a pressão manométrica medida (quente). A tela mostra a pressão a frio, corrigida a 20 °C pela lei dos gases
    * (sobre a pressão absoluta), e compara com a recomendada a frio. Sem state.tires, a aba Pneus some.
    */
@@ -1498,6 +1498,12 @@ window.Dash = (function () {
         ui['tp' + pos + 'A'].textContent = w ? tireAge(w.ageMs) : '--';
         const notes = e.notes.slice();
         if (e.cold != null && w && Math.abs(w.kpa - e.cold) >= TIRE.hotGapKpa) notes.unshift('medida ' + fmt(w.kpa) + ' ' + u[2] + ' a ' + num(w.tempC) + ' °C');
+        // Vazamento lento: o app calcula a perda por dia pelas leituras frias dos últimos dias
+        if (w && w.leak && w.lossKpaDay != null && !e.stale) {
+          const i = notes.indexOf('perdendo ar');
+          if (i >= 0) notes.splice(i, 1);
+          notes.unshift('perdendo ' + num(w.lossKpaDay / u[0], u[1]) + ' ' + u[2] + '/dia');
+        }
         ui['tp' + pos + 'N'].textContent = notes.join(' · ');
       });
       // Estado no topo: quantos sensores e o pior pneu
