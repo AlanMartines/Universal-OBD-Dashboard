@@ -97,7 +97,7 @@ window.Dash = (function () {
     leaf: '<path d="M17.4 2C20.2 4.8 20.6 10.4 16.6 13.3C14.3 15 10.7 15.2 7.8 16.2C5.4 17 3.5 19.4 2.4 22.6C2.7 18.6 4.6 15.8 7.9 14.4C10.9 13.3 14 13.5 15.9 11.8C18.2 9.7 18.4 5.9 16.6 3.1Z"/><path d="M17.4 2C13.6 3.3 10 3.4 7.6 5.5C6.1 6.8 4.9 8.6 4.4 10.6C5.5 9 7 7.8 8.7 7C11.4 5.7 14.5 5.4 16.6 3.1Z"/><path d="M15.2 7.4C14 10 11.7 10.9 9.3 12C6.9 13.1 5 14.9 3.8 17.6C5.5 15.9 7.4 14.8 9.8 13.9C12.6 12.8 14.8 10.6 15.2 7.4Z"/>',
     beam: '<path d="M11.5 5.5C7.4 5.5 4.5 8.4 4.5 12s2.9 6.5 7 6.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 7.5l6 1.6M14.5 11.2l6 1.6M14.5 14.9l6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     ac: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4M4.4 11l3.3.9-.9 3.3M19.6 13l-3.3-.9.9-3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
-    defog: '<path d="M3.5 9.5h17l-2 9h-13z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 7.5c-1-1 1-2 0-3M12 7.5c-1-1 1-2 0-3M15.5 7.5c-1-1 1-2 0-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    defog: '<rect x="2.6" y="2.6" width="18.8" height="13" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8M12.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8M17.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.6 6.4l4.3 2.5-2.6 2.6zM9.6 6.4l4.3 2.5-2.6 2.6zM14.6 6.4l4.3 2.5-2.6 2.6z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
     alert: '<path d="M12 3.5 21.5 20h-19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.3v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     fuel: '<path d="M4.5 20V5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1V20M3 20h12M7 8.5h4M13.5 10.5h2a1 1 0 0 1 1 1v5a1.5 1.5 0 0 0 3 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
   };
@@ -1618,7 +1618,7 @@ window.Dash = (function () {
     const can = (key, on) => { const v = reading(key); setLight(key === 'lights' ? 'beam' : key, v != null && v >= 1 ? on : null, false, v == null); };
     can('lights', 'ok');
     can('ac', 'info');
-    can('defog', 'info');
+    can('defog', 'heat');
     const top = (s.alerts || []).find((a) => a.level !== 'INFO');
     setLight('alert', top ? (top.level === 'CRITICAL' ? 'bad' : 'warn') : null);
 

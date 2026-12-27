@@ -17,7 +17,7 @@
 /* ---------- Tokens ---------- */
 .cluster[data-scheme="night"] {
   --c-bg: #000000; --c-line: #1c2127; --c-text: #f2f5f8; --c-muted: #7a8693;
-  --c-accent: #6fd3ff; --c-seg-off: #14181d; --c-ok: #33d17a; --c-warn: #ffb21e; --c-bad: #ff3b3b;
+  --c-accent: #6fd3ff; --c-seg-off: #14181d; --c-ok: #33d17a; --c-warn: #ffb21e; --c-bad: #ff3b3b; --c-heat: #ffaa00;
   --c-ring: #1d2126; --c-fill-a: #f4f6f8; --c-fill-b: #737b85; --c-glow: rgba(88, 214, 255, .55);
 }
 /* À noite, mostradores mais escuros (Ajustes → Painel e alertas → Aparência): só o brilho, as cores ficam as mesmas. A faixa
@@ -25,7 +25,7 @@
 .cluster.night-dim > :not(.cl-alert) { filter: brightness(var(--night-dim, 1)); }
 .cluster[data-scheme="day"] {
   --c-bg: #f3f5f7; --c-line: #d2d8df; --c-text: #090c0f; --c-muted: #56616d;
-  --c-accent: #0072ad; --c-seg-off: #dce1e7; --c-ok: #11854a; --c-warn: #a96400; --c-bad: #cf1515;
+  --c-accent: #0072ad; --c-seg-off: #dce1e7; --c-ok: #11854a; --c-warn: #a96400; --c-bad: #cf1515; --c-heat: #b36a00;
   --c-ring: #d3d8de; --c-fill-a: #20252b; --c-fill-b: #6c737c; --c-glow: transparent;
 }
 .cluster[data-look="capsule"][data-scheme="night"] { --c-line: #4a5059; --c-accent: #e8ebee; --c-ring: #1b1f23; --c-cap-ok: #8fbf32; --c-cap-hot: #d0161d; }
@@ -118,6 +118,8 @@
 .cl-light:not([data-on]) { color: var(--c-muted); opacity: .4; }
 .cl-light[data-on="ok"] { color: var(--c-ok); }
 .cl-light[data-on="info"] { color: var(--c-accent); }
+/* Desembaçador: laranja de aquecimento (#ffaa00), como no painel do carro (a cor de destaque é branca em alguns temas) */
+.cl-light[data-on="heat"] { color: var(--c-heat); }
 .cl-light[data-on="warn"] { color: var(--c-warn); }
 .cl-light[data-on="bad"] { color: var(--c-bad); }
 .cl-light[data-blink] { animation: cl-flash 1s steps(2, start) infinite; }
