@@ -42,6 +42,7 @@
   var lastTs = 0;
   var lastDtcs = [];
   var lastAlerts = [];
+  var lastTires = null;
   var lastGps = null;
   var metaKey = '';
   var saved = {};
@@ -124,6 +125,8 @@
       totalKm: typeof readings['app.odometer_km'] === 'number' ? readings['app.odometer_km'] : typeof readings.odometer_km === 'number' ? readings.odometer_km : null,
       // Indicador de economia (folha): só com o carro enviando
       computer: { ecoBand: fresh && typeof readings['pc.ecoBand'] === 'number' ? readings['pc.ecoBand'] : null },
+      // Pneus (TPMS): só a leitura ao vivo traz; a tela Pneus mostra "sem leitura" quando o carro para de enviar
+      tires: fresh ? lastTires : null,
     });
   }
 
@@ -148,6 +151,7 @@
     if (Array.isArray(sample.alerts)) {
       lastAlerts = sample.alerts.filter(function (a) { return a && (a.level === 'WARNING' || a.level === 'CRITICAL') && typeof a.message === 'string'; });
     }
+    if (sample.tires && Array.isArray(sample.tires.wheels)) lastTires = sample.tires;
     lastGps = sample.gps && typeof sample.gps.speedKmh === 'number' ? { speedKmh: sample.gps.speedKmh, accuracyM: 5, ageMs: 0 } : null;
     var meta = metaFrom();
     var key = JSON.stringify(meta);
@@ -292,6 +296,7 @@
       });
       lastDtcs = Array.isArray(a.dtcs) ? a.dtcs : [];
       lastAlerts = [];
+      lastTires = null;
       var speedNow = typeof readings.speed === 'number' ? readings.speed : 0;
       var lphNow = typeof derived.fuelLph === 'number' ? derived.fuelLph : 0;
       var dtH = k > 0 ? (replay.t - a.ms) / 3600000 : 0;

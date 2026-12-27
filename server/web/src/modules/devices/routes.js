@@ -1,6 +1,7 @@
 import { ago } from '../account/user-agent.js';
 import { buildAdapterStatus, vehicleYearLabel } from './adapter-status.js';
 import { appHealth, buildHealth, stateSummary } from './health.js';
+import { buildTires } from './tires.js';
 import { readinessView } from './readiness.js';
 import { buildResumo } from './resumo.js';
 import { buildDriving, buildPerformance } from './driving.js';
@@ -262,6 +263,8 @@ export default function devicesRoutes(app, {
       : await api(request, 'GET', `/internal/devices/${data.device.id}/shares`).then((r) => r.links).catch(() => null);
     // Quadro Desempenho (corridas medidas pelo app): extra; sem ele, a página abre sem o quadro.
     const performance = buildPerformance(await api(request, 'GET', `/internal/devices/${data.device.id}/performance`).catch(() => null));
+    // Pneus (TPMS): extra; sem sensores pareados ou com a API antiga, a aba não aparece.
+    const tires = buildTires(await api(request, 'GET', `/internal/devices/${data.device.id}/tires`).catch(() => null));
     const health = buildHealth(healthData.days, { ...healthData, limits: data.device.dashLimits, metrics: data.latest?.metrics });
     const months = Object.entries(fuel.summary.costByMonth);
     const lastMonth = months.length ? months[months.length - 1] : null;
@@ -298,6 +301,8 @@ export default function devicesRoutes(app, {
       health,
       healthJson: JSON.stringify(health.chart),
       appHealth: health.state ? [] : appHealth(data.latest?.metrics),
+      tires,
+      tiresJson: tires ? JSON.stringify(tires.chart) : null,
       adapter,
       vehicleYear,
       maintenance: buildMaintenance(maintenance),
@@ -312,7 +317,7 @@ export default function devicesRoutes(app, {
       lastValidJson: JSON.stringify(data.lastValid ?? {}),
       limitsJson: JSON.stringify(data.device.dashLimits),
       ...DEVICE_ASSETS,
-      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/comparativo-texto.js', '/modules/devices/resumo.js', '/modules/devices/health.js', '/modules/devices/maintenance.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
+      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/comparativo-texto.js', '/modules/devices/resumo.js', '/modules/devices/health.js', '/modules/devices/tires.js', '/modules/devices/maintenance.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
       pageModules: data.locationAllowed ? ['/modules/devices/route.js'] : [],
       pageCss: ['/modules/devices/devices.css', ...(data.locationAllowed ? ['/vendor/maplibre/maplibre-gl.css'] : [])],
       locationAllowed: data.locationAllowed,

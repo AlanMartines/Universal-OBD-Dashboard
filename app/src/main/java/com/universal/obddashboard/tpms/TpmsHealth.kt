@@ -29,7 +29,11 @@ object TireRules {
 
 /** Pontos da pressão a frio de um sensor ao longo dos dias, guardados nos ajustes do veículo (vão no backup). */
 @Serializable
-data class TpmsHistory(val points: Map<String, List<List<Double>>> = emptyMap()) {
+data class TpmsHistory(
+    val points: Map<String, List<List<Double>>> = emptyMap(),
+    /** Por sensor: [início do dia local (ms), menor e maior pressão a frio do dia (kPa)], até 30 dias (minigráfico). */
+    val daily: Map<String, List<List<Double>>> = emptyMap(),
+) {
     fun encode(): String = JSON.encodeToString(serializer(), this)
 
     companion object {
@@ -50,15 +54,50 @@ class TpmsTrend(history: TpmsHistory = TpmsHistory()) {
     data class Point(val t: Long, val kpa: Double)
 
     private val days = HashMap<String, MutableList<Point>>()
+    /** Dia local → [menor, maior] pressão a frio, por sensor. */
+    private val daily = HashMap<String, java.util.TreeMap<Long, DoubleArray>>()
     private val recent = HashMap<String, ArrayDeque<Point>>()
     private val sampledThisCapture = HashSet<String>()
 
     init {
         history.points.forEach { (id, list) -> days[id.uppercase()] = list.filter { it.size == 2 }.map { Point(it[0].toLong(), it[1]) }.toMutableList() }
+        history.daily.forEach { (id, list) ->
+            val m = java.util.TreeMap<Long, DoubleArray>()
+            list.filter { it.size == 3 }.forEach { m[it[0].toLong()] = doubleArrayOf(it[1], it[2]) }
+            daily[id.uppercase()] = m
+        }
     }
 
     @Synchronized
-    fun history(): TpmsHistory = TpmsHistory(days.mapValues { (_, l) -> l.map { listOf(it.t.toDouble(), it.kpa) } })
+    fun history(): TpmsHistory = TpmsHistory(
+        days.mapValues { (_, l) -> l.map { listOf(it.t.toDouble(), it.kpa) } },
+        daily.mapValues { (_, m) -> m.map { (d, v) -> listOf(d.toDouble(), v[0], v[1]) } },
+    )
+
+    /**
+     * Menor e maior pressão a frio do dia local ([dayStart]). @return true se abriu um dia novo (para gravar logo; no
+     * mesmo dia, quem chama grava de tempos em tempos).
+     */
+    @Synchronized
+    fun onDaily(id: String, coldKpa: Double, dayStart: Long): Boolean {
+        val m = daily.getOrPut(id.uppercase()) { java.util.TreeMap() }
+        val v = m[dayStart]
+        if (v != null) {
+            v[0] = minOf(v[0], coldKpa)
+            v[1] = maxOf(v[1], coldKpa)
+            return false
+        }
+        m[dayStart] = doubleArrayOf(coldKpa, coldKpa)
+        while (m.size > DAILY_DAYS) m.remove(m.firstKey())
+        return true
+    }
+
+    /** Menor pressão a frio de cada um dos últimos [n] dias (o mais antigo primeiro; null no dia sem leitura). */
+    @Synchronized
+    fun spark(id: String, today: Long, n: Int = 7): List<Double?> {
+        val m = daily[id.uppercase()]
+        return (n - 1 downTo 0).map { k -> m?.get(dayBefore(today, k))?.get(0) }
+    }
 
     @Synchronized
     fun startCapture() {
@@ -70,6 +109,7 @@ class TpmsTrend(history: TpmsHistory = TpmsHistory()) {
     fun retain(ids: Collection<String>) {
         val keep = ids.map { it.uppercase() }.toSet()
         days.keys.retainAll(keep)
+        daily.keys.retainAll(keep)
         recent.keys.retainAll(keep)
     }
 
@@ -140,6 +180,13 @@ class TpmsTrend(history: TpmsHistory = TpmsHistory()) {
         const val SLOW_TOTAL_KPA = 6.9       // 1 psi
         const val FAST_WINDOW_MS = 30 * 60_000L
         const val FAST_KPA = 13.8            // 2 psi
+        const val DAILY_DAYS = 30
+
+        /** Início do dia local de [t] ([offsetMs] = fuso, com horário de verão). */
+        fun dayStart(t: Long, offsetMs: Int): Long = Math.floorDiv(t + offsetMs, 86_400_000L) * 86_400_000L - offsetMs
+
+        /** [k] dias antes de [today] (já um início de dia); o Brasil não tem horário de verão desde 2019. */
+        fun dayBefore(today: Long, k: Int): Long = today - k * 86_400_000L
     }
 }
 
@@ -240,6 +287,17 @@ object TpmsMonitor {
         val t = trend
         if (t != null && trendVehicle == vehicleId) return t
         return TpmsTrend(load()).also { trend = it; trendVehicle = vehicleId }
+    }
+
+    /** Retrato completo (com vazamento e minigráfico); null sem sensor pareado. */
+    fun snapshot(config: TpmsConfig, t: TpmsTrend, now: Long, today: Long): TiresSnapshot? {
+        if (config.sensors.isEmpty()) return null
+        val wheels = TpmsState.wheels(config, TpmsReadings::get, now).map { w ->
+            val id = config.sensorAt(w.pos)!!.id
+            val (leak, loss) = leak(t, id, now)
+            w.copy(leak = leak, lossKpaDay = loss, spark = t.spark(id, today))
+        }
+        return TiresSnapshot(config.unit, config.targetFrontKpa, config.targetRearKpa, wheels)
     }
 
     /** Vazamento (rápido na captura ou lento pelos dias) e a perda por dia, para a tela. */

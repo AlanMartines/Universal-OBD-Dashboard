@@ -30,6 +30,7 @@
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-reports" data-bs-toggle="tab" data-bs-target="#pane-reports" data-hash="relatorios" type="button" role="tab" aria-controls="pane-reports" aria-selected="false"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Relatórios</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-maint" data-bs-toggle="tab" data-bs-target="#pane-maint" data-hash="manutencao" type="button" role="tab" aria-controls="pane-maint" aria-selected="false"><i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>Manutenção{{#if maintenance.due}} <span class="badge text-bg-danger">{{maintenance.due}}</span>{{else if maintenance.soon}} <span class="badge text-bg-warning">{{maintenance.soon}}</span>{{/if}}</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-health" data-bs-toggle="tab" data-bs-target="#pane-health" data-hash="saude" type="button" role="tab" aria-controls="pane-health" aria-selected="false"><i class="fa-solid fa-heart-pulse me-1" aria-hidden="true"></i>Saúde</button></li>
+    {{#if tires}}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-tires" data-bs-toggle="tab" data-bs-target="#pane-tires" data-hash="pneus" type="button" role="tab" aria-controls="pane-tires" aria-selected="false"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pneus{{#if (eq tires.worst "bad")}} <span class="badge text-bg-danger">{{tires.alerts}}</span>{{else if (eq tires.worst "warn")}} <span class="badge text-bg-warning">{{tires.alerts}}</span>{{/if}}</button></li>{{/if}}
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-faults" data-bs-toggle="tab" data-bs-target="#pane-faults" data-hash="falhas" type="button" role="tab" aria-controls="pane-faults" aria-selected="false"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falhas{{#if faultsActive}} <span class="badge text-bg-danger">{{faultsActive}}</span>{{/if}}</button></li>
     <li class="nav-item dropdown" role="presentation" data-tabs-mais hidden>
       <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"><span data-tabs-mais-rotulo>Mais</span></button>
@@ -547,6 +548,53 @@
   {{/if}}
   </div>
 
+  {{#if tires}}
+  <div class="tab-pane fade" id="pane-tires" role="tabpanel" aria-labelledby="tab-tires" tabindex="0">
+  {{#if tires.hasSnapshot}}
+  <section class="stat-panel mb-3" aria-labelledby="tires-now-title">
+    <h2 class="h6 mb-1" id="tires-now-title"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pressão dos pneus</h2>
+    <p class="small text-body-secondary mb-3">Última leitura mandada pelo app, com a pressão corrigida para 20 °C (a frio), a mesma da tela Pneus. Calibragem recomendada: dianteira {{#if tires.target.front}}<span class="num">{{num tires.target.front tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}, traseira {{#if tires.target.rear}}<span class="num">{{num tires.target.rear tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}. Ao vivo, a tela Pneus fica no painel do veículo.</p>
+    <div class="row g-3">
+      {{#each tires.wheels}}
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card h-100 tire-card{{#if stale}} tire-stale{{/if}}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1"><span class="stat-label">{{name}}</span><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{text}}</span></div>
+          <span class="stat-line"><span class="stat-value">{{#if cold}}{{num cold ../tires.dec}}{{else}}--{{/if}}</span>{{#if cold}}<span class="stat-unit">{{../tires.unit}}</span>{{/if}}</span>
+          <ul class="list-unstyled small mb-0 text-body-secondary">
+            <li>Temperatura: {{#if tempC}}<span class="num">{{tempC}}</span> °C{{else}}--{{/if}}</li>
+            <li>Pilha: {{#if battPct}}<span class="num">{{battPct}}</span> %{{else if battV}}<span class="num">{{num battV 2}}</span> V{{else}}--{{/if}}</li>
+            {{#if lossDay}}<li>Perdendo <span class="num">{{num lossDay ../tires.dec}}</span> {{../tires.unit}}/dia</li>{{/if}}
+            {{#if notes}}<li>{{notes}}</li>{{/if}}
+            {{#if age}}<li>Leitura {{age}}</li>{{/if}}
+          </ul>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+  </section>
+  {{/if}}
+  {{#if tires.days}}
+  <section class="stat-panel mb-3" aria-labelledby="tires-chart-title" data-tires="{{tiresJson}}">
+    <h2 class="h6 mb-1" id="tires-chart-title">Menor pressão a frio por dia ({{tires.unit}})</h2>
+    <p class="small text-body-secondary mb-2">Últimos 30 dias com leitura. A faixa é a calibragem boa (de 10 % abaixo a 20 % acima da recomendada); uma linha descendo dia a dia é vazamento lento, que o app também avisa.</p>
+    <div class="health-chart"><canvas id="tc-days" role="img" aria-label="Menor pressão a frio por dia e por pneu"></canvas></div>
+  </section>
+  <details class="stat-panel mb-3">
+    <summary class="h6 mb-0">Ver em tabela (menor e maior pressão a frio, {{tires.unit}})</summary>
+    <div class="table-responsive mt-3">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Dia</th>{{#each tires.headers}}<th scope="col" class="text-end">{{this}}</th>{{/each}}</tr></thead>
+        <tbody>
+          {{#each tires.table}}
+          <tr><td data-label="Dia">{{day}}</td>{{#each cells}}<td data-label="{{lookup ../../tires.headers @index}}" class="text-end">{{#if min}}{{num min ../../tires.dec}} – {{num max ../../tires.dec}}{{else}}--{{/if}}</td>{{/each}}</tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {{/if}}
+  </div>
+  {{/if}}
   <div class="tab-pane fade" id="pane-fuel" role="tabpanel" aria-labelledby="tab-fuel" tabindex="0">
   <section class="stat-panel mb-3" aria-labelledby="fuel-title">
     <h2 class="h6 mb-3" id="fuel-title"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</h2>

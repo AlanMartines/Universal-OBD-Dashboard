@@ -122,4 +122,30 @@ class TpmsHealthTest {
         assertFalse(e.evaluate(mapOf("RL" to batt), TpmsAlertEngine.SUSTAIN_MS).first.single().notify)
         assertNotNull(batt)
     }
+
+    @Test fun dailyMinMaxFeedsTheSevenDaySpark() {
+        val t = TpmsTrend()
+        val today = TpmsTrend.dayStart(10 * day + 15 * 3_600_000L, -3 * 3_600_000) // 15 h UTC = meio-dia em Brasília
+        assertTrue(t.onDaily(id, 205.0, TpmsTrend.dayBefore(today, 2)))
+        assertFalse(t.onDaily(id, 201.0, TpmsTrend.dayBefore(today, 2)))
+        assertFalse(t.onDaily(id, 208.0, TpmsTrend.dayBefore(today, 2)))
+        assertTrue(t.onDaily(id.lowercase(), 199.0, today))
+        // Mais antigo primeiro; dia sem leitura fica null; vale a menor do dia
+        assertEquals(listOf(null, null, null, null, 201.0, null, 199.0), t.spark(id, today))
+        // Volta do backup igual (menor e maior)
+        val back = TpmsTrend(TpmsHistory.decode(t.history().encode()))
+        assertEquals(t.spark(id, today), back.spark(id, today))
+        assertEquals(listOf(today.toDouble(), 199.0, 199.0), back.history().daily[id]!!.last())
+        // Guarda só os últimos 30 dias
+        repeat(40) { k -> t.onDaily(id, 200.0 + k, TpmsTrend.dayBefore(today, 40 - k)) }
+        assertEquals(TpmsTrend.DAILY_DAYS, t.history().daily[id]!!.size)
+    }
+
+    @Test fun dayStartFollowsLocalMidnight() {
+        val off = -3 * 3_600_000
+        // 02:00 UTC ainda é o dia anterior em Brasília (23:00)
+        val lateNight = 5 * day + 2 * 3_600_000L
+        assertEquals(4 * day + 3 * 3_600_000L, TpmsTrend.dayStart(lateNight, off))
+        assertEquals(TpmsTrend.dayStart(lateNight, off), TpmsTrend.dayStart(TpmsTrend.dayStart(lateNight, off), off))
+    }
 }

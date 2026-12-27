@@ -85,7 +85,15 @@ data class TireWheel(
     val battPct: Int?,
     val ageMs: Long?,
     val alarm: Boolean,
+    val leak: Boolean = false,
+    /** Perda por dia (kPa) quando há vazamento lento; null sem vazamento. */
+    val lossKpaDay: Double? = null,
+    /** Menor pressão a frio de cada um dos últimos 7 dias (o mais antigo primeiro). */
+    val spark: List<Double?> = emptyList(),
 )
+
+/** Retrato dos pneus para a tela e o painel web (state.tires). */
+data class TiresSnapshot(val unit: String, val targetFrontKpa: Double, val targetRearKpa: Double, val wheels: List<TireWheel>)
 
 object TpmsState {
     /** Rodas da tela: as 4 posições com sensor pareado; sem leitura ainda, os valores vêm nulos. */

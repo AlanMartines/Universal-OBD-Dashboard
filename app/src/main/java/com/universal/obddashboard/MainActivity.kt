@@ -424,22 +424,23 @@ class MainActivity : ComponentActivity() {
 
     /** state.tires da tela Pneus; null (a aba some) sem sensor pareado neste veículo. */
     private fun tiresJson(now: Long): Any {
-        val c = AppSettings.tpmsConfig(this)
-        if (c.sensors.isEmpty()) return JSONObject.NULL
-        val wheels = JSONArray()
         val vid = Vehicles.selectedId(this)
-        val trend = com.universal.obddashboard.tpms.TpmsMonitor.trend(vid) { AppSettings.tpmsHistory(this, vid) }
-        com.universal.obddashboard.tpms.TpmsState.wheels(c, com.universal.obddashboard.tpms.TpmsReadings::get, now).forEach { w ->
-            val (leak, loss) = com.universal.obddashboard.tpms.TpmsMonitor.leak(trend, c.sensorAt(w.pos)!!.id, now)
+        val m = com.universal.obddashboard.tpms.TpmsMonitor
+        val trend = m.trend(vid) { AppSettings.tpmsHistory(this, vid) }
+        val today = com.universal.obddashboard.tpms.TpmsTrend.dayStart(now, java.util.TimeZone.getDefault().getOffset(now))
+        val t = m.snapshot(AppSettings.tpmsConfig(this), trend, now, today) ?: return JSONObject.NULL
+        val wheels = JSONArray()
+        t.wheels.forEach { w ->
             wheels.put(
                 JSONObject().put("pos", w.pos).put("kpa", w.kpa.orNull()).put("tempC", w.tempC.orNull())
                     .put("battV", w.battV.orNull()).put("battPct", w.battPct ?: JSONObject.NULL)
                     .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm)
-                    .put("leak", leak).put("lossKpaDay", loss.orNull()),
+                    .put("leak", w.leak).put("lossKpaDay", w.lossKpaDay.orNull())
+                    .put("spark", JSONArray().apply { w.spark.forEach { put(it.orNull()) } }),
             )
         }
-        return JSONObject().put("unit", c.unit)
-            .put("targetKpa", JSONObject().put("front", c.targetFrontKpa).put("rear", c.targetRearKpa))
+        return JSONObject().put("unit", t.unit)
+            .put("targetKpa", JSONObject().put("front", t.targetFrontKpa).put("rear", t.targetRearKpa))
             .put("wheels", wheels)
     }
 

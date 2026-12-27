@@ -75,7 +75,7 @@ export async function* exportUserData(pool, userId) {
     `SELECT id, name AS "nome", installation_id AS "instalacao", app_version AS "versaoApp", created_at AS "criadoEm",
             paired_at AS "pareadoEm", last_seen_at AS "ultimoEnvio", revoked_at AS "revogadoEm", odometer_km AS "hodometroKm",
             odometer_at AS "hodometroEm", computer AS "computadorDeBordo", computer_at AS "computadorEm",
-            dash_limits AS "limitesMostradores", dash_prefs AS "temaMostradores"
+            dash_limits AS "limitesMostradores", dash_prefs AS "temaMostradores", tires AS "pneus", tires_at AS "pneusEm"
        FROM devices WHERE user_id = $1 ORDER BY created_at`, [userId]));
   yield* array('abastecimentos', list(pool,
     `SELECT device_id AS "veiculo", local_id AS "id", ts AS "quando", odometer_km AS "hodometroKm", liters AS "litros",
@@ -91,6 +91,9 @@ export async function* exportUserData(pool, userId) {
        FROM maintenance_records WHERE ${own} ORDER BY device_id, ts`, [userId]));
   yield* array('saudeDiaria', list(pool,
     `SELECT * FROM health_daily WHERE ${own} ORDER BY device_id, day`, [userId]));
+  yield* array('pneusDiario', list(pool,
+    `SELECT device_id AS "veiculo", day AS "dia", pos AS "roda", min_kpa AS "menorKpa", max_kpa AS "maiorKpa", max_temp_c AS "maiorTemperatura"
+       FROM tire_days WHERE ${own} ORDER BY device_id, day, pos`, [userId]));
   yield* array('estadoAdaptador', list(pool,
     `SELECT device_id AS "veiculo", payload AS "estado", updated_at AS "atualizadoEm" FROM device_status WHERE ${own}`, [userId]));
   const { rows: devices } = await pool.query('SELECT id FROM devices WHERE user_id = $1 ORDER BY created_at', [userId]);

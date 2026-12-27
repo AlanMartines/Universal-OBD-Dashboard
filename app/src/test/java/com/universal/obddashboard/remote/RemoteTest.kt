@@ -187,6 +187,32 @@ class RemoteTest {
             Json.parseToJsonElement(RemotePayload.live(entity(5), false, emptyList(), emptyMap(), emptyList(), "0.9 <x>")).jsonObject["appVersion"])
     }
 
+    @Test fun liveCarriesTiresWithoutSensorIdsAndWithinTheApiLimits() {
+        val w = com.universal.obddashboard.tpms.TireWheel(
+            pos = "FL", kpa = 207.0, tempC = 22.0, battV = 2.9, battPct = null, ageMs = 4000, alarm = false,
+            leak = true, lossKpaDay = 2.1, spark = listOf(205.0, null, 9999.0, 204.0, 203.0, 202.0, 201.0, 200.0),
+        )
+        val snap = com.universal.obddashboard.tpms.TiresSnapshot(
+            "mmHg", 206.8, Double.NaN,
+            listOf(w, w.copy(pos = "XX"), w.copy(pos = "RL", kpa = 5000.0, tempC = Double.NaN, ageMs = -1)),
+        )
+        val tires = Json.parseToJsonElement(RemotePayload.live(entity(5), false, emptyList(), emptyMap(), tires = snap)).jsonObject["tires"]!!.jsonObject
+        assertEquals("psi", tires["unit"]!!.jsonPrimitive.content) // unidade desconhecida volta ao padrão
+        assertEquals("null", tires["targetKpa"]!!.jsonObject["rear"].toString())
+        val wheels = tires["wheels"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf("FL", "RL"), wheels.map { it["pos"]!!.jsonPrimitive.content }) // roda inválida fica fora
+        assertEquals(setOf("pos", "kpa", "tempC", "battV", "battPct", "ageMs", "alarm", "leak", "lossKpaDay", "spark"), wheels[0].keys)
+        val spark = wheels[0]["spark"]!!.jsonArray
+        assertEquals(7, spark.size) // só os últimos 7 dias
+        assertEquals("null", spark[1].toString()) // 9999 kPa está fora da faixa
+        assertEquals("null", wheels[1]["kpa"].toString())
+        assertEquals("null", wheels[1]["tempC"].toString())
+        assertEquals("null", wheels[1]["ageMs"].toString())
+        assertFalse(tires.toString().contains("00:11"))
+        // Sem pneus pareados, o campo não vai
+        assertFalse(Json.parseToJsonElement(RemotePayload.live(entity(5), false, emptyList(), emptyMap())).jsonObject.containsKey("tires"))
+    }
+
     @Test fun temaDoAppVaiComALeituraAoVivo() {
         val p = DashPrefs.parse("""{"look":"sport","mode":"night","tint":"red"}""")!!
         assertEquals(DashPrefs("sport", "night", "red"), p)

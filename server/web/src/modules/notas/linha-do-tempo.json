@@ -20,6 +20,10 @@
       "text": "durante a captura, cada pneu com problema gera um aviso falado e uma notificação, com os mesmos limites da tela: muito baixo e quente (críticos), perdendo ar, baixa, alta e sensor sem sinal há 15 min (atenção); pilha fraca só aparece na tela. O aviso precisa durar 30 s, e piorar (de baixa para muito baixa) avisa de novo. Vazamento rápido: a pressão a frio cair 2 psi ou mais em 30 min. Vazamento lento: pela pressão a frio do começo de cada captura ao longo dos dias (4 pontos em 3 dias ou mais), perder 0,2 psi por dia ou mais; calibrar recomeça a conta. A tela mostra a perda por dia. A voz lê psi como \"libras\"."
      },
      {
+      "title": "Minigráfico de 7 dias e pneus no painel",
+      "text": "cada cartão da tela Pneus mostra a menor pressão a frio de cada um dos últimos 7 dias, com a faixa boa da calibragem ao fundo (some com menos de 2 dias). O app guarda a menor e a maior pressão a frio de cada dia por 30 dias, no backup. O painel recebe o retrato dos pneus no envio ao vivo (sem os endereços dos sensores): a tela Pneus do Painel do veículo funciona ao vivo, e a página do veículo ganhou a aba Pneus (só com sensores pareados) com o último estado de cada roda, nos mesmos nomes e limites do app, e o gráfico e a tabela da menor pressão a frio por dia nos últimos 30 dias. Os pneus entram na exportação dos dados."
+     },
+     {
       "title": "Termômetros DS18B20 na placa (opcional)",
       "text": "conector de 3 pinos na linha 1, à direita do conector do LED (dados no D15, GND e 3V3), e o R8 de 4,7 kΩ embaixo do ESP32, para duas pontas inox à prova d'água (dentro e fora do carro) no mesmo barramento 1-Wire. Estão nos desenhos, no esquema, no modelo 3D (com as pontas e os cabos), na placa ilhada no KiCad e nas duas PCBs de fábrica, com ERC e DRC zerados. A caixa ganhou dois furos de 5,5 mm na parede direita para os cabos. O firmware, o app e o painel passam a ler os sensores quando eles chegarem."
      }

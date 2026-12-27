@@ -286,6 +286,37 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
     return devicePerformance(pool, device.id);
   });
 
+  // Pressão dos pneus: o último retrato mandado pelo app e o resumo de cada dia por roda (pressão a frio, kPa).
+  app.get('/internal/devices/:id/tires', {
+    preValidation: requireReady,
+    schema: {
+      params: uuidParam,
+      querystring: {
+        type: 'object',
+        additionalProperties: false,
+        properties: { days: { type: 'string', pattern: '^[0-9]{1,4}$' } },
+      },
+    },
+  }, async (request) => {
+    const days = request.query.days === undefined ? 30 : Number(request.query.days);
+    if (days < 7 || days > 1100) throw fail(400, 'invalid_request');
+    const device = await loadDevice(request);
+    const [snap, rows] = await Promise.all([
+      pool.query('SELECT tires, (extract(epoch FROM tires_at) * 1000)::bigint AS at FROM devices WHERE id = $1', [device.id]),
+      pool.query(
+        `SELECT to_char(day, 'YYYY-MM-DD') AS day, pos, min_kpa, max_kpa, max_temp_c
+           FROM tire_days WHERE device_id = $1 AND day >= current_date - make_interval(days => $2) ORDER BY day, pos`,
+        [device.id, days],
+      ),
+    ]);
+    const s = snap.rows[0];
+    return {
+      tires: s?.tires ?? null,
+      at: s?.at == null ? null : Number(s.at),
+      days: rows.rows.map((r) => ({ day: r.day, pos: r.pos, minKpa: r.min_kpa, maxKpa: r.max_kpa, maxTempC: r.max_temp_c })),
+    };
+  });
+
   // Saúde do carro ao longo do tempo: o resumo diário (guardado além da limpeza das amostras).
   app.get('/internal/devices/:id/health', {
     preValidation: requireReady,

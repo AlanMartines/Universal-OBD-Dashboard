@@ -717,6 +717,19 @@
 .tp-fr .tp-target, .tp-rr .tp-target { text-align: right; }
 .tp-card[data-state="warn"] .tp-target { color: var(--c-warn); }
 .tp-card[data-state="bad"] .tp-target { color: var(--c-bad); }
+/* Minigráfico de 7 dias: linha fina, ponto no dia mais recente e a faixa ideal sombreada */
+.tp-trend { display: flex; align-items: center; gap: .6em; min-width: 0; }
+.tp-trend[hidden] { display: none; }
+.tp-fr .tp-trend, .tp-rr .tp-trend { justify-content: flex-end; }
+.tp-trend small { font-size: clamp(8px, 1.9cqmin, 12px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+.tp-spark { width: clamp(48px, 14cqmin, 110px); height: clamp(14px, 4cqmin, 30px); overflow: visible; }
+.tp-band { fill: color-mix(in srgb, var(--c-ok) 16%, transparent); }
+.tp-sline { fill: none; stroke: var(--c-text); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .8; }
+.tp-sdot { fill: var(--c-text); }
+.tp-card[data-state="warn"] .tp-sline, .tp-card[data-state="warn"] .tp-sdot { stroke: var(--c-warn); fill: var(--c-warn); }
+.tp-card[data-state="warn"] .tp-sline { fill: none; }
+.tp-card[data-state="bad"] .tp-sline { stroke: var(--c-bad); }
+.tp-card[data-state="bad"] .tp-sdot { fill: var(--c-bad); }
 .tp-rows { display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
 .tp-fr .tp-rows, .tp-rr .tp-rows { justify-content: flex-end; }
 .tp-rows span { display: flex; flex-direction: column; line-height: 1.1; }

@@ -1426,6 +1426,36 @@ window.Dash = (function () {
   const TIRE_STATE_ICON = Object.keys(TIRE_STATE_SVG)
     .map((k) => '<svg class="tp-ico" data-ico="' + k + '" viewBox="0 0 24 24" aria-hidden="true" hidden>' + TIRE_STATE_SVG[k] + '</svg>').join('');
 
+  /**
+   * Minigráfico de 7 dias: a menor pressão a frio de cada dia (o app guarda), com a faixa ideal sombreada (de 90 % a
+   * 120 % da recomendada). Some com menos de 2 dias de leitura.
+   */
+  function tireSpark(pos, w, target) {
+    const box = ui['tp' + pos + 'K'];
+    const vals = (w && Array.isArray(w.spark) ? w.spark : []).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+    const pts = vals.map((v, i) => [i, v]).filter((p) => p[1] != null);
+    box.hidden = pts.length < 2;
+    if (box.hidden) return;
+    const lo = target ? target * TIRE.lowPct : null;
+    const hi = target ? target * TIRE.highPct : null;
+    const all = pts.map((p) => p[1]).concat(target ? [lo, target] : []);
+    let min = Math.min.apply(null, all);
+    let max = Math.max.apply(null, all);
+    if (max - min < 10) { const m = (max + min) / 2; min = m - 5; max = m + 5; }
+    const y = (v) => 18 - ((v - min) / (max - min)) * 16;
+    const x = (i) => 2 + i * (66 / Math.max(1, vals.length - 1));
+    ui['tp' + pos + 'KL'].setAttribute('points', pts.map((p) => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' '));
+    const last = pts[pts.length - 1];
+    ui['tp' + pos + 'KD'].setAttribute('cx', x(last[0]).toFixed(1));
+    ui['tp' + pos + 'KD'].setAttribute('cy', y(last[1]).toFixed(1));
+    const band = ui['tp' + pos + 'KB'];
+    if (target) {
+      const top = Math.max(0, y(Math.min(hi, max)));
+      band.setAttribute('y', top.toFixed(1));
+      band.setAttribute('height', Math.max(0, Math.min(20, y(Math.max(lo, min))) - top).toFixed(1));
+    } else band.setAttribute('height', '0');
+  }
+
   const tp = {
     markup() {
       const card = ([pos, label]) => `
@@ -1434,6 +1464,14 @@ window.Dash = (function () {
             <div class="tp-p"><b data-ui="tp${pos}P">--</b><small data-ui="tp${pos}U"></small></div>
             <p class="tp-state" data-ui="tp${pos}S">${TIRE_STATE_ICON}<span>--</span></p>
             <p class="tp-target" data-ui="tp${pos}G"></p>
+            <div class="tp-trend" data-ui="tp${pos}K" hidden>
+              <small>7 dias</small>
+              <svg class="tp-spark" viewBox="0 0 70 20" preserveAspectRatio="none" aria-hidden="true">
+                <rect class="tp-band" data-ui="tp${pos}KB" x="0" width="70"/>
+                <polyline class="tp-sline" data-ui="tp${pos}KL"/>
+                <circle class="tp-sdot" data-ui="tp${pos}KD" r="1.8"/>
+              </svg>
+            </div>
             <div class="tp-rows">
               <span><small>temperatura</small><i data-ui="tp${pos}T">--</i></span>
               <span><small>pilha</small><i data-ui="tp${pos}B">--</i></span>
@@ -1491,6 +1529,7 @@ window.Dash = (function () {
           if (Math.abs(d) >= step / 2) goal += ' · ' + (d > 0 ? '+' : '−') + num(Math.abs(d), u[1]);
         }
         ui['tp' + pos + 'G'].textContent = goal ? goal + ' ' + u[2] : '';
+        tireSpark(pos, w, target);
         ui['tp' + pos + 'T'].textContent = w && w.tempC != null ? num(w.tempC) + ' °C' : '--';
         ui['tp' + pos + 'B'].textContent = !w ? '--' : w.battPct != null ? num(w.battPct) + ' %' : w.battV != null ? num(w.battV, 1) + ' V' : '--';
         const weak = !!w && ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct));
