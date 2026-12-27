@@ -88,7 +88,7 @@ window.Dash = (function () {
   /* ================================================================ Luzes-espia (24×24) */
   const ICONS = {
     link: '<path d="M7 4v4M17 4v4M5 8h14v4a7 7 0 0 1-14 0zM12 19v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-    fan: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 10.2C10.6 6.4 11.4 3.6 14 3.3c2.2.9 1.5 4.6-2 6.9zM13.6 13c4 .4 6.2 2.4 5.7 5-1.8 1.5-4.8-.8-5.7-5zM10.4 13.2c-2.4 3.2-5.2 4-6.8 2-.3-2.4 3.2-3.6 6.8-2z" fill="currentColor"/>',
+    fan: '<circle cx="12" cy="12" r="9.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/><g transform="rotate(120 12 12)"><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/></g><g transform="rotate(240 12 12)"><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/></g>',
     temp: '<path d="M12 3.5a2 2 0 0 1 2 2v8.6a3.6 3.6 0 1 1-4 0V5.5a2 2 0 0 1 2-2zM12 9v7.5M16.5 6.5h3M16.5 9.5h3M3.5 20.5c1.4-1 2.8-1 4.2 0M16.3 20.5c1.4-1 2.8-1 4.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     oil: '<path d="M3 11h3.2l1.3-1.5h5.3l1.4 1.5 5.8-2.4-5.6 7.4H4.8L3 14z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.2 9.5V7.6M8.2 7.6h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20.6 14.4c0 .9-.5 1.5-1.1 1.5s-1.1-.6-1.1-1.5c0-.8 1.1-2.2 1.1-2.2s1.1 1.4 1.1 2.2z" fill="currentColor"/>',
     battery: '<path d="M3 8h18v11H3zM6.5 5.5h3V8M14.5 5.5h3V8M6 13.5h3.5M14.5 13.5H18M16.25 11.75v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
@@ -1613,11 +1613,11 @@ window.Dash = (function () {
     const oilOff = lit('oilSensorOff');
     setLight('oil', lit('oilLight') || oilOff ? 'bad' : null, oilOff, reading('oilLight') == null && reading('oilSensorOff') == null);
     setLight('fuel', reserve(d) ? 'warn' : null);
-    setLight('fan', cool != null && t && cool >= t.fanStage1C ? 'info' : null);
+    setLight('fan', cool != null && t && cool >= t.fanStage1C ? 'fan' : null);
     // Farol, ar e desembaçador vêm da escuta CAN: sem a leitura, o ícone some em todos os temas
     const can = (key, on) => { const v = reading(key); setLight(key === 'lights' ? 'beam' : key, v != null && v >= 1 ? on : null, false, v == null); };
     can('lights', 'ok');
-    can('ac', 'info');
+    can('ac', 'cool');
     can('defog', 'heat');
     const top = (s.alerts || []).find((a) => a.level !== 'INFO');
     setLight('alert', top ? (top.level === 'CRITICAL' ? 'bad' : 'warn') : null);

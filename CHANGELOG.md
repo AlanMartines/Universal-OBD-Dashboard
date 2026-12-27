@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 - **Luz do desembaçador traseiro em laranja (app e painel):** acendia na cor de destaque do tema, que é branca em alguns temas; agora usa um laranja de aquecimento próprio (#ffaa00, mais escuro de dia), em todos os temas. O ícone foi redesenhado como o do painel do carro: o vidro traseiro retangular com três setas onduladas atravessando a borda de baixo.
+- **Luzes da ventoinha e do ar-condicionado com cor fixa (app e painel):** também usavam a cor de destaque, branca em alguns temas. A ventoinha agora acende em verde (#33cc33), com o ícone redesenhado como a hélice dentro do círculo, e o ar-condicionado em azul, nos dois casos em todos os temas (mais escuros de dia).
 
 ## [0.9.137] - 2026-12-26
 
