@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.139] - 2026-12-27
+
 ### Adicionado
 - **Pareamento dos sensores dos pneus por lista (app):** ao parear uma roda, os Ajustes mostram ao vivo todos os sensores novos por perto, com a pressão, quanto ela mudou desde que apareceu e o sinal; o de sinal bem mais forte vem sugerido e quem pareia escolhe (pelo manômetro, ou tirando um pouco de ar da roda: a pressão do sensor certo cai). A busca vai até 3 minutos.
 - **Calibrar agora, dias abaixo e custo da pressão baixa (app e painel):** cada pneu mostra a pressão certa para calibrar na temperatura em que ele está, em quantos dias do último mês ficou baixo e, embaixo, quanto a pressão abaixo da recomendada gasta a mais de combustível por mês (estimativa de 0,2 % por psi, sobre os abastecimentos dos últimos 30 dias). Lembrete mensal de conferir os pneus com o manômetro.
