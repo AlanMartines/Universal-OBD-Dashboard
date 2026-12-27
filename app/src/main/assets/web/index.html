@@ -690,8 +690,12 @@
               <p class="muted small">Use a da etiqueta na porta do motorista ou do manual (carro com carga normal).</p>
               <div class="row"><button id="tpms-save" class="btn btn-primary" type="button">Salvar calibragem</button></div>
               <span class="label">Sensores</span>
-              <p class="muted small">Um por vez: toque em Parear da roda, rosqueie o sensor nela e espere (até 2 minutos). O sensor só transmite com pressão.</p>
+              <p class="muted small">Uma roda por vez: toque em Parear, rosqueie o sensor nela e escolha-o na lista (busca por até 3 minutos). O sensor só transmite com pressão.</p>
               <div id="tpms-list" class="companion-list"></div>
+              <div id="tpms-pair" hidden>
+                <span class="label" id="tpms-pair-title">Sensores por perto</span>
+                <div id="tpms-pair-list" class="companion-list"></div>
+              </div>
               <div class="row" id="tpms-swap-row">
                 <label>Rodízio: trocar
                   <select id="tpms-swap-a"></select>
@@ -702,6 +706,7 @@
                 <button id="tpms-swap" class="btn" type="button">Trocar</button>
               </div>
               <p id="tpms-result" class="small" aria-live="polite"></p>
+              <p id="tpms-unknown" class="muted small" hidden></p>
             </div>
             <div class="card form" id="can-card" hidden>
               <span class="label">Escuta CAN (ESP32) deste veículo</span>

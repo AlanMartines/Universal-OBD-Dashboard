@@ -770,6 +770,8 @@
 .tp-w[data-state="bad"] .tp-halo { stroke: var(--c-bad); opacity: .5; animation: tp-pulse 1.2s ease-in-out 3; }
 @keyframes tp-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
 .tp-foot { grid-area: foot; margin: 0; text-align: center; font-size: clamp(9px, 2.2cqmin, 14px); color: var(--c-muted); }
+.tp-cost { display: block; color: var(--c-warn); }
+.tp-cost[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tp-w .tp-halo { animation: none; }

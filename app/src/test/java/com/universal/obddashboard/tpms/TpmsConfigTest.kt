@@ -63,4 +63,13 @@ class TpmsConfigTest {
         assertFalse(TpmsPairing.validId("00:11:22"))
         assertEquals("…334401", TpmsPairing.shortId(a))
     }
+
+    @Test fun suggestOnlyWithClearlyStrongerSignal() {
+        val r = Reading(Format.SYTPMS, 200.0, 20.0)
+        fun c(id: String, rssi: Int) = TpmsPairing.Candidate(id, r, rssi)
+        assertEquals(b, TpmsPairing.suggest(listOf(c(a, -80), c(b, -60)))!!.id)
+        assertNull(TpmsPairing.suggest(listOf(c(a, -64), c(b, -60)))) // 4 dB: quem pareia escolhe
+        assertEquals(a, TpmsPairing.suggest(listOf(c(a, -70)))!!.id)
+        assertNull(TpmsPairing.suggest(emptyList()))
+    }
 }

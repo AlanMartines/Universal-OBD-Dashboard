@@ -39,6 +39,13 @@ object TpmsDecoder {
         val battPct: Int? = null,
         val alarm: Boolean = false,
         val wheelHint: Int? = null,
+        /** O sensor avisa que a pilha está fraca (SYTPMS: estado 0xFF), além da tensão ou da porcentagem. */
+        val battLow: Boolean = false,
+        /** SYTPMS: roda girando (acima de uns 4 km/h) ou parada há uns 15 min; null quando o formato não diz. */
+        val moving: Boolean? = null,
+        val parked: Boolean? = null,
+        /** SYTPMS: pressão subindo (+1) ou caindo (−1) segundo o próprio sensor; null quando não diz. */
+        val trend: Int? = null,
     )
 
     /**
@@ -88,13 +95,37 @@ object TpmsDecoder {
         val (company, d) = manufacturer.entries.firstOrNull { it.value.size == 5 }?.let { it.key to it.value } ?: return null
         val status = company and 0xFF
         val psiAbs = ((u8(d, 1) shl 8) or u8(d, 2)) / 10.0
+        // Estado: 0xFF = pilha fraca; senão bit 7 alarme de pressão zero, 6 girando, 5 parado ~15 min, 4 começou a girar,
+        // 3 caindo abaixo de 20,7 psi, 2 subindo, 1 caindo acima de 20,7 psi (andi38/TPMS e julianjc84/TPMS)
+        val weak = status == 0xFF
+        fun bit(n: Int) = !weak && (status and (1 shl n)) != 0
         return Reading(
             Format.SYTPMS,
             kpa = (psiAbs - ATM_PSI) * PSI_TO_KPA,
             tempC = d[0].toDouble(),
             battV = ((company shr 8) and 0xFF) / 10.0,
-            alarm = (status and 0x80) != 0,
+            alarm = bit(7),
+            battLow = weak,
+            moving = if (weak) null else bit(6) || bit(4),
+            parked = if (weak) null else bit(5),
+            trend = when {
+                weak -> null
+                bit(2) -> 1
+                bit(3) || bit(1) -> -1
+                else -> 0
+            },
         )
+    }
+
+    /**
+     * Descrição de um anúncio que passou nos filtros e não deu leitura (formato novo?), para o diagnóstico: só o tipo e
+     * o tamanho, nunca o endereço nem os dados (alguns formatos levam o endereço dentro).
+     */
+    fun describeUnknown(manufacturer: Map<Int, ByteArray>, services16: Collection<Int>, name: String?): String? {
+        val parts = manufacturer.entries.map { (k, v) -> "fabricante 0x%04X, %d bytes".format(k, v.size) }
+        val svc = services16.filter { it == SERVICE_SYTPMS }.map { "serviço 0x%04X".format(it) }
+        val nm = name?.takeIf { it == "BR" || it.startsWith("TPMS") }?.let { "nome ${it.take(5)}" }
+        return (svc + listOfNotNull(nm) + parts).takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
     /** Descarta o impossível (ruído, outro aparelho com o mesmo fabricante): até 10 bar e −40 a 130 °C. */

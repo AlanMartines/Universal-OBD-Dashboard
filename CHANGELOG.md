@@ -6,6 +6,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Pareamento dos sensores dos pneus por lista (app):** ao parear uma roda, os Ajustes mostram ao vivo todos os sensores novos por perto, com a pressão, quanto ela mudou desde que apareceu e o sinal; o de sinal bem mais forte vem sugerido e quem pareia escolhe (pelo manômetro, ou tirando um pouco de ar da roda: a pressão do sensor certo cai). A busca vai até 3 minutos.
+- **Calibrar agora, dias abaixo e custo da pressão baixa (app e painel):** cada pneu mostra a pressão certa para calibrar na temperatura em que ele está, em quantos dias do último mês ficou baixo e, embaixo, quanto a pressão abaixo da recomendada gasta a mais de combustível por mês (estimativa de 0,2 % por psi, sobre os abastecimentos dos últimos 30 dias). Lembrete mensal de conferir os pneus com o manômetro.
+- **Sensor sem sinal rodando (app e painel):** depois de 10 minutos rodando acima de 40 km/h sem leitura, o pneu fica "Sem sinal", o app avisa e a luz do TPMS pisca por 75 segundos e depois fica âmbar fixa, como pede a Resolução Contran 913/2022. Parado, sem leitura não é falha.
+
+### Alterado
+- **Vazamento lento mais seguro (app):** a leitura fria de cada dia é a mediana das 3 primeiras leituras e só vale com o carro parado 3 horas ou mais e o pneu perto da temperatura de fora; o aviso pede 6 leituras em 7 dias ou mais. O vazamento rápido pede 3 leituras seguidas abaixo e virou aviso crítico.
+- **Avisos dos pneus mais curtos (app):** sem números (ficam na tela), "pare em local seguro" só quando é para parar, e dois pneus ou mais com o mesmo problema viram um aviso só.
+- **Pilha fraca pelo próprio sensor (app):** o aviso de pilha fraca dos sensores SYTPMS também conta. A busca dos sensores recomeça a cada 15 minutos (o Android corta buscas longas) e os pacotes de sensor não reconhecidos aparecem contados nos Ajustes, só com o tipo e o tamanho.
+
 ## [0.9.138] - 2026-12-27
 
 ### Adicionado

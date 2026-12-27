@@ -146,9 +146,10 @@ window.ObdSim = (function () {
       wheels: [
         { pos: 'FL', kpa: hot(210, tireC), tempC: Math.round(tireC), battV: 3.0, battPct: 92, ageMs: 4000, spark: [208, 209, 207, 210, null, 209, 210] },
         { pos: 'FR', kpa: hot(205, tireC + 1), tempC: Math.round(tireC + 1), battV: 2.9, battPct: 86, ageMs: 21000, spark: [205, 206, 204, 205, 206, 205, 205] },
-        { pos: 'RL', kpa: hot(178, tireC - 2), tempC: Math.round(tireC - 2), battV: 2.9, battPct: 80, ageMs: 7000, leak: true, lossKpaDay: 2.1, spark: [192, 190, 188, 186, 184, 181, 178] },
-        { pos: 'RR', kpa: hot(207, tireC - 1), tempC: Math.round(tireC - 1), battV: 2.4, battPct: 14, ageMs: 160000 },
+        { pos: 'RL', kpa: hot(178, tireC - 2), tempC: Math.round(tireC - 2), battV: 2.9, battPct: 80, ageMs: 7000, leak: true, lossKpaDay: 2.1, lowDays: 4, spark: [192, 190, 188, 186, 184, 181, 178] },
+        { pos: 'RR', kpa: hot(207, tireC - 1), tempC: Math.round(tireC - 1), battV: 2.4, battPct: 14, ageMs: 160000, battLow: true },
       ],
+      fuel: { litersMonth: 95, pricePerL: 4.2 },
     };
 
     const alerts = [];

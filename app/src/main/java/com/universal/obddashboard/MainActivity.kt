@@ -436,12 +436,14 @@ class MainActivity : ComponentActivity() {
                     .put("battV", w.battV.orNull()).put("battPct", w.battPct ?: JSONObject.NULL)
                     .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm)
                     .put("leak", w.leak).put("lossKpaDay", w.lossKpaDay.orNull())
-                    .put("spark", JSONArray().apply { w.spark.forEach { put(it.orNull()) } }),
+                    .put("spark", JSONArray().apply { w.spark.forEach { put(it.orNull()) } })
+                    .put("lost", w.lost).put("lowDays", w.lowDays).put("battLow", w.battLow),
             )
         }
         return JSONObject().put("unit", t.unit)
             .put("targetKpa", JSONObject().put("front", t.targetFrontKpa).put("rear", t.targetRearKpa))
             .put("wheels", wheels)
+            .put("fuel", t.fuelMonth?.let { JSONObject().put("litersMonth", it.liters).put("pricePerL", it.pricePerL) } ?: JSONObject.NULL)
     }
 
     internal fun stateJson(s: DashboardState): JSONObject {

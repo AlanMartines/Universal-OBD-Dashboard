@@ -1,10 +1,13 @@
 /* Ajustes → Conexões → Pressão dos pneus: unidade, calibragem a frio e os sensores TPMS de bico de cada roda.
-   O pareamento é um sensor por vez: a ponte (AndroidTpms) escuta até 2 minutos e devolve o sensor novo de sinal mais
-   forte; só grava depois de o usuário confirmar. A tela nunca recebe o endereço inteiro dos sensores pareados. */
+   O pareamento é uma roda por vez: a ponte (AndroidTpms) procura por até 3 minutos e a tela lista todos os sensores
+   novos vistos, com a pressão, quanto ela mudou desde que apareceu e o sinal. Quem pareia escolhe: pelo manômetro, ou
+   tirando um pouco de ar da roda (a pressão do sensor certo cai). O de sinal bem mais forte vem sugerido. A tela nunca
+   recebe o endereço inteiro dos sensores. */
 const TPMS_POS = [['FL', 'Dianteiro esquerdo'], ['FR', 'Dianteiro direito'], ['RL', 'Traseiro esquerdo'], ['RR', 'Traseiro direito']];
 const TPMS_UNIT = { psi: [6.894757, 1], bar: [100, 2], kpa: [1, 0] };
 let tpmsData = null;
 let tpmsBusy = null; // roda em pareamento
+let tpmsTimer = null;
 
 const tpmsFromKpa = (kpa, unit) => kpa / TPMS_UNIT[unit][0];
 const tpmsFmt = (kpa, unit) => tpmsFromKpa(kpa, unit).toFixed(TPMS_UNIT[unit][1]).replace('.', ',');
@@ -33,6 +36,10 @@ function loadTpmsCard() {
   $('tpms-front').value = tpmsFromKpa(tpmsData.targetFrontKpa, u).toFixed(TPMS_UNIT[u][1]);
   $('tpms-rear').value = tpmsFromKpa(tpmsData.targetRearKpa, u).toFixed(TPMS_UNIT[u][1]);
   renderTpmsList();
+  // Anúncios de formato desconhecido (só o tipo e o tamanho): ajuda a reconhecer um kit novo
+  const unk = $('tpms-unknown');
+  unk.hidden = !tpmsData.unknownCount;
+  if (tpmsData.unknownCount) unk.textContent = `Pacotes de sensor não reconhecidos nesta captura: ${tpmsData.unknownCount} (último: ${tpmsData.unknownLast || '?'}). Mande um diagnóstico para incluir o formato.`;
 }
 
 function renderTpmsList() {
@@ -51,7 +58,7 @@ function renderTpmsList() {
     if (s) {
       const last = s.kpa != null ? ` · ${tpmsFmt(s.kpa, u)} ${tpmsUnitLabel(u)} ${tpmsAge(s.ageMs)}` : ' · sem leitura ainda';
       sub.textContent = `${s.format} ${s.id}${last}`;
-    } else sub.textContent = tpmsBusy === pos ? 'Procurando o sensor… rosqueie-o no bico desta roda' : 'Sem sensor';
+    } else sub.textContent = tpmsBusy === pos ? 'Procurando… rosqueie o sensor no bico desta roda' : 'Sem sensor';
     name.appendChild(sub);
     const pill = document.createElement('span');
     pill.className = 'pill ' + (s ? 'pill-ok' : '');
@@ -62,7 +69,7 @@ function renderTpmsList() {
       c.className = 'btn btn-small';
       c.type = 'button';
       c.textContent = 'Cancelar';
-      c.addEventListener('click', () => bridge.cancelTpmsPair());
+      c.addEventListener('click', () => stopTpmsPair('Pareamento cancelado.'));
       row.appendChild(c);
     } else {
       const b = document.createElement('button');
@@ -106,29 +113,69 @@ function renderTpmsList() {
   });
 }
 
-async function pairTpms(pos, label) {
+function pairTpms(pos, label) {
+  const res = bridge.startTpmsPair();
+  if (res !== 'ok') { tpmsMsg(res, true); return; }
   tpmsBusy = pos;
   renderTpmsList();
-  tpmsMsg(`Rosqueie o sensor no ${label.toLowerCase()}. Procurando por até 2 minutos…`);
-  try {
-    const r = parse(await nativeAsync((id) => bridge.pairTpms(id)), null);
-    if (!r) throw new Error('Resposta inválida.');
-    const u = tpmsData.unit;
-    const temp = r.tempC != null ? `, ${Math.round(r.tempC)} °C` : '';
-    const more = r.others > 0 ? ` Havia outros ${r.others} por perto; ficou o de sinal mais forte.` : '';
-    const ok = confirm(`Sensor ${r.format} ${r.shortId} encontrado: ${tpmsFmt(r.kpa, u)} ${tpmsUnitLabel(u)}${temp}.${more}\n\nParear no ${label.toLowerCase()}?`);
-    if (ok) {
-      const res = bridge.confirmTpms(pos, r.id, r.format);
-      if (res !== 'ok') throw new Error(res);
-      tpmsMsg('Sensor pareado. As leituras aparecem na tela Pneus durante a captura.');
-      toast('Sensor pareado.');
-    } else tpmsMsg('Pareamento descartado.');
-  } catch (e) {
-    tpmsMsg(e.message || 'Não deu para parear.', true);
-  } finally {
-    tpmsBusy = null;
-    loadTpmsCard();
+  tpmsMsg(`Rosqueie o sensor no ${label.toLowerCase()} e escolha-o em "Sensores por perto". Na dúvida, tire um pouco de ar desta roda: a pressão do sensor certo cai.`);
+  $('tpms-pair').hidden = false;
+  $('tpms-pair-title').textContent = `Sensores por perto · ${label}`;
+  renderTpmsPair(pos, label);
+  tpmsTimer = setInterval(() => renderTpmsPair(pos, label), 1000);
+}
+
+function stopTpmsPair(msg, isError) {
+  clearInterval(tpmsTimer);
+  tpmsTimer = null;
+  bridge.stopTpmsPair();
+  tpmsBusy = null;
+  $('tpms-pair').hidden = true;
+  if (msg) tpmsMsg(msg, isError);
+  loadTpmsCard();
+}
+
+/** Lista ao vivo do pareamento: um botão por sensor, com a pressão, a variação e o sinal. */
+function renderTpmsPair(pos, label) {
+  const r = parse(bridge.listTpmsPair(), null);
+  if (!r) return;
+  const u = tpmsData.unit;
+  const box = $('tpms-pair-list');
+  box.replaceChildren();
+  if (!r.sensors.length) {
+    const p = document.createElement('p');
+    p.className = 'muted small';
+    p.textContent = r.failed != null ? `O Android recusou a busca (código ${r.failed}). Desligue e ligue o Bluetooth.` : 'Nenhum sensor novo ainda. O sensor só transmite com pressão: rosqueie-o no bico.';
+    box.appendChild(p);
   }
+  r.sensors.forEach((c) => {
+    const row = document.createElement('div');
+    row.className = 'companion-row' + (c.token === r.suggest ? ' tpms-suggest' : '');
+    const name = document.createElement('span');
+    name.className = 'companion-name';
+    name.textContent = `${tpmsFmt(c.kpa, u)} ${tpmsUnitLabel(u)}` + (c.tempC != null ? ` · ${Math.round(c.tempC)} °C` : '');
+    const sub = document.createElement('span');
+    sub.className = 'mac';
+    const d = (c.kpa - c.firstKpa) / TPMS_UNIT[u][0];
+    const change = Math.abs(d) >= Math.pow(10, -TPMS_UNIT[u][1]) ? ` · ${d < 0 ? 'caiu' : 'subiu'} ${Math.abs(d).toFixed(TPMS_UNIT[u][1]).replace('.', ',')}` : '';
+    const wheel = c.wheelHint ? ` · roda ${c.wheelHint} no nome` : '';
+    sub.textContent = `${c.format} ${c.shortId} · sinal ${c.rssi} dBm${change}${wheel}` + (c.ageMs > 30000 ? ` · última ${tpmsAge(c.ageMs)}` : '') + (c.token === r.suggest ? ' · sinal mais forte' : '');
+    name.appendChild(sub);
+    const b = document.createElement('button');
+    b.className = 'btn btn-small' + (c.token === r.suggest ? ' btn-primary' : '');
+    b.type = 'button';
+    b.textContent = 'Escolher';
+    b.addEventListener('click', () => {
+      if (!confirm(`Parear o sensor ${c.format} ${c.shortId} (${tpmsFmt(c.kpa, u)} ${tpmsUnitLabel(u)}) no ${label.toLowerCase()}?`)) return;
+      const res = bridge.pickTpms(pos, c.token);
+      if (res !== 'ok') { tpmsMsg(res, true); return; }
+      toast('Sensor pareado.');
+      stopTpmsPair('Sensor pareado. As leituras aparecem na tela Pneus durante a captura.');
+    });
+    row.append(name, b);
+    box.appendChild(row);
+  });
+  if (!r.active) stopTpmsPair(r.sensors.length ? 'A busca terminou (3 minutos). Toque em Parear para procurar de novo.' : 'Nenhum sensor novo em 3 minutos. Rosqueie o sensor no bico (ele só transmite com pressão) e tente de novo.', !r.sensors.length);
 }
 
 $('tpms-unit').addEventListener('change', () => {

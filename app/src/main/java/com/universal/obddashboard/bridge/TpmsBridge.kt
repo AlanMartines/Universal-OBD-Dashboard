@@ -9,20 +9,15 @@ import com.universal.obddashboard.tpms.TpmsDecoder
 import com.universal.obddashboard.tpms.TpmsPairing
 import com.universal.obddashboard.tpms.TpmsReadings
 import com.universal.obddashboard.tpms.TpmsScanner
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 
 /**
  * Ponte JavaScript "AndroidTpms": Ajustes → Pneus (sensores TPMS de bico pareados neste veículo, unidade e calibragem).
- * O pareamento escuta os anúncios por até 2 minutos e devolve o sensor novo de sinal mais forte; só grava depois que o
- * usuário confirma ([confirmTpms]). Nada é mandado aos sensores.
+ * O pareamento lista os sensores novos vistos (pressão, variação e sinal) e só grava o que o usuário escolher
+ * ([pickTpms]). Nada é mandado aos sensores.
  */
 class TpmsBridge(private val activity: MainActivity) {
-
-    @Volatile private var pairing: CompletableDeferred<Unit>? = null
 
     /** {unit, targetFrontKpa, targetRearKpa, sensors: [{pos, id, format, kpa, tempC, ageMs}]} */
     @JavascriptInterface
@@ -38,8 +33,9 @@ class TpmsBridge(private val activity: MainActivity) {
                     .put("ageMs", last?.let { now - it.at } ?: JSONObject.NULL),
             )
         }
+        val m = com.universal.obddashboard.tpms.TpmsMonitor
         return JSONObject().put("unit", c.unit).put("targetFrontKpa", c.targetFrontKpa).put("targetRearKpa", c.targetRearKpa)
-            .put("sensors", sensors).toString()
+            .put("sensors", sensors).put("unknownCount", m.unknownCount).put("unknownLast", m.unknownLast ?: JSONObject.NULL).toString()
     }
 
     /** Unidade da tela e pressão recomendada a frio (kPa manométrico, de 100 a 500). */
@@ -51,58 +47,86 @@ class TpmsBridge(private val activity: MainActivity) {
         return "ok"
     }
 
+    /** Pareamento em andamento: os sensores novos vistos, com a pressão da primeira leitura. */
+    private class Seen(val id: String, val token: String, var c: TpmsPairing.Candidate, val firstKpa: Double, val firstAt: Long, var at: Long)
+    private val seen = LinkedHashMap<String, Seen>()
+    @Volatile private var scanner: TpmsScanner? = null
+    @Volatile private var pairStartedAt = 0L
+
     /**
-     * Procura por até 2 minutos um sensor que ainda não é deste carro. Responde {id, format, kpa, tempC, rssi}
-     * (id completo, para o [confirmTpms]) ou o erro. Quando acha o primeiro, espera mais 4 s e fica com o de sinal
-     * mais forte: um sensor recém-rosqueado no carro está mais perto que os dos vizinhos.
+     * Começa a procurar sensores que ainda não são deste carro (por até 3 minutos). A tela lista todos com a pressão, o
+     * quanto ela mudou desde que apareceu e o sinal; quem pareia escolhe (pelo manômetro, ou tirando um pouco de ar da
+     * roda: a pressão do sensor certo cai). @return "ok" ou o erro
      */
     @JavascriptInterface
-    fun pairTpms(requestId: String) = activity.answerAsync(requestId) {
+    fun startTpmsPair(): String {
+        stopTpmsPair()
         val config = AppSettings.tpmsConfig(activity)
-        val found = HashMap<String, TpmsPairing.Candidate>()
-        val first = CompletableDeferred<Unit>()
-        val cancel = CompletableDeferred<Unit>().also { pairing = it }
-        val scanner = TpmsScanner(activity) { id, reading, rssi ->
+        val sc = TpmsScanner(activity) { id, reading, rssi ->
             if (config.posOf(id) != null) return@TpmsScanner
-            synchronized(found) { found[id] = TpmsPairing.Candidate(id, reading, rssi) }
-            first.complete(Unit)
+            val now = System.currentTimeMillis()
+            synchronized(seen) {
+                val s = seen[id]
+                val cand = TpmsPairing.Candidate(id, reading, rssi)
+                if (s == null) seen[id] = Seen(id, "s${seen.size + 1}", cand, reading.kpa, now, now)
+                else { s.c = cand; s.at = now }
+            }
         }
-        scanner.missingPermission()?.let { p ->
+        sc.missingPermission()?.let { p ->
             activity.runOnUiThread { activity.requestPermission(p) }
-            throw IOException("Permita \"Aparelhos por perto\" e toque em Parear de novo.")
+            return "Permita \"Aparelhos por perto\" e toque em Parear de novo."
         }
-        if (!scanner.start()) throw IOException("Ligue o Bluetooth do celular e tente de novo.")
-        try {
-            val got = withTimeoutOrNull(PAIR_TIMEOUT_MS) {
-                kotlinx.coroutines.selects.select<Boolean> {
-                    first.onAwait { true }
-                    cancel.onAwait { false }
-                }
-            }
-            if (got == false) throw IOException("Pareamento cancelado.")
-            if (got == null) {
-                scanner.failedCode?.let { throw IOException("O Android recusou a busca (código $it). Desligue e ligue o Bluetooth.") }
-                throw IOException("Nenhum sensor novo em 2 minutos. Rosqueie o sensor no bico (ele só transmite com pressão) e tente de novo.")
-            }
-            withTimeoutOrNull(SETTLE_MS) { cancel.await() }?.let { throw IOException("Pareamento cancelado.") }
-        } finally {
-            scanner.stop()
-            pairing = null
+        synchronized(seen) { seen.clear() }
+        if (!sc.start()) return "Ligue o Bluetooth do celular e tente de novo."
+        scanner = sc
+        pairStartedAt = System.currentTimeMillis()
+        return "ok"
+    }
+
+    /**
+     * {active, elapsedMs, failed, suggest, sensors:[{token, shortId, format, kpa, firstKpa, tempC, rssi, wheelHint, ageMs}]}
+     * (sem o endereço inteiro). Para sozinho depois de 3 minutos.
+     */
+    @JavascriptInterface
+    fun listTpmsPair(): String {
+        val now = System.currentTimeMillis()
+        if (scanner != null && now - pairStartedAt > PAIR_TIMEOUT_MS) stopTpmsPair()
+        val list = synchronized(seen) { seen.values.toList() }
+        val suggest = TpmsPairing.suggest(list.filter { now - it.at < FRESH_MS }.map { it.c })
+        val arr = JSONArray()
+        list.sortedByDescending { it.c.rssi }.forEach { s ->
+            arr.put(
+                JSONObject().put("token", s.token).put("shortId", TpmsPairing.shortId(s.id)).put("format", s.c.reading.format.label)
+                    .put("kpa", s.c.reading.kpa).put("firstKpa", s.firstKpa).put("tempC", s.c.reading.tempC.orNull())
+                    .put("rssi", s.c.rssi).put("wheelHint", s.c.reading.wheelHint ?: JSONObject.NULL).put("ageMs", now - s.at),
+            )
         }
-        val best = TpmsPairing.pick(synchronized(found) { found.values.toList() }) ?: throw IOException("Nenhum sensor novo encontrado.")
-        JSONObject().put("id", best.id).put("shortId", TpmsPairing.shortId(best.id)).put("format", best.reading.format.label)
-            .put("kpa", best.reading.kpa).put("tempC", best.reading.tempC.orNull()).put("rssi", best.rssi)
-            .put("wheelHint", best.reading.wheelHint ?: JSONObject.NULL).put("others", found.size - 1).toString()
+        return JSONObject().put("active", scanner != null).put("elapsedMs", now - pairStartedAt)
+            .put("failed", scanner?.failedCode ?: JSONObject.NULL)
+            .put("suggest", list.firstOrNull { it.id == suggest?.id }?.token ?: JSONObject.NULL)
+            .put("sensors", arr).toString()
     }
 
     @JavascriptInterface
-    fun cancelTpmsPair() {
-        pairing?.complete(Unit)
+    fun stopTpmsPair() {
+        scanner?.stop()
+        scanner = null
     }
 
-    /** Grava o sensor achado pelo [pairTpms] na roda [pos]. */
+    /** Grava na roda [pos] o sensor escolhido na lista do pareamento ([token] da [listTpmsPair]). */
     @JavascriptInterface
-    fun confirmTpms(pos: String, id: String, format: String): String {
+    fun pickTpms(pos: String, token: String): String {
+        val s = synchronized(seen) { seen.values.firstOrNull { it.token == token } } ?: return "Sensor não encontrado: procure de novo."
+        val r = confirmTpms(pos, s.id, s.c.reading.format.label)
+        if (r == "ok") {
+            stopTpmsPair()
+            synchronized(seen) { seen.clear() }
+        }
+        return r
+    }
+
+    /** Grava o sensor [id] na roda [pos] (usado pelo [pickTpms]). */
+    private fun confirmTpms(pos: String, id: String, format: String): String {
         if (pos !in TpmsConfig.POSITIONS) return "Roda inválida."
         if (TpmsDecoder.Format.entries.none { it.label == format }) return "Formato desconhecido."
         if (!TpmsPairing.validId(id)) return "Sensor inválido."
@@ -138,7 +162,8 @@ class TpmsBridge(private val activity: MainActivity) {
     }
 
     private companion object {
-        const val PAIR_TIMEOUT_MS = 120_000L
-        const val SETTLE_MS = 4_000L
+        const val PAIR_TIMEOUT_MS = 180_000L
+        /** Só sugere entre os que mandaram leitura há pouco. */
+        const val FRESH_MS = 30_000L
     }
 }

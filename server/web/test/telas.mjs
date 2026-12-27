@@ -195,7 +195,7 @@ async function subirPainel() {
   const roda = (pos, kpa, extra = {}) => ({ pos, kpa, tempC: 24, battV: 2.9, battPct: null, ageMs: 4000, alarm: false, leak: false, lossKpaDay: null, spark: [], ...extra });
   await api.app.inject({
     method: 'POST', url: '/api/v1/live', headers: { authorization: `Bearer ${dev.deviceToken}` },
-    payload: { ts: agora, metrics: { rpm: 850 }, tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [roda('FL', 210), roda('FR', 208), roda('RL', 188, { leak: true, lossKpaDay: 2.1 }), roda('RR', 207, { battV: 2.3 })] } },
+    payload: { ts: agora, metrics: { rpm: 850 }, tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [roda('FL', 210), roda('FR', 208), roda('RL', 188, { leak: true, lossKpaDay: 2.1, lowDays: 4 }), roda('RR', 207, { battV: 2.3, tempC: 38 })] } },
   });
   for (let d = 1; d <= 10; d++) {
     for (const [pos, base, perde] of [['FL', 207, 0.1], ['FR', 206, 0.1], ['RL', 207, 2.1], ['RR', 205, 0.2]]) {

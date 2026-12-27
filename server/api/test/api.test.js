@@ -318,7 +318,7 @@ describe('API', () => {
     test('pneus ao vivo: esquema estrito, retrato no aparelho e resumo do dia por roda', async () => {
       const post = (tires, ts = Date.now()) => app.inject({ method: 'POST', url: '/api/v1/live', headers: { authorization: `Bearer ${dev.deviceToken}` }, payload: { ts, metrics: { rpm: 900 }, tires } });
       const wheel = (pos, kpa, tempC = 20, extra = {}) => ({ pos, kpa, tempC, battV: 2.9, battPct: null, ageMs: 4000, alarm: false, leak: false, lossKpaDay: null, spark: [200, null, 205], ...extra });
-      const tires = { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [wheel('FL', 207), wheel('RL', 180, 50)] };
+      const tires = { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [wheel('FL', 207), wheel('RL', 180, 50, { lost: false, lowDays: 4, battLow: true })] };
       const seen = [];
       const on = (x) => seen.push(x);
       app.liveBus.on(dev.id, on);
@@ -349,6 +349,8 @@ describe('API', () => {
       assert.equal((await post({ ...tires, wheels: [wheel('FL', 200, 20, { id: 'AA:BB:CC:DD:EE:FF' })] })).statusCode, 400);
       assert.equal((await post({ ...tires, wheels: [wheel('FL', 5000)] })).statusCode, 400);
       assert.equal((await post({ ...tires, unit: 'atm' })).statusCode, 400);
+      assert.equal((await post({ ...tires, wheels: [wheel('FL', 200, 20, { lowDays: 31 })] })).statusCode, 400);
+      assert.equal((await post({ ...tires, wheels: [wheel('FL', 200, 20, { lost: 'sim' })] })).statusCode, 400);
     });
 
     test('abastecimentos: a lista do app substitui a do servidor e o resumo calcula o consumo', async () => {

@@ -40,6 +40,33 @@ class TpmsDecoderTest {
         assertNull(sytpms("281D130105A376", name = "Fone", service = false))
     }
 
+    @Test fun sytpmsStatusByte() {
+        // 0x28: parado há ~15 min (bit 5) e caindo abaixo de 20,7 psi (bit 3)
+        val parked = sytpms("281D130105A376")!!
+        assertEquals(true, parked.parked)
+        assertEquals(false, parked.moving)
+        assertEquals(-1, parked.trend)
+        assertFalse(parked.battLow)
+        // 0x40: girando
+        assertEquals(true, sytpms("401E1501FA0FF8")!!.moving)
+        // 0x84: alarme de pressão zero e subindo
+        val alarm = sytpms("841D130105A376")!!
+        assertTrue(alarm.alarm)
+        assertEquals(1, alarm.trend)
+        // 0xFF: pilha fraca (não é alarme nem movimento)
+        val weak = sytpms("FF1D130105A376")!!
+        assertTrue(weak.battLow)
+        assertFalse(weak.alarm)
+        assertNull(weak.moving)
+        assertNull(weak.trend)
+    }
+
+    @Test fun unknownFrameDescribedWithoutAddressOrData() {
+        val d = TpmsDecoder.describeUnknown(mapOf(0x1234 to ByteArray(9)), listOf(0x27A5, 0x180F), "BR")
+        assertEquals("serviço 0x27A5 · nome BR · fabricante 0x1234, 9 bytes", d)
+        assertNull(TpmsDecoder.describeUnknown(emptyMap(), emptyList(), "Fone de ouvido"))
+    }
+
     @Test fun sytpmsNegativeTemperature() {
         // TT = 0xF6 = −10 °C
         assertEquals(-10.0, sytpms("281EF6014D8511")!!.tempC!!, 0.0)

@@ -20,43 +20,78 @@ class TpmsHealthTest {
         assertEquals(207.0, TireRules.coldKpa(207.0, null), 0.0)
     }
 
-    /** Uma captura por dia, com a leitura nos primeiros minutos. */
+    /** Uma captura por dia, com 3 leituras nos primeiros minutos (o ponto frio é a mediana delas). */
     private fun TpmsTrend.daily(vararg kpa: Double, start: Long = 1_000_000L) = kpa.forEachIndexed { i, k ->
         val t = start + i * day
         startCapture()
-        onReading(id, k, t + 60_000, captureStartedAt = t)
+        onReading(id, k + 0.5, t + 60_000, captureStartedAt = t)
+        onReading(id, k, t + 90_000, captureStartedAt = t)
+        onReading(id, k - 9.0, t + 120_000, captureStartedAt = t) // uma leitura errada não muda a mediana
     }
 
-    @Test fun slowLeakNeedsFourColdPointsOverThreeDays() {
+    @Test fun slowLeakNeedsSixColdPointsOverSevenDays() {
         val t = TpmsTrend()
-        t.daily(207.0, 204.0, 201.0) // 3 pontos: pouco
-        assertNull(t.lossKpaPerDay(id, 1_000_000L + 3 * day))
-        t.daily(198.0, start = 1_000_000L + 3 * day)
-        val now = 1_000_000L + 3 * day + 120_000
-        assertEquals(3.0, t.lossKpaPerDay(id, now)!!, 0.05)
+        t.daily(207.0, 205.0, 203.0, 201.0, 199.0) // 5 pontos em 4 dias: pouco
+        assertNull(t.lossKpaPerDay(id, 1_000_000L + 5 * day))
+        t.daily(197.0, start = 1_000_000L + 7 * day) // 6º ponto, 7 dias depois do 1º
+        val now = 1_000_000L + 7 * day + 180_000
+        assertEquals(1.46, t.lossKpaPerDay(id, now)!!, 0.02)
         assertTrue(t.slowLeak(id, now))
+        assertEquals(207.0, t.history().points[id]!!.first()[1], 1e-9) // mediana, sem a leitura errada
     }
 
     @Test fun naturalLossIsNotALeak() {
         val t = TpmsTrend()
-        t.daily(207.0, 206.8, 206.6, 206.4, 206.2) // 0,2 kPa/dia ≈ 1 psi/mês
-        assertFalse(t.slowLeak(id, 1_000_000L + 5 * day))
+        t.daily(207.0, 206.8, 206.6, 206.4, 206.2, 206.0, 205.8, 205.6) // 0,2 kPa/dia ≈ 1 psi/mês
+        assertFalse(t.slowLeak(id, 1_000_000L + 8 * day))
     }
 
-    @Test fun onlyFirstColdReadingOfCaptureAndRefillRestarts() {
+    @Test fun coldPointNeedsParkedAndNearAmbient() {
         val t = TpmsTrend()
         t.startCapture()
-        assertTrue(t.onReading(id, 207.0, 1_060_000, 1_000_000))
-        // Segunda leitura da mesma captura e leitura depois de 10 min não contam
-        assertFalse(t.onReading(id, 200.0, 1_120_000, 1_000_000))
+        // Pneu 15 °C acima do ar de fora (sol, ou acabou de rodar): não é frio
+        t.onReading(id, 207.0, 1_060_000, 1_000_000, sensorTempC = 35.0, ambientC = 20.0)
+        assertFalse(t.flush())
+        assertTrue(t.history().points[id].isNullOrEmpty())
+        // Duas horas depois (parado pouco tempo): também não
         t.startCapture()
-        assertFalse(t.onReading(id, 199.0, 1_000_000 + 20 * 60_000, 1_000_000 + 20 * 60_000 - 11 * 60_000))
-        t.daily(203.0, 199.0, 195.0, start = 1_000_000L + day)
-        assertTrue(t.slowLeak(id, 1_000_000L + 3 * day + 120_000))
-        // Calibrou: subiu 1 psi, a conta recomeça
-        t.daily(212.0, start = 1_000_000L + 4 * day)
-        assertNull(t.lossKpaPerDay(id, 1_000_000L + 4 * day + 120_000))
+        val two = 1_000_000L + 2 * 3_600_000L
+        t.onReading(id, 207.0, two + 60_000, two, sensorTempC = 21.0, ambientC = 20.0)
+        t.flush()
+        assertTrue(t.history().points[id].isNullOrEmpty())
+        // Parado 3 h ou mais e perto da temperatura de fora: vale, com o barômetro junto
+        t.startCapture()
+        val later = two + 4 * 3_600_000L
+        t.onReading(id, 206.0, later + 60_000, later, sensorTempC = 21.0, ambientC = 20.0, baroKpa = 92.5)
+        assertTrue(t.flush())
+        assertEquals(listOf((later + 60_000).toDouble(), 206.0, 92.5), t.history().points[id]!!.single())
+        // Leitura depois dos 10 primeiros minutos não conta
+        t.startCapture()
+        val next = later + day
+        assertFalse(t.onReading(id, 199.0, next + 11 * 60_000, next))
+        assertFalse(t.flush())
+    }
+
+    @Test fun refillRestartsAndIsRemembered() {
+        val t = TpmsTrend()
+        t.daily(203.0, 201.0, 199.0, 197.0, 195.0, 193.0, 191.0, 189.0)
+        assertTrue(t.slowLeak(id, 1_000_000L + 7 * day + 180_000))
+        // Calibrou: subiu 1 psi ou mais, a conta recomeça e fica a data
+        t.daily(212.0, start = 1_000_000L + 8 * day)
+        assertNull(t.lossKpaPerDay(id, 1_000_000L + 8 * day + 180_000))
         assertEquals(1, t.history().points[id]!!.size)
+        assertEquals(1_000_000L + 8 * day + 60_000, t.history().lastRefillAt)
+    }
+
+    @Test fun monthlyReminder() {
+        val t = TpmsTrend()
+        val t0 = 1_000_000L
+        assertFalse(t.dueReminder(t0)) // a primeira vez só começa a contar
+        assertFalse(t.dueReminder(t0 + 29 * day))
+        assertTrue(t.dueReminder(t0 + 30 * day))
+        assertFalse(t.dueReminder(t0 + 31 * day))
+        // Volta do backup
+        assertEquals(t0 + 30 * day, TpmsTrend(TpmsHistory.decode(t.history().encode())).lastReminderAt)
     }
 
     @Test fun historySurvivesEncodeAndRetain() {
@@ -64,63 +99,95 @@ class TpmsHealthTest {
         t.daily(207.0, 205.0)
         val back = TpmsTrend(TpmsHistory.decode(t.history().encode()))
         assertEquals(2, back.history().points[id]!!.size)
+        assertTrue(back.history().seen.containsKey(id))
         back.retain(emptyList())
         assertTrue(back.history().points.isEmpty())
+        // Histórico antigo (pontos só com hora e pressão) continua valendo
+        val old = TpmsHistory.decode("""{"points":{"$id":[[1000000,207.0],[2000000,206.0]]}}""")
+        assertEquals(2, TpmsTrend(old).history().points[id]!!.size)
     }
 
-    @Test fun fastDropInCapture() {
+    @Test fun fastDropNeedsThreeLowReadings() {
         val t = TpmsTrend()
         t.startCapture()
         t.onReading(id, 207.0, 0, 0)
-        t.onReading(id, 200.0, 5 * 60_000L, 0)
+        t.onReading(id, 192.0, 5 * 60_000L, 0)
+        t.onReading(id, 206.0, 6 * 60_000L, 0) // a leitura baixa era erro
         assertNull(t.fastDrop(id))
-        t.onReading(id, 192.0, 10 * 60_000L, 0)
+        t.onReading(id, 192.0, 8 * 60_000L, 0)
+        t.onReading(id, 191.0, 9 * 60_000L, 0)
+        assertNull(t.fastDrop(id))
+        t.onReading(id, 190.0, 10 * 60_000L, 0)
         val (drop, min) = t.fastDrop(id)!!
-        assertEquals(15.0, drop, 1e-9)
+        assertEquals(17.0, drop, 1e-9)
         assertEquals(10, min)
     }
 
-    private fun wheel(kpa: Double?, tempC: Double? = 20.0, ageMs: Long? = 5_000, battPct: Int? = 90) =
-        TireWheel("RL", kpa, tempC, null, battPct, ageMs, false)
+    @Test fun daysBelowTarget() {
+        val t = TpmsTrend()
+        val today = 20 * day
+        t.onDaily(id, 180.0, today)
+        t.onDaily(id, 200.0, today - day)
+        t.onDaily(id, 185.0, today - 2 * day)
+        assertEquals(2, t.daysBelow(id, today, 207.0 * 0.9))
+    }
+
+    private fun wheel(kpa: Double?, tempC: Double? = 20.0, ageMs: Long? = 5_000, battPct: Int? = 90, battLow: Boolean = false) =
+        TireWheel("RL", kpa, tempC, null, battPct, ageMs, false, battLow = battLow)
 
     @Test fun verdictsInOrderOfSeverity() {
         val e = TpmsAlertEngine()
-        fun v(w: TireWheel, fast: Pair<Double, Int>? = null, slow: Double? = null, cap: Long = 60_000) =
-            e.verdict("RL", w, 207.0, "psi", fast, slow, cap)
+        fun v(w: TireWheel, fast: Pair<Double, Int>? = null, slow: Double? = null, driven: Long = 0) =
+            e.verdict("RL", w, 207.0, fast, slow, driven)
         assertNull(v(wheel(207.0)))
         assertEquals("low", v(wheel(180.0))!!.kind)
         assertEquals(AlertLevel.CRITICAL, v(wheel(150.0))!!.level) // ≤ 165,6 (80 %) = muito baixo
         assertEquals("high", v(wheel(260.0))!!.kind)
         assertEquals("hot", v(wheel(207.0, tempC = 80.0))!!.kind)
-        assertEquals("fast", v(wheel(195.0), fast = 14.0 to 8)!!.kind)
+        val fast = v(wheel(195.0), fast = 14.0 to 8)!!
+        assertEquals("fast", fast.kind)
+        assertEquals(AlertLevel.CRITICAL, fast.level)
         assertEquals("slow", v(wheel(200.0), slow = 2.0)!!.kind)
         assertEquals(AlertLevel.INFO, v(wheel(207.0, battPct = 10))!!.level)
-        // Sem sinal só avisa depois de 15 min de captura
-        assertNull(v(wheel(null, ageMs = null)))
-        assertEquals("lost", v(wheel(null, ageMs = null), cap = 16 * 60_000L)!!.kind)
-        val msg = v(wheel(180.0))!!.message
-        assertTrue(msg, msg.startsWith("Pneu traseiro esquerdo com pressão baixa: 26,1 psi a frio (recomendada 30,0 psi)."))
+        assertEquals("batt", v(wheel(207.0, battLow = true))!!.kind)
+        // Sem sinal: só depois de 10 min rodando acima de 40 km/h sem leitura (parado não é falha)
+        assertNull(v(wheel(null, ageMs = null), driven = 9 * 60_000L))
+        assertEquals("lost", v(wheel(null, ageMs = null), driven = 10 * 60_000L)!!.kind)
+        // Texto curto para ouvir dirigindo; o número fica na tela
+        assertEquals("Pneu traseiro esquerdo com pressão baixa. Calibre no próximo posto.", v(wheel(180.0))!!.message)
+        assertEquals("Pneu traseiro esquerdo muito baixo. Pare em local seguro.", v(wheel(150.0))!!.message)
     }
 
     @Test fun alertsNeedToLastAndRaiseAgainWhenWorse() {
         val e = TpmsAlertEngine()
-        val low = e.verdict("RL", wheel(180.0), 207.0, "psi", null, null, 60_000)
+        val low = e.verdict("RL", wheel(180.0), 207.0, null, null, 0)
         assertTrue(e.evaluate(mapOf("RL" to low), 0).second.isEmpty())
         val (active, raised) = e.evaluate(mapOf("RL" to low), TpmsAlertEngine.SUSTAIN_MS)
         assertEquals(listOf("tpms_RL_low"), raised.map { it.id })
         assertEquals(1, active.size)
         assertTrue(e.evaluate(mapOf("RL" to low), TpmsAlertEngine.SUSTAIN_MS + 1000).second.isEmpty())
-        val crit = e.verdict("RL", wheel(150.0), 207.0, "psi", null, null, 60_000)
+        val crit = e.verdict("RL", wheel(150.0), 207.0, null, null, 0)
         e.evaluate(mapOf("RL" to crit), 40_000)
         val r2 = e.evaluate(mapOf("RL" to crit), 40_000 + TpmsAlertEngine.SUSTAIN_MS).second
         assertEquals("tpms_RL_crit", r2.single().id)
         assertTrue(r2.single().notify)
         // Voltou ao normal: some
         assertTrue(e.evaluate(mapOf("RL" to null), 100_000).first.isEmpty())
-        val batt = e.verdict("RL", wheel(207.0, battPct = 5), 207.0, "psi", null, null, 60_000)
+        val batt = e.verdict("RL", wheel(207.0, battPct = 5), 207.0, null, null, 0)
         e.evaluate(mapOf("RL" to batt), 0)
         assertFalse(e.evaluate(mapOf("RL" to batt), TpmsAlertEngine.SUSTAIN_MS).first.single().notify)
         assertNotNull(batt)
+    }
+
+    @Test fun sameProblemOnSeveralTiresIsOneSpokenAlert() {
+        val e = TpmsAlertEngine()
+        val low = { pos: String -> e.verdict(pos, wheel(180.0).copy(pos = pos), 207.0, null, null, 0) }
+        val m = mapOf("FL" to low("FL"), "RR" to low("RR"), "RL" to null)
+        e.evaluate(m, 0)
+        val (active, raised) = e.evaluate(m, TpmsAlertEngine.SUSTAIN_MS)
+        assertEquals(2, active.size) // na tela, um por roda
+        assertEquals("Dois pneus com pressão baixa: dianteiro esquerdo e traseiro direito. Calibre no próximo posto.", raised.single().message)
+        assertEquals("tpms_multi_low", raised.single().id)
     }
 
     @Test fun dailyMinMaxFeedsTheSevenDaySpark() {

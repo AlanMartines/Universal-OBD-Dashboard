@@ -264,7 +264,7 @@ export default function devicesRoutes(app, {
     // Quadro Desempenho (corridas medidas pelo app): extra; sem ele, a página abre sem o quadro.
     const performance = buildPerformance(await api(request, 'GET', `/internal/devices/${data.device.id}/performance`).catch(() => null));
     // Pneus (TPMS): extra; sem sensores pareados ou com a API antiga, a aba não aparece.
-    const tires = buildTires(await api(request, 'GET', `/internal/devices/${data.device.id}/tires`).catch(() => null));
+    const tires = buildTires(await api(request, 'GET', `/internal/devices/${data.device.id}/tires`).catch(() => null), Date.now(), fuel.items);
     const health = buildHealth(healthData.days, { ...healthData, limits: data.device.dashLimits, metrics: data.latest?.metrics });
     const months = Object.entries(fuel.summary.costByMonth);
     const lastMonth = months.length ? months[months.length - 1] : null;
