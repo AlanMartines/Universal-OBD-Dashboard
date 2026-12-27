@@ -674,3 +674,77 @@
   .dyn-msg { bottom: auto; top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .dyn-hz, .dyn-roll-ptr, .dyn-compass, .dyn-upright { transition: none; } }
+
+/* =====================================================================================
+   Tela Pneus (sensores TPMS): cobre o tema, como a Dinâmica, com as cores dele.
+   Paisagem: cartões dos pneus da esquerda | carro visto de cima | cartões da direita.
+   Retrato: dianteiros, carro, traseiros. Cada estado tem cor, texto e, nos avisos, o símbolo do TPMS.
+   ===================================================================================== */
+.cluster:not([data-page="tires"]) > .tp { display: none; }
+.cluster[data-look][data-page="tires"] {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "tp" "foot";
+  row-gap: 1.4cqmin; padding: 2cqmin 3cqmin 1.6cqmin;
+}
+.cluster[data-look][data-page="tires"] > :not(.tp):not(.cl-foot):not(.cl-alert) { display: none !important; }
+.cluster[data-page="tires"] .cl-alert { top: 3cqh; }
+
+.tp {
+  --car: min(30cqw, 60cqh);
+  grid-area: tp; min-height: 0; position: relative;
+  display: grid; column-gap: 2.6cqmin; row-gap: 1.6cqmin;
+  grid-template-columns: minmax(0, 1fr) var(--car) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: "status status status" "fl car fr" "rl car rr" "foot foot foot";
+}
+.tp-status { grid-area: status; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: clamp(9px, 2.3cqmin, 15px); }
+.tp-fl { grid-area: fl; } .tp-fr { grid-area: fr; } .tp-rl { grid-area: rl; } .tp-rr { grid-area: rr; }
+.tp-card {
+  min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: .6cqmin;
+  border: 1px solid var(--c-line); border-radius: 6px; padding: 1.4cqmin 2.2cqmin;
+  background: color-mix(in srgb, var(--c-accent) 4%, var(--c-bg));
+}
+.tp-card h3 { margin: 0; font-family: var(--f-label); font-weight: 600; font-size: clamp(11px, 3cqmin, 20px); color: var(--c-accent); letter-spacing: .1em; text-transform: uppercase; }
+.tp-fr h3, .tp-rr h3, .tp-fr .tp-p, .tp-rr .tp-p, .tp-fr .tp-state, .tp-rr .tp-state, .tp-fr .tp-note, .tp-rr .tp-note { text-align: right; justify-content: flex-end; }
+.tp-p { display: flex; align-items: baseline; gap: .4em; min-width: 0; }
+.tp-p b { font-family: var(--f-num); font-weight: 700; font-size: clamp(24px, 10cqmin, 76px); line-height: .9; color: var(--c-text); white-space: nowrap; }
+.tp-p b[data-empty] { color: var(--c-muted); }
+.tp-p small { font-size: clamp(10px, 2.8cqmin, 18px); color: var(--c-muted); }
+.tp-state { margin: 0; display: flex; align-items: center; gap: .4em; font-family: var(--f-label); font-weight: 600; font-size: clamp(11px, 3.2cqmin, 22px); letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
+.tp-ico { width: 1.2em; height: 1.2em; flex: none; }
+.tp-ico[hidden] { display: none; }
+.tp-rows { display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
+.tp-fr .tp-rows, .tp-rr .tp-rows { justify-content: flex-end; }
+.tp-rows span { display: flex; flex-direction: column; line-height: 1.1; }
+.tp-rows small { font-size: clamp(8px, 1.9cqmin, 12px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .1em; }
+.tp-rows i { font-style: normal; font-family: var(--f-num); font-size: clamp(11px, 3cqmin, 20px); color: var(--c-text); white-space: nowrap; }
+.tp-rows i[data-state="warn"] { color: var(--c-warn); }
+.tp-note { margin: 0; font-size: clamp(9px, 2.2cqmin, 14px); color: var(--c-muted); min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Estados: borda, texto e número; o crítico com borda mais grossa (não depende só da cor) */
+.tp-card[data-state="ok"] .tp-state { color: var(--c-ok); }
+.tp-card[data-state="warn"] { border-color: var(--c-warn); }
+.tp-card[data-state="warn"] .tp-state, .tp-card[data-state="warn"] .tp-p b { color: var(--c-warn); }
+.tp-card[data-state="bad"] { border: 2px solid var(--c-bad); background: color-mix(in srgb, var(--c-bad) 10%, var(--c-bg)); }
+.tp-card[data-state="bad"] .tp-state, .tp-card[data-state="bad"] .tp-p b { color: var(--c-bad); }
+.tp-card[data-state="off"] { border-style: dashed; }
+
+.tp-car { grid-area: car; justify-self: center; align-self: center; width: 100%; height: 100%; max-width: var(--car); overflow: visible; }
+.tp-body { fill: color-mix(in srgb, var(--c-accent) 7%, var(--c-bg)); stroke: var(--c-line); stroke-width: 2; }
+.tp-glass { fill: color-mix(in srgb, var(--c-accent) 22%, var(--c-bg)); }
+.tp-line { fill: none; stroke: var(--c-line); stroke-width: 1.5; stroke-linecap: round; }
+.tp-wheel { fill: var(--c-muted); opacity: .45; }
+.tp-wheel[data-state="ok"] { fill: var(--c-ok); opacity: 1; }
+.tp-wheel[data-state="warn"] { fill: var(--c-warn); opacity: 1; }
+.tp-wheel[data-state="bad"] { fill: var(--c-bad); opacity: 1; }
+.tp-foot { grid-area: foot; margin: 0; text-align: center; font-size: clamp(9px, 2.2cqmin, 14px); color: var(--c-muted); }
+
+@container dash (orientation: portrait) {
+  .tp {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "status status" "fl fr" "car car" "rl rr" "foot foot";
+  }
+  .tp-car { height: 100%; width: auto; max-width: 100%; }
+  .tp-p b { font-size: clamp(22px, 11cqw, 60px); }
+  .tp-card { justify-content: flex-start; }
+}
+
