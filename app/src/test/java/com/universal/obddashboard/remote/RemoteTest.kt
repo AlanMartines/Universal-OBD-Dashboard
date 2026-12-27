@@ -201,7 +201,7 @@ class RemoteTest {
         assertEquals("null", tires["targetKpa"]!!.jsonObject["rear"].toString())
         val wheels = tires["wheels"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("FL", "RL"), wheels.map { it["pos"]!!.jsonPrimitive.content }) // roda inválida fica fora
-        assertEquals(setOf("pos", "kpa", "tempC", "battV", "battPct", "ageMs", "alarm", "leak", "lossKpaDay", "spark"), wheels[0].keys)
+        assertEquals(setOf("pos", "kpa", "tempC", "battV", "battPct", "ageMs", "alarm", "leak", "lossKpaDay", "spark", "lost", "lowDays", "battLow"), wheels[0].keys)
         val spark = wheels[0]["spark"]!!.jsonArray
         assertEquals(7, spark.size) // só os últimos 7 dias
         assertEquals("null", spark[1].toString()) // 9999 kPa está fora da faixa

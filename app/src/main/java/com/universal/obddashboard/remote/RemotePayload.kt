@@ -108,6 +108,9 @@ object RemotePayload {
                     put("alarm", w.alarm)
                     put("leak", w.leak)
                     put("lossKpaDay", w.lossKpaDay.inRange(0.0..100.0))
+                    put("lost", w.lost)
+                    put("lowDays", w.lowDays.coerceIn(0, 30))
+                    put("battLow", w.battLow)
                     putJsonArray("spark") { w.spark.takeLast(7).forEach { add(it.inRange(-20.0..1000.0)) } }
                 }
             }

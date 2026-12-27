@@ -2082,5 +2082,24 @@ describe('pneus (TPMS) no painel', () => {
     assert.equal(old.wheels[0].stale, true);
     assert.equal(old.wheels[0].cold, 2);
     assert.equal(old.days, 0);
+    // Sem sinal rodando, pilha pelo aviso do sensor, dias abaixo e calibrar agora (pneu quente)
+    const n2 = buildTires({
+      at: '2026-12-27T14:58:00Z',
+      tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [w('FL', 230, { tempC: 40 }), w('FR', null, { lost: true, ageMs: null }), w('RL', 186, { battLow: true, lowDays: 4 })] },
+      days: [],
+    }, now, [
+      { ts: '2026-12-20T12:00:00Z', liters: 40, pricePerLiter: 6 },
+      { ts: '2026-12-10T12:00:00Z', liters: 35, pricePerLiter: 5.8 },
+      { ts: '2026-10-01T12:00:00Z', liters: 40, pricePerLiter: 5 },
+    ]);
+    assert.equal(n2.wheels[1].text, 'Sem sinal');
+    assert.match(n2.wheels[1].notes, /10 min rodando/);
+    assert.match(n2.wheels[2].notes, /pilha fraca/);
+    assert.equal(n2.wheels[2].lowDays, 4);
+    assert.equal(n2.wheels[0].calibrateNow, 33, 'a 40 °C, 30 psi a frio = 33 psi no calibrador');
+    assert.equal(n2.wheels[2].calibrateNow, null, 'a 20 °C não muda');
+    // Custo: média de (0 + 3) psi abaixo (o sem sinal fica fora) = 1,5 psi × 0,2 % × 75 L do mês × R$ 6
+    assert.equal(n2.cost, 1.36);
+    assert.equal(buildTires({ at: '2026-12-27T14:58:00Z', tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [w('FL', 206.8)] }, days: [] }, now, []).cost, null);
   });
 });

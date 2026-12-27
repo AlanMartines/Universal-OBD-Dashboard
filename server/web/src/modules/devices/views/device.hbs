@@ -564,6 +564,8 @@
             <li>Temperatura: {{#if tempC}}<span class="num">{{tempC}}</span> °C{{else}}--{{/if}}</li>
             <li>Pilha: {{#if battPct}}<span class="num">{{battPct}}</span> %{{else if battV}}<span class="num">{{num battV 2}}</span> V{{else}}--{{/if}}</li>
             {{#if lossDay}}<li>Perdendo <span class="num">{{num lossDay ../tires.dec}}</span> {{../tires.unit}}/dia</li>{{/if}}
+            {{#if lowDays}}<li>Baixa em <span class="num">{{lowDays}}</span> {{#if (eq lowDays 1)}}dia{{else}}dias{{/if}} do último mês</li>{{/if}}
+            {{#if calibrateNow}}<li>Para calibrar agora: <span class="num">{{num calibrateNow ../tires.dec}}</span> {{../tires.unit}}</li>{{/if}}
             {{#if notes}}<li>{{notes}}</li>{{/if}}
             {{#if age}}<li>Leitura {{age}}</li>{{/if}}
           </ul>
@@ -571,6 +573,7 @@
       </div>
       {{/each}}
     </div>
+    {{#if tires.cost}}<p class="small mb-0 mt-3"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>A pressão abaixo da recomendada gasta cerca de <span class="num">R$ {{num tires.cost 2}}</span> a mais de combustível por mês (estimativa: 0,2 % por psi, sobre os abastecimentos dos últimos 30 dias).</p>{{/if}}
   </section>
   {{/if}}
   {{#if tires.days}}

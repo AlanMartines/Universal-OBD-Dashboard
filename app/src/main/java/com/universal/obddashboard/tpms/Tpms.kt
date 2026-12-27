@@ -90,10 +90,23 @@ data class TireWheel(
     val lossKpaDay: Double? = null,
     /** Menor pressão a frio de cada um dos últimos 7 dias (o mais antigo primeiro). */
     val spark: List<Double?> = emptyList(),
+    /** Sem leitura depois de 10 min rodando acima de 40 km/h: falha do sensor (a luz pisca e depois fica acesa). */
+    val lost: Boolean = false,
+    /** Dias dos últimos 30 com a menor pressão a frio abaixo de 90 % da recomendada. */
+    val lowDays: Int = 0,
+    /** O próprio sensor avisa que a pilha está fraca. */
+    val battLow: Boolean = false,
 )
 
 /** Retrato dos pneus para a tela e o painel web (state.tires). */
-data class TiresSnapshot(val unit: String, val targetFrontKpa: Double, val targetRearKpa: Double, val wheels: List<TireWheel>)
+data class TiresSnapshot(
+    val unit: String,
+    val targetFrontKpa: Double,
+    val targetRearKpa: Double,
+    val wheels: List<TireWheel>,
+    /** Só na tela do app (não vai ao painel, que tem os abastecimentos): custo da pressão baixa. */
+    val fuelMonth: FuelMonth? = null,
+)
 
 object TpmsState {
     /** Rodas da tela: as 4 posições com sensor pareado; sem leitura ainda, os valores vêm nulos. */
@@ -109,6 +122,7 @@ object TpmsState {
                 battPct = s?.reading?.battPct,
                 ageMs = s?.let { (now - it.at).coerceAtLeast(0) },
                 alarm = s?.reading?.alarm == true,
+                battLow = s?.reading?.battLow == true,
             )
         }
 }
@@ -118,6 +132,19 @@ object TpmsPairing {
 
     /** O sensor de sinal mais forte: o recém-rosqueado no carro está mais perto que os dos vizinhos. */
     fun pick(candidates: List<Candidate>): Candidate? = candidates.maxByOrNull { it.rssi }
+
+    /**
+     * Sugestão só quando o sinal mais forte passa o segundo por [MARGIN_DB] ou mais: o sinal medido pelo celular varia
+     * com o corpo e a distância, e perto de outro carro a escolha fica com quem está pareando.
+     */
+    fun suggest(candidates: List<Candidate>): Candidate? {
+        val sorted = candidates.sortedByDescending { it.rssi }
+        val best = sorted.firstOrNull() ?: return null
+        val second = sorted.getOrNull(1) ?: return best
+        return best.takeIf { it.rssi - second.rssi >= MARGIN_DB }
+    }
+
+    const val MARGIN_DB = 6
 
     /** Endereço Bluetooth (AA:BB:CC:DD:EE:FF). */
     fun validId(id: String) = Regex("^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$").matches(id)

@@ -705,3 +705,6 @@ body.drive-locked .tab-page.active { display: none; }
 .oil-life.pill-bad::-webkit-progress-value { background: var(--red); }
 .oil-life.pill-bad::-moz-progress-bar { background: var(--red); }
 .flag-warn { color: var(--yellow); }
+
+/* Pareamento dos pneus: o sensor de sinal bem mais forte vem destacado */
+#tpms-pair .companion-row.tpms-suggest { background: var(--accent-soft); border-radius: 8px; padding: 4px 6px; }

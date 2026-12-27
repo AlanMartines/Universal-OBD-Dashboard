@@ -1359,7 +1359,10 @@ window.Dash = (function () {
   const TIRE = {
     refC: 20,                     // temperatura de referência da pressão a frio
     lostMs: 15 * 60000,           // sem leitura há tanto tempo: sem sinal (parado, o sensor manda a cada 4 a 7 min)
-    critPct: 0.8, critKpa: 150,   // Resolução Contran 913/2022: 20 % abaixo ou 150 kPa, o que for maior
+    critPct: 0.8, critKpa: 150,   // Resolução Contran 913/2022 (item 3.3.2): 20 % abaixo ou 150 kPa, o que for maior. A
+                                  // norma mede quente contra a pressão de serviço; aqui as duas são levadas a 20 °C
+    blinkMs: 75000,               // falha do sensor: a luz pisca de 60 a 90 s e depois fica acesa (FMVSS 138, Contran 913)
+    fuelPctPerPsi: 0.2,           // combustível a mais por psi abaixo da recomendada (DOE/fueleconomy.gov)
     lowPct: 0.9, highPct: 1.2,    // baixa (10 % abaixo) e alta (20 % acima) da recomendada
     hotC: 75,                     // pneu quente (freio preso, rolamento)
     axleKpa: 20.7,                // 3 psi de diferença entre os lados do mesmo eixo
@@ -1369,6 +1372,7 @@ window.Dash = (function () {
   /** Unidade: [kPa por unidade, casas, rótulo]. */
   const TIRE_UNIT = { psi: [6.894757, 1, 'psi'], bar: [100, 2, 'bar'], kpa: [1, 0, 'kPa'] };
   const TIRE_RANK = { off: 0, ok: 0, warn: 1, bad: 2 };
+  let tpFaultSince = 0;
   /** Pressão a frio (manométrica, kPa): P/T constante com a pressão absoluta; sem temperatura, a própria leitura. */
   function coldKpa(kpa, tempC) {
     if (kpa == null || !Number.isFinite(kpa)) return null;
@@ -1379,6 +1383,8 @@ window.Dash = (function () {
   function tireEval(w, target, other) {
     const notes = [];
     if (!w) return { level: 'off', text: 'Não pareado', cold: null, notes };
+    // O app marca "lost" depois de 10 min rodando acima de 40 km/h sem leitura (falha do sensor), mesmo sem leitura ainda
+    if (w.lost) return { level: 'off', text: 'Sem sinal', cold: w.kpa == null ? null : coldKpa(w.kpa, w.tempC), stale: true, notes: ['nenhuma leitura em 10 min rodando'] };
     // Pareado e sem leitura ainda: o sensor só transmite rodando ou quando a pressão muda
     if (w.kpa == null) return { level: 'off', text: 'Aguardando', cold: null, notes: ['transmite ao rodar ou quando a pressão muda'] };
     const cold = coldKpa(w.kpa, w.tempC);
@@ -1394,10 +1400,29 @@ window.Dash = (function () {
     if (w.tempC != null && w.tempC >= TIRE.hotC) { level = 'bad'; text = 'Quente'; }
     // Vazamento lento: o app calcula pela tendência da pressão a frio ao longo dos dias
     if (w.leak) { if (level === 'ok') { level = 'warn'; text = 'Perdendo ar'; } else notes.push('perdendo ar'); }
-    if ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct)) notes.push('pilha fraca');
+    if (tireWeak(w)) notes.push('pilha fraca');
     const oc = other && other.kpa != null && !(other.ageMs > TIRE.lostMs) ? coldKpa(other.kpa, other.tempC) : null;
     if (oc != null && Math.abs(cold - oc) >= TIRE.axleKpa) notes.push('diferente do outro lado');
     return { level, text, cold, notes };
+  }
+  const tireWeak = (w) => !!w && (w.battLow === true || (w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct));
+  /** Calibragem certa para o pneu na temperatura dele agora (o inverso da pressão a frio). */
+  const tireTargetAt = (target, tempC) => (target + ATM_KPA) * (tempC + 273.15) / (TIRE.refC + 273.15) - ATM_KPA;
+  /**
+   * Custo da pressão baixa: 0,2 % de combustível por psi abaixo da recomendada (média dos pneus pareados), sobre os
+   * litros abastecidos no último mês e o último preço (só no app, que tem os abastecimentos). null abaixo de R$ 1.
+   */
+  function tireCost(r) {
+    const f = r.t.fuel;
+    if (!f || !(f.litersMonth > 0) || !(f.pricePerL > 0)) return null;
+    const lows = r.list.filter((e) => e.w && e.cold != null && !e.stale).map((e) => {
+      const target = e.pos[0] === 'F' ? r.tg.front : r.tg.rear;
+      return target ? Math.max(0, target - e.cold) / TIRE_UNIT.psi[0] : 0;
+    });
+    if (!lows.length) return null;
+    const psi = lows.reduce((a, b) => a + b, 0) / lows.length;
+    const cost = f.litersMonth * (psi * TIRE.fuelPctPerPsi / 100) * f.pricePerL;
+    return cost >= 1 ? cost : null;
   }
   /** Os quatro pneus avaliados e o pior estado (para a luz e o estado no topo). */
   function tiresEval(s) {
@@ -1411,9 +1436,8 @@ window.Dash = (function () {
       if (TIRE_RANK[e.level] > TIRE_RANK[worst]) worst = e.level;
       return Object.assign(e, { pos, label, w: by[pos] || null });
     });
-    return { t, tg, list, worst, paired: Object.keys(by).length };
+    return { t, tg, list, worst, paired: Object.keys(by).length, fault: list.some((e) => e.w && e.w.lost) };
   }
-  const tiresWorst = (s) => (s && s.tires ? tiresEval(s).worst : null);
   /** Idade da leitura: agora, há N s, há N min. */
   const tireAge = (ms) => (ms == null ? '--' : ms < 10000 ? 'agora' : ms < 60000 ? 'há ' + Math.round(ms / 1000) + ' s' : 'há ' + Math.round(ms / 60000) + ' min');
   /** Um símbolo por estado, além da cor e do texto (daltonismo): certo, pneu com "!", triângulo e círculo tracejado. */
@@ -1502,7 +1526,7 @@ window.Dash = (function () {
             <path class="tp-glass" d="M33 176C46 180 74 180 87 176L90 194C78 202 42 202 30 194Z"/>
             <path class="tp-line" d="M34 104L33 174M86 104L87 174M36 20C48 16 72 16 84 20"/>
           </svg>
-          <p class="tp-foot" data-ui="tpFoot"></p>
+          <p class="tp-foot"><span data-ui="tpFoot"></span><span class="tp-cost" data-ui="tpCost" hidden></span></p>
         </div>`;
     },
     render(s) {
@@ -1532,17 +1556,24 @@ window.Dash = (function () {
         tireSpark(pos, w, target);
         ui['tp' + pos + 'T'].textContent = w && w.tempC != null ? num(w.tempC) + ' °C' : '--';
         ui['tp' + pos + 'B'].textContent = !w ? '--' : w.battPct != null ? num(w.battPct) + ' %' : w.battV != null ? num(w.battV, 1) + ' V' : '--';
-        const weak = !!w && ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct));
+        const weak = tireWeak(w);
         if (weak) ui['tp' + pos + 'B'].dataset.state = 'warn'; else delete ui['tp' + pos + 'B'].dataset.state;
         ui['tp' + pos + 'A'].textContent = w ? tireAge(w.ageMs) : '--';
+        // Observações, da mais importante para a menos (a linha corta no fim)
         const notes = e.notes.slice();
-        if (e.cold != null && w && Math.abs(w.kpa - e.cold) >= TIRE.hotGapKpa) notes.unshift('medida ' + fmt(w.kpa) + ' ' + u[2] + ' a ' + num(w.tempC) + ' °C');
         // Vazamento lento: o app calcula a perda por dia pelas leituras frias dos últimos dias
         if (w && w.leak && w.lossKpaDay != null && !e.stale) {
           const i = notes.indexOf('perdendo ar');
           if (i >= 0) notes.splice(i, 1);
           notes.unshift('perdendo ' + num(w.lossKpaDay / u[0], u[1]) + ' ' + u[2] + '/dia');
         }
+        if (w && w.lowDays > 0) notes.push('baixa em ' + w.lowDays + (w.lowDays === 1 ? ' dia' : ' dias') + ' do mês');
+        // Calibrar agora: fora dos 20 °C, a pressão certa no calibrador é outra (com o pneu quente, mais alta)
+        if (target && w && w.tempC != null && !e.stale) {
+          const at = tireTargetAt(target, w.tempC);
+          if (Math.abs(at - target) >= TIRE.hotGapKpa) notes.push('calibre agora com ' + fmt(at) + ' ' + u[2]);
+        }
+        if (e.cold != null && w && Math.abs(w.kpa - e.cold) >= TIRE.hotGapKpa) notes.push('medida ' + fmt(w.kpa) + ' ' + u[2] + ' a ' + num(w.tempC) + ' °C');
         ui['tp' + pos + 'N'].textContent = notes.join(' · ');
       });
       // Estado no topo: quantos sensores e o pior pneu
@@ -1565,6 +1596,9 @@ window.Dash = (function () {
       }
       const tg = (k) => (r.tg[k] ? fmt(r.tg[k]) + ' ' + u[2] : '--');
       ui.tpFoot.textContent = 'Pressão a frio (corrigida a 20 °C) · recomendada: dianteiros ' + tg('front') + ', traseiros ' + tg('rear');
+      const cost = tireCost(r);
+      ui.tpCost.hidden = cost == null;
+      if (cost != null) ui.tpCost.textContent = 'A pressão abaixo da recomendada gasta cerca de R$ ' + num(cost, 2) + ' a mais de combustível por mês (estimativa: 0,2 % por psi).';
     },
   };
 
@@ -1858,8 +1892,13 @@ window.Dash = (function () {
     can('lights', 'ok');
     can('ac', 'cool');
     can('defog', 'heat');
-    const tw = tiresWorst(s);
-    setLight('tpms', tw === 'bad' ? 'bad' : tw === 'warn' ? 'warn' : null, false, !s.tires);
+    // TPMS: pressão acende fixa (âmbar ou vermelha); falha do sensor pisca 75 s e depois fica acesa
+    const tr = s.tires ? tiresEval(s) : null;
+    const tNow = Date.now();
+    if (tr && tr.fault) { if (!tpFaultSince) tpFaultSince = tNow; } else tpFaultSince = 0;
+    const tw = tr ? tr.worst : null;
+    setLight('tpms', tw === 'bad' ? 'bad' : tw === 'warn' || (tr && tr.fault) ? 'warn' : null,
+      tw !== 'bad' && !!tpFaultSince && tNow - tpFaultSince < TIRE.blinkMs, !s.tires);
     const top = (s.alerts || []).find((a) => a.level !== 'INFO');
     setLight('alert', top ? (top.level === 'CRITICAL' ? 'bad' : 'warn') : null);
 

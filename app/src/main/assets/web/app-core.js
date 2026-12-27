@@ -26,8 +26,11 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     { address: 'A4:5E:60:11:22:33', name: 'Multimídia do carro', role: 'gatilho', linked: false }] }),
   linkCompanion: () => '{}', unlinkCompanion: () => true,
   getTpms: () => JSON.stringify({ unit: 'psi', targetFrontKpa: 206.8, targetRearKpa: 206.8, sensors: [{ pos: 'FL', id: '…A1B2C3', format: 'SYTPMS', kpa: 210, tempC: 26, ageMs: 40000 }] }),
-  setTpms: () => 'ok', pairTpms: () => JSON.stringify({ id: '00:11:22:33:44:66', shortId: '…334466', format: 'SYTPMS', kpa: 205, tempC: 25, rssi: -52, wheelHint: null, others: 0 }),
-  cancelTpmsPair() {}, confirmTpms: () => 'ok', unpairTpms: () => 'ok', swapTpms: () => 'ok',
+  setTpms: () => 'ok', startTpmsPair: () => 'ok', stopTpmsPair() {}, pickTpms: () => 'ok',
+  listTpmsPair: () => JSON.stringify({ active: true, elapsedMs: 12000, failed: null, suggest: 's1', sensors: [
+    { token: 's1', shortId: '…334466', format: 'SYTPMS', kpa: 196, firstKpa: 205, tempC: 25, rssi: -48, wheelHint: null, ageMs: 2000 },
+    { token: 's2', shortId: '…9A0B1C', format: 'SYTPMS', kpa: 214, firstKpa: 214, tempC: 31, rssi: -79, wheelHint: null, ageMs: 9000 }] }),
+  unpairTpms: () => 'ok', swapTpms: () => 'ok',
   scanBleAdapters: () => JSON.stringify({ devices: [{ name: 'OBDII BLE', address: '00:11:22:33:44:55', rssi: -58 }] }), getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
   exportAllDiagnostics: () => 'Exportação disponível só no app', exportCandump: () => 'Exportação disponível só no app', exportCanDbc: () => 'Exportação disponível só no app',

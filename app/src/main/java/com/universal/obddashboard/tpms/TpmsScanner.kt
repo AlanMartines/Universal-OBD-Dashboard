@@ -17,7 +17,8 @@ import androidx.core.content.ContextCompat
 /**
  * Escuta os anúncios Bluetooth (BLE) dos sensores TPMS de bico. Só escuta: não conecta nem manda nada aos sensores.
  * A busca usa filtros (serviço do SYTPMS, nome "BR" e os fabricantes do TPMSII e do ITPMS): sem filtro, o Android para
- * a busca com a tela apagada. Uma busca longa só, em vez de ligar e desligar (o Android limita a 5 inícios em 30 s).
+ * a busca com a tela apagada. Uma busca longa, refeita a cada [RESTART_MS] (o Android rebaixa a busca que passa de
+ * uns 30 min e entrega menos leituras; e limita a 5 inícios em 30 s, longe daqui).
  *
  * [onReading] recebe o endereço do sensor, a leitura e a força do sinal, de qualquer sensor TPMS por perto: quem chama
  * decide o que guardar (a captura guarda só os pareados; o pareamento procura um novo).
@@ -28,6 +29,17 @@ class TpmsScanner(
     private val onReading: (id: String, reading: TpmsDecoder.Reading, rssi: Int) -> Unit,
 ) {
     private var callback: ScanCallback? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val restart = object : Runnable {
+        override fun run() {
+            synchronized(this@TpmsScanner) {
+                if (callback == null) return
+                stopScan()
+                startScan()
+            }
+            handler.postDelayed(this, RESTART_MS)
+        }
+    }
 
     @Volatile var failedCode: Int? = null
         private set
@@ -38,10 +50,22 @@ class TpmsScanner(
     }
 
     /** @return false sem permissão, sem Bluetooth ligado ou se o Android recusou a busca */
-    @SuppressLint("MissingPermission")
     @Synchronized
     fun start(): Boolean {
         if (callback != null) return true
+        if (!startScan()) return false
+        handler.postDelayed(restart, RESTART_MS)
+        return true
+    }
+
+    @Synchronized
+    fun stop() {
+        handler.removeCallbacks(restart)
+        stopScan()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startScan(): Boolean {
         if (missingPermission() != null) return false
         val bt = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
         if (!bt.isEnabled) return false
@@ -70,8 +94,7 @@ class TpmsScanner(
     }
 
     @SuppressLint("MissingPermission")
-    @Synchronized
-    fun stop() {
+    private fun stopScan() {
         val cb = callback ?: return
         callback = null
         try {
@@ -86,12 +109,18 @@ class TpmsScanner(
         val sparse = rec.manufacturerSpecificData
         if (sparse != null) for (i in 0 until sparse.size()) manufacturer[sparse.keyAt(i)] = sparse.valueAt(i)
         val services = rec.serviceUuids.orEmpty().mapNotNull { short16(it) }
-        val reading = TpmsDecoder.decode(manufacturer, services, rec.deviceName) ?: return
+        val reading = TpmsDecoder.decode(manufacturer, services, rec.deviceName)
+        if (reading == null) {
+            // Passou num filtro e não deu leitura: formato novo ou valor impossível. Guarda só o tipo e o tamanho.
+            TpmsDecoder.describeUnknown(manufacturer, services, rec.deviceName)?.let(TpmsMonitor::onUnknown)
+            return
+        }
         onReading(r.device.address, reading, r.rssi)
     }
 
     companion object {
         private const val TAG = "TpmsScanner"
+        const val RESTART_MS = 15 * 60_000L
         private const val BASE_UUID_SUFFIX = "-0000-1000-8000-00805f9b34fb"
 
         private fun uuid16(v: Int) = ParcelUuid.fromString("0000%04x%s".format(v, BASE_UUID_SUFFIX))
