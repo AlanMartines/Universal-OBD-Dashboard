@@ -208,6 +208,7 @@ function loadSettings() {
   $('bt-result').textContent = '';
   loadBluetooth(s);
   loadCanCard(s);
+  if (typeof loadTpmsCard === 'function') loadTpmsCard();
   $('fuel-form').style.display = meta.fuel ? '' : 'none';
   $('ethanol').parentElement.style.display = meta.fuel && meta.fuel.flex ? '' : 'none';
   // Teor de etanol da gasolina comum: só com os dados da mistura no perfil

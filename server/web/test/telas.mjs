@@ -191,6 +191,21 @@ async function subirPainel() {
       ],
     },
   });
+  // Pneus (TPMS): retrato ao vivo do app e 10 dias de resumo, com o traseiro esquerdo perdendo ar devagar
+  const roda = (pos, kpa, extra = {}) => ({ pos, kpa, tempC: 24, battV: 2.9, battPct: null, ageMs: 4000, alarm: false, leak: false, lossKpaDay: null, spark: [], ...extra });
+  await api.app.inject({
+    method: 'POST', url: '/api/v1/live', headers: { authorization: `Bearer ${dev.deviceToken}` },
+    payload: { ts: agora, metrics: { rpm: 850 }, tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [roda('FL', 210), roda('FR', 208), roda('RL', 188, { leak: true, lossKpaDay: 2.1 }), roda('RR', 207, { battV: 2.3 })] } },
+  });
+  for (let d = 1; d <= 10; d++) {
+    for (const [pos, base, perde] of [['FL', 207, 0.1], ['FR', 206, 0.1], ['RL', 207, 2.1], ['RR', 205, 0.2]]) {
+      const min = base - perde * (10 - d);
+      await api.pool.query(
+        `INSERT INTO tire_days (device_id, day, pos, min_kpa, max_kpa, max_temp_c)
+         VALUES ($1, (now() AT TIME ZONE 'America/Sao_Paulo')::date - $2::int, $3, $4, $5, 30)`,
+        [dev.id, 10 - d + 1, pos, min, min + 12]);
+    }
+  }
   // Link da oficina (o dono acabou de entrar, então a confirmação de senha vale)
   const link = await internal(api.app, 'POST', `/internal/devices/${dev.id}/shares`, { token: dono, body: { days: 3, label: 'Oficina' } });
   // Um backup em andamento, para a página Backup mostrar o cartão das etapas
@@ -387,6 +402,25 @@ for (const escuro of [false, true]) {
       if (v.falta) throw new Error('sem a vida do óleo na aba Manutenção');
       if (v.fora || v.rola) throw new Error(`vida do óleo saindo da caixa: ${r}`);
       if (!v.largura || v.largura !== `${v.pct}%` || !v.aviso || !v.oleo) throw new Error(`vida do óleo: ${r}`);
+    });
+  }
+  // Aba Pneus: os quatro cards da mesma linha terminam juntos, o gráfico tem tamanho e nada rola para o lado
+  for (const [nome, largura] of [['pneus-celular', 390], ['pneus-tablet', 840], ['pneus-computador', 1280], ['pneus-largo', 1920]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#pneus`), { escuro, largura, altura: 1000, ...dono });
+      await esperar(400);
+      const r = await aba.avaliar(`(() => {
+        const cards = [...document.querySelectorAll('#pane-tires .tire-card')];
+        if (!cards.length) return JSON.stringify({ falta: true });
+        const linhas = {};
+        cards.forEach((c) => { const b = c.getBoundingClientRect(); (linhas[Math.round(b.top)] ||= []).push(Math.round(b.bottom)); });
+        const desalinhado = Object.values(linhas).some((l) => Math.max(...l) - Math.min(...l) > 1);
+        const canvas = document.getElementById('tc-days');
+        return JSON.stringify({ desalinhado, rola: document.documentElement.scrollWidth > innerWidth, cards: cards.length, grafico: canvas ? canvas.height : 0, perdendo: /perdendo/i.test(document.getElementById('pane-tires').innerText) });
+      })()`);
+      const v = JSON.parse(r);
+      if (v.falta) throw new Error('sem a aba Pneus');
+      if (v.desalinhado || v.rola || v.cards !== 4 || !v.grafico || !v.perdendo) throw new Error(`aba Pneus: ${r}`);
     });
   }
   for (const [nome, largura, altura] of [['resumo', 1280, 900], ['celular-resumo', 390, 844], ['tablet-resumo', 840, 1000], ['largo-resumo', 1920, 1080]]) {

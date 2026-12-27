@@ -1,4 +1,5 @@
 import { alertUser } from '../alerts.js';
+import { saveTires, tiresSchema } from '../tires.js';
 import { dashLimitsFrom } from '../dash-limits.js';
 import { audit } from '../db.js';
 import { fail } from '../errors.js';
@@ -526,6 +527,8 @@ export default function deviceRoutes(app, { pool, live, limit }) {
           metrics: sampleSchema.properties.metrics,
           dtcs: sampleSchema.properties.dtcs,
           gps: sampleSchema.properties.gps,
+          // Pressão dos pneus (sensores TPMS pelo app): só a roda e as medidas
+          tires: tiresSchema,
           alerts: {
             type: 'array',
             maxItems: 5,
@@ -543,7 +546,7 @@ export default function deviceRoutes(app, { pool, live, limit }) {
       },
     },
   }, async (request) => {
-    const { ts, metrics, dtcs, gps, alerts, appVersion, dash } = request.body;
+    const { ts, metrics, dtcs, gps, alerts, appVersion, dash, tires } = request.body;
     if (appVersion) {
       // O pareamento grava a versão uma vez; daqui em diante, ela acompanha as atualizações do app.
       await pool.query('UPDATE devices SET app_version = $2 WHERE id = $1 AND app_version IS DISTINCT FROM $2', [request.device.id, appVersion]);
@@ -584,9 +587,12 @@ export default function deviceRoutes(app, { pool, live, limit }) {
         [request.device.id, JSON.stringify(prefs)],
       );
     }
+    // Pneus: último retrato e o resumo do dia, no máximo 1×/min
+    if (tires) await saveTires(pool, request.device.id, tires, ts);
     live.emit(request.device.id, {
       ts: new Date(ts).toISOString(),
       metrics,
+      tires: tires ?? null,
       dtcs: dtcs ?? [],
       // Alertas só seguem ao vivo: não vão ao banco
       alerts: alerts ?? [],

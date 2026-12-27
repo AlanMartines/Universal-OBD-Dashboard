@@ -362,3 +362,8 @@ td .route-event { margin-left: 0; }
 .health-muted { background: var(--bs-secondary-bg-subtle); color: var(--bs-secondary-text-emphasis); }
 .health-lines { padding-left: 1.1rem; }
 .health-line-flag { font-weight: 600; }
+
+/* Aba Pneus: card de cada roda; leitura velha (sem sinal) fica apagada, como na tela do app */
+.tire-card .stat-label { white-space: nowrap; }
+.tire-card .health-badge { min-width: 0; }
+.tire-stale .stat-line { opacity: .55; }

@@ -14,7 +14,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Converte uma amostra da caixa preta no formato do servidor. É uma lista fechada: só números de
@@ -83,6 +87,33 @@ object RemotePayload {
      * Última leitura para o Painel do veículo: a mesma lista fechada, sem número de sequência, e com
      * os valores derivados e os limites dos mostradores. [extras] só aceita números finitos.
      */
+    private fun Double?.inRange(r: ClosedFloatingPointRange<Double>): Double? = this?.takeIf { it.isFinite() && it in r }
+
+    /** state.tires para o painel (mesmo formato da tela), com cada número conferido na faixa que a API aceita. */
+    internal fun tiresJson(t: com.universal.obddashboard.tpms.TiresSnapshot) = buildJsonObject {
+        put("unit", t.unit.takeIf { it in com.universal.obddashboard.tpms.TpmsConfig.UNITS } ?: "psi")
+        putJsonObject("targetKpa") {
+            put("front", t.targetFrontKpa.inRange(50.0..600.0))
+            put("rear", t.targetRearKpa.inRange(50.0..600.0))
+        }
+        putJsonArray("wheels") {
+            t.wheels.filter { it.pos in com.universal.obddashboard.tpms.TpmsConfig.POSITIONS }.take(4).forEach { w ->
+                addJsonObject {
+                    put("pos", w.pos)
+                    put("kpa", w.kpa.inRange(-20.0..1000.0))
+                    put("tempC", w.tempC.inRange(-40.0..130.0))
+                    put("battV", w.battV.inRange(0.0..5.0))
+                    put("battPct", w.battPct?.takeIf { it in 0..100 })
+                    put("ageMs", w.ageMs?.takeIf { it in 0..365L * 86_400_000L })
+                    put("alarm", w.alarm)
+                    put("leak", w.leak)
+                    put("lossKpaDay", w.lossKpaDay.inRange(0.0..100.0))
+                    putJsonArray("spark") { w.spark.takeLast(7).forEach { add(it.inRange(-20.0..1000.0)) } }
+                }
+            }
+        }
+    }
+
     /** Alerta ativo no app, para o painel web mostrar o mesmo aviso. Só o nível e o texto. */
     data class LiveAlert(val level: String, val message: String)
 
@@ -103,6 +134,8 @@ object RemotePayload {
         dashPrefs: DashPrefs? = null,
         /** Zonas de privacidade: dentro delas, a leitura ao vivo vai sem a posição. */
         privacyZones: List<PrivacyZone> = emptyList(),
+        /** Pressão dos pneus (sensores TPMS): só a roda e as medidas, nunca o endereço dos sensores. */
+        tires: com.universal.obddashboard.tpms.TiresSnapshot? = null,
     ): String {
         val base = sample(s, sendGps, dtcs, privacyZones)
         val metrics = linkedMapOf<String, JsonPrimitive>()
@@ -117,6 +150,7 @@ object RemotePayload {
             put("metrics", JsonObject(metrics))
             base["dtcs"]?.let { put("dtcs", it) }
             base["gps"]?.let { put("gps", it) }
+            tires?.let { put("tires", tiresJson(it)) }
             // Sempre presente, mesmo vazia: é ela que tira do painel um alerta que já passou
             val shown = alerts.filter { it.level == "WARNING" || it.level == "CRITICAL" }.take(MAX_ALERTS)
             run {

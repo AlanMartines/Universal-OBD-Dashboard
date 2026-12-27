@@ -137,6 +137,20 @@ window.ObdSim = (function () {
       can_oil_light: v.rpm > 300 ? 0 : 1, can_oil_sensor_off: 0, can_warn_a: v.rpm > 300 ? 0 : 1, can_warn_b: v.rpm > 300 ? 0 : 1, can_engine_light: v.rpm > 300 ? 0 : 1,
     };
 
+    // Pneus (sensores TPMS): aquecem rodando; a pressão medida sobe com a temperatura e a fria fica igual.
+    // Traseiro esquerdo baixo e perdendo ar devagar e traseiro direito com a pilha fraca, para ver os estados.
+    const tireC = 24 + 16 * (1 - Math.exp(-v.tripKm / 8));
+    const hot = (coldKpa, c) => (coldKpa + 101.325) * (c + 273.15) / 293.15 - 101.325;
+    const tires = {
+      unit: 'psi', targetKpa: { front: 207, rear: 207 },
+      wheels: [
+        { pos: 'FL', kpa: hot(210, tireC), tempC: Math.round(tireC), battV: 3.0, battPct: 92, ageMs: 4000, spark: [208, 209, 207, 210, null, 209, 210] },
+        { pos: 'FR', kpa: hot(205, tireC + 1), tempC: Math.round(tireC + 1), battV: 2.9, battPct: 86, ageMs: 21000, spark: [205, 206, 204, 205, 206, 205, 205] },
+        { pos: 'RL', kpa: hot(178, tireC - 2), tempC: Math.round(tireC - 2), battV: 2.9, battPct: 80, ageMs: 7000, leak: true, lossKpaDay: 2.1, spark: [192, 190, 188, 186, 184, 181, 178] },
+        { pos: 'RR', kpa: hot(207, tireC - 1), tempC: Math.round(tireC - 1), battV: 2.4, battPct: 14, ageMs: 160000 },
+      ],
+    };
+
     const alerts = [];
     const c = readings.coolant_temp;
     if (c > 105) alerts.push({ id: 'coolant_critical', level: 'CRITICAL', message: `Superaquecimento: ${c} °C. Pare em local seguro.` });
@@ -167,6 +181,7 @@ window.ObdSim = (function () {
         slopeSuspicious: false, ambientC: 24, ambientSource: 'partida', battRestV: 12.58, battCrankV: 10.12, battDiffV: 0.06,
       },
       gps: { lat: -20.4697, lon: -54.6201, speedKmh: v.speed * 0.97, accuracyM: 4, bearing: v.heading, altitudeM: v.alt, ageMs: 300 },
+      tires,
       alerts, confirmedDtcs: mil ? ['P0133'] : [], pendingDtcs: [],
       tripId: 1, tripStartedAt: t0, tripDistanceKm: v.tripKm, totalKm: 1846.2 + v.tripKm, adapterVersion: 'ELM327 v1.5', disabledPids: [],
     };

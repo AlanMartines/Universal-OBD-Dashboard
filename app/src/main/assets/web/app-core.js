@@ -2,7 +2,7 @@
 /* Ponte nativa, utilitários e abas. Os arquivos app-*.js compartilham o escopo global e são carregados em ordem (index.html). */
 /* Ponte nativa: um objeto por assunto (pacote bridge do app). Cada chamada à `bridge` acha o método no objeto
    que o tem. Fora do app (navegador) usa um simulador para pré-visualização. */
-const NATIVE_BRIDGES = ['AndroidBridge', 'AndroidHistory', 'AndroidFuel', 'AndroidDiag', 'AndroidAi', 'AndroidRemote', 'AndroidCapture', 'AndroidMaintenance', 'AndroidFirmware']
+const NATIVE_BRIDGES = ['AndroidBridge', 'AndroidHistory', 'AndroidFuel', 'AndroidDiag', 'AndroidAi', 'AndroidRemote', 'AndroidCapture', 'AndroidMaintenance', 'AndroidFirmware', 'AndroidTpms']
   .map((n) => window[n]).filter(Boolean);
 const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   get: (_, name) => {
@@ -25,6 +25,9 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     { address: 'AA:BB:CC:DD:EE:01', name: 'OBDII', role: 'adaptador OBD', linked: true },
     { address: 'A4:5E:60:11:22:33', name: 'Multimídia do carro', role: 'gatilho', linked: false }] }),
   linkCompanion: () => '{}', unlinkCompanion: () => true,
+  getTpms: () => JSON.stringify({ unit: 'psi', targetFrontKpa: 206.8, targetRearKpa: 206.8, sensors: [{ pos: 'FL', id: '…A1B2C3', format: 'SYTPMS', kpa: 210, tempC: 26, ageMs: 40000 }] }),
+  setTpms: () => 'ok', pairTpms: () => JSON.stringify({ id: '00:11:22:33:44:66', shortId: '…334466', format: 'SYTPMS', kpa: 205, tempC: 25, rssi: -52, wheelHint: null, others: 0 }),
+  cancelTpmsPair() {}, confirmTpms: () => 'ok', unpairTpms: () => 'ok', swapTpms: () => 'ok',
   scanBleAdapters: () => JSON.stringify({ devices: [{ name: 'OBDII BLE', address: '00:11:22:33:44:55', rssi: -58 }] }), getTrips: () => '[]', getDtcHistory: () => '[]',
   exportTrip: () => 'Exportação disponível só no app', exportAllTrips: () => 'Exportação disponível só no app', setFuelCorrectionEthanol: () => 'ok',
   exportAllDiagnostics: () => 'Exportação disponível só no app', exportCandump: () => 'Exportação disponível só no app', exportCanDbc: () => 'Exportação disponível só no app',

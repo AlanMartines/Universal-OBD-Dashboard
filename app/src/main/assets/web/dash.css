@@ -674,3 +674,115 @@
   .dyn-msg { bottom: auto; top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .dyn-hz, .dyn-roll-ptr, .dyn-compass, .dyn-upright { transition: none; } }
+
+/* =====================================================================================
+   Tela Pneus (sensores TPMS): cobre o tema, como a Dinâmica, com as cores dele.
+   Paisagem: cartões dos pneus da esquerda | carro visto de cima | cartões da direita.
+   Retrato: dianteiros, carro, traseiros. Cada estado tem cor, texto e, nos avisos, o símbolo do TPMS.
+   ===================================================================================== */
+.cluster:not([data-page="tires"]) > .tp { display: none; }
+.cluster[data-look][data-page="tires"] {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "tp" "foot";
+  row-gap: 1.4cqmin; padding: 2cqmin 3cqmin 1.6cqmin;
+}
+.cluster[data-look][data-page="tires"] > :not(.tp):not(.cl-foot):not(.cl-alert) { display: none !important; }
+.cluster[data-page="tires"] .cl-alert { top: 3cqh; }
+
+.tp {
+  --car: min(30cqw, 60cqh);
+  grid-area: tp; min-height: 0; position: relative;
+  display: grid; column-gap: 2.6cqmin; row-gap: 1.6cqmin;
+  grid-template-columns: minmax(0, 1fr) var(--car) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: "status status status" "fl car fr" "rl car rr" "foot foot foot";
+}
+.tp-status { grid-area: status; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: clamp(9px, 2.3cqmin, 15px); }
+.tp-fl { grid-area: fl; } .tp-fr { grid-area: fr; } .tp-rl { grid-area: rl; } .tp-rr { grid-area: rr; }
+.tp-card {
+  min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: .6cqmin;
+  border: 1px solid var(--c-line); border-radius: 6px; padding: 1.4cqmin 2.2cqmin;
+  background: color-mix(in srgb, var(--c-accent) 4%, var(--c-bg));
+}
+.tp-card h3 { margin: 0; font-family: var(--f-label); font-weight: 600; font-size: clamp(11px, 3cqmin, 20px); color: var(--c-accent); letter-spacing: .1em; text-transform: uppercase; }
+.tp-fr h3, .tp-rr h3, .tp-fr .tp-p, .tp-rr .tp-p, .tp-fr .tp-state, .tp-rr .tp-state, .tp-fr .tp-note, .tp-rr .tp-note { text-align: right; justify-content: flex-end; }
+.tp-p { display: flex; align-items: baseline; gap: .4em; min-width: 0; }
+.tp-p b { font-family: var(--f-num); font-weight: 700; font-size: clamp(24px, 10cqmin, 76px); line-height: .9; color: var(--c-text); white-space: nowrap; }
+.tp-p b[data-empty] { color: var(--c-muted); }
+.tp-p b[data-stale] { color: var(--c-muted); opacity: .6; }
+.tp-p small { font-size: clamp(10px, 2.8cqmin, 18px); color: var(--c-muted); }
+.tp-state { margin: 0; display: flex; align-items: center; gap: .4em; font-family: var(--f-label); font-weight: 600; font-size: clamp(11px, 3.2cqmin, 22px); letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
+.tp-ico { width: 1.2em; height: 1.2em; flex: none; }
+.tp-ico[hidden] { display: none; }
+.tp-target { margin: 0; font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: clamp(9px, 2.4cqmin, 15px); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-fr .tp-target, .tp-rr .tp-target { text-align: right; }
+.tp-card[data-state="warn"] .tp-target { color: var(--c-warn); }
+.tp-card[data-state="bad"] .tp-target { color: var(--c-bad); }
+/* Minigráfico de 7 dias: linha fina, ponto no dia mais recente e a faixa ideal sombreada */
+.tp-trend { display: flex; align-items: center; gap: .6em; min-width: 0; }
+.tp-trend[hidden] { display: none; }
+.tp-fr .tp-trend, .tp-rr .tp-trend { justify-content: flex-end; }
+.tp-trend small { font-size: clamp(8px, 1.9cqmin, 12px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+.tp-spark { width: clamp(48px, 14cqmin, 110px); height: clamp(14px, 4cqmin, 30px); overflow: visible; }
+.tp-band { fill: color-mix(in srgb, var(--c-ok) 16%, transparent); }
+.tp-sline { fill: none; stroke: var(--c-text); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .8; }
+.tp-sdot { fill: var(--c-text); }
+.tp-card[data-state="warn"] .tp-sline, .tp-card[data-state="warn"] .tp-sdot { stroke: var(--c-warn); fill: var(--c-warn); }
+.tp-card[data-state="warn"] .tp-sline { fill: none; }
+.tp-card[data-state="bad"] .tp-sline { stroke: var(--c-bad); }
+.tp-card[data-state="bad"] .tp-sdot { fill: var(--c-bad); }
+.tp-rows { display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
+.tp-fr .tp-rows, .tp-rr .tp-rows { justify-content: flex-end; }
+.tp-rows span { display: flex; flex-direction: column; line-height: 1.1; }
+.tp-rows small { font-size: clamp(8px, 1.9cqmin, 12px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .1em; }
+.tp-rows i { font-style: normal; font-family: var(--f-num); font-size: clamp(11px, 3cqmin, 20px); color: var(--c-text); white-space: nowrap; }
+.tp-rows i[data-state="warn"] { color: var(--c-warn); }
+.tp-note { margin: 0; font-size: clamp(9px, 2.2cqmin, 14px); color: var(--c-muted); min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Estados: borda, texto e número; o crítico com borda mais grossa (não depende só da cor) */
+.tp-card[data-state="ok"] .tp-state { color: var(--c-ok); }
+.tp-card[data-state="warn"] { border-color: var(--c-warn); }
+.tp-card[data-state="warn"] .tp-state, .tp-card[data-state="warn"] .tp-p b { color: var(--c-warn); }
+.tp-card[data-state="bad"] { border: 2px solid var(--c-bad); background: color-mix(in srgb, var(--c-bad) 10%, var(--c-bg)); }
+.tp-card[data-state="bad"] .tp-state, .tp-card[data-state="bad"] .tp-p b { color: var(--c-bad); }
+.tp-card[data-state="off"] { border-style: dashed; }
+.tp-card[data-state="off"] .tp-state { color: var(--c-muted); }
+
+.tp-car { grid-area: car; justify-self: center; align-self: center; width: 100%; height: 100%; max-width: var(--car); overflow: visible; }
+.tp-body { fill: color-mix(in srgb, var(--c-accent) 7%, var(--c-bg)); stroke: var(--c-line); stroke-width: 2; }
+.tp-glass { fill: color-mix(in srgb, var(--c-accent) 22%, var(--c-bg)); }
+.tp-line { fill: none; stroke: var(--c-line); stroke-width: 1.5; stroke-linecap: round; }
+/* Acabamento: sombra elíptica embaixo e reflexo por gradiente (estáticos, sem desfoque) */
+.tp-shade { fill: url(#tpShade); }
+.tp-shade-a { stop-color: #000; stop-opacity: .45; }
+.tp-shade-b { stop-color: #000; stop-opacity: 0; }
+.tp-sheen { fill: url(#tpSheen); pointer-events: none; }
+.tp-sheen-a { stop-color: #fff; stop-opacity: .12; }
+.tp-sheen-b { stop-color: #fff; stop-opacity: 0; }
+.cluster[data-scheme="day"] .tp-shade-a { stop-opacity: .16; }
+.cluster[data-scheme="day"] .tp-sheen-a { stop-opacity: .5; }
+/* Rodas: cor do estado; calma quando está tudo certo, brilho e halo só no aviso */
+.tp-wheel { fill: var(--c-muted); opacity: .45; transition: fill .3s, opacity .3s; }
+.tp-rim { fill: color-mix(in srgb, var(--c-bg) 70%, transparent); stroke: color-mix(in srgb, var(--c-text) 25%, transparent); stroke-width: .8; }
+.tp-halo { fill: none; stroke-width: 2.5; opacity: 0; }
+.tp-w[data-state="ok"] .tp-wheel { fill: var(--c-ok); opacity: .85; }
+.tp-w[data-state="warn"] .tp-wheel { fill: var(--c-warn); opacity: 1; filter: drop-shadow(0 0 3px var(--c-warn)); }
+.tp-w[data-state="bad"] .tp-wheel { fill: var(--c-bad); opacity: 1; filter: drop-shadow(0 0 4px var(--c-bad)); }
+.tp-w[data-state="warn"] .tp-halo { stroke: var(--c-warn); opacity: .35; }
+.tp-w[data-state="bad"] .tp-halo { stroke: var(--c-bad); opacity: .5; animation: tp-pulse 1.2s ease-in-out 3; }
+@keyframes tp-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
+.tp-foot { grid-area: foot; margin: 0; text-align: center; font-size: clamp(9px, 2.2cqmin, 14px); color: var(--c-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-w .tp-halo { animation: none; }
+  .tp-wheel { transition: none; }
+}
+@container dash (orientation: portrait) {
+  .tp {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "status status" "fl fr" "car car" "rl rr" "foot foot";
+  }
+  .tp-car { height: 100%; width: auto; max-width: 100%; }
+  .tp-p b { font-size: clamp(22px, 11cqw, 60px); }
+  .tp-card { justify-content: flex-start; }
+}
+

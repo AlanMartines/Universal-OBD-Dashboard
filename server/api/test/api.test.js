@@ -315,6 +315,42 @@ describe('API', () => {
       assert.equal((await post(dev.deviceToken, { ts: Date.now(), metrics: {}, alerts: [{ level: 'WARNING', message: '<b>x</b>' }] })).statusCode, 400);
     });
 
+    test('pneus ao vivo: esquema estrito, retrato no aparelho e resumo do dia por roda', async () => {
+      const post = (tires, ts = Date.now()) => app.inject({ method: 'POST', url: '/api/v1/live', headers: { authorization: `Bearer ${dev.deviceToken}` }, payload: { ts, metrics: { rpm: 900 }, tires } });
+      const wheel = (pos, kpa, tempC = 20, extra = {}) => ({ pos, kpa, tempC, battV: 2.9, battPct: null, ageMs: 4000, alarm: false, leak: false, lossKpaDay: null, spark: [200, null, 205], ...extra });
+      const tires = { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [wheel('FL', 207), wheel('RL', 180, 50)] };
+      const seen = [];
+      const on = (x) => seen.push(x);
+      app.liveBus.on(dev.id, on);
+      const t0 = Date.now() - 120_000;
+      assert.equal((await post(tires, t0)).json().accepted, true);
+      app.liveBus.off(dev.id, on);
+      assert.deepEqual(seen[0].tires, tires);
+      // Gravou o retrato e o dia, com a pressão corrigida a 20 °C (180 kPa a 50 °C ≈ 153,9 kPa a frio)
+      const r = await internal(app, 'GET', `/internal/devices/${dev.id}/tires`, { token: alice });
+      assert.equal(r.statusCode, 200);
+      const body = r.json();
+      assert.equal(body.tires.wheels.length, 2);
+      const rl = body.days.find((d) => d.pos === 'RL');
+      assert.ok(Math.abs(rl.minKpa - 153.9) < 0.1, String(rl.minKpa));
+      assert.equal(rl.maxTempC, 50);
+      // Menos de 1 min depois: não grava de novo; passado 1 min, o dia guarda a menor e a maior
+      await post({ ...tires, wheels: [wheel('FL', 190)] }, t0 + 30_000);
+      await post({ ...tires, wheels: [wheel('FL', 220)] }, t0 + 90_000);
+      const fl = (await internal(app, 'GET', `/internal/devices/${dev.id}/tires`, { token: alice })).json().days.find((d) => d.pos === 'FL');
+      assert.equal(fl.minKpa, 207);
+      assert.equal(fl.maxKpa, 220);
+      // Leitura velha (mais de 15 min) não entra no dia
+      await post({ ...tires, wheels: [wheel('FR', 150, 20, { ageMs: 16 * 60_000 })] }, t0 + 160_000);
+      const days = (await internal(app, 'GET', `/internal/devices/${dev.id}/tires`, { token: alice })).json().days;
+      assert.equal(days.some((d) => d.pos === 'FR'), false);
+      // Esquema estrito: roda desconhecida, campo a mais (como o endereço do sensor) e valores absurdos são recusados
+      assert.equal((await post({ ...tires, wheels: [wheel('XX', 200)] })).statusCode, 400);
+      assert.equal((await post({ ...tires, wheels: [wheel('FL', 200, 20, { id: 'AA:BB:CC:DD:EE:FF' })] })).statusCode, 400);
+      assert.equal((await post({ ...tires, wheels: [wheel('FL', 5000)] })).statusCode, 400);
+      assert.equal((await post({ ...tires, unit: 'atm' })).statusCode, 400);
+    });
+
     test('abastecimentos: a lista do app substitui a do servidor e o resumo calcula o consumo', async () => {
       const send = (items) => app.inject({ method: 'POST', url: '/api/v1/fuel-ups', headers: { authorization: `Bearer ${dev.deviceToken}` }, payload: { items } });
       const day = 86400000;

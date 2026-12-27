@@ -235,6 +235,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(CaptureBridge(this@MainActivity), "AndroidCapture")
             addJavascriptInterface(MaintenanceBridge(this@MainActivity), "AndroidMaintenance")
             addJavascriptInterface(FirmwareBridge(this@MainActivity), "AndroidFirmware")
+            addJavascriptInterface(com.universal.obddashboard.bridge.TpmsBridge(this@MainActivity), "AndroidTpms")
             loadUrl(APP_URL)
         }
 
@@ -421,6 +422,28 @@ class MainActivity : ComponentActivity() {
 
     // ---------------- Serialização para o painel web ----------------
 
+    /** state.tires da tela Pneus; null (a aba some) sem sensor pareado neste veículo. */
+    private fun tiresJson(now: Long): Any {
+        val vid = Vehicles.selectedId(this)
+        val m = com.universal.obddashboard.tpms.TpmsMonitor
+        val trend = m.trend(vid) { AppSettings.tpmsHistory(this, vid) }
+        val today = com.universal.obddashboard.tpms.TpmsTrend.dayStart(now, java.util.TimeZone.getDefault().getOffset(now))
+        val t = m.snapshot(AppSettings.tpmsConfig(this), trend, now, today) ?: return JSONObject.NULL
+        val wheels = JSONArray()
+        t.wheels.forEach { w ->
+            wheels.put(
+                JSONObject().put("pos", w.pos).put("kpa", w.kpa.orNull()).put("tempC", w.tempC.orNull())
+                    .put("battV", w.battV.orNull()).put("battPct", w.battPct ?: JSONObject.NULL)
+                    .put("ageMs", w.ageMs ?: JSONObject.NULL).put("alarm", w.alarm)
+                    .put("leak", w.leak).put("lossKpaDay", w.lossKpaDay.orNull())
+                    .put("spark", JSONArray().apply { w.spark.forEach { put(it.orNull()) } }),
+            )
+        }
+        return JSONObject().put("unit", t.unit)
+            .put("targetKpa", JSONObject().put("front", t.targetFrontKpa).put("rear", t.targetRearKpa))
+            .put("wheels", wheels)
+    }
+
     internal fun stateJson(s: DashboardState): JSONObject {
         val now = System.currentTimeMillis()
         val readings = JSONObject()
@@ -440,6 +463,7 @@ class MainActivity : ComponentActivity() {
             .put("statusMessage", s.statusMessage)
             .put("power", s.power.name)
             .put("readings", readings)
+            .put("tires", tiresJson(now))
             .put("readiness", readinessJson(Readiness.fromReadings(s.readings.mapValues { it.value.value })))
             .put(
                 "derived",

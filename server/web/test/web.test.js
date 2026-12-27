@@ -886,6 +886,17 @@ describe('fluxo pelo navegador', () => {
     assert.equal(page.statusCode, 200);
     // A leitura inicial fica em atributo: dentro de <script>, o escape impediria o JSON.parse.
     assert.match(page.body, /id="latest-data" hidden data-sample="[^"]*&quot;rpm&quot;/);
+    // Sem pneus pareados, a aba Pneus não aparece; com o retrato ao vivo do app, aparece com o gráfico
+    assert.doesNotMatch(page.body, /data-hash="pneus"/);
+    const wheel = (pos, kpa) => ({ pos, kpa, tempC: 22, battV: 2.9, battPct: null, ageMs: 3000, alarm: false, leak: false, lossKpaDay: null, spark: [] });
+    const vivo = await doAparelho('/api/v1/live', { ts: Date.now(), metrics: { rpm: 900 }, tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 206.8 }, wheels: [wheel('FL', 207), wheel('RL', 170)] } });
+    assert.equal(vivo.statusCode, 200, vivo.body);
+    const comPneus = await web.inject({ method: 'GET', url: `/dispositivos/${deviceId}`, headers: { cookie: adminCookie } });
+    assert.match(comPneus.body, /data-hash="pneus"/);
+    assert.match(comPneus.body, /Traseiro esq\./);
+    assert.match(comPneus.body, /Muito baixa|Baixa/);
+    assert.match(comPneus.body, /data-tires="[^"]*&quot;labels&quot;/);
+    assert.match(comPneus.body, /src="\/modules\/devices\/tires\.js\?v=[0-9a-z]+"/);
     // Item do óleo pela rota pública: a aba Manutenção mostra o óleo colocado e o aviso de fora do manual
     const maint = await web.inject({
       method: 'POST', url: '/api/v1/maintenance', headers: { authorization: `Bearer ${deviceToken}` },
@@ -2021,3 +2032,55 @@ describe('saúde do adaptador e do app', () => {
   });
 });
 
+
+describe('pneus (TPMS) no painel', () => {
+  test('mesmas regras e nomes da tela Pneus do app, sem endereço de sensor', async () => {
+    const { buildTires, coldKpa, tireEval } = await import('../src/modules/devices/tires.js');
+    assert.equal(buildTires(null), null);
+    assert.equal(buildTires({ tires: null, days: [] }), null);
+    assert.ok(Math.abs(coldKpa(180, 50) - 153.88) < 0.01);
+    assert.equal(coldKpa(200, null), 200);
+    // Limites: muito baixa (≤ 80 % ou 150 kPa), baixa (< 90 %), alta (> 120 %), quente (≥ 75 °C)
+    assert.equal(tireEval({ kpa: 160, tempC: 20 }, 206.8, null, 0).text, 'Muito baixa');
+    assert.equal(tireEval({ kpa: 180, tempC: 20 }, 206.8, null, 0).text, 'Baixa');
+    assert.equal(tireEval({ kpa: 260, tempC: 20 }, 206.8, null, 0).text, 'Alta');
+    assert.equal(tireEval({ kpa: 210, tempC: 80 }, 206.8, null, 0).text, 'Quente');
+    assert.equal(tireEval({ kpa: 207, tempC: 20, leak: true }, 206.8, null, 0).text, 'Perdendo ar');
+    assert.equal(tireEval({ kpa: null }, 206.8, null, 0).text, 'Aguardando');
+    assert.equal(tireEval(undefined, 206.8, null, 0).text, 'Não pareado');
+    const now = Date.parse('2026-12-27T15:00:00Z');
+    const w = (pos, kpa, extra = {}) => ({ pos, kpa, tempC: 20, battV: 2.9, battPct: null, ageMs: 5000, alarm: false, leak: false, lossKpaDay: null, spark: [], ...extra });
+    const t = buildTires({
+      at: '2026-12-27T14:58:00Z',
+      tires: { unit: 'psi', targetKpa: { front: 206.8, rear: 220.6 }, wheels: [w('FL', 206.8), w('FR', 180), w('RL', 200, { leak: true, lossKpaDay: 2.1, battV: 2.3 })] },
+      days: [
+        { day: '2026-12-25', pos: 'FL', minKpa: 206.8, maxKpa: 210, maxTempC: 30 },
+        { day: '2026-12-26', pos: 'FL', minKpa: 205, maxKpa: 209, maxTempC: 28 },
+        { day: '2026-12-26', pos: 'RL', minKpa: 204, maxKpa: 206, maxTempC: null },
+      ],
+    }, now);
+    assert.deepEqual(t.wheels.map((x) => x.name), ['Dianteiro esq.', 'Dianteiro dir.', 'Traseiro esq.', 'Traseiro dir.']);
+    assert.deepEqual(t.wheels.map((x) => x.text), ['Normal', 'Baixa', 'Perdendo ar', 'Não pareado']);
+    assert.equal(t.wheels[0].cold, 30);
+    assert.equal(t.wheels[0].age, 'há 2 min', 'idade = a do app mais o tempo desde o envio');
+    assert.equal(t.wheels[2].lossDay, 0.3);
+    assert.match(t.wheels[2].notes, /pilha fraca/);
+    assert.match(t.wheels[0].notes, /diferente do outro lado/);
+    assert.equal(t.worst, 'warn');
+    assert.deepEqual(t.target, { front: 30, rear: 32 });
+    // Gráfico: um ponto por dia e roda; faixa da menor baixa à maior alta
+    assert.deepEqual(t.chart.labels, ['25/12', '26/12']);
+    assert.deepEqual(t.chart.series[0].data, [30, 29.7]);
+    assert.deepEqual(t.chart.series[2].data, [null, 29.6]);
+    assert.equal(t.chart.low, 27);
+    assert.equal(t.chart.high, 38.4);
+    assert.equal(t.table[0].day, '26/12', 'tabela do mais novo para o mais velho');
+    assert.ok(!JSON.stringify(t).match(/[0-9A-F]{2}(:[0-9A-F]{2}){5}/i));
+    // Retrato velho (mais de 15 min): sem sinal, com a última leitura
+    const old = buildTires({ at: '2026-12-27T14:00:00Z', tires: { unit: 'bar', targetKpa: { front: 200, rear: 200 }, wheels: [w('FL', 200)] }, days: [] }, now);
+    assert.equal(old.wheels[0].text, 'Sem sinal');
+    assert.equal(old.wheels[0].stale, true);
+    assert.equal(old.wheels[0].cold, 2);
+    assert.equal(old.days, 0);
+  });
+});

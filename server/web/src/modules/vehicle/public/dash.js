@@ -10,13 +10,13 @@
  *   horizon  arco largo de RPM em ciano com a velocidade ao centro, réguas curvas e painéis laterais
  *
  * Todos mostram as mesmas telas de seis campos (Estrada, Motor, Viagem), a tela cheia Dinâmica (horizonte,
- * bússola, força G, sensores do ESP32), a troca automática
+ * bússola, força G, sensores do ESP32), a tela cheia Pneus (sensores TPMS, só com eles pareados), a troca automática
  * de tela, as luzes-espia, o alerta em camada própria e o modo dia/noite. Recebe o mesmo estado
  * que window.onTelemetry (MainActivity.stateJson) e os metadados do perfil (profileMetaJson).
  *
  *   Dash.mount(hostElement)  ·  Dash.setMeta(meta)  ·  Dash.update(state)
  *   Dash.setLook('minimal'|'capsule'|'hud'|'sport'|'classic'|'horizon'), Dash.setMode('auto'|'day'|'night'),
- *   Dash.setPage('road'|'engine'|'trip'|'motion'), Dash.setAutoPage(bool)
+ *   Dash.setPage('road'|'engine'|'trip'|'motion'|'tires'), Dash.setAutoPage(bool)
  *   Dash.setImuAction(fn): liga os botões Zerar nível / Calibrar frente da Dinâmica (fn('level'|'forward'))
  *   Dash.setNightDim(100|80|60|40) / Dash.onScheme(fn) / Dash.scheme: brilho dos mostradores à noite e aviso
  *   quando o dia/noite resolvido muda (o app baixa o brilho da tela à noite)
@@ -29,7 +29,7 @@ window.Dash = (function () {
   const MODES = ['auto', 'day', 'night'];
   // Rótulos distintos: o rodapé também tem o botão "Telas auto" (troca automática de tela).
   const MODE_LABEL = { auto: 'Luz auto', day: 'Luz dia', night: 'Luz noite' };
-  const PAGES = [['road', 'Estrada'], ['engine', 'Motor'], ['trip', 'Viagem'], ['motion', 'Dinâmica']];
+  const PAGES = [['road', 'Estrada'], ['engine', 'Motor'], ['trip', 'Viagem'], ['motion', 'Dinâmica'], ['tires', 'Pneus']];
   const TAU_MS = 120;            // suavização de RPM e velocidade entre leituras
   const STOP_TO_TRIP_MS = 6000;  // parado há tanto tempo → tela Viagem (com troca automática)
 
@@ -98,6 +98,8 @@ window.Dash = (function () {
     beam: '<path d="M11.5 5.5C7.4 5.5 4.5 8.4 4.5 12s2.9 6.5 7 6.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 7.5l6 1.6M14.5 11.2l6 1.6M14.5 14.9l6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     ac: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4M4.4 11l3.3.9-.9 3.3M19.6 13l-3.3-.9.9-3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     defog: '<rect x="2.6" y="2.6" width="18.8" height="13" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8M12.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8M17.9 22c-1.3-1.2-1.6-2.8-0.9-4.6s1.1-3.8 0.6-6.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.6 6.4l4.3 2.5-2.6 2.6zM9.6 6.4l4.3 2.5-2.6 2.6zM14.6 6.4l4.3 2.5-2.6 2.6z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+    // Pressão dos pneus (desenho próprio do projeto, como o símbolo do painel: pneu em corte com o "!")
+    tpms: '<path d="M6.3 3.2c0 3.4-3.3 5.3-3.3 9.6 0 2.4 1 4.2 2.4 5.5h13.2c1.4-1.3 2.4-3.1 2.4-5.5 0-4.3-3.3-6.2-3.3-9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 18.3v3M9.5 18.3v3M14.5 18.3v3M18.4 18.3v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 6.2v6.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.25" fill="currentColor"/>',
     alert: '<path d="M12 3.5 21.5 20h-19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.3v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     fuel: '<path d="M4.5 20V5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1V20M3 20h12M7 8.5h4M13.5 10.5h2a1 1 0 0 1 1 1v5a1.5 1.5 0 0 0 3 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
   };
@@ -110,6 +112,8 @@ window.Dash = (function () {
     ['battery', 'Carga da bateria'], ['oil', 'Pressão do óleo'], ['fuel', 'Reserva'], ['fan', 'Eletroventilador ligado'],
     // Da escuta CAN (somem sem ela) e o alerta ativo mais grave do app
     ['beam', 'Farol ou lanterna acesos'], ['ac', 'Ar-condicionado ligado'], ['defog', 'Desembaçador traseiro ligado'],
+    // Dos sensores TPMS (some sem eles)
+    ['tpms', 'Pressão dos pneus'],
     ['alert', 'Alerta ativo'],
   ];
 
@@ -291,8 +295,11 @@ window.Dash = (function () {
     engine: ['tps', 'map', 'load', 'timing', 'lambda', 'trim'],
     trip: ['cost', 'vavg', 'used', 'avg', 'tank', 'gps'],
     motion: ['accel', 'lateral', 'slope', 'impact', 'bumps', 'gmax'],
+    tires: ['accel', 'lateral', 'slope', 'impact', 'bumps', 'gmax'],
   };
-  const pageShown = () => true;
+  /** A aba Pneus só aparece com sensores TPMS pareados (o app manda state.tires). */
+  const hasTires = () => !!(state && state.tires);
+  const pageShown = (id) => id !== 'tires' || hasTires();
 
   function tempBand(c) {
     const t = thermal();
@@ -1336,6 +1343,231 @@ window.Dash = (function () {
   /** Botões Zerar nível e Calibrar frente: o app liga (Dash.setImuAction); no painel web ficam escondidos. */
   let onImuAction = null;
 
+  /* ================================================================ Tela Pneus */
+  /*
+   * Pressão dos pneus pelos sensores TPMS de bico (Bluetooth, lidos pelo app). Cobre o tema, como a Dinâmica: o carro
+   * visto de cima com as rodas coloridas pelo estado e um cartão por pneu (pressão a frio, estado escrito, temperatura,
+   * pilha e idade da leitura). O app manda state.tires:
+   *   { unit: 'psi'|'bar'|'kpa', targetKpa: { front, rear },
+   *     wheels: [{ pos: 'FL'|'FR'|'RL'|'RR', kpa, tempC, battV, battPct, ageMs, leak, lossKpaDay }] }
+   * kpa é a pressão manométrica medida (quente). A tela mostra a pressão a frio, corrigida a 20 °C pela lei dos gases
+   * (sobre a pressão absoluta), e compara com a recomendada a frio. Sem state.tires, a aba Pneus some.
+   */
+  const TIRE_POS = [['FL', 'Dianteiro esq.'], ['FR', 'Dianteiro dir.'], ['RL', 'Traseiro esq.'], ['RR', 'Traseiro dir.']];
+  const TIRE_PAIR = { FL: 'FR', FR: 'FL', RL: 'RR', RR: 'RL' };
+  const ATM_KPA = 101.325;
+  const TIRE = {
+    refC: 20,                     // temperatura de referência da pressão a frio
+    lostMs: 15 * 60000,           // sem leitura há tanto tempo: sem sinal (parado, o sensor manda a cada 4 a 7 min)
+    critPct: 0.8, critKpa: 150,   // Resolução Contran 913/2022: 20 % abaixo ou 150 kPa, o que for maior
+    lowPct: 0.9, highPct: 1.2,    // baixa (10 % abaixo) e alta (20 % acima) da recomendada
+    hotC: 75,                     // pneu quente (freio preso, rolamento)
+    axleKpa: 20.7,                // 3 psi de diferença entre os lados do mesmo eixo
+    battV: 2.5, battPct: 20,      // pilha fraca
+    hotGapKpa: 3.4,               // mostra a medida (quente) quando difere da fria em 0,5 psi ou mais
+  };
+  /** Unidade: [kPa por unidade, casas, rótulo]. */
+  const TIRE_UNIT = { psi: [6.894757, 1, 'psi'], bar: [100, 2, 'bar'], kpa: [1, 0, 'kPa'] };
+  const TIRE_RANK = { off: 0, ok: 0, warn: 1, bad: 2 };
+  /** Pressão a frio (manométrica, kPa): P/T constante com a pressão absoluta; sem temperatura, a própria leitura. */
+  function coldKpa(kpa, tempC) {
+    if (kpa == null || !Number.isFinite(kpa)) return null;
+    if (tempC == null || !Number.isFinite(tempC)) return kpa;
+    return (kpa + ATM_KPA) * (TIRE.refC + 273.15) / (tempC + 273.15) - ATM_KPA;
+  }
+  /** Estado de um pneu: nível ('ok'|'warn'|'bad'|'off'), texto, pressão a frio e observações (pilha, eixo, vazamento). */
+  function tireEval(w, target, other) {
+    const notes = [];
+    if (!w) return { level: 'off', text: 'Não pareado', cold: null, notes };
+    // Pareado e sem leitura ainda: o sensor só transmite rodando ou quando a pressão muda
+    if (w.kpa == null) return { level: 'off', text: 'Aguardando', cold: null, notes: ['transmite ao rodar ou quando a pressão muda'] };
+    const cold = coldKpa(w.kpa, w.tempC);
+    // Leitura velha: mostra a última, apagada, e nunca como se fosse atual
+    if (w.ageMs != null && w.ageMs > TIRE.lostMs) return { level: 'off', text: 'Sem sinal', cold, stale: true, notes: ['última leitura ' + tireAge(w.ageMs)] };
+    let level = 'ok';
+    let text = 'Normal';
+    if (target) {
+      if (cold <= Math.max(target * TIRE.critPct, TIRE.critKpa)) { level = 'bad'; text = 'Muito baixa'; }
+      else if (cold < target * TIRE.lowPct) { level = 'warn'; text = 'Baixa'; }
+      else if (cold > target * TIRE.highPct) { level = 'warn'; text = 'Alta'; }
+    }
+    if (w.tempC != null && w.tempC >= TIRE.hotC) { level = 'bad'; text = 'Quente'; }
+    // Vazamento lento: o app calcula pela tendência da pressão a frio ao longo dos dias
+    if (w.leak) { if (level === 'ok') { level = 'warn'; text = 'Perdendo ar'; } else notes.push('perdendo ar'); }
+    if ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct)) notes.push('pilha fraca');
+    const oc = other && other.kpa != null && !(other.ageMs > TIRE.lostMs) ? coldKpa(other.kpa, other.tempC) : null;
+    if (oc != null && Math.abs(cold - oc) >= TIRE.axleKpa) notes.push('diferente do outro lado');
+    return { level, text, cold, notes };
+  }
+  /** Os quatro pneus avaliados e o pior estado (para a luz e o estado no topo). */
+  function tiresEval(s) {
+    const t = (s && s.tires) || {};
+    const tg = t.targetKpa || {};
+    const by = {};
+    (t.wheels || []).forEach((w) => { if (w && TIRE_PAIR[w.pos]) by[w.pos] = w; });
+    let worst = 'ok';
+    const list = TIRE_POS.map(([pos, label]) => {
+      const e = tireEval(by[pos], pos[0] === 'F' ? tg.front : tg.rear, by[TIRE_PAIR[pos]]);
+      if (TIRE_RANK[e.level] > TIRE_RANK[worst]) worst = e.level;
+      return Object.assign(e, { pos, label, w: by[pos] || null });
+    });
+    return { t, tg, list, worst, paired: Object.keys(by).length };
+  }
+  const tiresWorst = (s) => (s && s.tires ? tiresEval(s).worst : null);
+  /** Idade da leitura: agora, há N s, há N min. */
+  const tireAge = (ms) => (ms == null ? '--' : ms < 10000 ? 'agora' : ms < 60000 ? 'há ' + Math.round(ms / 1000) + ' s' : 'há ' + Math.round(ms / 60000) + ' min');
+  /** Um símbolo por estado, além da cor e do texto (daltonismo): certo, pneu com "!", triângulo e círculo tracejado. */
+  const TIRE_STATE_SVG = {
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    warn: ICONS.tpms,
+    bad: '<path d="M12 3.2L22 20.2H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.4v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    off: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.2 3"/>',
+  };
+  const TIRE_STATE_ICON = Object.keys(TIRE_STATE_SVG)
+    .map((k) => '<svg class="tp-ico" data-ico="' + k + '" viewBox="0 0 24 24" aria-hidden="true" hidden>' + TIRE_STATE_SVG[k] + '</svg>').join('');
+
+  /**
+   * Minigráfico de 7 dias: a menor pressão a frio de cada dia (o app guarda), com a faixa ideal sombreada (de 90 % a
+   * 120 % da recomendada). Some com menos de 2 dias de leitura.
+   */
+  function tireSpark(pos, w, target) {
+    const box = ui['tp' + pos + 'K'];
+    const vals = (w && Array.isArray(w.spark) ? w.spark : []).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
+    const pts = vals.map((v, i) => [i, v]).filter((p) => p[1] != null);
+    box.hidden = pts.length < 2;
+    if (box.hidden) return;
+    const lo = target ? target * TIRE.lowPct : null;
+    const hi = target ? target * TIRE.highPct : null;
+    const all = pts.map((p) => p[1]).concat(target ? [lo, target] : []);
+    let min = Math.min.apply(null, all);
+    let max = Math.max.apply(null, all);
+    if (max - min < 10) { const m = (max + min) / 2; min = m - 5; max = m + 5; }
+    const y = (v) => 18 - ((v - min) / (max - min)) * 16;
+    const x = (i) => 2 + i * (66 / Math.max(1, vals.length - 1));
+    ui['tp' + pos + 'KL'].setAttribute('points', pts.map((p) => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' '));
+    const last = pts[pts.length - 1];
+    ui['tp' + pos + 'KD'].setAttribute('cx', x(last[0]).toFixed(1));
+    ui['tp' + pos + 'KD'].setAttribute('cy', y(last[1]).toFixed(1));
+    const band = ui['tp' + pos + 'KB'];
+    if (target) {
+      const top = Math.max(0, y(Math.min(hi, max)));
+      band.setAttribute('y', top.toFixed(1));
+      band.setAttribute('height', Math.max(0, Math.min(20, y(Math.max(lo, min))) - top).toFixed(1));
+    } else band.setAttribute('height', '0');
+  }
+
+  const tp = {
+    markup() {
+      const card = ([pos, label]) => `
+          <section class="tp-card tp-${pos.toLowerCase()}" data-ui="tp${pos}">
+            <h3>${label}</h3>
+            <div class="tp-p"><b data-ui="tp${pos}P">--</b><small data-ui="tp${pos}U"></small></div>
+            <p class="tp-state" data-ui="tp${pos}S">${TIRE_STATE_ICON}<span>--</span></p>
+            <p class="tp-target" data-ui="tp${pos}G"></p>
+            <div class="tp-trend" data-ui="tp${pos}K" hidden>
+              <small>7 dias</small>
+              <svg class="tp-spark" viewBox="0 0 70 20" preserveAspectRatio="none" aria-hidden="true">
+                <rect class="tp-band" data-ui="tp${pos}KB" x="0" width="70"/>
+                <polyline class="tp-sline" data-ui="tp${pos}KL"/>
+                <circle class="tp-sdot" data-ui="tp${pos}KD" r="1.8"/>
+              </svg>
+            </div>
+            <div class="tp-rows">
+              <span><small>temperatura</small><i data-ui="tp${pos}T">--</i></span>
+              <span><small>pilha</small><i data-ui="tp${pos}B">--</i></span>
+              <span><small>leitura</small><i data-ui="tp${pos}A">--</i></span>
+            </div>
+            <p class="tp-note" data-ui="tp${pos}N"></p>
+          </section>`;
+      // Roda: halo (só no alerta), pneu com a cor do estado e o aro por cima
+      const wheel = (pos, x, y) => `<g class="tp-w" data-ui="tpW${pos}">
+              <rect class="tp-halo" x="${x - 4}" y="${y - 4}" width="25" height="48" rx="9"/>
+              <rect class="tp-wheel" x="${x}" y="${y}" width="17" height="40" rx="6"/>
+              <rect class="tp-rim" x="${x + 4.5}" y="${y + 7}" width="8" height="26" rx="3"/>
+            </g>`;
+      return `
+        <div class="tp" data-ui="tp">
+          <div class="tp-status" data-ui="tpStatus"></div>
+          ${TIRE_POS.map(card).join('')}
+          <svg class="tp-car" viewBox="0 0 120 230" role="img" aria-label="Carro visto de cima com os quatro pneus">
+            <defs>
+              <radialGradient id="tpShade" cx="50%" cy="50%" r="50%"><stop class="tp-shade-a" offset="0"/><stop class="tp-shade-b" offset="1"/></radialGradient>
+              <linearGradient id="tpSheen" x1="0" y1="0" x2="1" y2="0"><stop class="tp-sheen-a" offset="0"/><stop class="tp-sheen-b" offset=".45"/><stop class="tp-sheen-b" offset="1"/></linearGradient>
+            </defs>
+            <ellipse class="tp-shade" cx="60" cy="118" rx="58" ry="114"/>
+            ${wheel('FL', 7, 38)}${wheel('FR', 96, 38)}${wheel('RL', 7, 156)}${wheel('RR', 96, 156)}
+            <path class="tp-body" d="M60 6C36 6 22 14 21 34L19 104L20 196C21 214 34 224 60 224C86 224 99 214 100 196L101 104L99 34C98 14 84 6 60 6Z"/>
+            <path class="tp-sheen" d="M60 6C36 6 22 14 21 34L19 104L20 196C21 214 34 224 60 224C86 224 99 214 100 196L101 104L99 34C98 14 84 6 60 6Z"/>
+            <path class="tp-glass" d="M30 76C38 66 82 66 90 76L86 102C72 97 48 97 34 102Z"/>
+            <path class="tp-glass" d="M33 176C46 180 74 180 87 176L90 194C78 202 42 202 30 194Z"/>
+            <path class="tp-line" d="M34 104L33 174M86 104L87 174M36 20C48 16 72 16 84 20"/>
+          </svg>
+          <p class="tp-foot" data-ui="tpFoot"></p>
+        </div>`;
+    },
+    render(s) {
+      const r = tiresEval(s);
+      const u = TIRE_UNIT[r.t.unit] || TIRE_UNIT.psi;
+      const fmt = (kpa) => (kpa == null ? '--' : num(Math.max(0, kpa) / u[0], u[1]));
+      r.list.forEach((e) => {
+        const pos = e.pos;
+        const w = e.w;
+        ui['tp' + pos].dataset.state = e.level;
+        ui['tpW' + pos].dataset.state = e.level;
+        big(ui['tp' + pos + 'P'], fmt(e.cold));
+        ui['tp' + pos + 'P'].toggleAttribute('data-stale', !!e.stale);
+        ui['tp' + pos + 'U'].textContent = e.cold == null ? '' : u[2];
+        const st = ui['tp' + pos + 'S'];
+        st.querySelector('span').textContent = e.text;
+        st.querySelectorAll('.tp-ico').forEach((ic) => ic.toggleAttribute('hidden', ic.dataset.ico !== e.level));
+        // Recomendada e a diferença (só com leitura atual)
+        const target = pos[0] === 'F' ? r.tg.front : r.tg.rear;
+        let goal = target ? 'alvo ' + fmt(target) : '';
+        if (goal && e.cold != null && !e.stale) {
+          const d = (e.cold - target) / u[0];
+          const step = Math.pow(10, -u[1]);
+          if (Math.abs(d) >= step / 2) goal += ' · ' + (d > 0 ? '+' : '−') + num(Math.abs(d), u[1]);
+        }
+        ui['tp' + pos + 'G'].textContent = goal ? goal + ' ' + u[2] : '';
+        tireSpark(pos, w, target);
+        ui['tp' + pos + 'T'].textContent = w && w.tempC != null ? num(w.tempC) + ' °C' : '--';
+        ui['tp' + pos + 'B'].textContent = !w ? '--' : w.battPct != null ? num(w.battPct) + ' %' : w.battV != null ? num(w.battV, 1) + ' V' : '--';
+        const weak = !!w && ((w.battV != null && w.battV < TIRE.battV) || (w.battPct != null && w.battPct < TIRE.battPct));
+        if (weak) ui['tp' + pos + 'B'].dataset.state = 'warn'; else delete ui['tp' + pos + 'B'].dataset.state;
+        ui['tp' + pos + 'A'].textContent = w ? tireAge(w.ageMs) : '--';
+        const notes = e.notes.slice();
+        if (e.cold != null && w && Math.abs(w.kpa - e.cold) >= TIRE.hotGapKpa) notes.unshift('medida ' + fmt(w.kpa) + ' ' + u[2] + ' a ' + num(w.tempC) + ' °C');
+        // Vazamento lento: o app calcula a perda por dia pelas leituras frias dos últimos dias
+        if (w && w.leak && w.lossKpaDay != null && !e.stale) {
+          const i = notes.indexOf('perdendo ar');
+          if (i >= 0) notes.splice(i, 1);
+          notes.unshift('perdendo ' + num(w.lossKpaDay / u[0], u[1]) + ' ' + u[2] + '/dia');
+        }
+        ui['tp' + pos + 'N'].textContent = notes.join(' · ');
+      });
+      // Estado no topo: quantos sensores e o pior pneu
+      const parts = [];
+      if (!r.paired) parts.push(['', 'Nenhum sensor pareado']);
+      else {
+        parts.push([r.paired < 4 ? 'warn' : '', 'Sensores ' + r.paired + '/4']);
+        // Diz qual pneu: com um só aviso, a roda e o estado; com mais, quantos
+        const alerts = r.list.filter((e) => e.level === 'bad' || e.level === 'warn');
+        const what = alerts.length === 1 ? alerts[0].label + ': ' + alerts[0].text.toLowerCase() : alerts.length + ' pneus com aviso';
+        if (r.worst === 'bad') parts.push(['bad', 'Pare e confira · ' + what]);
+        else if (r.worst === 'warn') parts.push(['warn', 'Confira · ' + what]);
+        else if (r.list.every((e) => e.level === 'ok')) parts.push(['ok', 'Pressão em dia']);
+      }
+      const key = JSON.stringify(parts);
+      if (this.statusKey !== key) {
+        this.statusKey = key;
+        ui.tpStatus.textContent = '';
+        parts.forEach(([st, t]) => { const e = el('span', 'dyn-chip'); if (st) e.dataset.state = st; e.textContent = t; ui.tpStatus.appendChild(e); });
+      }
+      const tg = (k) => (r.tg[k] ? fmt(r.tg[k]) + ' ' + u[2] : '--');
+      ui.tpFoot.textContent = 'Pressão a frio (corrigida a 20 °C) · recomendada: dianteiros ' + tg('front') + ', traseiros ' + tg('rear');
+    },
+  };
+
   /* ================================================================ Montagem e controle */
   function mount(hostEl) {
     host = hostEl;
@@ -1367,7 +1599,7 @@ window.Dash = (function () {
     if (theme && theme.destroy) theme.destroy();
     theme = THEMES[look];
     root.dataset.look = look;
-    root.innerHTML = theme.markup() + dyn.markup() + '<div class="cl-alert" data-ui="alert" role="status" hidden></div>';
+    root.innerHTML = theme.markup() + dyn.markup() + tp.markup() + '<div class="cl-alert" data-ui="alert" role="status" hidden></div>';
     for (const k in ui) delete ui[k];
     root.querySelectorAll('[data-ui]').forEach((e) => { ui[e.dataset.ui] = e; });
     ui.fields = [...root.querySelectorAll('.cl-field')];
@@ -1494,7 +1726,13 @@ window.Dash = (function () {
   }
 
   function update(s) {
+    const hadTires = hasTires();
     state = s;
+    // Sensores pareados ou retirados: mostra ou esconde a aba Pneus (e sai dela se os sensores sumirem)
+    if (hadTires !== hasTires()) {
+      if (!hasTires() && page === 'tires') { page = userPage === 'tires' ? 'road' : userPage; }
+      applyPage();
+    }
     target.rpm = reading('rpm');
     target.speed = reading('speed');
     autoSwitch();
@@ -1507,8 +1745,8 @@ window.Dash = (function () {
     const now = nowOf(state);
     if (speed !== null && speed < 1) {
       if (stoppedSince === null) stoppedSince = now;
-      // Na Dinâmica fica: é parado que se zera o nível
-      if (autoPage && page !== 'trip' && userPage !== 'motion' && now - stoppedSince > STOP_TO_TRIP_MS) { page = 'trip'; applyPage(); }
+      // Na Dinâmica e em Pneus fica: é parado que se zera o nível e se confere a pressão
+      if (autoPage && page !== 'trip' && userPage !== 'motion' && userPage !== 'tires' && now - stoppedSince > STOP_TO_TRIP_MS) { page = 'trip'; applyPage(); }
     } else if (speed !== null && speed > 5) {
       stoppedSince = null;
       if (autoPage && page !== userPage) { page = userPage; applyPage(); }
@@ -1534,6 +1772,7 @@ window.Dash = (function () {
     const d = s.derived || {};
     const c = ctxNow();
     if (page === 'motion') dyn.render(s);
+    if (page === 'tires') tp.render(s);
 
     // Marcha (Minimal e HUD) e velocidade (Minimal)
     if (ui.gearNum) {
@@ -1619,6 +1858,8 @@ window.Dash = (function () {
     can('lights', 'ok');
     can('ac', 'cool');
     can('defog', 'heat');
+    const tw = tiresWorst(s);
+    setLight('tpms', tw === 'bad' ? 'bad' : tw === 'warn' ? 'warn' : null, false, !s.tires);
     const top = (s.alerts || []).find((a) => a.level !== 'INFO');
     setLight('alert', top ? (top.level === 'CRITICAL' ? 'bad' : 'warn') : null);
 
