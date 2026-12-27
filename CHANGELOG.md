@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.138] - 2026-12-27
+
 ### Adicionado
 - **Tela Pneus (pressão dos pneus pelos sensores TPMS, app e painel):** nova tela cheia, como a Dinâmica, com o carro visto de cima e um cartão por pneu: pressão a frio (corrigida a 20 °C pela temperatura do sensor), estado escrito (normal, baixa, muito baixa, alta, quente, perdendo ar, sem sinal), temperatura, pilha e idade da leitura, além da diferença entre os lados do mesmo eixo. Os limites seguem a Resolução Contran 913/2022 (20 % abaixo da recomendada ou 150 kPa). A aba só aparece com sensores pareados, e a luz de pressão dos pneus acende nos mostradores. Cada estado tem símbolo próprio (certo, pneu com "!", triângulo e círculo tracejado), além da cor e do texto; o cartão mostra a recomendada e a diferença; sem leitura ainda aparece "Aguardando", e a leitura velha fica apagada com a idade, nunca como atual; o resumo no topo diz qual pneu; só a roda em aviso ganha brilho e halo (o halo pulsa 3 vezes no crítico, sem animação quando o sistema pede menos movimento).
 - **Leitura dos sensores TPMS de bico pelo Bluetooth (app):** o app escuta, durante a captura, os anúncios dos sensores SYTPMS (como o B6T), TPMSII e ITPMS, com filtros (funciona com a tela apagada), e guarda só os sensores pareados deste carro; os dos carros por perto são descartados sem gravar. Em Ajustes → Conexões → Pressão dos pneus: unidade (psi, bar ou kPa), calibragem a frio dianteira e traseira, pareamento por roda (um sensor por vez, até 2 minutos, fica o de sinal mais forte e só grava depois de confirmar), remover e rodízio. Tudo vai no backup.
