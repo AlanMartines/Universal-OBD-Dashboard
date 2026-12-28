@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.140] - 2026-12-28
+
 ### Adicionado
 - **Modo foco nos mostradores (app e painel):** o botão "Foco" no rodapé dos mostradores deixa só a velocidade, bem grande, e as luzes de aviso acesas; um toque (ou Esc) volta. A escolha fica guardada e vai no backup.
 - **Dia e noite pela luz do ambiente (app):** no "Luz auto", os mostradores passam a seguir o sensor de luz do celular, com folga entre os limites (escurece abaixo de 10 lux e clareia acima de 60) e 30 segundos seguidos do outro lado antes de trocar, para um túnel ou um viaduto não mudarem o tema. Sem sensor, segue o sistema e o relógio, como antes.
