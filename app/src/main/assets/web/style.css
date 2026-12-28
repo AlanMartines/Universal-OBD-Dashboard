@@ -11,7 +11,7 @@
   --line: rgba(255, 255, 255, .07);
   --input-border: #263241;
   --text: #e8eef4;
-  --muted: #8a99a8;
+  --muted: #9aa8b6;   /* 7,1:1 sobre o cartão */
   --accent: #3ddc84;
   --on-accent: #062b16;
   --ok: #3ddc84;
@@ -35,6 +35,9 @@
   --toast-bg: rgba(20, 27, 35, .94);
   --focus: 0 0 0 3px rgba(61, 220, 132, .35);
   --btn-ring: inset 0 0 0 1px rgba(255, 255, 255, .06);
+  /* Profundidade no escuro: o cartão ganha um filete de luz em cima em vez de sombra preta (que não aparece) */
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, .045);
+  --spring: linear(0, .25 7%, .72 18%, 1.03 30%, 1.08 37%, 1.02 50%, .99 62%, 1);
 
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
   --radius-sm: 10px;
@@ -58,7 +61,7 @@
   --line: rgba(15, 23, 32, .08);
   --input-border: #cfd8e1;
   --text: #111a23;
-  --muted: #5a6b7c;
+  --muted: #4b5b6b;   /* 7,0:1 sobre o cartão branco */
   --accent: #0f7a40;
   --on-accent: #ffffff;
   --ok: #0f7a40;
@@ -81,6 +84,7 @@
   --toast-bg: rgba(255, 255, 255, .95);
   --focus: 0 0 0 3px rgba(15, 122, 64, .3);
   --btn-ring: inset 0 0 0 1px rgba(15, 23, 32, .14);
+  --card-hi: inset 0 0 0 0 transparent;
 }
 
 * { box-sizing: border-box; }
@@ -119,6 +123,11 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
   background: var(--card); color: var(--text); box-shadow: var(--shadow-lg);
 }
 .app-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+/* Entrada suave: a caixa cresce um pouco com mola e o fundo escurece; sai sem animação */
+.app-dialog[open] { animation: dlg-in 260ms var(--spring) both; }
+.app-dialog[open]::backdrop { animation: dlg-fade 200ms ease-out both; }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes dlg-fade { from { opacity: 0; } }
 .app-dialog h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .app-dialog p { margin: 0 0 10px; line-height: 1.45; }
 #can-dialog, #trip-dialog { position: relative; overflow: hidden; }
@@ -200,7 +209,7 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
 }
 .st-ok { color: var(--ok); --mk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.4 14.2-4.3-4.3 1.4-1.4 2.9 2.9 6-6 1.4 1.4z'/%3E%3C/svg%3E"); }
 .st-warn { color: var(--yellow); --mk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 1 21h22zm-1 6h2v7h-2zm0 9h2v2h-2z'/%3E%3C/svg%3E"); }
-.st-bad { color: var(--red); --mk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 12.8-1.4 1.4L12 13.4l-2.8 2.8-1.4-1.4 2.8-2.8-2.8-2.8 1.4-1.4 2.8 2.8 2.8-2.8 1.4 1.4-2.8 2.8z'/%3E%3C/svg%3E"); }
+.st-bad { color: var(--red); --mk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9zM9.2 7.8 7.8 9.2l2.8 2.8-2.8 2.8 1.4 1.4 2.8-2.8 2.8 2.8 1.4-1.4-2.8-2.8 2.8-2.8-1.4-1.4-2.8 2.8z'/%3E%3C/svg%3E"); }
 .st-wait { color: var(--muted); --mk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.6-4-2.4V7z'/%3E%3C/svg%3E"); }
 
 /* ---------- Lista vazia: ícone, o que vai aparecer ali e como começar ---------- */
@@ -249,7 +258,10 @@ html, body { height: 100%; }
 body { display: flex; flex-direction: column; }
 main { padding: 12px 16px 32px; flex: 1; min-height: 0; min-width: 0; overflow-y: auto; }
 .tab-page { display: none; }
-.tab-page.active { display: block; }
+.tab-page.active { display: block; animation: page-in 200ms cubic-bezier(.2,.8,.2,1) both; }
+/* Troca de aba: a página nova entra subindo de leve (o painel do carro fica parado, por ser a tela de dirigir) */
+#tab-dash.active { animation: none; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- Painel de instrumentos (dash.js) ---------- */
 main.dash-active { display: flex; flex-direction: column; padding: 8px 8px 0; overflow: hidden; }
@@ -306,7 +318,7 @@ body.dash-fullscreen #dash-host { border-radius: 0; min-height: 0; }
 
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+  padding: 14px; margin-bottom: 12px; box-shadow: var(--card-hi), var(--shadow);
 }
 .label { color: var(--muted); font-size: 0.8rem; }
 /* Título do card: o primeiro rótulo dele, sozinho ou na linha de cima. */
@@ -338,7 +350,7 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
   border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem;
   border-left: 4px solid var(--muted); background: var(--card);
 }
-.alert.CRITICAL { border-color: var(--red); background: var(--red-soft); animation: pulse 1.2s infinite; }
+.alert.CRITICAL { border-color: var(--red); background: var(--red-soft); animation: pulse 1.2s 4; }
 .alert.WARNING { border-color: var(--yellow); background: var(--yellow-soft); }
 .alert.INFO { border-color: var(--blue); }
 @keyframes pulse { 50% { background: var(--red-strong); } }
@@ -374,7 +386,7 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 @media (max-width: 380px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 .tile { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0; min-width: 0; }
 .tile .label { font-family: var(--f-label); font-size: 0.82rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile b { font-family: var(--f-num); font-weight: 700; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.tile b { font-family: var(--f-num); font-weight: 700; font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.7rem); font-variant-numeric: tabular-nums; }
 /* Números de telemetria: a mesma Chakra Petch dos blocos (e do painel web), com largura fixa para não dançar.
    A unidade pequena dentro deles (small.u, posta por setNum) volta à fonte do texto. */
 .font-telemetry,

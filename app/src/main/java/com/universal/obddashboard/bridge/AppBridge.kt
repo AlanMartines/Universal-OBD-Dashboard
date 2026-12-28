@@ -50,6 +50,20 @@ class AppBridge(private val activity: MainActivity) {
         return true
     }
 
+    /**
+     * Cores de destaque do Material You (Android 12 em diante), para a opção "Cor do sistema" da Aparência:
+     * { dark, light } em #rrggbb (tom claro para o tema escuro, tom escuro para o claro); "{}" nos anteriores.
+     */
+    @JavascriptInterface
+    fun systemAccent(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return "{}"
+        fun hex(id: Int) = String.format(java.util.Locale.ROOT, "#%06x", activity.getColor(id) and 0xffffff)
+        return JSONObject()
+            .put("dark", hex(android.R.color.system_accent1_200))
+            .put("light", hex(android.R.color.system_accent1_600))
+            .toString()
+    }
+
     @JavascriptInterface
     fun startCapture() = activity.runOnUiThread { activity.startCapture() }
 

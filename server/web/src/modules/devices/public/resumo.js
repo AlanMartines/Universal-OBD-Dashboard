@@ -35,7 +35,6 @@
     var brand = css('--app-brand') || '#0f7a40';
     var ethanol = css('--bs-warning') || '#ffc107';
     var muted = css('--bs-secondary-color') || '#6c757d';
-    var grid = css('--bs-border-color') || 'rgba(0,0,0,.1)';
     chart = new window.Chart(canvas, {
       type: 'bar',
       data: {
@@ -58,7 +57,7 @@
         },
         scales: {
           x: { ticks: { color: muted }, grid: { display: false } },
-          y: { beginAtZero: true, ticks: { color: muted, callback: function (v) { return v.toLocaleString('pt-BR') + ' km/l'; } }, grid: { color: grid } },
+          y: { beginAtZero: true, ticks: { color: muted, callback: function (v) { return v.toLocaleString('pt-BR') + ' km/l'; } } },
         },
       },
     });

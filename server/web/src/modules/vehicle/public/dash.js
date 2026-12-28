@@ -18,6 +18,7 @@
  *   Dash.setLook('minimal'|'capsule'|'hud'|'sport'|'classic'|'horizon'), Dash.setMode('auto'|'day'|'night'),
  *   Dash.setPage('road'|'engine'|'trip'|'motion'|'tires'), Dash.setAutoPage(bool)
  *   Dash.setImuAction(fn): liga os botões Zerar nível / Calibrar frente da Dinâmica (fn('level'|'forward'))
+ *   Dash.setAmbient('day'|'night'): luz do ambiente medida pelo app (sensor de luz), usada no "Luz auto"
  *   Dash.setNightDim(100|80|60|40) / Dash.onScheme(fn) / Dash.scheme: brilho dos mostradores à noite e aviso
  *   quando o dia/noite resolvido muda (o app baixa o brilho da tela à noite)
  *   Dash.prefs / Dash.applyPrefs({ look, mode, tint }) / Dash.onUserPrefs(fn): escolha de tema, dia/noite e cor,
@@ -133,6 +134,11 @@ window.Dash = (function () {
   let onPrefs = null;
   // Noite: os mostradores podem ficar mais escuros (filtro de brilho); o app usa onScheme para baixar a tela.
   const NIGHT_DIMS = [100, 80, 60, 40];
+  let focus = store.get('focus', '0') === '1';
+  // Luz do ambiente (app): 'day' ou 'night'; vale por 10 min sem leitura nova (o app reenvia ao voltar à tela)
+  let ambient = null;
+  let ambientAt = 0;
+  const AMBIENT_MAX_MS = 10 * 60000;
   let nightDim = NIGHT_DIMS.includes(Number(store.get('nightDim', '100'))) ? Number(store.get('nightDim', '100')) : 100;
   let onSchemeFn = null;
   let lastScheme = null;
@@ -359,8 +365,17 @@ window.Dash = (function () {
       ${opts.tint ? '<button type="button" class="cl-chip" id="dash-tint" data-ui="tintBtn" title="Cor dos mostradores"></button>' : ''}
       <button type="button" class="cl-chip" id="dash-look" data-ui="lookBtn" title="Trocar tema"></button>
       <button type="button" class="cl-chip" id="dash-mode" data-ui="modeBtn" title="Dia / noite"></button>
+      <button type="button" class="cl-chip" id="dash-focus" data-ui="focusBtn" title="Só a velocidade, as luzes acesas e os alertas">Foco</button>
     </div>`;
   }
+
+  /* Modo foco: uma camada por cima do tema com só a velocidade, as luzes acesas e o alerta (que fica acima dela).
+     Toque nela para voltar. Fica guardado. */
+  const FOCUS_MARKUP = `<div class="cl-focus" data-ui="focus" hidden role="button" tabindex="0" aria-label="Sair do modo foco">
+      <div class="cl-focus-lights" data-ui="focusLights" aria-label="Luzes de aviso acesas"></div>
+      <div class="cl-focus-speed"><b data-ui="focusSpeed">--</b><small>km/h</small></div>
+      <span class="cl-focus-hint">Foco · toque para voltar</span>
+    </div>`;
 
   /* ================================================================ Tema: Minimal */
   const minimal = {
@@ -1633,7 +1648,7 @@ window.Dash = (function () {
     if (theme && theme.destroy) theme.destroy();
     theme = THEMES[look];
     root.dataset.look = look;
-    root.innerHTML = theme.markup() + dyn.markup() + tp.markup() + '<div class="cl-alert" data-ui="alert" role="status" hidden></div>';
+    root.innerHTML = theme.markup() + dyn.markup() + tp.markup() + FOCUS_MARKUP + '<div class="cl-alert" data-ui="alert" role="status" hidden></div>';
     for (const k in ui) delete ui[k];
     root.querySelectorAll('[data-ui]').forEach((e) => { ui[e.dataset.ui] = e; });
     ui.fields = [...root.querySelectorAll('.cl-field')];
@@ -1656,7 +1671,15 @@ window.Dash = (function () {
       l.setAttribute('aria-label', label);
       ui['light_' + id] = l;
       slot.appendChild(l);
+      const f = el('span', 'cl-light', icon(id));
+      f.title = label;
+      ui['flight_' + id] = f;
+      ui.focusLights.appendChild(f);
     });
+    ui.focusBtn.addEventListener('click', () => setFocus(true));
+    ui.focus.addEventListener('click', () => setFocus(false));
+    ui.focus.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); setFocus(false); } });
+    ui.focus.hidden = !focus;
     ui.modeBtn.addEventListener('click', () => { setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); userPrefs(); });
     ui.autoBtn.addEventListener('click', () => setAutoPage(!autoPage));
     ui.lookBtn.addEventListener('click', () => {
@@ -1675,12 +1698,16 @@ window.Dash = (function () {
     paint();
   }
 
-  /** Auto: tema escolhido no visualizador/sistema; sem preferência, noite entre 18 h e 6 h. */
+  /**
+   * Auto: tema escolhido no visualizador; no app, a luz do ambiente (sensor de luz do celular, com histerese de 30 s,
+   * mandada por Dash.setAmbient); sem sensor, o sistema; sem preferência, noite entre 18 h e 6 h.
+   */
   function resolveScheme() {
     if (mode !== 'auto') return mode;
     const forced = document.documentElement.dataset.theme;
     if (forced === 'dark') return 'night';
     if (forced === 'light') return 'day';
+    if (ambient && Date.now() - ambientAt < AMBIENT_MAX_MS) return ambient;
     if (window.matchMedia) {
       if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'night';
       if (window.matchMedia('(prefers-color-scheme: light)').matches && !window.AndroidBridge) return 'day';
@@ -1815,6 +1842,7 @@ window.Dash = (function () {
       ui.gear.dataset.state = c.gear === 'R' ? 'reverse' : '';
     }
     if (ui.speedNum && look === 'minimal') big(ui.speedNum, num(c.speed));
+    if (focus) big(ui.focusSpeed, num(c.speed));
 
     // Campos da tela atual
     ui.fields.forEach((node) => {
@@ -1936,11 +1964,19 @@ window.Dash = (function () {
   }
 
   function setLight(id, on, blink, absent) {
-    const l = ui['light_' + id];
-    if (!l) return;
-    l.hidden = !!absent;
-    if (on) l.dataset.on = on; else delete l.dataset.on;
-    if (blink) l.dataset.blink = ''; else delete l.dataset.blink;
+    [ui['light_' + id], ui['flight_' + id]].forEach((l) => {
+      if (!l) return;
+      l.hidden = !!absent;
+      if (on) l.dataset.on = on; else delete l.dataset.on;
+      if (blink) l.dataset.blink = ''; else delete l.dataset.blink;
+    });
+  }
+
+  function setFocus(on) {
+    focus = !!on;
+    store.set('focus', focus ? '1' : '0');
+    if (ui.focus) ui.focus.hidden = !focus;
+    if (focus && ui.focus) ui.focus.focus();
   }
 
   /* ================================================================ Animação */
@@ -1969,6 +2005,13 @@ window.Dash = (function () {
     mount, setMeta, update, setLook, setMode, setPage, setAutoPage, applyPrefs, setNightDim,
     onScheme(fn) { onSchemeFn = typeof fn === 'function' ? fn : null; },
     get scheme() { return lastScheme; }, get nightDim() { return nightDim; },
+    /** Luz do ambiente medida pelo app ('day' ou 'night'); só vale no "Luz auto". */
+    setAmbient(v) {
+      if (v !== 'day' && v !== 'night') return;
+      ambient = v;
+      ambientAt = Date.now();
+      if (mode === 'auto') applyScheme();
+    },
     onUserPrefs(fn) { onPrefs = typeof fn === 'function' ? fn : null; },
     get prefs() { return prefs(); },
     setImuAction(fn) { onImuAction = typeof fn === 'function' ? fn : null; if (root && state) render(); },

@@ -464,6 +464,48 @@ for (const escuro of [false, true]) {
       const legenda = await aba.avaliar(`(() => { const s = document.getElementById('route-color'); s.value = 'rpm'; s.dispatchEvent(new Event('change')); return document.getElementById('route-legend').innerText; })()`);
       if (!/rpm/.test(legenda)) throw new Error('a legenda não acompanhou a cor escolhida');
       await aba.avaliar(`(() => { const s = document.getElementById('route-color'); s.value = 'speed'; s.dispatchEvent(new Event('change')); return true; })()`);
+      // Imagem para compartilhar: com o desenho do percurso e nenhuma coordenada
+      const card = await aba.avaliar(`(() => { const b = document.querySelector('[data-share-card]'); if (!b || b.hidden) return ''; const d = JSON.parse(b.dataset.shareCard); return JSON.stringify({ partes: (d.thumb || []).length, chaves: Object.keys(d).join(',') }); })()`);
+      if (!card) throw new Error('o botão da imagem para compartilhar não apareceu');
+      const c = JSON.parse(card);
+      if (!c.partes) throw new Error('a imagem para compartilhar ficou sem o desenho do percurso');
+      if (/lat|lon|name|vin|plate/i.test(c.chaves)) throw new Error(`a imagem para compartilhar leva dados demais: ${c.chaves}`);
+    });
+  }
+  // Paleta de comandos: Ctrl+K, procura "abast" e Enter abre a aba Abastecimentos
+  for (const [nome, largura, altura] of [['paleta', 1280, 900], ['celular-paleta', 390, 844]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}`), { escuro, largura, altura, ...dono });
+      await esperar(400);
+      const r = await aba.avaliar(`(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+        const d = document.querySelector('dialog.cmdk');
+        if (!d || !d.open) return 'não abriu';
+        const i = d.querySelector('.cmdk-input');
+        i.value = 'abast'; i.dispatchEvent(new Event('input'));
+        const itens = [...d.querySelectorAll('.cmdk-item')].map((x) => x.textContent);
+        if (!itens.length || !/Abastecimentos/.test(itens[0])) return 'itens: ' + itens.join('|');
+        return 'ok';
+      })()`);
+      if (r !== 'ok') throw new Error(`paleta: ${r}`);
+      await esperar(250);
+    });
+    await conferir(`${tema}-${nome}-escolha`, async () => {
+      await aba.avaliar(`(() => { const i = document.querySelector('dialog.cmdk .cmdk-input'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await esperar(400);
+      const aberta = await aba.avaliar(`document.getElementById('pane-fuel').classList.contains('active') && !document.querySelector('dialog.cmdk').open`);
+      if (!aberta) throw new Error('a paleta não abriu a aba Abastecimentos');
+    });
+  }
+  // Lista de viagens com a miniatura do percurso de cada uma
+  for (const [nome, largura, altura] of [['viagens', 1280, 900], ['celular-viagens', 390, 844]]) {
+    await conferir(`${tema}-${nome}`, async () => {
+      await aba.ir(u(`/dispositivos/${painel.dev.id}#viagens`), { escuro, largura, altura, ...dono });
+      await esperar(600);
+      const r = await aba.avaliar(`(() => { const s = document.querySelector('.trip-thumb'); if (!s) return ''; s.scrollIntoView({ block: 'center' }); const q = s.getBoundingClientRect(); return JSON.stringify({ w: Math.round(q.width), linhas: s.querySelectorAll('polyline').length }); })()`);
+      if (!r) throw new Error('a lista de viagens ficou sem a miniatura do percurso');
+      const v = JSON.parse(r);
+      if (!v.w || !v.linhas) throw new Error(`miniatura vazia: ${r}`);
     });
   }
   await conferir(`${tema}-ficha`, () => aba.ir(u(`/dispositivos/${painel.dev.id}/ficha`), { escuro, ...dono }));

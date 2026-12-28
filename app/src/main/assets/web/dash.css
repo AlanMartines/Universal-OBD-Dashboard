@@ -126,6 +126,23 @@
 .cl-light[data-on="warn"] { color: var(--c-warn); }
 .cl-light[data-on="bad"] { color: var(--c-bad); }
 .cl-light[data-blink] { animation: cl-flash 1s steps(2, start) infinite; }
+/* À noite, só as luzes de atenção e de falha ganham um halo fraco da própria cor (brilho só quando importa) */
+.cluster[data-scheme="night"] .cl-light[data-on="warn"] svg,
+.cluster[data-scheme="night"] .cl-light[data-on="bad"] svg { filter: drop-shadow(0 0 .28em currentColor); }
+
+/* Modo foco: só a velocidade, as luzes acesas e o alerta (que fica por cima). Toque para voltar. */
+.cl-focus {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3cqmin; background: var(--c-bg); cursor: pointer; outline: none;
+}
+.cl-focus-lights { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqmin; min-height: clamp(16px, 7cqmin, 44px); }
+.cl-focus-lights .cl-light { width: clamp(20px, 7cqmin, 44px); height: clamp(20px, 7cqmin, 44px); }
+.cl-focus-lights .cl-light:not([data-on]) { display: none; }
+.cl-focus-speed { display: flex; align-items: baseline; gap: .25em; line-height: .9; }
+.cl-focus-speed b { font-family: var(--f-num); font-weight: 700; font-size: clamp(64px, 42cqmin, 360px); letter-spacing: -.02em; }
+.cl-focus-speed small { font-size: clamp(14px, 5cqmin, 36px); color: var(--c-muted); letter-spacing: .06em; }
+.cl-focus-hint { font-size: clamp(10px, 2.4cqmin, 15px); color: var(--c-muted); letter-spacing: .08em; text-transform: uppercase; }
+.cl-focus:focus-visible .cl-focus-hint { color: var(--c-accent); }
 
 /* Alerta: camada própria, por cima de qualquer tela */
 .cl-alert {
@@ -133,7 +150,7 @@
   max-width: 80%; padding: .6em 1.2em; font-size: clamp(11px, 3.4cqmin, 22px); font-weight: 600; text-align: center;
   background: var(--c-warn); color: #000; border-radius: 2px;
 }
-.cl-alert[data-level="CRITICAL"] { background: var(--c-bad); color: #fff; animation: cl-pulse 1.2s ease-in-out infinite; }
+.cl-alert[data-level="CRITICAL"] { background: var(--c-bad); color: #fff; animation: cl-pulse 1.2s ease-in-out 6; }
 .cluster[data-look="capsule"] .cl-alert { top: 4cqh; }
 .cluster[data-look="hud"] .cl-alert { top: 16cqh; }
 

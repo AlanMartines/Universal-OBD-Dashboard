@@ -6,6 +6,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Modo foco nos mostradores (app e painel):** o botão "Foco" no rodapé dos mostradores deixa só a velocidade, bem grande, e as luzes de aviso acesas; um toque (ou Esc) volta. A escolha fica guardada e vai no backup.
+- **Dia e noite pela luz do ambiente (app):** no "Luz auto", os mostradores passam a seguir o sensor de luz do celular, com folga entre os limites (escurece abaixo de 10 lux e clareia acima de 60) e 30 segundos seguidos do outro lado antes de trocar, para um túnel ou um viaduto não mudarem o tema. Sem sensor, segue o sistema e o relógio, como antes.
+- **Cor do sistema (Material You, app):** em Ajustes → Painel e alertas → Aparência, no Android 12 em diante, a cor de destaque (botões e aba ativa) pode seguir a do sistema; as cores dos avisos continuam as mesmas. Vai no backup.
+- **Miniatura do percurso na lista de viagens (painel):** cada viagem mostra o desenho do trajeto ao lado da data, já sem as zonas de privacidade, sem mapa e sem coordenadas (só pontos numa caixa de 100 × 100); não aparece para quem não pode ver a localização, como o link da oficina.
+- **Imagem para compartilhar a viagem (painel):** o botão na página da viagem gera uma imagem (PNG, 1080 × 1350) com a data, o desenho do percurso, distância, duração, consumo, velocidades e a nota de direção econômica, sem nome do veículo, endereço nem coordenadas. No celular abre o compartilhar do sistema; no computador, baixa o arquivo.
+- **Ir para… (Ctrl+K, painel):** caixa de busca para ir a qualquer página do menu, aba da página aberta ou ação do cabeçalho, pelo teclado (setas e Enter) ou pelo botão "Ir para…" no alto do menu.
+- **Faixas de referência nos gráficos de saúde (painel):** os gráficos mostram ao fundo a faixa normal (ajuste de mistura de −15 a +15 %, bateria carregada e carga normal, temperatura do motor de 80 a 103 °C), com área em degradê e um ponto no último valor.
+
+### Alterado
+- **Visual mais limpo e com mais contraste (app e painel):** o texto secundário ficou mais legível (7:1 sobre o fundo, nos dois temas), os cartões do tema escuro ganharam um brilho fino na borda de cima, as caixas de diálogo do app entram com uma mola curta, os números dos blocos se ajustam à largura da tela, e o símbolo de "ruim" virou um octógono com X (forma diferente de atenção e de bom, além da cor). Os gráficos do painel ficaram com a grade mais fraca e sem a linha do eixo.
+- **Menos animação contínua (app e painel):** o alerta crítico pisca algumas vezes e para (antes, sem fim); à noite, só as luzes de atenção e de falha ganham halo. A troca de aba do app entra com um movimento curto (nada no painel do carro, nem com o sistema pedindo menos movimento).
+- **Ícones do menu do painel:** desenhos de traço fino do Tabler Icons (licença MIT, sprite local com só os ícones usados).
+
 ## [0.9.139] - 2026-12-27
 
 ### Adicionado

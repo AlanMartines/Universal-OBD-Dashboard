@@ -456,23 +456,31 @@ export default function devicesRoutes(app, {
     const priced = fuel?.items.find((f) => !f.removedAt && f.totalPrice && f.liters > 0);
     const price = priced ? priced.totalPrice / priced.liters : null;
     const allowed = data.locationAllowed;
+    const driving = buildDriving(found.driving);
+    const avgSpeed = trip.minutes >= 1 && trip.km > 0.2 ? trip.km / (trip.minutes / 60) : null;
+    // Cartão de compartilhar: só números do resumo e o desenho do percurso (sem nome do veículo, endereço nem coordenadas)
+    const shareCard = JSON.stringify({
+      start: trip.start, minutes: trip.minutes, km: trip.km, kmPerL: trip.kmPerL, avgSpeed, maxSpeed: trip.maxSpeed,
+      score: driving?.score?.value ?? null, thumb: allowed && Array.isArray(trip.thumb) ? trip.thumb : null,
+    });
     return reply.view('modules/devices/views/trip.hbs', context(request, {
       title: `Viagem ${trip.id} · ${data.device.name}`,
       device: data.device,
       trip: {
         ...trip,
-        avgSpeed: trip.minutes >= 1 && trip.km > 0.2 ? trip.km / (trip.minutes / 60) : null,
+        avgSpeed,
         cost: price && trip.liters > 0 ? trip.liters * price : null,
       },
+      shareCard,
       dtcs: found.dtcs ?? [],
-      driving: buildDriving(found.driving),
+      driving,
       locationAllowed: allowed,
       // Zona de privacidade a partir do início da viagem: só o dono do veículo, na própria sessão
       zoneFromTrip: allowed && !request.user.impersonatedBy && data.device.owner === request.user.username,
       hasMap: hasMapData(),
       mapFile: mapFileName(),
       mapVersion: mapVersion(),
-      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/dtc-sae.js', '/modules/devices/faults.js', ...(allowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
+      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/dtc-sae.js', '/modules/devices/faults.js', '/modules/devices/share-card.js', ...(allowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
       pageModules: allowed ? ['/modules/devices/route.js'] : [],
       pageCss: ['/modules/devices/devices.css', ...(allowed ? ['/vendor/maplibre/maplibre-gl.css'] : [])],
     }));

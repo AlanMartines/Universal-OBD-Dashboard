@@ -15,6 +15,7 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
   remoteSave: () => 'ok', remoteSendNow: () => '{"ok":true,"message":"Disponível só no app"}', remoteUnpair: () => 'ok',
   getPrivacyZones: () => '{"zones":[],"max":3,"minRadiusM":100,"maxRadiusM":2000,"here":null}', setPrivacyZones: () => 'ok',
   startCapture() {}, stopCapture() {}, requestPermissions() {}, imuCalibrate: () => true, setDashPrefs: () => true, setScreenBrightness() {},
+  systemAccent: () => '{}',
   getPermissions: () => '{}',
   getProfileMeta: () => JSON.stringify({ vehicleName: 'Pré-visualização', outputs: [], dashboard: { rpmMax: 7000, rpmRedline: 6250 },
     thermal: { thermostatOpenC: 87, fanStage1C: 97, fanStage2C: 103, criticalC: 105 }, fuel: { tankCapacityL: 48, flex: true }, roles: {} }),

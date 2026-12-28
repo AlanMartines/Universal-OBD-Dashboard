@@ -46,7 +46,7 @@ Os valores são os de `app/src/main/assets/web/style.css` (app) e `server/web/sr
 | `--card` / `--app-card-bg` | `#141B23` | `#FFFFFF` | Cartões |
 | `--card-2` / `--bs-tertiary-bg` | `#1B2430` | `#EDF1F5` | Trilhos, campos, segunda camada |
 | `--text` | `#E8EEF4` | `#111A23` | Texto principal |
-| `--muted` | `#8A99A8` | `#5A6B7C` | Rótulos e texto secundário |
+| `--muted` | `#9AA8B6` | `#4B5B6B` | Rótulos e texto secundário (até 28/12: `#8A99A8` e `#5A6B7C`) |
 | `--accent` / `--app-brand` | `#3DDC84` | `#0F7A40` | Ações, links, foco, seleção, "ok" |
 | `--on-accent` / `--app-on-brand` | `#062B16` | `#FFFFFF` | Texto sobre o verde |
 | `--blue` | `#4AA3FF` | `#1F6FD1` | Informação, segunda série dos gráficos |
@@ -72,10 +72,10 @@ Contrastes medidos nas combinações que a interface usa:
 | verde `#3DDC84` sobre `#0B0F14` | 10,8 | passa |
 | `#062B16` sobre o verde `#3DDC84` (botão no escuro) | 8,6 | passa |
 | texto `#E8EEF4` sobre cartão `#141B23` | 14,8 | passa |
-| `--muted` `#8A99A8` sobre `#141B23` | 6,0 | passa |
+| `--muted` `#9AA8B6` sobre `#141B23` | 7,1 | passa (AAA) |
 | amarelo `#FFC940` sobre `#141B23` | 11,3 | passa |
 | vermelho `#FF4D4F` sobre `#141B23` | 5,3 | passa |
-| `--muted` `#5A6B7C` sobre branco | 5,5 | passa |
+| `--muted` `#4B5B6B` sobre branco | 7,0 | passa (AAA) |
 | amarelo `#9A6200` sobre branco | 5,1 | passa |
 | vermelho `#D42A2D` sobre branco | 5,0 | passa |
 | azul `#1F6FD1` sobre branco | 4,9 | passa |
@@ -138,10 +138,14 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 - **Temas:** escuro (padrão), claro e automático, no app e no painel. O automático segue o sistema no navegador. Dentro do app, segue o horário (claro das 6 h às 18 h).
 - **Temas dos mostradores:** Minimal, Cápsula, HUD, Pista, Clássico e Horizonte (`dash.js`). Cada um pode ter cores próprias, mas o verde, o amarelo e o vermelho mantêm o significado (ok, atenção, alerta).
 - **Formas:** cantos de 10, 14 e 20 px no app (`--radius-*`) e de 6 a 16 px no painel (Bootstrap). Alvos de toque com pelo menos 44 px (`--touch`).
-- **Movimento:** 160 ms com `cubic-bezier(.2, .8, .2, 1)`. Com `prefers-reduced-motion`, sem animação.
+- **Movimento:** 160 ms com `cubic-bezier(.2, .8, .2, 1)`; caixas de diálogo do app com uma mola curta (`--spring`, 260 ms) e a troca de aba com 200 ms de entrada. Animação que chama atenção (alerta crítico, halo) pisca algumas vezes e para, nunca sem fim. Com `prefers-reduced-motion`, sem animação.
+- **Cor de destaque:** verde da marca por padrão; no app (Android 12 em diante) pode seguir a cor do sistema (Material You). Só o destaque muda (botões, aba ativa, foco); verde, amarelo e vermelho de estado nunca mudam.
+- **Estado também pela forma:** bom (certo), atenção (triângulo) e ruim (octógono com X), além da cor e do texto.
+- **Mostradores:** modo foco (só velocidade e luzes acesas) e "Luz auto" pelo sensor de luz do celular, com histerese (10 e 60 lux, 30 s).
+- **Ícones:** desenhos próprios em SVG para as luzes do painel; menu lateral do painel com o Tabler Icons (MIT, sprite local `shared/public/icons/tabler.svg`, traço 1,75); o resto do painel com o Font Awesome local.
 - **Painel (CSP):** sem CDN, sem `innerHTML`, sem script nem estilo embutido. Tabelas com `table table-sm table-striped table-hover` e `thead.table-dark`.
 - **Alinhamento (obrigatório):** onde a tela tem mais de uma coluna, os cards lado a lado terminam na mesma linha: o menor se estende até a altura do maior, sem vão embaixo. No painel, cards que formam par ficam na mesma linha da grade (`row` com `col` em `d-flex` e o card em `w-100`); a nota final desce ao pé do card (`stat-panel-fill` e `stat-panel-foot`). No app (`.split`, a partir de 840 px), o último card de cada coluna ocupa o que sobra, e os pares diretos têm a mesma altura (`.card-foot` no pé). Fica de fora só o que acompanha a rolagem (`.col-sticky`). No celular, com tudo empilhado, cada card fica do tamanho do conteúdo. Números de destaque usam o card numérico da Visão geral (`stat-card`, `stat-value`, `stat-unit`).
-- **Gráficos do painel:** cores lidas das variáveis CSS (`chart-theme.js`), para acompanhar o tema. Série 1 em verde e série 2 em azul.
+- **Gráficos do painel:** cores lidas das variáveis CSS (`chart-theme.js`), para acompanhar o tema. Série 1 em verde e série 2 em azul. Grade fraca (7 %) e sem linha do eixo; série única com área em degradê (`chartTheme.area`) e ponto no último valor (`ultimoPonto`); faixa normal ao fundo quando houver referência (`faixas`, tom ok/warn/bad a 10 %).
 - **PWA:** `theme_color` e `background_color` `#0B0F14`; ícone `maskable` com o emblema dentro da área segura.
 - **Android:** ícone adaptativo vetorial, com o emblema como camada monocromática (ícones temáticos). A janela abre em `#0B0F14`, a mesma cor da WebView, para não piscar branco.
 - **Capturas de tela** da documentação e do Play: geradas por `server/web/test/telas.mjs`, nos dois temas.
@@ -167,3 +171,4 @@ Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). N�
 - 03/12/2026: número de telemetria padronizado (seção 5): `.font-telemetry` no painel e no app, unidade na fonte do texto.
 - 03/12/2026: a fonte de telemetria vale para todo valor numérico (colunas numéricas das tabelas, números nas listas), não só os destaques.
 - 03/12/2026: verde do tema claro de `#128A49` para `#0F7A40` (contraste 4,4 → 5,4 com texto branco); hover `#0C6A37`, clicado `#0A5A2F`.
+- 28/12/2026: `--muted` com contraste 7:1 nos dois temas, cor de destaque do sistema (app), estado pela forma, modo foco e luz automática nos mostradores, Tabler Icons no menu do painel e faixas de referência nos gráficos (23ª busca).

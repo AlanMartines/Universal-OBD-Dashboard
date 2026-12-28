@@ -20,8 +20,10 @@
         labels: data.labels,
         datasets: series.map(function (s, i) {
           return {
-            label: s.label, data: s.data, borderColor: colors[i], backgroundColor: colors[i],
-            spanGaps: true, pointRadius: data.labels.length <= 31 ? 3 : 0, pointHoverRadius: 5,
+            label: s.label, data: s.data, borderColor: colors[i],
+            backgroundColor: series.length === 1 && window.chartTheme ? window.chartTheme.area(colors[i]) : colors[i],
+            fill: series.length === 1 ? 'start' : false,
+            spanGaps: true, pointRadius: 0, pointHoverRadius: 5,
           };
         }),
       },
@@ -29,6 +31,8 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
+          faixas: opts.faixas || [],
+          ultimoPonto: true,
           legend: { display: series.length > 1, position: 'bottom' },
           tooltip: {
             callbacks: {
@@ -50,9 +54,9 @@
   function draw() {
     charts.forEach(function (c) { c.destroy(); });
     charts = [];
-    line('hc-stft', [{ label: 'Rodando', data: data.stftWarm }, { label: 'Marcha lenta', data: data.stftIdle }], { unit: '%', digits: 1, min: -10, max: 10 });
-    line('hc-volts', [{ label: 'Desligado (bateria)', data: data.voltsOff }, { label: 'Ligado (alternador)', data: data.voltsRunning }], { unit: 'V', digits: 2, min: 12, max: 14.6 });
-    line('hc-cool', [{ label: 'Média aquecido', data: data.coolantWarm }, { label: 'Máxima', data: data.coolantMax }], { unit: '°C', digits: 0, min: 80, max: 105 });
+    line('hc-stft', [{ label: 'Rodando', data: data.stftWarm }, { label: 'Marcha lenta', data: data.stftIdle }], { unit: '%', digits: 1, min: -10, max: 10, faixas: [{ min: -15, max: 15, rotulo: 'normal' }] });
+    line('hc-volts', [{ label: 'Desligado (bateria)', data: data.voltsOff }, { label: 'Ligado (alternador)', data: data.voltsRunning }], { unit: 'V', digits: 2, min: 12, max: 14.6, faixas: [{ min: 12.4, max: 12.8, rotulo: 'bateria carregada' }, { min: 13.5, max: 14.7, rotulo: 'carga normal' }] });
+    line('hc-cool', [{ label: 'Média aquecido', data: data.coolantWarm }, { label: 'Máxima', data: data.coolantMax }], { unit: '°C', digits: 0, min: 80, max: 105, faixas: [{ min: 80, max: 103, rotulo: 'normal' }] });
     line('hc-lambda', [{ label: 'Oscilação', data: data.lambdaSd }], { unit: 'V', digits: 3, min: 0, max: 0.25 });
   }
 

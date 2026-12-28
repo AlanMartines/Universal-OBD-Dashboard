@@ -67,6 +67,12 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
     internal lateinit var webView: WebView
+    /** Luz do ambiente para o "Luz auto" dos mostradores (dia ou noite), só com a tela à vista. */
+    private val ambientLight by lazy {
+        com.universal.obddashboard.telemetry.AmbientLight(this) { scheme ->
+            pushJs("window.onAmbientLight && window.onAmbientLight(${JSONObject.quote(scheme)})")
+        }
+    }
     internal var startAfterPermissions = false
 
     private val permissionLauncher =
@@ -344,6 +350,16 @@ class MainActivity : ComponentActivity() {
 
     /** Consumo real médio dos abastecimentos (para a autonomia do painel), relido a cada minuto. */
     @Volatile private var realKmPerL: Double? = null
+
+    override fun onResume() {
+        super.onResume()
+        ambientLight.start()
+    }
+
+    override fun onPause() {
+        ambientLight.stop()
+        super.onPause()
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

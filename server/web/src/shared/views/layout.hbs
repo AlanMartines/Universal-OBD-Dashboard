@@ -113,7 +113,8 @@
   <script src="{{asset "/static/js/pwa.js"}}"></script>
   {{#if user}}<script src="{{asset "/static/js/tooltips.js"}}"></script>
   <script src="{{asset "/static/js/live-indicator.js"}}"></script>{{/if}}
-  {{#if user}}<script src="{{asset "/static/js/confirm.js"}}"></script>{{/if}}
+  {{#if user}}<script src="{{asset "/static/js/confirm.js"}}"></script>
+  <script src="{{asset "/static/js/palette.js"}}"></script>{{/if}}
   {{#each pageScripts}}<script src="{{asset this}}"></script>
   {{/each}}
   {{#each pageModules}}<script type="module" src="{{asset this}}"></script>
