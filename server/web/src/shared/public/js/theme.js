@@ -6,6 +6,7 @@
   var MODES = ['auto', 'light', 'dark'];
   var LABELS = { auto: 'Tema automático', light: 'Tema claro', dark: 'Tema escuro' };
   var ICONS = { auto: 'fa-circle-half-stroke', light: 'fa-sun', dark: 'fa-moon' };
+  var SPRITE = { auto: 'ti-circle-half-2', light: 'ti-sun', dark: 'ti-moon' };
   var root = document.documentElement;
   var system = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -26,7 +27,11 @@
       b.setAttribute('title', LABELS[mode] + '. Tocar: ' + LABELS[next].toLowerCase());
       b.setAttribute('aria-label', LABELS[mode] + '. Trocar para ' + LABELS[next].toLowerCase());
       var icon = b.querySelector('[data-theme-icon]');
-      if (icon) icon.className = 'fa-solid fa-fw ' + ICONS[mode];
+      if (icon && icon.tagName.toLowerCase() === 'svg') {
+        // Menu lateral: ícone do sprite (Tabler)
+        var use = icon.querySelector('use');
+        if (use) use.setAttribute('href', (use.getAttribute('href') || '/static/icons/tabler.svg').split('#')[0] + '#' + SPRITE[mode]);
+      } else if (icon) icon.className = 'fa-solid fa-fw ' + ICONS[mode];
       var text = b.querySelector('[data-theme-label]');
       if (text) text.textContent = LABELS[mode];
     });

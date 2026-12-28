@@ -72,6 +72,16 @@ export function createHandlebars() {
     ? `${value >= 0 ? '+' : '−'}${Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%` : '—'));
   hbs.registerHelper('brl', (value) => (typeof value === 'number'
     ? value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—'));
+  // Ícone do sprite do Tabler (MIT) em /static/icons/tabler.svg: {{ti "gauge"}}; só nomes simples
+  hbs.registerHelper('ti', (name) => {
+    const n = String(name ?? '');
+    if (!/^[a-z0-9-]+$/.test(n)) return '';
+    return new hbs.SafeString(`<svg class="ti" aria-hidden="true" focusable="false"><use href="/static/icons/tabler.svg?v=${ASSET_VERSION}#ti-${n}"></use></svg>`);
+  });
+  // Pontos de um trecho da miniatura do percurso ([[x, y], ...], inteiros de 0 a 100) para <polyline points>
+  hbs.registerHelper('thumbPoints', (part) => (Array.isArray(part)
+    ? part.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => `${Math.round(p[0])},${Math.round(p[1])}`).join(' ')
+    : ''));
   hbs.registerHelper('fuelName', (type) => ({
     gasoline: 'Gasolina', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura',
   }[type] ?? '—'));

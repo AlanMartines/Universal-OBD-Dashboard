@@ -5,7 +5,7 @@ import { fuelComparison, FAST_KMH } from '../comparativo.js';
 import { maintenanceOverview } from '../maintenance.js';
 import { audit, FUEL_REMOVED_DAYS, HEALTH_TZ } from '../db.js';
 import { fail } from '../errors.js';
-import { TRIP_AGGREGATE, tripExportPoints } from '../trips.js';
+import { routeThumb, TRIP_AGGREGATE, tripExportPoints } from '../trips.js';
 import { HEALTH_TRIPS_PER_CHECK, HEALTH_WEAR_DAYS } from '../health-trips.js';
 import { clipLegs, clipRoute, insideZones, loadZones, maskPositions } from '../privacy-zones.js';
 import { devicePerformance, tripDriving, withoutPositions } from '../driving.js';
@@ -240,6 +240,12 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
         stored: Boolean(r.stored),
       };
     };
+    const thumbFor = async (id) => {
+      if (!locationAllowed(request.session, device)) return null;
+      const { rows: [r] } = await pool.query('SELECT route FROM trips WHERE device_id = $1 AND trip_id = $2::bigint', [device.id, id]);
+      if (!Array.isArray(r?.route)) return null;
+      return routeThumb(clipRoute(r.route.map(([lon, lat]) => ({ lon, lat })), await loadZones(pool, device.user_id)));
+    };
     if (tripId) {
       // Uma viagem só: das amostras, se ainda existirem; senão, do resumo guardado. Junto vão as falhas lidas nela.
       const live = (await pool.query(TRIP_AGGREGATE('trip_id = $2::bigint'), [device.id, tripId])).rows;
@@ -249,14 +255,18 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
           [device.id, tripId],
         )).rows.map((r) => r.code);
         // Nota de direção, eventos e corridas; a posição dos eventos só vai pelo percurso (que confere a permissão)
-        return { dtcs, trips: live.map(toTrip), driving: withoutPositions(await tripDriving(pool, device.id, tripId)) };
+        const one = live.map(toTrip);
+        if (one[0]) one[0].thumb = await thumbFor(tripId);
+        return { dtcs, trips: one, driving: withoutPositions(await tripDriving(pool, device.id, tripId)) };
       }
       const kept = (await pool.query(
         `SELECT trip_id, started, ended, km, liters, max_speed, max_coolant, dtcs, driving, true AS stored
            FROM trips WHERE device_id = $1 AND trip_id = $2::bigint`,
         [device.id, tripId],
       )).rows;
-      return { dtcs: kept[0]?.dtcs ?? [], trips: kept.map(toTrip), driving: withoutPositions(kept[0]?.driving ?? null) };
+      const one = kept.map(toTrip);
+      if (one[0]) one[0].thumb = await thumbFor(tripId);
+      return { dtcs: kept[0]?.dtcs ?? [], trips: one, driving: withoutPositions(kept[0]?.driving ?? null) };
     }
     // Lista: as viagens com amostras nos últimos 2 dias saem na hora (o worker resume as dos últimos 3 a cada hora);
     // as outras, do resumo guardado, marcadas se as amostras já foram apagadas.
@@ -277,7 +287,24 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       page: request.query.page,
       pageSize: request.query.pageSize ?? '50',
     });
-    return { trips: rows.map(toTrip), pagination };
+    const trips = rows.map(toTrip);
+    // Miniatura do percurso de cada viagem (do resumo guardado): só o desenho, sem coordenadas, sem as zonas de
+    // privacidade do dono e só para quem pode ver a posição
+    if (trips.length && locationAllowed(request.session, device)) {
+      const zones = await loadZones(pool, device.user_id);
+      const { rows: routes } = await pool.query(
+        'SELECT trip_id, route FROM trips WHERE device_id = $1 AND trip_id = ANY($2::bigint[]) AND route IS NOT NULL',
+        [device.id, trips.map((t) => t.id)],
+      );
+      const byId = new Map(routes.map((r) => [Number(r.trip_id), r.route]));
+      trips.forEach((t) => {
+        const route = byId.get(t.id);
+        if (!Array.isArray(route)) return;
+        const pts = clipRoute(route.map(([lon, lat]) => ({ lon, lat })), zones);
+        t.thumb = routeThumb(pts);
+      });
+    }
+    return { trips, pagination };
   });
 
   // Quadro Desempenho do veículo: melhor e última corrida de cada faixa (0 a 100 km/h, retomadas, frenagem de 100 a 0).

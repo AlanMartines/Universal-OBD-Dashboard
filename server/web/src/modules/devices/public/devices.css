@@ -367,3 +367,11 @@ td .route-event { margin-left: 0; }
 .tire-card .stat-label { white-space: nowrap; }
 .tire-card .health-badge { min-width: 0; }
 .tire-stale .stat-line { opacity: .55; }
+
+/* Miniatura do percurso na lista de viagens (só o desenho, sem mapa nem coordenadas) */
+.trip-start { display: inline-flex; align-items: center; gap: .6rem; }
+.trip-thumb {
+  flex: none; width: 2.6rem; height: 2.6rem; padding: .2rem; border-radius: .5rem;
+  background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color-translucent);
+}
+.trip-thumb polyline { fill: none; stroke: var(--app-brand); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

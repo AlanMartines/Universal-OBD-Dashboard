@@ -123,6 +123,49 @@ export function simplifyRoute(points, max = TRIP_ROUTE_MAX, gapS = 60) {
 
 const round = (v, d) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 
+/**
+ * Miniatura do percurso para a lista de viagens: só o desenho, sem coordenadas. Recebe os pontos já sem as zonas de
+ * privacidade ([{ lon, lat, breakBefore }]) e devolve trechos de pontos inteiros numa caixa de [size] × [size] (proporção
+ * real, centrada, norte para cima), simplificados até [max] pontos no total. null com menos de 2 pontos ou sem
+ * deslocamento (o carro parado).
+ */
+export function routeThumb(rows, size = 100, max = 48) {
+  const pts = rows.filter((r) => Number.isFinite(r.lon) && Number.isFinite(r.lat));
+  if (pts.length < 2) return null;
+  const xy = project(pts.map((r) => [r.lon, r.lat]));
+  const xs = xy.map((p) => p[0]);
+  const ys = xy.map((p) => p[1]);
+  const minX = Math.min(...xs); const maxX = Math.max(...xs);
+  const minY = Math.min(...ys); const maxY = Math.max(...ys);
+  const span = Math.max(maxX - minX, maxY - minY);
+  if (span < 50) return null; // menos de 50 m: não há desenho
+  const pad = size * 0.08;
+  const k = (size - 2 * pad) / span;
+  const offX = pad + ((size - 2 * pad) - (maxX - minX) * k) / 2;
+  const offY = pad + ((size - 2 * pad) - (maxY - minY) * k) / 2;
+  const scaled = xy.map((p) => [offX + (p[0] - minX) * k, size - (offY + (p[1] - minY) * k)]);
+  // Trechos separados onde a zona cortou o percurso
+  const parts = [];
+  pts.forEach((r, i) => {
+    if (i === 0 || r.breakBefore) parts.push([]);
+    parts[parts.length - 1].push(scaled[i]);
+  });
+  let tol = 0.6;
+  for (let round = 0; round < 12; round++) {
+    const out = parts.map((part) => {
+      if (part.length < 3) return part;
+      const keep = keepIndices(part, tol);
+      return part.filter((_, k2) => keep[k2]);
+    });
+    const total = out.reduce((a, part) => a + part.length, 0);
+    if (total <= max || round === 11) {
+      return out.filter((part) => part.length >= 2).map((part) => part.map(([x, y]) => [Math.round(x), Math.round(y)]));
+    }
+    tol *= 1.5;
+  }
+  return null;
+}
+
 /** Viagens por consulta ao resumir: todas de uma vez chegavam perto do limite de tempo do banco. */
 export const TRIPS_BLOCK = 25;
 

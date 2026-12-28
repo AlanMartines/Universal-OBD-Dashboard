@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { startApi, adminToken, userToken, pairDevice, send, internal, login, USER_PASSWORD } from './helpers.js';
 import { clipLegs, clipRoute, distanceM, insideZones, maskPositions, normalizeZones, segmentCrossesZones } from '../src/privacy-zones.js';
 import { cleanPoints, splitRuns } from '../src/map-match.js';
+import { routeThumb } from '../src/trips.js';
 import { randomToken, sha256 } from '../src/security.js';
 
 const DB_URL = process.env.TEST_DATABASE_URL;
@@ -62,6 +63,19 @@ describe('zona de privacidade (cálculo)', () => {
     const pts = [0, 1, 2, 3].map((i) => ({ t: new Date(i * 60000), lat: -10, lon: lonAt(i * 10), breakBefore: i === 2 }));
     const runs = splitRuns(cleanPoints(pts), 600000);
     assert.equal(runs.length, 2);
+  });
+
+  test('miniatura do percurso: pontos inteiros na caixa, trechos separados e nada para percurso curto', () => {
+    const reta = [0, 10, 20, 30, 40].map((i) => ({ lat: -10 + i * 0.0002, lon: lonAt(i) }));
+    const um = routeThumb(reta);
+    assert.equal(um.length, 1);
+    assert.ok(um[0].length >= 2);
+    assert.ok(um[0].flat().every((v) => Number.isInteger(v) && v >= 0 && v <= 100), 'só números da caixa, sem coordenadas');
+    const cortado = routeThumb(reta.map((p, i) => ({ ...p, breakBefore: i === 3 })));
+    assert.equal(cortado.length, 2, 'a zona separa o desenho em dois');
+    assert.equal(routeThumb([{ lat: -10, lon: -20 }]), null);
+    assert.equal(routeThumb([{ lat: -10, lon: -20 }, { lat: -10, lon: -20.0001 }]), null, 'menos de 50 m: sem desenho');
+    assert.equal(routeThumb([]), null);
   });
 
   test('zonas inválidas ficam de fora', () => {
@@ -142,6 +156,13 @@ describe('zona de privacidade e "baixar meus dados" (API)', { skip: !DB_URL }, (
     assert.equal(data.stored, true);
     assert.equal(data.points.length, 4, 'o ponto do centro some');
     assert.equal(data.points[2].breakBefore, true);
+    // Miniatura na lista e na viagem: dois trechos (a zona corta o meio), só números de 0 a 100
+    const lista = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips`, { token: dono })).json();
+    const nove = lista.trips.find((t) => String(t.id) === '9');
+    assert.equal(nove.thumb.length, 2);
+    assert.ok(nove.thumb.flat(2).every((v) => Number.isInteger(v) && v >= 0 && v <= 100));
+    const uma = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=9`, { token: dono })).json();
+    assert.deepEqual(uma.trips[0].thumb, nove.thumb);
   });
 
   test('posição mais recente e exportação da viagem respeitam a zona', async () => {
@@ -160,6 +181,10 @@ describe('zona de privacidade e "baixar meus dados" (API)', { skip: !DB_URL }, (
     assert.equal(criado.statusCode, 201, criado.body);
     const sessao = (await internal(app, 'POST', '/internal/shares/open', { body: { token: criado.json().token } })).json().token;
     assert.equal((await route(sessao)).statusCode, 403);
+    const lista = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips`, { token: sessao })).json();
+    assert.ok(lista.trips.length && lista.trips.every((t) => !t.thumb), 'sem miniatura do percurso no link da oficina');
+    const uma = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips?tripId=9`, { token: sessao })).json();
+    assert.equal(uma.trips[0]?.thumb ?? null, null);
     const exp = (await internal(app, 'GET', `/internal/devices/${dev.id}/trips/1/export`, { token: sessao })).json();
     assert.ok(exp.samples.every((s) => !('lat' in s)));
     assert.equal((await internal(app, 'GET', '/internal/account/export', { token: sessao })).statusCode, 403);
