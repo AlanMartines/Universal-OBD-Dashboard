@@ -924,8 +924,31 @@
                   <option value="off">Desligados</option>
                 </select>
               </label>
-              <div class="row"><button id="alert-voice-test" class="btn">Ouvir um exemplo</button></div>
-              <p class="muted small">Com a captura rodando, os avisos que viram notificação também são falados. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele. O mesmo aviso fala no máximo uma vez por minuto.</p>
+              <label>Motor de voz
+                <select id="alert-voice-engine"><option value="">Padrão do Android</option></select>
+              </label>
+              <label>Voz
+                <select id="alert-voice-name"><option value="">Automática (a melhor instalada)</option></select>
+              </label>
+              <label>Velocidade da fala
+                <select id="alert-voice-rate">
+                  <option value="0.8">Mais lenta</option>
+                  <option value="0.9">Um pouco mais lenta</option>
+                  <option value="1">Normal</option>
+                  <option value="1.1">Um pouco mais rápida</option>
+                  <option value="1.2">Mais rápida</option>
+                </select>
+              </label>
+              <label>Som antes do aviso
+                <select id="alert-voice-lead">
+                  <option value="beep">Bipe (dois no crítico)</option>
+                  <option value="quiet">Silencioso (só acorda o som do carro)</option>
+                  <option value="none">Nenhum</option>
+                </select>
+              </label>
+              <div class="row"><button id="alert-voice-test" class="btn">Ouvir um exemplo</button><button id="alert-voice-install" class="btn">Baixar vozes</button></div>
+              <p id="alert-voice-status" class="muted small"></p>
+              <p class="muted small">Com a captura rodando, os avisos que viram notificação também são falados. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele. O mesmo aviso fala no máximo uma vez por minuto. A lista mostra só as vozes em português do Brasil já instaladas que falam sem internet; em "Baixar vozes", instale a de qualidade alta. Outro motor de voz (por exemplo, um com voz neural) aparece em Motor de voz depois de instalado. O som antes do aviso evita que o começo da fala seja cortado pelo Bluetooth do carro.</p>
               <label class="check"><input id="drive-lock-on" type="checkbox" checked> Travar as telas com o carro andando</label>
               <p class="muted small">A partir de 10 km/h, só o Painel e os Detalhes ficam abertos. As outras telas voltam quando o carro fica 10 s parado. Quem não está dirigindo libera com "Sou passageiro", até o fim da viagem.</p>
             </div>

@@ -38,6 +38,13 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
 
+    <!-- Motores de voz instalados, para escolher o dos avisos falados (Android 11+ esconde os outros apps) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"

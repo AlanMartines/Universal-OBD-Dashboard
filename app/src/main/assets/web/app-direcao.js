@@ -88,3 +88,55 @@ $('alert-voice').addEventListener('change', (e) => {
   toast('Avisos falados salvos.');
 });
 $('alert-voice-test').addEventListener('click', () => bridge.testAlertVoice());
+
+// Motor de voz, voz, velocidade e som antes do aviso. O motor abre em segundo plano: a lista chega em seguida.
+let voiceTries = 0;
+let voiceTimer = 0;
+function fillSelect(sel, first, items, value) {
+  sel.replaceChildren();
+  const o = document.createElement('option');
+  o.value = ''; o.textContent = first;
+  sel.appendChild(o);
+  items.forEach(([v, label]) => {
+    const op = document.createElement('option');
+    op.value = v; op.textContent = label;
+    sel.appendChild(op);
+  });
+  sel.value = items.some(([v]) => v === value) ? value : '';
+}
+function voiceStatus(o) {
+  if (o.loading) return 'Abrindo o motor de voz…';
+  const parts = [];
+  if (o.languageOk === false) parts.push('Este motor não tem a voz em português do Brasil instalada: toque em "Baixar vozes".');
+  else if (!o.voices || !o.voices.length) parts.push('Nenhuma voz em português do Brasil instalada que fale sem internet: toque em "Baixar vozes".');
+  if (o.voice) parts.push('Falando com: ' + o.voice + '.');
+  return parts.join(' ');
+}
+window.loadVoiceOptions = function loadVoiceOptions(retry) {
+  if (!retry) voiceTries = 0;
+  clearTimeout(voiceTimer);
+  const o = parse(bridge.alertVoiceOptions(), { engines: [], voices: [] });
+  fillSelect($('alert-voice-engine'), 'Padrão do Android', (o.engines || []).map((e) => [e.pkg, e.label]), o.savedEngine || '');
+  if (!o.loading) {
+    fillSelect($('alert-voice-name'), 'Automática (a melhor instalada)',
+      (o.voices || []).map((v) => [v.name, v.name + ' · qualidade ' + v.label]), o.savedVoice || '');
+  }
+  const s = parse(bridge.getSettings(), {});
+  $('alert-voice-rate').value = String(s.alertVoiceRate != null ? s.alertVoiceRate : 1);
+  $('alert-voice-lead').value = s.alertVoiceLead || 'beep';
+  $('alert-voice-status').textContent = voiceStatus(o);
+  if (o.loading && voiceTries++ < 8) voiceTimer = setTimeout(() => window.loadVoiceOptions(true), 700);
+};
+function saveVoiceOptions(reload) {
+  bridge.setAlertVoiceOptions($('alert-voice-engine').value, $('alert-voice-name').value,
+    Number($('alert-voice-rate').value) || 1, $('alert-voice-lead').value);
+  toast('Voz dos avisos salva.');
+  if (reload) voiceTimer = setTimeout(() => window.loadVoiceOptions(), 400);
+}
+$('alert-voice-engine').addEventListener('change', () => { $('alert-voice-name').value = ''; saveVoiceOptions(true); });
+$('alert-voice-name').addEventListener('change', () => saveVoiceOptions(true));
+$('alert-voice-rate').addEventListener('change', () => saveVoiceOptions(false));
+$('alert-voice-lead').addEventListener('change', () => saveVoiceOptions(false));
+$('alert-voice-install').addEventListener('click', () => {
+  if (!bridge.installAlertVoices()) toast('Este motor de voz não tem tela para baixar vozes.');
+});

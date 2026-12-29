@@ -40,6 +40,10 @@ object AppSettings {
     private const val KEY_DIAGNOSTICS = "diagnostic_recording"
     private const val KEY_IDLE_TIMEOUT_MIN = "idle_timeout_min"
 private const val KEY_ALERT_VOICE = "alert_voice"
+private const val KEY_ALERT_VOICE_ENGINE = "alert_voice_engine"
+private const val KEY_ALERT_VOICE_NAME = "alert_voice_name"
+private const val KEY_ALERT_VOICE_RATE = "alert_voice_rate"
+private const val KEY_ALERT_VOICE_LEAD = "alert_voice_lead"
     private const val KEY_RESUME_WINDOW_MIN = "resume_window_min"
     private const val KEY_LAST_SCAN_PREFIX = "last_scan_at_"
     private const val KEY_DIAG_TRIP_ID = "diag_trip_id"
@@ -424,6 +428,28 @@ private const val KEY_ALERT_VOICE = "alert_voice"
 
     fun setAlertVoice(context: Context, mode: String) =
         prefs(context).edit { putString(KEY_ALERT_VOICE, com.universal.obddashboard.service.AlertSpeech.normalizeMode(mode)) }
+
+    /** Motor de voz dos avisos (pacote); null = o padrão do Android. Vai no backup. */
+    fun alertVoiceEngine(context: Context): String? = prefs(context).getString(KEY_ALERT_VOICE_ENGINE, null)?.takeIf { it.isNotBlank() }
+
+    /** Voz dos avisos (nome da voz no motor); null = a melhor em português do Brasil instalada. Vai no backup. */
+    fun alertVoiceName(context: Context): String? = prefs(context).getString(KEY_ALERT_VOICE_NAME, null)?.takeIf { it.isNotBlank() }
+
+    /** Velocidade da fala (0,8 a 1,2; padrão 1,0). Vai no backup. */
+    fun alertVoiceRate(context: Context): Double =
+        com.universal.obddashboard.service.VoiceChoice.normalizeRate(prefs(context).getFloat(KEY_ALERT_VOICE_RATE, 1f).toDouble())
+
+    /** Som antes do aviso: bipe (padrão), silencioso ou nenhum ([com.universal.obddashboard.service.VoiceChoice]). Vai no backup. */
+    fun alertVoiceLead(context: Context): String =
+        com.universal.obddashboard.service.VoiceChoice.normalizeLead(prefs(context).getString(KEY_ALERT_VOICE_LEAD, null))
+
+    /** Grava motor, voz, velocidade e som antes do aviso; motor ou voz vazios voltam ao automático. */
+    fun setAlertVoiceOptions(context: Context, engine: String?, voice: String?, rate: Double, lead: String) = prefs(context).edit {
+        putString(KEY_ALERT_VOICE_ENGINE, engine?.trim().orEmpty())
+        putString(KEY_ALERT_VOICE_NAME, voice?.trim().orEmpty())
+        putFloat(KEY_ALERT_VOICE_RATE, com.universal.obddashboard.service.VoiceChoice.normalizeRate(rate).toFloat())
+        putString(KEY_ALERT_VOICE_LEAD, com.universal.obddashboard.service.VoiceChoice.normalizeLead(lead))
+    }
 
     /** Minutos parado até perguntar se encerra a captura; 0 = nunca. */
     fun idleTimeoutMin(context: Context): Int = prefs(context).getInt(KEY_IDLE_TIMEOUT_MIN, 15)

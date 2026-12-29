@@ -6,35 +6,20 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import com.universal.obddashboard.AppSettings
 import com.universal.obddashboard.MainActivity
+import com.universal.obddashboard.service.AlertVoice
 import com.universal.obddashboard.diagnostics.CaptureMarks
 import com.universal.obddashboard.diagnostics.CaptureScript
 import com.universal.obddashboard.service.ObdForegroundService
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * Ponte JavaScript "AndroidCapture": roteiro de captura (Ajustes → Conexões → Escuta CAN). A tela conduz os passos;
  * aqui ficam o roteiro do perfil, as marcas no arquivo de diagnóstico, a voz e a vibração. Nada vai ao carro.
  */
 class CaptureBridge(private val activity: MainActivity) {
-
-    @Volatile private var tts: TextToSpeech? = null
-    @Volatile private var ttsReady = false
-
-    init {
-        activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onDestroy(owner: LifecycleOwner) {
-                tts?.shutdown()
-                tts = null
-            }
-        })
-    }
 
     /** {ok, script, diagEnabled, recording} ou {ok: false, error}. */
     @JavascriptInterface
@@ -67,25 +52,12 @@ class CaptureBridge(private val activity: MainActivity) {
         activity.startService(Intent(activity, ObdForegroundService::class.java).setAction(ObdForegroundService.ACTION_KEEP_ALIVE))
     }
 
-    /** Fala o texto em português, interrompendo a fala anterior. */
+    /** Fala o texto em português com a voz dos avisos, interrompendo a fala anterior do roteiro. */
     @JavascriptInterface
     fun captureSpeak(text: String) {
         val clean = text.filterNot { it.isISOControl() }.take(200)
         if (clean.isBlank()) return
-        val engine = tts
-        if (engine != null && ttsReady) {
-            engine.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "roteiro")
-            return
-        }
-        if (engine == null) {
-            tts = TextToSpeech(activity.applicationContext) { status ->
-                ttsReady = status == TextToSpeech.SUCCESS
-                if (ttsReady) {
-                    tts?.language = Locale.forLanguageTag("pt-BR")
-                    tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "roteiro")
-                }
-            }
-        }
+        AlertVoice.speak(activity, clean, flush = true)
     }
 
     @JavascriptInterface
