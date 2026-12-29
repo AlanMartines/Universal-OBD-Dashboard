@@ -335,6 +335,8 @@ class AppBridge(private val activity: MainActivity) {
             .put("extraTriggers", AppSettings.extraTriggerDevices(ctx).joinToString(", "))
             .put("idleTimeoutMin", AppSettings.idleTimeoutMin(ctx))
             .put("alertVoice", AppSettings.alertVoice(ctx))
+            .put("alertVoiceRate", AppSettings.alertVoiceRate(ctx))
+            .put("alertVoiceLead", AppSettings.alertVoiceLead(ctx))
             .put("resumeWindowMin", AppSettings.resumeWindowMin(ctx))
             .put("odometerKm", activity.totalKm.takeIf { AppSettings.odometerRef(ctx) != null }.orNull())
             .put("canAdapterNames", AppSettings.canAdapterNames(ctx).joinToString(", "))
@@ -441,6 +443,26 @@ class AppBridge(private val activity: MainActivity) {
     fun testAlertVoice() {
         AlertVoice.speak(activity, AlertSpeech.text(AlertLevel.WARNING, "Exemplo de aviso falado: temperatura alta (104 °C)."))
     }
+
+    /** Ajustes → Ao dirigir: motores de voz, vozes em português do Brasil e o que está valendo (ver [AlertVoice.options]). */
+    @JavascriptInterface
+    fun alertVoiceOptions(): String = AlertVoice.options(activity)
+
+    /**
+     * Grava motor, voz (vazio = automático), velocidade e som antes do aviso. Trocar o motor ou a voz fecha o motor
+     * aberto; o próximo aviso já sai com a escolha nova.
+     */
+    @JavascriptInterface
+    fun setAlertVoiceOptions(engine: String, voice: String, rate: Double, lead: String) {
+        val changed = engine.trim() != (AppSettings.alertVoiceEngine(activity) ?: "") ||
+            voice.trim() != (AppSettings.alertVoiceName(activity) ?: "")
+        AppSettings.setAlertVoiceOptions(activity, engine, voice, rate, lead)
+        if (changed) AlertVoice.release()
+    }
+
+    /** Abre o motor de voz para baixar a voz em português do Brasil. false se não houver tela para isso. */
+    @JavascriptInterface
+    fun installAlertVoices(): Boolean = runCatching { activity.startActivity(AlertVoice.installVoicesIntent(activity)); true }.getOrDefault(false)
 
     /** Vale a partir da próxima captura. 0 = nunca encerrar por inatividade. */
     @JavascriptInterface

@@ -317,6 +317,8 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         if (resumeId != null) runCatching { engine?.restoreStats(dao.telemetryForTrip(tripId)) }
         TelemetryHub.update { it.copy(tripId = tripId, tripStartedAt = acc.startTime, tripDistanceKm = acc.distanceKm, userAlarmsLoaded = userAlerts.size) }
         startLocationUpdates(highAccuracy = true)
+        // Voz dos avisos aberta já no início, para o primeiro aviso não chegar atrasado
+        if (AppSettings.alertVoice(this) != AlertSpeech.OFF) AlertVoice.prewarm(this)
 
         scope.launch(Dispatchers.IO) { maintenanceReminder() }
         val reason = coroutineScope {
@@ -1692,7 +1694,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             lastAlertNotifiedAt[alert.id] = now
         }
         // Ao dirigir, o aviso também é falado (Ajustes → Painel e alertas → Ao dirigir), no mesmo ritmo da notificação
-        if (AlertSpeech.shouldSpeak(AppSettings.alertVoice(this), alert.level)) AlertVoice.speak(this, AlertSpeech.text(alert.level, alert.message))
+        if (AlertSpeech.shouldSpeak(AppSettings.alertVoice(this), alert.level)) AlertVoice.speak(this, AlertSpeech.text(alert.level, alert.message), critical = alert.level == AlertLevel.CRITICAL)
         val title = if (alert.level == AlertLevel.CRITICAL) "⚠ Alerta crítico" else "Atenção"
         val notification = NotificationCompat.Builder(this, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_obd)

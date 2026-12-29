@@ -42,14 +42,9 @@ object AlertSpeech {
         s = s.replace(Regex("\\b([PBCU])([0-9A-F]{4})\\b")) { m -> m.groupValues[1] + " " + m.groupValues[2].toList().joinToString(" ") }
         s = s.replace(Regex("(\\d)\\.(\\d)"), "$1,$2")                       // 12.1 → 12,1
         s = s.replace(Regex("\\s*°\\s*C\\b"), " graus")
-        s = s.replace(Regex("(\\d)\\s*km/h\\b"), "$1 quilômetros por hora")
-        s = s.replace(Regex("(\\d)\\s*km/l\\b"), "$1 quilômetros por litro")
-        s = s.replace(Regex("(\\d)\\s*km\\b(?!/)"), "$1 quilômetros")
-        s = s.replace(Regex("(\\d)\\s*L/h\\b"), "$1 litros por hora")
-        s = s.replace(Regex("(\\d)\\s*L\\b"), "$1 litros")
-        s = s.replace(Regex("(\\d)\\s*V\\b"), "$1 volts")
-        s = s.replace(Regex("(\\d)\\s*psi\\b"), "$1 libras")
-        s = s.replace(Regex("(\\d)\\s*kPa\\b"), "$1 quilopascais")
+        s = s.replace(Regex("\\bA/C\\b"), "ar-condicionado")
+        s = s.replace(Regex("\\bECU\\b"), "central do motor")
+        for (u in UNITS) s = u.regex.replace(s) { m -> u.say(m.groupValues[1]) }
         s = s.replace(Regex("(\\d)\\s*%"), "$1 por cento")
         s = s.replace(Regex("\\bRPM\\b", RegexOption.IGNORE_CASE), "rotações por minuto")
         s = s.replace("±", " mais ou menos ")
@@ -68,4 +63,52 @@ object AlertSpeech {
     }
 
     private const val MAX_CHARS = 400
+
+    /**
+     * Unidade depois de um número, por extenso: singular só com 1 exato, e número feminino por extenso
+     * (uma libra, duas horas, vinte e uma libras), que a voz leria no masculino.
+     */
+    private class SpokenUnit(symbol: String, val singular: String, val plural: String, val feminine: Boolean = false) {
+        val regex = Regex("(?<![\\d,])(\\d+(?:,\\d+)?)\\s*$symbol")
+        fun say(n: String): String {
+            val word = if (n == "1") singular else plural
+            val number = if (feminine && n.all { it.isDigit() }) feminineNumber(n.toInt()) ?: n else n
+            return "$number $word"
+        }
+    }
+
+    private val UNITS = listOf(
+        SpokenUnit("km/h\\b", "quilômetro por hora", "quilômetros por hora"),
+        SpokenUnit("km/l\\b", "quilômetro por litro", "quilômetros por litro"),
+        SpokenUnit("km\\b(?!/)", "quilômetro", "quilômetros"),
+        SpokenUnit("L/h\\b", "litro por hora", "litros por hora"),
+        SpokenUnit("L\\b(?!/)", "litro", "litros"),
+        SpokenUnit("V\\b", "volt", "volts"),
+        SpokenUnit("psi\\b", "libra", "libras", feminine = true),
+        SpokenUnit("kPa\\b", "quilopascal", "quilopascais"),
+        SpokenUnit("min\\b", "minuto", "minutos"),
+        SpokenUnit("h\\b(?!/)", "hora", "horas", feminine = true),
+        SpokenUnit("s\\b(?!/)", "segundo", "segundos"),
+    )
+
+    private val ONES_F = listOf(
+        "zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze",
+        "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove",
+    )
+    private val TENS = listOf("", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa")
+    private val HUNDREDS_F = listOf(
+        "", "cento", "duzentas", "trezentas", "quatrocentas", "quinhentas", "seiscentas", "setecentas", "oitocentas", "novecentas",
+    )
+
+    /** 0 a 999 por extenso no feminino; null fora disso (a voz lê os algarismos). */
+    internal fun feminineNumber(n: Int): String? {
+        if (n !in 0..999) return null
+        if (n == 100) return "cem"
+        val parts = ArrayList<String>()
+        if (n >= 100) parts += HUNDREDS_F[n / 100]
+        val rest = n % 100
+        if (rest in 1..19 || (n == 0)) parts += ONES_F[rest]
+        else if (rest >= 20) parts += if (rest % 10 == 0) TENS[rest / 10] else "${TENS[rest / 10]} e ${ONES_F[rest % 10]}"
+        return parts.joinToString(" e ")
+    }
 }
