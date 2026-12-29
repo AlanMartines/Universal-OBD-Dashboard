@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.142] - 2026-12-29
+
 ### Adicionado
 - **Voz dos avisos escolhida (Ajustes → Ao dirigir):** o app passa a escolher a melhor voz em português do Brasil já instalada que fala sem internet (antes, ficava a que o motor quisesse, até uma que depende de internet). Dá para escolher o motor de voz (outro instalado, por exemplo um com voz neural), a voz, a velocidade da fala e o som antes do aviso, e "Baixar vozes" abre o motor para instalar a voz de qualidade alta. Tudo vai no backup.
 - **Som antes do aviso:** um bipe (dois no crítico) ou um som quase mudo antes da fala, para o Bluetooth do carro não cortar o começo do aviso; só toca depois de uns segundos de silêncio.
