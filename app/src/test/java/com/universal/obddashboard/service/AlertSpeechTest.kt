@@ -40,8 +40,8 @@ class AlertSpeechTest {
     @Test fun symbolsCodesAndPlurals() {
         assertEquals("Luz de injeção acesa: 2 falhas armazenadas.", AlertSpeech.spoken("Luz de injeção (MIL) acesa: 2 falha(s) armazenada(s)."))
         assertEquals("Nova falha registrada: P 0 3 0 1, falha de ignição no cilindro 1.", AlertSpeech.spoken("⚠ Nova falha registrada: P0301 (falha de ignição no cilindro 1)."))
-        assertEquals("Reserva estimada: 6,1 litros restantes.", AlertSpeech.spoken("Reserva estimada: 6.1 L restantes."))
-        assertEquals("Reserva no painel do carro, FUEL piscando.", AlertSpeech.spoken("Reserva no painel do carro (FUEL piscando)."))
+        assertEquals("Pela estimativa, o carro está perto da reserva: cerca de 6,1 litros, uns 74 quilômetros. Programe o abastecimento.", AlertSpeech.spoken("Pela estimativa, o carro está perto da reserva: cerca de 6,1 L, uns 74 km. Programe o abastecimento."))
+        assertEquals("O carro entrou na reserva: dá para rodar uns 52 quilômetros. Vá a um posto já.", AlertSpeech.spoken("O carro entrou na reserva: dá para rodar uns 52 km. Vá a um posto já."))
     }
 
     @Test fun tirePressureUnitsAreSpokenInFull() {

@@ -441,14 +441,22 @@
       "id": "fuel_reserve",
       "level": "warning",
       "condition": "fuel_remaining_l <= 7.5",
-      "message": "Reserva estimada: {fuel_remaining_l} L restantes.",
+      "message": "Pela estimativa, o carro está perto da reserva: cerca de {fuel_remaining_l} L, uns {fuel_range_km} km. Programe o abastecimento.",
       "sustain_ms": 10000
     },
     {
       "id": "fuel_reserve_panel",
+      "_comment": "Aviso de reserva do próprio painel do carro, pela escuta CAN; os km são a autonomia estimada (nível × média dos abastecimentos, das viagens ou do Inmetro). Sem nível conhecido, vale o aviso sem km logo abaixo.",
       "level": "warning",
-      "condition": "can_fuel_reserve == 1",
-      "message": "Reserva no painel do carro (FUEL piscando).",
+      "condition": "can_fuel_reserve == 1 && fuel_range_km > 0",
+      "message": "O carro entrou na reserva: dá para rodar uns {fuel_range_km} km. Vá a um posto já.",
+      "sustain_ms": 5000
+    },
+    {
+      "id": "fuel_reserve_panel_no_range",
+      "level": "warning",
+      "condition": "can_fuel_reserve == 1 && !(can_fuel_reserve == 1 && fuel_range_km > 0)",
+      "message": "O carro entrou na reserva. Vá a um posto já.",
       "sustain_ms": 5000
     },
     {

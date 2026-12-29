@@ -44,6 +44,7 @@ object AlertSpeech {
         s = s.replace(Regex("\\s*°\\s*C\\b"), " graus")
         s = s.replace(Regex("(\\d)\\s*km/h\\b"), "$1 quilômetros por hora")
         s = s.replace(Regex("(\\d)\\s*km/l\\b"), "$1 quilômetros por litro")
+        s = s.replace(Regex("(\\d)\\s*km\\b(?!/)"), "$1 quilômetros")
         s = s.replace(Regex("(\\d)\\s*L/h\\b"), "$1 litros por hora")
         s = s.replace(Regex("(\\d)\\s*L\\b"), "$1 litros")
         s = s.replace(Regex("(\\d)\\s*V\\b"), "$1 volts")

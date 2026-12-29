@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Avisos da reserva mais claros (perfil do Uno):** pela estimativa do app, "Pela estimativa, o carro está perto da reserva: cerca de X L, uns Y km. Programe o abastecimento."; quando o painel do carro acusa, sem citar o "FUEL", "O carro entrou na reserva: dá para rodar uns Y km. Vá a um posto já." (sem o nível do tanque, sai sem os km). A autonomia vem do nível estimado vezes a média dos abastecimentos, senão a das viagens recentes, senão o consumo do Inmetro do perfil; a voz lê "km" por extenso.
+
 ## [0.9.140] - 2026-12-28
 
 ### Adicionado

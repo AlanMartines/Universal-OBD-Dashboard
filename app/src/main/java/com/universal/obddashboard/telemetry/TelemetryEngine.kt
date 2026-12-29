@@ -78,6 +78,26 @@ class TelemetryEngine(
     private val impacts = ImpactDetector()
     private val highRpm = (profile.profile.shiftIndicator?.upshiftRpmHint ?: 2500.0) + DriveScore.HIGH_RPM_MARGIN
     private val medianKmPerL = medianKmPerL
+    private val gasolineRefPct = gasolineEthanolPct
+
+    /** Média real dos abastecimentos (km/l), posta pelo serviço; base da autonomia dos avisos de reserva. */
+    var rangeKmPerL: Double? = null
+
+    /**
+     * Km que ainda dá para rodar com o nível estimado: pela média dos abastecimentos, senão a das viagens
+     * recentes, senão o combinado do Inmetro do perfil (etanol a partir de 50 % no tanque). null sem nível ou sem média.
+     */
+    fun fuelRangeKm(): Double? {
+        val liters = fuelLevelL?.takeIf { it >= 0 } ?: return null
+        val kmPerL = (rangeKmPerL ?: medianKmPerL ?: referenceKmPerL())?.takeIf { it > 0 } ?: return null
+        return liters * kmPerL
+    }
+
+    private fun referenceKmPerL(): Double? {
+        val ref = profile.profile.fuel?.referenceFor(gasolineRefPct) ?: return null
+        return if (ethanolPercent >= 50) ref.combined(ref.ethanolCity, ref.ethanolHighway)
+        else ref.combined(ref.gasolineCity, ref.gasolineHighway)
+    }
     var driveScore = DriveScore(medianKmPerL, highRpm); private set
     private var savedStyle = 0
     private var lastStyleSaveAt = 0L
@@ -572,6 +592,7 @@ class TelemetryEngine(
                 "fuel_lph" -> lph ?: Double.NaN
                 "fuel_kml" -> instantKmL ?: Double.NaN
                 "fuel_remaining_l" -> fuelLevelL ?: Double.NaN
+                "fuel_range_km" -> fuelRangeKm() ?: Double.NaN
                 "trip_distance_km" -> trip?.distanceKm ?: Double.NaN
                 "dtc_confirmed_count" -> state.confirmedDtcs.size.toDouble()
                 "dtc_pending_count" -> state.pendingDtcs.size.toDouble()
@@ -580,7 +601,7 @@ class TelemetryEngine(
         }
         val (alerts, raised) = alertEngine.evaluate(now, vars) { id ->
             val value = vars.resolve(id)
-            if (value.isNaN()) "--" else formatValue(value, profile.outputs[id]?.decimals ?: 1)
+            if (value.isNaN()) "--" else formatValue(value, profile.outputs[id]?.decimals ?: if (id == "fuel_range_km") 0 else 1)
         }
         return Result(
             derived, alerts, raised, timedRuns, estimatedLoad.atmosphericKpa, imuSave, veTable = veSave, compassCalibration = compassSave,

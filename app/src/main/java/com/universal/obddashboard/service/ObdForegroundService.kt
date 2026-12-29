@@ -309,7 +309,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                     dao.recentTrips(MEDIAN_TRIPS, vehicleId).filter { it.id != tripId }.map { it.distanceKm to it.fuelUsedL },
                 )
             }.getOrNull(),
-        )
+        ).also { e ->
+            e.rangeKmPerL = runCatching { FuelLog.summary(AppDatabase.get(this).fuelUpDao().all(vehicleId)).avgKmPerL }.getOrNull()
+        }
         sampleMarks = com.universal.obddashboard.telemetry.SampleMarks()
         // Viagem retomada: o computador de bordo continua de onde parou, refeito pelas amostras gravadas.
         if (resumeId != null) runCatching { engine?.restoreStats(dao.telemetryForTrip(tripId)) }
