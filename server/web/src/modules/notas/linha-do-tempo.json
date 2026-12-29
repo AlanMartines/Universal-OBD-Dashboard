@@ -8,7 +8,7 @@
     "title": "Adicionado",
     "items": [
      {
-      "title": "Voz dos avisos escolhida (Ajustes → Ao dirigir)",
+      "title": "Voz dos avisos escolhida (Ajustes → Painel e alertas → Ao dirigir)",
       "text": "o app passa a escolher a melhor voz em português do Brasil já instalada que fala sem internet (antes, ficava a que o motor quisesse, até uma que depende de internet). Dá para escolher o motor de voz (outro instalado, por exemplo um com voz neural), a voz, a velocidade da fala e o som antes do aviso, e \"Baixar vozes\" abre o motor para instalar a voz de qualidade alta. Tudo vai no backup."
      },
      {

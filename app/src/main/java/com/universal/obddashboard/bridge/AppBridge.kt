@@ -438,13 +438,13 @@ class AppBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setAlertVoice(mode: String) = AppSettings.setAlertVoice(activity, mode)
 
-    /** Ajustes → Ao dirigir → Ouvir um exemplo: fala um aviso de atenção do jeito que sai no carro. */
+    /** Ajustes → Painel e alertas → Ao dirigir → Ouvir um exemplo: fala um aviso de atenção do jeito que sai no carro. */
     @JavascriptInterface
     fun testAlertVoice() {
         AlertVoice.speak(activity, AlertSpeech.text(AlertLevel.WARNING, "Exemplo de aviso falado: temperatura alta (104 °C)."))
     }
 
-    /** Ajustes → Ao dirigir: motores de voz, vozes em português do Brasil e o que está valendo (ver [AlertVoice.options]). */
+    /** Ajustes → Painel e alertas → Ao dirigir: motores de voz, vozes em português do Brasil e o que está valendo (ver [AlertVoice.options]). */
     @JavascriptInterface
     fun alertVoiceOptions(): String = AlertVoice.options(activity)
 
