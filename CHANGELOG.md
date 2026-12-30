@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.144] - 2026-12-30
+
 ### Alterado
 - **Fonte dos títulos e rótulos:** a Orbitron (licença OFL) substitui a Barlow Semi Condensed nos títulos das telas e dos cards e nos rótulos em caixa alta, no app e no painel. Os números continuam na Chakra Petch; a barra de abas do app e os mostradores seguem na Barlow, onde a Orbitron, larga, não caberia. Os tamanhos e o espaçamento dos rótulos foram ajustados para caber em 390 px, e no celular o rótulo do card de número quebra em duas linhas em vez de cortar.
 
