@@ -43,9 +43,10 @@
   --radius-sm: 10px;
   --radius: 14px;
   --radius-lg: 20px;
-  /* Mesmas fontes dos mostradores (dash.css declara as duas): números e rótulos */
+  /* Fontes declaradas no dash.css: números (Chakra Petch), títulos e rótulos (Orbitron) e a barra de abas (Barlow) */
   --f-num: "Chakra Petch", system-ui, sans-serif;
-  --f-label: "Barlow Semi Condensed", system-ui, sans-serif;
+  --f-label: "Orbitron", "Barlow Semi Condensed", system-ui, sans-serif;
+  --f-text: "Barlow Semi Condensed", system-ui, sans-serif;
   --nav-h: 60px;
   --touch: 44px;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -98,8 +99,8 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-h1 { font-family: var(--f-label); font-size: 1.2rem; font-weight: 600; letter-spacing: .01em; margin: 0; }
-h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color: var(--muted); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+h1 { font-family: var(--f-label); font-size: 1.08rem; font-weight: 600; letter-spacing: 0; margin: 0; }
+h2 { font-family: var(--f-label); font-size: 0.82rem; margin: 18px 0 8px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
@@ -184,7 +185,8 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
 .tab, .nav-more {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0;
   min-height: 48px; padding: 4px 2px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted);
-  font-family: var(--f-label); font-size: 0.78rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; touch-action: manipulation;
+  /* Barra de abas na Barlow: a Orbitron é larga e cortaria "Abastecer" e "Histórico" no celular */
+  font-family: var(--f-text); font-size: 0.78rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; touch-action: manipulation;
   transition: color var(--dur) var(--ease);
 }
 .tab span, .nav-more span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -218,7 +220,7 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
   padding: 28px 18px; margin-bottom: 12px; border: 1px dashed var(--input-border); border-radius: var(--radius); color: var(--muted);
 }
 .empty .empty-icon { width: 44px; height: 44px; color: var(--accent); }
-.empty b { color: var(--text); font-family: var(--f-label); font-size: 1.05rem; font-weight: 600; letter-spacing: .02em; }
+.empty b { color: var(--text); font-family: var(--f-label); font-size: 0.95rem; font-weight: 600; letter-spacing: .01em; }
 .empty p { margin: 0; font-size: 0.85rem; line-height: 1.45; max-width: 36ch; }
 
 /* ---------- Ajustes em subtelas: menu das seções e cabeçalho com voltar ---------- */
@@ -234,7 +236,7 @@ h2 { font-family: var(--f-label); font-size: 0.95rem; margin: 18px 0 8px; color:
 .settings-item .si-icon { width: 26px; height: 26px; flex: none; color: var(--accent); }
 .settings-item .si-go { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .si-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.si-text b { font-family: var(--f-label); font-size: 1rem; font-weight: 600; letter-spacing: .02em; }
+.si-text b { font-family: var(--f-label); font-size: 0.9rem; font-weight: 600; letter-spacing: .01em; }
 .si-text small { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-head { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 .sub-head h2 { margin: 0; font-size: 1.15rem; }
@@ -323,7 +325,7 @@ body.dash-fullscreen #dash-host { border-radius: 0; min-height: 0; }
 .label { color: var(--muted); font-size: 0.8rem; }
 /* Título do card: o primeiro rótulo dele, sozinho ou na linha de cima. */
 .card > .label:first-child, .card > .row-between:first-child > .label:first-child {
-  font-family: var(--f-label); font-size: 0.82rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  font-family: var(--f-label); font-size: 0.74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
 .card.form > .label:first-child { display: block; margin-bottom: var(--space-3); }
 /* Subtítulos dentro de um cartão (ex.: Ajuste fino, Tensão da bateria): respiro antes, para não colar no bloco de cima */
@@ -385,7 +387,7 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (max-width: 380px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 .tile { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0; min-width: 0; }
-.tile .label { font-family: var(--f-label); font-size: 0.82rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .label, .card.tile > .label:first-child { font-family: var(--f-label); font-size: 0.66rem; letter-spacing: 0; text-transform: uppercase; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .tile b { font-family: var(--f-num); font-weight: 700; font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.7rem); font-variant-numeric: tabular-nums; }
 /* Números de telemetria: a mesma Chakra Petch dos blocos (e do painel web), com largura fixa para não dançar.
    A unidade pequena dentro deles (small.u, posta por setNum) volta à fonte do texto. */

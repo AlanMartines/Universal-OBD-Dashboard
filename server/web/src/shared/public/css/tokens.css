@@ -23,10 +23,12 @@
 @font-face { font-family: 'Chakra Petch'; font-weight: 700; font-display: swap; src: url('/modules/vehicle/fonts/ChakraPetch-700.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 400; font-display: swap; src: url('/modules/vehicle/fonts/BarlowSemiCondensed-400.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-display: swap; src: url('/modules/vehicle/fonts/BarlowSemiCondensed-600.woff2') format('woff2'); }
+/* Títulos e rótulos (OFL, arquivo original sem recorte: a licença reserva o nome "Orbitron"). */
+@font-face { font-family: 'Orbitron'; font-weight: 400 900; font-display: swap; src: url('/modules/vehicle/fonts/Orbitron.ttf') format('truetype'); }
 
 :root {
   --app-font-num: 'Chakra Petch', 'Inter Variable', system-ui, sans-serif;
-  --app-font-label: 'Barlow Semi Condensed', 'Inter Variable', system-ui, sans-serif;
+  --app-font-label: 'Orbitron', 'Barlow Semi Condensed', 'Inter Variable', system-ui, sans-serif;
   --bs-font-sans-serif: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --sidebar-width: 248px;
   --sidebar-rail: 68px;

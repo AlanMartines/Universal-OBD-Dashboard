@@ -122,12 +122,13 @@ Todas as fontes têm licença OFL, ficam no próprio projeto e não vêm de CDN.
 | Fonte | Onde | Uso |
 |---|---|---|
 | **Chakra Petch** 500/700 | mostradores do app; números do painel (`--f-num`, `--app-font-num`) | Números grandes (velocidade, rotação, km/l). Sempre com `font-variant-numeric: tabular-nums` |
-| **Barlow Semi Condensed** 400/600 | títulos e rótulos do app e do painel (`--f-label`, `--app-font-label`) | Títulos curtos, rótulos em caixa alta, botões |
+| **Orbitron** (variável, 400 a 900) | títulos e rótulos do app e do painel (`--f-label`, `--app-font-label`) | Títulos curtos, títulos dos cards, rótulos em caixa alta. Arquivo TTF original, sem recorte: a licença reserva o nome "Orbitron" para a fonte sem modificação |
+| **Barlow Semi Condensed** 400/600 | barra de abas do app (`--f-text`) e mostradores (`.cluster`) | Onde a Orbitron, larga, não caberia |
 | **Inter** (variável) | texto corrido do painel (`--bs-font-sans-serif`) | Parágrafos, tabelas, formulários |
 | `system-ui` | texto corrido do app | Mantém o app leve (o Android já tem Roboto) |
 | `ui-monospace` | códigos de falha, MAC, console | Dados técnicos |
 
-Rótulos em caixa alta levam espaçamento entre letras (de `.02em` a `.1em`). Números que mudam ao vivo sempre usam algarismos de largura fixa, para não "pular" na tela.
+Rótulos em caixa alta levam pouco espaçamento entre letras (de `0` a `.04em`), porque a Orbitron já é larga; os tamanhos ficam menores que os da Barlow (título de card `.74rem`, rótulo de card de número `.66rem` no app e `.74rem` no painel). No celular, o rótulo do card de número quebra em até 2 linhas em vez de cortar. A Orbitron não tem `º` e `ª`: esses saem da fonte de reserva. Números que mudam ao vivo sempre usam algarismos de largura fixa, para não "pular" na tela.
 
 **Número de telemetria (obrigatório, app e painel):** todo valor em destaque (cards, blocos de resumo, indicadores, computador de bordo, sensores) usa a Chakra Petch com algarismos de largura fixa, pela classe `.font-telemetry` (ou `.stat-value` nos cards do painel). A unidade pequena ao lado (km, km/l, L/h, V) fica na fonte do texto, menor e em cinza: no painel, um `<small>` dentro do número; no app, `setNum()` separa a unidade sozinha. Rótulos, frases ("sem tanque medido") e textos corridos continuam nas fontes normais.
 

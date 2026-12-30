@@ -367,7 +367,7 @@ describe('arquivos', () => {
   test('painel do veículo usa exatamente os mesmos mostradores do APK', () => {
     const app = join(HERE, '../../../app/src/main/assets/web');
     if (!existsSync(app)) return;
-    for (const name of ['dash.js', 'dash.css', 'fonts/ChakraPetch-700.woff2', 'fonts/BarlowSemiCondensed-400.woff2']) {
+    for (const name of ['dash.js', 'dash.css', 'fonts/ChakraPetch-700.woff2', 'fonts/BarlowSemiCondensed-400.woff2', 'fonts/Orbitron.ttf']) {
       assert.ok(readFileSync(join(HERE, '../src/modules/vehicle/public', name)).equals(readFileSync(join(app, name))), name);
     }
     // A tabela de códigos de falha do site é a mesma do app

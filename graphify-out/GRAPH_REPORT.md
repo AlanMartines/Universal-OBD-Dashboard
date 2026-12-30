@@ -1,10 +1,10 @@
 # Graph Report - Universal-OBD-Dashboard  (2026-12-30)
 
 ## Corpus Check
-- 572 files · ~995,059 words
+- 572 files · ~996,719 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 248 file(s) not represented in the graph (top: .kicad_mod 50, .hbs 39, .step 27)
-- WARNING: 248 of 918 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 250 file(s) not represented in the graph (top: .kicad_mod 50, .hbs 39, .step 27)
+- WARNING: 250 of 922 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 8036 nodes · 17857 edges · 438 communities (292 shown, 146 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 861,089 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bacc743f`
+- Built from commit: `4177c74b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1623,7 +1623,7 @@ Cohesion: 0.42
 Nodes (7): areaEscolhida(), consultar(), escolher(), mostrarTamanho(), nivel(), nome(), opcao()
 
 ## Knowledge Gaps
-- **296 isolated node(s):** `Automatica`, `Erro`, `Fixa`, `End`, `NoData` (+291 more)
+- **296 isolated node(s):** `Automatica`, `Erro`, `Fixa`, `End`, `NotPaired` (+291 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2179 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **146 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1631,16 +1631,16 @@ Nodes (7): areaEscolhida(), consultar(), escolher(), mostrarTamanho(), nivel(), 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Passive CAN listening guide` connect `Vehicle profile creation guide` to `CONTRIBUTING.md`, `os`, `README.md (2)`, `can_capture.py`, `roteiro_app.py`, `Documentação geral`?**
-  _High betweenness centrality (0.219) - this node is a cross-community bridge._
+  _High betweenness centrality (0.216) - this node is a cross-community bridge._
 - **What connects `Automatica`, `Erro`, `Fixa` to the rest of the system?**
   _296 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Configurações do app` be split into smaller, more focused modules?**
   _Cohesion score 0.06842604298356511 - nodes in this community are weakly interconnected._
 - **Why does `Universal-OBD-Dashboard README` connect `Documentação geral` to `CONTRIBUTING.md`, `Vehicle profile creation guide`, `RELEASE_MANAGEMENT.md`, `harness.html`, `Servidor e backup do banco`?**
-  _High betweenness centrality (0.210) - this node is a cross-community bridge._
+  _High betweenness centrality (0.205) - this node is a cross-community bridge._
 - **Should `TpmsConfig` be split into smaller, more focused modules?**
   _Cohesion score 0.050156739811912224 - nodes in this community are weakly interconnected._
 - **Why does `AppSettings` connect `Configurações do app` to `ObdForegroundService`, `assertequals`, `ObdForegroundService.kt`, `AutoDisconnectReceiver.kt`, `jsonprimitive`, `TpmsBridge`, `Leg`, `CanListenLink`, `TelemetryLogEntity`, `AppBridge.kt`, `AlertVoice`, `DashPrefs`, `Maintenance`, `ProfileParser.kt`, `FirmwareBridge.kt`, `TelemetryScreen.kt`, `FuelBridge`, `TravelReadiness.kt`, `CaptureBridge.kt`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Should `TripDao` be split into smaller, more focused modules?**
   _Cohesion score 0.07529411764705882 - nodes in this community are weakly interconnected._

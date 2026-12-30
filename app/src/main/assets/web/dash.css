@@ -13,6 +13,8 @@
 @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("fonts/BarlowSemiCondensed-600.woff2") format("woff2"); }
 @font-face { font-family: "Chakra Petch"; font-weight: 500; font-display: swap; src: url("fonts/ChakraPetch-500.woff2") format("woff2"); }
 @font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("fonts/ChakraPetch-700.woff2") format("woff2"); }
+/* Títulos e rótulos do app e do painel (OFL, arquivo original sem recorte: a licença reserva o nome "Orbitron"). Os mostradores seguem na Barlow. */
+@font-face { font-family: "Orbitron"; font-weight: 400 900; font-display: swap; src: url("fonts/Orbitron.ttf") format("truetype"); }
 
 /* ---------- Tokens ---------- */
 .cluster[data-scheme="night"] {

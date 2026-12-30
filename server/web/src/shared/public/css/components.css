@@ -566,15 +566,16 @@
 .notas-nav .nav-link {
   font-family: var(--app-font-label);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
-.page-title { font-size: 1.85rem; }
-.nav-tabs .nav-link, .notas-nav .nav-link { font-size: 1.02rem; }
+/* Orbitron é larga: tamanhos menores que os da Barlow, para caber igual */
+.page-title { font-size: 1.6rem; }
+.nav-tabs .nav-link, .notas-nav .nav-link { font-size: 0.88rem; }
 .stat-label,
 .notas-stats span {
   font-family: var(--app-font-label);
-  font-size: 0.9rem;
-  letter-spacing: 0.06em;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .stat-value,
