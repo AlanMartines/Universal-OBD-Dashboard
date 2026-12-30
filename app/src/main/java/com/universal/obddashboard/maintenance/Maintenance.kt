@@ -96,6 +96,7 @@ object Maintenance {
         Preset("Correia dentada", 50_000.0, 48),
         Preset("Fluido de freio", null, 24),
         Preset("Líquido de arrefecimento", 40_000.0, 24),
+        Preset("Pastilhas do freio dianteiro", 30_000.0, null, "Conferir a espessura a cada revisão; trocar os dois lados juntos"),
         Preset("Alinhamento e balanceamento", 10_000.0, 12),
         Preset("Rodízio dos pneus", 10_000.0, null),
     )

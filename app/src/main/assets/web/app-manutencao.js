@@ -139,15 +139,35 @@ function mtOilShow() {
 }
 $('mt-wear').addEventListener('change', mtOilShow);
 
+/** Nome comparável (sem acento, caixa e espaços extras), para saber se o item do manual já está na lista. */
+const mtKey = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Itens do manual como caixas de marcar: dá para criar vários de uma vez (troca de óleo com os filtros, por exemplo).
+ * Os que já estão na lista ficam apagados (o registro deles é pelo "Feito"). Mantém o que estava marcado.
+ */
 function mtFillSelect() {
-  const sel = $('mt-sel');
-  const cur = sel.value;
-  sel.textContent = '';
-  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
-  add('', 'Escolha o item…');
-  mtPresets.forEach((p, i) => add(String(i), p.name));
-  add(MT_OUTRO, 'Outro…');
-  if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+  const box = $('mt-sel');
+  const marked = new Set(mtChecked().map(String));
+  const taken = new Set(Object.values(mtItems).filter((it) => !isDoc(it)).map((it) => mtKey(it.name)));
+  box.textContent = '';
+  const add = (v, t, isTaken) => {
+    const l = document.createElement('label');
+    l.className = 'check' + (isTaken ? ' taken' : '');
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.value = v;
+    c.checked = marked.has(v) && !isTaken;
+    c.disabled = isTaken;
+    l.append(c, document.createTextNode(' ' + t + (isTaken ? ' (já na lista)' : '')));
+    box.appendChild(l);
+  };
+  mtPresets.forEach((p, i) => add(String(i), p.name, taken.has(mtKey(p.name))));
+}
+
+/** Índices dos itens do manual marcados (o "Outro" fica à parte, em #mt-sel-outro). */
+function mtChecked() {
+  return [...$('mt-sel').querySelectorAll('input:checked')].map((c) => Number(c.value));
 }
 
 /* ---------------------------------------------------------------- Saúde do carro (pré-diagnóstico) */
@@ -396,7 +416,6 @@ async function loadMaintenance() {
   mtPresets = data.presets || [];
   if (data.oilOptions) mtOil = data.oilOptions;
   oilFillAll();
-  mtFillSelect();
   if (mtEditingId == null && !$('mt-last-km').value && mtTotalKm != null) $('mt-last-km').value = Math.round(mtTotalKm);
   if (mtEditingId == null && !$('mt-last-when').value) $('mt-last-when').value = dateInput(Date.now());
   $('mt-km').textContent = mtTotalKm != null ? fmt(mtTotalKm, 0) : '--';
@@ -429,6 +448,8 @@ async function loadMaintenance() {
       <button class="btn btn-small btn-danger-outline" data-mt-del="${it.id}">Apagar</button></div>`;
     lb.appendChild(el);
   });
+  // Depois da lista: os itens do manual que já estão nela ficam apagados
+  mtFillSelect();
 }
 
 /* ---------------------------------------------------------------- documentos do carro */
@@ -527,10 +548,30 @@ $('doc-rec-save').addEventListener('click', async () => {
 });
 
 /* ---------------------------------------------------------------- novo item / edição */
-$('mt-sel').addEventListener('change', () => {
-  const v = $('mt-sel').value;
-  $('mt-name-wrap').hidden = v !== MT_OUTRO;
-  const p = v !== '' && v !== MT_OUTRO ? mtPresets[Number(v)] : null;
+/** Mais de um item marcado (contando o "Outro"): a próxima troca de cada um sai do intervalo do manual. */
+const mtMulti = () => mtChecked().length + ($('mt-sel-outro').checked ? 1 : 0) > 1;
+
+$('mt-pick').addEventListener('change', () => {
+  const sel = mtChecked();
+  const outro = $('mt-sel-outro').checked;
+  const multi = mtMulti();
+  $('mt-name-wrap').hidden = !outro;
+  $('mt-multi-hint').hidden = !multi;
+  $('mt-next-wrap').hidden = multi && !outro;
+  $('mt-notes-wrap').hidden = multi && !outro;
+  $('mt-wear-wrap').hidden = multi;
+  if (multi) {
+    // Vários: o óleo do manual entra com a vida pelo uso; o "Outro" usa a próxima troca e a observação do formulário
+    const oil = sel.map((i) => mtPresets[i]).find((p) => p && p.wear === WEAR_OIL);
+    $('mt-wear').checked = !!oil;
+    $('mt-oil-spec-visc').value = (oil && mtOil.viscosities.includes(oil.oilViscosity)) ? oil.oilViscosity : '';
+    $('mt-oil-spec-api').value = (oil && oil.oilApiMin) || '';
+    if (oil && oil.oilViscosity && !$('mt-oil-visc').value && mtOil.viscosities.includes(oil.oilViscosity)) $('mt-oil-visc').value = oil.oilViscosity;
+    if (!outro) mtNext.set({});
+    mtOilShow();
+    return;
+  }
+  const p = sel.length === 1 && !outro ? mtPresets[sel[0]] : null;
   if (p) {
     // Sugestão do manual: o mecânico pode passar outro número, é só trocar
     mtNext.set({ km: p.intervalKm, months: p.intervalMonths });
@@ -546,10 +587,12 @@ $('mt-sel').addEventListener('change', () => {
 
 function mtResetForm() {
   mtEditingId = null;
-  ['mt-name', 'mt-notes'].forEach((id) => { $(id).value = ''; });
-  $('mt-sel').value = '';
-  $('mt-sel').disabled = false;
+  ['mt-name', 'mt-notes', 'mt-last-cost'].forEach((id) => { $(id).value = ''; });
+  $('mt-pick').querySelectorAll('input').forEach((c) => { c.checked = false; });
+  $('mt-pick').hidden = false;
   $('mt-name-wrap').hidden = true;
+  $('mt-multi-hint').hidden = true;
+  ['mt-next-wrap', 'mt-notes-wrap', 'mt-wear-wrap'].forEach((id) => { $(id).hidden = false; });
   $('mt-last-when').value = dateInput(Date.now());
   $('mt-last-km').value = mtTotalKm != null ? Math.round(mtTotalKm) : '';
   mtNext.set({});
@@ -569,15 +612,64 @@ async function mtCall(call, okText) {
   return r;
 }
 
+/** Próxima troca pelo intervalo (manual ou do item), a partir de uma vez feita: {nextKm, nextAt}, ou null sem intervalo. */
+function mtNextFrom(intervalKm, intervalMonths, km, at) {
+  const nextKm = intervalKm > 0 && km != null ? Math.round(km + intervalKm) : null;
+  const nextAt = intervalMonths > 0 && at ? addMonthsMs(at, intervalMonths) : null;
+  return nextKm == null && nextAt == null ? null : { nextKm, nextAt };
+}
+
+/** Chama a ponte e devolve {ok, error}, sem recarregar a lista (quem chama recarrega uma vez no fim). */
+const mtCallQuiet = async (call) => parse(await nativeAsync(call).catch((e) => JSON.stringify({ ok: false, error: e.message })), { ok: false, error: 'erro' });
+
+/** Cria vários itens de uma vez, com a mesma última vez; cada um com a próxima troca pelo seu intervalo. */
+async function mtSaveMany(presets, withOther) {
+  const lastAt = doneDateInput($('mt-last-when').value);
+  const lastKm = numOrNull($('mt-last-km').value);
+  const cost = numOrNull($('mt-last-cost').value);
+  const bodies = presets.map((p, i) => {
+    const next = mtNextFrom(p.intervalKm, p.intervalMonths, lastKm, lastAt);
+    // O custo do serviço fica só no primeiro item, para não somar em dobro
+    const b = { name: p.name, notes: p.notes || '', lastAt, lastKm, cost: i === 0 ? cost : null, ...(next || {}) };
+    if (p.wear === WEAR_OIL) {
+      Object.assign(b, {
+        wear: WEAR_OIL, itemOilViscosity: $('mt-oil-spec-visc').value || null, itemOilApiMin: $('mt-oil-spec-api').value || null,
+        oilViscosity: $('mt-oil-visc').value || null, oilBase: $('mt-oil-base').value || null, oilApi: $('mt-oil-api').value || null,
+      });
+    }
+    return b;
+  });
+  if (withOther) {
+    const name = $('mt-name').value.trim();
+    if (!name) { toast('Dê um nome ao item "Outro".', true); return; }
+    bodies.push({ name, notes: $('mt-notes').value.trim(), lastAt, lastKm, cost: bodies.length ? null : cost, ...mtNext.read() });
+  }
+  const falhas = [];
+  for (const b of bodies) {
+    const r = await mtCallQuiet((id) => bridge.saveMaintenanceItem(id, JSON.stringify(b)));
+    if (!r.ok) falhas.push(`${b.name}: ${r.error || 'erro'}`);
+  }
+  const criados = bodies.length - falhas.length;
+  if (falhas.length) toast(`${criados} de ${bodies.length} itens criados. ${falhas.join(' · ')}`, true);
+  else toast(`${criados} itens criados com a mesma última vez.`);
+  if (criados) mtResetForm();
+  loadMaintenance();
+}
+
 function mtItemName() {
-  if (mtEditingId != null || $('mt-sel').value === MT_OUTRO) return $('mt-name').value.trim();
-  const p = mtPresets[Number($('mt-sel').value)];
-  return $('mt-sel').value !== '' && p ? p.name : '';
+  if (mtEditingId != null || $('mt-sel-outro').checked) return $('mt-name').value.trim();
+  const sel = mtChecked();
+  return sel.length === 1 && mtPresets[sel[0]] ? mtPresets[sel[0]].name : '';
 }
 
 $('mt-save').addEventListener('click', async () => {
+  if (mtEditingId == null && mtMulti()) {
+    if (numOrNull($('mt-last-km').value) == null) { toast('Informe o km da última vez (o hodômetro de hoje, se não lembrar).', true); return; }
+    await mtSaveMany(mtChecked().map((i) => mtPresets[i]).filter(Boolean), $('mt-sel-outro').checked);
+    return;
+  }
   const name = mtItemName();
-  if (!name) { toast('Escolha o item ou dê um nome.', true); return; }
+  if (!name) { toast('Marque o item ou dê um nome.', true); return; }
   if (mtEditingId == null && numOrNull($('mt-last-km').value) == null) { toast('Informe o km da última vez (o hodômetro de hoje, se não lembrar).', true); return; }
   const body = { id: mtEditingId, name, notes: $('mt-notes').value.trim(), ...mtNext.read() };
   if ($('mt-wear').checked) {
@@ -588,6 +680,7 @@ $('mt-save').addEventListener('click', async () => {
   if (mtEditingId == null) {
     body.lastAt = doneDateInput($('mt-last-when').value);
     body.lastKm = numOrNull($('mt-last-km').value);
+    body.cost = numOrNull($('mt-last-cost').value);
     if (body.wear) Object.assign(body, { oilViscosity: $('mt-oil-visc').value || null, oilBase: $('mt-oil-base').value || null, oilApi: $('mt-oil-api').value || null });
   }
   // Próxima troca já passada (pela data ou pelo km de hoje): cadastra assim mesmo e avisa que já está vencido
@@ -617,8 +710,32 @@ function mtOpenRecord(it) {
     $('mt-rec-oil-api').value = prev.oilApi || '';
     $('mt-rec-oil-hint').textContent = oilSpecText(it) ? `O manual pede ${oilSpecText(it)}.` : '';
   }
+  // Outros itens feitos na mesma vez (troca de óleo com os filtros, por exemplo)
+  const outros = Object.values(mtItems).filter((o) => !isDoc(o) && o.id !== it.id);
+  const lista = $('mt-rec-also-list');
+  lista.textContent = '';
+  outros.forEach((o) => {
+    const l = document.createElement('label');
+    l.className = 'check';
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.value = String(o.id);
+    l.append(c, document.createTextNode(' ' + o.name));
+    lista.appendChild(l);
+  });
+  $('mt-rec-also').hidden = !outros.length;
   $('mt-rec-form').hidden = false;
   $('mt-rec-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+/** Intervalo de um item já cadastrado: o guardado ou, sem ele, o trecho entre a última vez e a próxima troca. */
+function mtItemInterval(o) {
+  const last = o.records[0];
+  let km = o.intervalKm;
+  if (!(km > 0) && o.status.nextKm != null && last && last.odometerKm != null) km = o.status.nextKm - last.odometerKm;
+  let months = o.intervalMonths;
+  if (!(months > 0) && o.status.nextAt && last) months = Math.round((o.status.nextAt - last.timestamp) / (30.44 * 864e5));
+  return { km: km > 0 ? km : null, months: months > 0 ? months : null };
 }
 $('mt-rec-cancel').addEventListener('click', () => { $('mt-rec-form').hidden = true; mtRecordingId = null; });
 $('mt-rec-save').addEventListener('click', async () => {
@@ -631,10 +748,36 @@ $('mt-rec-save').addEventListener('click', async () => {
   if (!$('mt-rec-oil').hidden) {
     Object.assign(body, { oilViscosity: $('mt-rec-oil-visc').value || null, oilBase: $('mt-rec-oil-base').value || null, oilApi: $('mt-rec-oil-api').value || null });
   }
-  if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Serviço registrado')) {
-    $('mt-rec-form').hidden = true;
-    mtRecordingId = null;
+  const also = [...$('mt-rec-also-list').querySelectorAll('input:checked')].map((c) => mtItems[c.value]).filter(Boolean);
+  if (!also.length) {
+    if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Serviço registrado')) {
+      $('mt-rec-form').hidden = true;
+      mtRecordingId = null;
+    }
+    return;
   }
+  // Vários itens na mesma vez: o principal com o formulário inteiro; os outros com a mesma data, km e observação
+  const first = await mtCallQuiet((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)));
+  if (!first.ok) { toast(first.error || 'Não foi possível salvar', true); return; }
+  const falhas = [];
+  for (const o of also) {
+    const iv = mtItemInterval(o);
+    const next = mtNextFrom(iv.km, iv.months, body.odometerKm, body.timestamp);
+    if (!next) { falhas.push(`${o.name}: sem intervalo para calcular a próxima troca (registre pelo Feito dele)`); continue; }
+    const b = { itemId: o.id, timestamp: body.timestamp, odometerKm: body.odometerKm, notes: body.notes, ...next };
+    if (o.wear === WEAR_OIL) {
+      const prev = o.records[0] || {};
+      Object.assign(b, { oilViscosity: prev.oilViscosity || null, oilBase: prev.oilBase || null, oilApi: prev.oilApi || null });
+    }
+    const r = await mtCallQuiet((id) => bridge.addMaintenanceRecord(id, JSON.stringify(b)));
+    if (!r.ok) falhas.push(`${o.name}: ${r.error || 'erro'}`);
+  }
+  const total = also.length + 1 - falhas.length;
+  if (falhas.length) toast(`${total} de ${also.length + 1} serviços registrados. ${falhas.join(' · ')}`, true);
+  else toast(`${total} serviços registrados na mesma vez.`);
+  $('mt-rec-form').hidden = true;
+  mtRecordingId = null;
+  loadMaintenance();
 });
 
 /* ---------------------------------------------------------------- ações das listas (itens e documentos) */
@@ -660,8 +803,9 @@ function mtListClick(e) {
   if (b.dataset.mtEdit) {
     const it = mtItems[b.dataset.mtEdit];
     mtEditingId = it.id;
-    $('mt-sel').value = MT_OUTRO;
-    $('mt-sel').disabled = true;
+    $('mt-pick').hidden = true;
+    $('mt-multi-hint').hidden = true;
+    ['mt-next-wrap', 'mt-notes-wrap', 'mt-wear-wrap'].forEach((id) => { $(id).hidden = false; });
     $('mt-name-wrap').hidden = false;
     $('mt-name').value = it.name;
     $('mt-notes').value = it.notes || '';

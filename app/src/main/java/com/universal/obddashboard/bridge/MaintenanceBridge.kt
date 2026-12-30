@@ -207,8 +207,8 @@ class MaintenanceBridge(private val activity: MainActivity) {
     }
 
     /**
-     * Cria ({id} ausente) ou altera um item: {name, notes, nextKm, nextAt} e, num item novo, {lastAt, lastKm} da última
-     * vez (registro). Ao alterar, a última vez continua a dos registros.
+     * Cria ({id} ausente) ou altera um item: {name, notes, nextKm, nextAt} e, num item novo, {lastAt, lastKm, cost?} da
+     * última vez (registro). Ao alterar, a última vez continua a dos registros.
      */
     @JavascriptInterface
     fun saveMaintenanceItem(requestId: String, json: String) = activity.answerAsync(requestId) {
@@ -242,7 +242,7 @@ class MaintenanceBridge(private val activity: MainActivity) {
                 wear = wear, oilViscosity = visc, oilApiMin = apiMin))
             val oil = if (wear != null) oilOf(o) else Oil(null, null, null)
             dao.insertRecord(MaintenanceRecordEntity(itemId = newId, vehicleId = vehicle(), timestamp = lastAt, odometerKm = lastKm,
-                oilViscosity = oil.viscosity, oilBase = oil.base, oilApi = oil.api))
+                cost = o.optDoubleOrNull("cost")?.takeIf { it >= 0 }, oilViscosity = oil.viscosity, oilBase = oil.base, oilApi = oil.api))
         }
         RemoteSync.syncSoon(activity)
         ok

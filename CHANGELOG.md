@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Manutenção com vários itens de uma vez:** no "Novo item de manutenção", os itens do manual viraram caixas de marcar, então dá para criar de uma vez a troca de óleo com os filtros, por exemplo, todos com a mesma última vez e a próxima troca de cada um pelo intervalo do manual. Os itens que já estão na lista ficam apagados, com "(já na lista)". O item novo também aceita o custo da última vez (com vários, ele fica no primeiro). No "Feito", a seção "Também feito nesta vez" registra os outros itens trocados no mesmo serviço, com a mesma data, o mesmo km e a mesma observação; o custo fica no item principal.
+- **Pastilhas do freio dianteiro e alinhamento e balanceamento** no plano de manutenção do Uno (30.000 km; 10.000 km ou 12 meses). As pastilhas também entram na lista genérica.
+
 ## [0.9.142] - 2026-12-29
 
 ### Adicionado

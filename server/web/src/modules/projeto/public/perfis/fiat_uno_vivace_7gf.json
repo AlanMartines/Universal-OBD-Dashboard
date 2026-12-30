@@ -260,7 +260,9 @@
     { "name": "Fluido de freio", "interval_km": 45000, "interval_months": 24, "notes": "DOT 4 (Tutela TOP 4/S)." },
     { "name": "Líquido de arrefecimento", "interval_months": 24, "notes": "50% Coolant UP (vermelho) + 50% água pura; nunca o verde." },
     { "name": "Óleo do câmbio", "interval_km": 120000, "notes": "Tutela Car Epyx 80W90, 2,0 L; conferir o nível aos 45, 90 e 135 mil km." },
+    { "name": "Pastilhas do freio dianteiro", "interval_km": 30000, "notes": "Conferir a espessura e os discos a cada revisão; trocar os dois lados juntos. O intervalo varia com o uso (cidade gasta mais)." },
     { "name": "Lonas e tambores do freio traseiro", "interval_km": 60000 },
+    { "name": "Alinhamento e balanceamento", "interval_km": 10000, "interval_months": 12, "notes": "Ou antes, se o volante puxar, vibrar ou depois de bater num buraco forte; também depois do rodízio." },
     { "name": "Rodízio dos pneus", "interval_km": 10000, "notes": "Sem cruzar lados; depois, balanceamento e alinhamento. 28 psi (32 com carga)." },
     { "name": "Palhetas do limpador", "interval_months": 12 },
     { "name": "Gasolina do tanquinho de partida a frio", "interval_months": 3, "notes": "Trocar se não for consumida (gasolina aditivada ou de alta octanagem)." }

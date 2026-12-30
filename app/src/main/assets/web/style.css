@@ -446,6 +446,8 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .trigger-list:empty::before { color: var(--muted); font-size: 0.8rem; }
 .trigger-list:empty::before { content: "Nenhum outro dispositivo pareado."; }
 .trigger-list label.check { margin-bottom: 6px; }
+.mt-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+.mt-checks label.check.taken { color: var(--muted); }
 .trigger-list .mac { color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }
 .companion-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
 .companion-list:empty::before { content: "Escolha antes o adaptador, a escuta ou um gatilho em Bluetooth, acima."; color: var(--muted); font-size: 0.8rem; }
