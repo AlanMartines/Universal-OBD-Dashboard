@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Manutenção, escolha dos itens:** as caixas de marcar viraram um select de várias opções (no Android abre a lista de escolha do sistema), no novo item e em "Também feito nesta vez", com uma linha que lista os escolhidos. O select também aparece em Editar: o próprio item vem escolhido, e os outros itens do manual escolhidos ali viram itens novos com a mesma última vez dele.
+
 ## [0.9.144] - 2026-12-30
 
 ### Alterado

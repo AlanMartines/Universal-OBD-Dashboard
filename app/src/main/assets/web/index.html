@@ -347,11 +347,11 @@
           </div>
           <p class="small muted" id="mt-rec-oil-hint"></p>
         </fieldset>
-        <fieldset class="fu-fill" id="mt-rec-also" hidden>
-          <legend>Também feito nesta vez</legend>
-          <div id="mt-rec-also-list" class="mt-checks"></div>
-          <p class="small muted">Os marcados ficam com a mesma data, o mesmo km e a mesma observação; a próxima troca de cada um sai do intervalo dele. O custo vai só no item principal: anote o total do serviço, se quiser.</p>
-        </fieldset>
+        <div id="mt-rec-also" hidden>
+          <label>Também feito nesta vez <select id="mt-rec-also-list" class="mt-multi" multiple size="5"></select></label>
+          <p class="small muted mt-sel-resumo" id="mt-rec-also-resumo"></p>
+          <p class="small muted">Os escolhidos ficam com a mesma data, o mesmo km e a mesma observação; a próxima troca de cada um sai do intervalo dele. O custo vai só no item principal: anote o total do serviço, se quiser.</p>
+        </div>
         <div class="row">
           <label class="grow">Custo (R$) <input id="mt-rec-cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
           <label class="grow">Oficina / observação <input id="mt-rec-notes" type="text"></label>
@@ -364,12 +364,12 @@
 
       <div class="card form">
         <span class="label" id="mt-form-title">Novo item de manutenção</span>
-        <fieldset class="fu-fill" id="mt-pick">
-          <legend>Itens feitos (marque um ou mais)</legend>
-          <div id="mt-sel" class="mt-checks"></div>
-          <label class="check"><input id="mt-sel-outro" type="checkbox"> Outro…</label>
-        </fieldset>
-        <p class="small muted" id="mt-multi-hint" hidden>Com mais de um item marcado, todos ficam com a mesma última vez, e a próxima troca de cada um sai do intervalo do manual; o custo fica no primeiro item. Dá para ajustar um por um depois, em Editar.</p>
+        <div id="mt-pick">
+          <label><span id="mt-sel-label">Itens feitos (um ou mais)</span> <select id="mt-sel" class="mt-multi" multiple size="6"></select></label>
+          <p class="small muted mt-sel-resumo" id="mt-sel-resumo"></p>
+        </div>
+        <p class="small muted" id="mt-multi-hint" hidden>Com mais de um item escolhido, todos ficam com a mesma última vez, e a próxima troca de cada um sai do intervalo do manual; o custo fica no primeiro item. Dá para ajustar um por um depois, em Editar.</p>
+        <p class="small muted" id="mt-edit-hint" hidden>Os itens escolhidos além deste viram itens novos, com a mesma última vez deste; a próxima troca de cada um sai do intervalo do manual.</p>
         <label id="mt-name-wrap" hidden>Nome <input id="mt-name" type="text" maxlength="80" placeholder="Ex.: Troca do fluido da direção"></label>
         <div class="row" id="mt-last-wrap">
           <label class="grow">Última vez (data) <input id="mt-last-when" type="date"></label>

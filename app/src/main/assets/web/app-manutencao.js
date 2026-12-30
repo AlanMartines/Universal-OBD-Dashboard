@@ -142,33 +142,55 @@ $('mt-wear').addEventListener('change', mtOilShow);
 /** Nome comparável (sem acento, caixa e espaços extras), para saber se o item do manual já está na lista. */
 const mtKey = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/**
- * Itens do manual como caixas de marcar: dá para criar vários de uma vez (troca de óleo com os filtros, por exemplo).
- * Os que já estão na lista ficam apagados (o registro deles é pelo "Feito"). Mantém o que estava marcado.
- */
-function mtFillSelect() {
-  const box = $('mt-sel');
-  const marked = new Set(mtChecked().map(String));
-  const taken = new Set(Object.values(mtItems).filter((it) => !isDoc(it)).map((it) => mtKey(it.name)));
-  box.textContent = '';
-  const add = (v, t, isTaken) => {
-    const l = document.createElement('label');
-    l.className = 'check' + (isTaken ? ' taken' : '');
-    const c = document.createElement('input');
-    c.type = 'checkbox';
-    c.value = v;
-    c.checked = marked.has(v) && !isTaken;
-    c.disabled = isTaken;
-    l.append(c, document.createTextNode(' ' + t + (isTaken ? ' (já na lista)' : '')));
-    box.appendChild(l);
-  };
-  mtPresets.forEach((p, i) => add(String(i), p.name, taken.has(mtKey(p.name))));
+/** Valor da opção "Outro…" no select dos itens. */
+const MT_SEL_OUTRO = 'outro';
+
+/** Índice do item do manual com o mesmo nome do item em edição (-1 sem ele). */
+const mtOwnPreset = () => (mtEditingId != null && mtItems[mtEditingId] ? mtPresets.findIndex((p) => mtKey(p.name) === mtKey(mtItems[mtEditingId].name)) : -1);
+
+/** Opção de um select de vários itens. */
+function mtOption(value, text, { selected = false, disabled = false } = {}) {
+  const o = document.createElement('option');
+  o.value = value;
+  o.textContent = text;
+  o.selected = selected && !disabled;
+  o.disabled = disabled;
+  return o;
 }
 
-/** Índices dos itens do manual marcados (o "Outro" fica à parte, em #mt-sel-outro). */
-function mtChecked() {
-  return [...$('mt-sel').querySelectorAll('input:checked')].map((c) => Number(c.value));
+/** Linha com os nomes escolhidos no select (no Android o select fechado nem sempre mostra todos). */
+function mtSelResumo(selId, resumoId) {
+  const nomes = [...$(selId).selectedOptions].map((o) => o.textContent);
+  $(resumoId).textContent = nomes.length > 1 ? `${nomes.length} escolhidos: ${nomes.join(', ')}` : '';
 }
+
+/**
+ * Itens do manual num select de várias opções: dá para criar vários de uma vez (troca de óleo com os filtros, por exemplo).
+ * Os que já estão na lista ficam apagados (o registro deles é pelo "Feito"), menos o próprio item em edição.
+ * Mantém o que estava escolhido.
+ */
+function mtFillSelect(selected) {
+  const box = $('mt-sel');
+  const marked = new Set((selected || [...box.selectedOptions].map((o) => o.value)).map(String));
+  const own = mtOwnPreset();
+  const taken = new Set(Object.values(mtItems).filter((it) => !isDoc(it) && it.id !== mtEditingId).map((it) => mtKey(it.name)));
+  box.textContent = '';
+  mtPresets.forEach((p, i) => {
+    const isTaken = taken.has(mtKey(p.name)) && i !== own;
+    box.appendChild(mtOption(String(i), p.name + (isTaken ? ' (já na lista)' : ''), { selected: marked.has(String(i)), disabled: isTaken }));
+  });
+  if (mtEditingId == null) box.appendChild(mtOption(MT_SEL_OUTRO, 'Outro…', { selected: marked.has(MT_SEL_OUTRO) }));
+  mtSelResumo('mt-sel', 'mt-sel-resumo');
+}
+
+/** Índices dos itens do manual escolhidos (sem o "Outro"). */
+function mtChecked() {
+  return [...$('mt-sel').selectedOptions].map((o) => o.value).filter((v) => v !== MT_SEL_OUTRO).map(Number);
+}
+/** "Outro…" escolhido (só no item novo). */
+const mtOutro = () => [...$('mt-sel').selectedOptions].some((o) => o.value === MT_SEL_OUTRO);
+/** Na edição: os itens do manual escolhidos além do próprio item, que viram itens novos. */
+const mtExtras = () => { const own = mtOwnPreset(); return mtChecked().filter((i) => i !== own); };
 
 /* ---------------------------------------------------------------- Saúde do carro (pré-diagnóstico) */
 const HL_LEVEL = { NO_DATA: ['Sem dados', 'pill'], LEARNING: ['Aprendendo', 'pill'], OK: ['Normal', 'pill pill-ok'], WATCH: ['Atenção', 'pill pill-warn'], ALERT: ['Verificar', 'pill pill-bad'] };
@@ -549,11 +571,13 @@ $('doc-rec-save').addEventListener('click', async () => {
 
 /* ---------------------------------------------------------------- novo item / edição */
 /** Mais de um item marcado (contando o "Outro"): a próxima troca de cada um sai do intervalo do manual. */
-const mtMulti = () => mtChecked().length + ($('mt-sel-outro').checked ? 1 : 0) > 1;
+const mtMulti = () => mtChecked().length + (mtOutro() ? 1 : 0) > 1;
 
-$('mt-pick').addEventListener('change', () => {
+$('mt-sel').addEventListener('change', () => {
+  mtSelResumo('mt-sel', 'mt-sel-resumo');
+  if (mtEditingId != null) { $('mt-edit-hint').hidden = !mtExtras().length; return; }
   const sel = mtChecked();
-  const outro = $('mt-sel-outro').checked;
+  const outro = mtOutro();
   const multi = mtMulti();
   $('mt-name-wrap').hidden = !outro;
   $('mt-multi-hint').hidden = !multi;
@@ -588,8 +612,9 @@ $('mt-pick').addEventListener('change', () => {
 function mtResetForm() {
   mtEditingId = null;
   ['mt-name', 'mt-notes', 'mt-last-cost'].forEach((id) => { $(id).value = ''; });
-  $('mt-pick').querySelectorAll('input').forEach((c) => { c.checked = false; });
-  $('mt-pick').hidden = false;
+  mtFillSelect([]);
+  $('mt-sel-label').textContent = 'Itens feitos (um ou mais)';
+  $('mt-edit-hint').hidden = true;
   $('mt-name-wrap').hidden = true;
   $('mt-multi-hint').hidden = true;
   ['mt-next-wrap', 'mt-notes-wrap', 'mt-wear-wrap'].forEach((id) => { $(id).hidden = false; });
@@ -641,7 +666,7 @@ async function mtSaveMany(presets, withOther) {
   });
   if (withOther) {
     const name = $('mt-name').value.trim();
-    if (!name) { toast('Dê um nome ao item "Outro".', true); return; }
+    if (!name) { toast('Dê um nome ao item "Outro".', true); return null; }
     bodies.push({ name, notes: $('mt-notes').value.trim(), lastAt, lastKm, cost: bodies.length ? null : cost, ...mtNext.read() });
   }
   const falhas = [];
@@ -649,15 +674,11 @@ async function mtSaveMany(presets, withOther) {
     const r = await mtCallQuiet((id) => bridge.saveMaintenanceItem(id, JSON.stringify(b)));
     if (!r.ok) falhas.push(`${b.name}: ${r.error || 'erro'}`);
   }
-  const criados = bodies.length - falhas.length;
-  if (falhas.length) toast(`${criados} de ${bodies.length} itens criados. ${falhas.join(' · ')}`, true);
-  else toast(`${criados} itens criados com a mesma última vez.`);
-  if (criados) mtResetForm();
-  loadMaintenance();
+  return { criados: bodies.length - falhas.length, total: bodies.length, falhas };
 }
 
 function mtItemName() {
-  if (mtEditingId != null || $('mt-sel-outro').checked) return $('mt-name').value.trim();
+  if (mtEditingId != null || mtOutro()) return $('mt-name').value.trim();
   const sel = mtChecked();
   return sel.length === 1 && mtPresets[sel[0]] ? mtPresets[sel[0]].name : '';
 }
@@ -665,11 +686,16 @@ function mtItemName() {
 $('mt-save').addEventListener('click', async () => {
   if (mtEditingId == null && mtMulti()) {
     if (numOrNull($('mt-last-km').value) == null) { toast('Informe o km da última vez (o hodômetro de hoje, se não lembrar).', true); return; }
-    await mtSaveMany(mtChecked().map((i) => mtPresets[i]).filter(Boolean), $('mt-sel-outro').checked);
+    const r = await mtSaveMany(mtChecked().map((i) => mtPresets[i]).filter(Boolean), mtOutro());
+    if (!r) return;
+    if (r.falhas.length) toast(`${r.criados} de ${r.total} itens criados. ${r.falhas.join(' · ')}`, true);
+    else toast(`${r.criados} itens criados com a mesma última vez.`);
+    if (r.criados) mtResetForm();
+    loadMaintenance();
     return;
   }
   const name = mtItemName();
-  if (!name) { toast('Marque o item ou dê um nome.', true); return; }
+  if (!name) { toast('Escolha o item ou dê um nome.', true); return; }
   if (mtEditingId == null && numOrNull($('mt-last-km').value) == null) { toast('Informe o km da última vez (o hodômetro de hoje, se não lembrar).', true); return; }
   const body = { id: mtEditingId, name, notes: $('mt-notes').value.trim(), ...mtNext.read() };
   if ($('mt-wear').checked) {
@@ -686,7 +712,19 @@ $('mt-save').addEventListener('click', async () => {
   // Próxima troca já passada (pela data ou pelo km de hoje): cadastra assim mesmo e avisa que já está vencido
   const vencido = (body.nextAt && body.nextAt < Date.now()) || (body.nextKm != null && mtTotalKm != null && body.nextKm <= mtTotalKm);
   const ok = (mtEditingId == null ? 'Item criado' : 'Item alterado') + (vencido ? '. Ele já está vencido: aparece em vermelho e o app vai lembrar você.' : '');
-  if (await mtCall((id) => bridge.saveMaintenanceItem(id, JSON.stringify(body)), ok)) mtResetForm();
+  // Na edição, os outros itens escolhidos viram itens novos com a mesma última vez deste
+  const extras = mtEditingId != null ? mtExtras().map((i) => mtPresets[i]).filter(Boolean) : [];
+  if (!extras.length) {
+    if (await mtCall((id) => bridge.saveMaintenanceItem(id, JSON.stringify(body)), ok)) mtResetForm();
+    return;
+  }
+  const r0 = await mtCallQuiet((id) => bridge.saveMaintenanceItem(id, JSON.stringify(body)));
+  if (!r0.ok) { toast(r0.error || 'Não foi possível salvar', true); return; }
+  const r = await mtSaveMany(extras, false);
+  if (r.falhas.length) toast(`Item alterado; ${r.criados} de ${r.total} itens novos criados. ${r.falhas.join(' · ')}`, true);
+  else toast(`Item alterado e ${r.criados === 1 ? '1 item novo criado' : `${r.criados} itens novos criados`} com a mesma última vez.`);
+  mtResetForm();
+  loadMaintenance();
 });
 $('mt-cancel').addEventListener('click', mtResetForm);
 
@@ -714,15 +752,8 @@ function mtOpenRecord(it) {
   const outros = Object.values(mtItems).filter((o) => !isDoc(o) && o.id !== it.id);
   const lista = $('mt-rec-also-list');
   lista.textContent = '';
-  outros.forEach((o) => {
-    const l = document.createElement('label');
-    l.className = 'check';
-    const c = document.createElement('input');
-    c.type = 'checkbox';
-    c.value = String(o.id);
-    l.append(c, document.createTextNode(' ' + o.name));
-    lista.appendChild(l);
-  });
+  outros.forEach((o) => lista.appendChild(mtOption(String(o.id), o.name)));
+  mtSelResumo('mt-rec-also-list', 'mt-rec-also-resumo');
   $('mt-rec-also').hidden = !outros.length;
   $('mt-rec-form').hidden = false;
   $('mt-rec-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -737,6 +768,7 @@ function mtItemInterval(o) {
   if (!(months > 0) && o.status.nextAt && last) months = Math.round((o.status.nextAt - last.timestamp) / (30.44 * 864e5));
   return { km: km > 0 ? km : null, months: months > 0 ? months : null };
 }
+$('mt-rec-also-list').addEventListener('change', () => mtSelResumo('mt-rec-also-list', 'mt-rec-also-resumo'));
 $('mt-rec-cancel').addEventListener('click', () => { $('mt-rec-form').hidden = true; mtRecordingId = null; });
 $('mt-rec-save').addEventListener('click', async () => {
   if (mtRecordingId == null) return;
@@ -748,7 +780,7 @@ $('mt-rec-save').addEventListener('click', async () => {
   if (!$('mt-rec-oil').hidden) {
     Object.assign(body, { oilViscosity: $('mt-rec-oil-visc').value || null, oilBase: $('mt-rec-oil-base').value || null, oilApi: $('mt-rec-oil-api').value || null });
   }
-  const also = [...$('mt-rec-also-list').querySelectorAll('input:checked')].map((c) => mtItems[c.value]).filter(Boolean);
+  const also = [...$('mt-rec-also-list').selectedOptions].map((o) => mtItems[o.value]).filter(Boolean);
   if (!also.length) {
     if (await mtCall((id) => bridge.addMaintenanceRecord(id, JSON.stringify(body)), 'Serviço registrado')) {
       $('mt-rec-form').hidden = true;
@@ -803,7 +835,12 @@ function mtListClick(e) {
   if (b.dataset.mtEdit) {
     const it = mtItems[b.dataset.mtEdit];
     mtEditingId = it.id;
-    $('mt-pick').hidden = true;
+    // O select fica: o próprio item vem escolhido (se for do manual) e dá para escolher outros feitos junto
+    const own = mtOwnPreset();
+    mtFillSelect(own >= 0 ? [String(own)] : []);
+    $('mt-sel-label').textContent = 'Itens feitos (este e outros feitos junto)';
+    $('mt-edit-hint').hidden = true;
+    $('mt-last-cost').value = '';
     $('mt-multi-hint').hidden = true;
     ['mt-next-wrap', 'mt-notes-wrap', 'mt-wear-wrap'].forEach((id) => { $(id).hidden = false; });
     $('mt-name-wrap').hidden = false;
