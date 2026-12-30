@@ -163,6 +163,12 @@
           <label class="grow">Gasolina comum no posto (R$/L) <input id="rs-price-gasoline" type="number" min="0" step="0.01" inputmode="decimal"></label>
           <label class="grow">Gasolina aditivada no posto (R$/L) <input id="rs-price-gasoline_premium" type="number" min="0" step="0.01" inputmode="decimal"></label>
         </div>
+        <div class="row">
+          <button id="rs-price-save" class="btn btn-small btn-primary" type="button">Salvar preços</button>
+        </div>
+        <p id="rs-price-source" class="small muted"></p>
+        <span class="label sub">Custo por km nesses preços</span>
+        <div id="rs-cmp-bars" class="rs-cost-bars"></div>
         <div id="rs-cmp-result" class="small" aria-live="polite"></div>
         <div id="rs-cmp-notes" class="small muted"></div>
         <details class="small">

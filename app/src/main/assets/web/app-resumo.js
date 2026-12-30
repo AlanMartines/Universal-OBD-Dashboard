@@ -124,9 +124,8 @@ function rsCompare(c) {
   T.rows(c).forEach((row) => {
     rsText(`rs-cmp-${row.type}`, row.kmPerL, row.missing);
     $(`rs-cmp-${row.type}-sub`).textContent = row.sub || '\u00a0';
-    const input = $(`rs-price-${row.type}`);
-    if (!input.value && row.price != null) input.value = row.price.toFixed(2);
   });
+  rsFillPrices(c);
   rsLines('rs-cmp-notes', T.notes(c));
   const list = $('rs-cmp-tanks');
   list.replaceChildren();
@@ -157,12 +156,67 @@ function rsLines(id, lines) {
   box.replaceChildren(...lines.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
 }
 
-/** Preços digitados no posto: qual sai mais barato por km com o consumo medido. */
-function rsPriceCheck() {
-  const c = rsData && rsData.comparison;
-  if (!c) { $('rs-cmp-result').replaceChildren(); return; }
+/** Preços digitados e ainda não salvos: a atualização da tela não passa por cima deles. */
+let rsPriceDirty = false;
+
+function rsSavedPrices() {
+  try { return JSON.parse(localStorage.getItem(window.FuelCompareText.PRICE_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+
+/** Preenche os preços: o salvo, ou o do último abastecimento de cada combustível quando houver um mais novo. */
+function rsFillPrices(c) {
+  const picked = window.FuelCompareText.pickPrices(c, rsSavedPrices());
+  if (!rsPriceDirty) {
+    RS_TYPES.forEach((t) => { $(`rs-price-${t}`).value = picked[t].price != null ? picked[t].price.toFixed(2) : ''; });
+  }
+  $('rs-price-source').textContent = window.FuelCompareText.priceSource(picked);
+}
+
+function rsTypedPrices() {
   const prices = {};
   RS_TYPES.forEach((t) => { prices[t] = parseFloat($(`rs-price-${t}`).value); });
-  rsLines('rs-cmp-result', window.FuelCompareText.simulate(c, prices));
+  return prices;
 }
-RS_TYPES.forEach((t) => $(`rs-price-${t}`).addEventListener('input', rsPriceCheck));
+
+/** Barras do custo por km nos preços da tela. */
+function rsCostBars(c, prices) {
+  const box = $('rs-cmp-bars');
+  box.replaceChildren(...window.FuelCompareText.costBars(c, prices).map((r) => {
+    const row = document.createElement('div');
+    row.className = 'rs-bar-row' + (r.best ? ' best' : '');
+    const lab = document.createElement('span');
+    lab.className = 'rs-bar-label';
+    lab.textContent = r.name;
+    const track = document.createElement('span');
+    track.className = 'rs-bar-track';
+    const bar = document.createElement('span');
+    bar.className = 'rs-bar rs-' + r.type;
+    bar.style.width = `${r.widthPct}%`;
+    track.appendChild(bar);
+    const val = document.createElement('b');
+    val.textContent = r.value;
+    row.append(lab, track, val);
+    return row;
+  }));
+}
+
+/** Preços do posto: qual sai mais barato por km com o consumo medido (texto e barras). */
+function rsPriceCheck() {
+  const c = rsData && rsData.comparison;
+  if (!c) { $('rs-cmp-result').replaceChildren(); $('rs-cmp-bars').replaceChildren(); return; }
+  const prices = rsTypedPrices();
+  rsLines('rs-cmp-result', window.FuelCompareText.simulate(c, prices));
+  rsCostBars(c, prices);
+}
+RS_TYPES.forEach((t) => $(`rs-price-${t}`).addEventListener('input', () => { rsPriceDirty = true; rsPriceCheck(); }));
+$('rs-price-save').addEventListener('click', () => {
+  const c = rsData && rsData.comparison;
+  if (!c) { toast('O comparativo ainda não tem dados.', true); return; }
+  const saved = window.FuelCompareText.savePrices(c, rsTypedPrices());
+  if (!Object.keys(saved).length) { toast('Digite ao menos um preço.', true); return; }
+  try { localStorage.setItem(window.FuelCompareText.PRICE_KEY, JSON.stringify(saved)); } catch (e) { toast('Não foi possível salvar os preços.', true); return; }
+  rsPriceDirty = false;
+  rsFillPrices(c);
+  rsPriceCheck();
+  toast('Preços salvos');
+});

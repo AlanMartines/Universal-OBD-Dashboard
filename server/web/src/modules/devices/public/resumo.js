@@ -12,19 +12,72 @@
   var inputs = Array.prototype.slice.call(box.querySelectorAll('input[data-fuel]'));
   var out = document.getElementById('summary-price-result');
 
-  function check() {
-    if (!data.comparison || !window.FuelCompareText || !out) return;
+  var T = window.FuelCompareText;
+  var bars = document.getElementById('summary-cost-bars');
+  var source = document.getElementById('summary-price-source');
+  var save = document.getElementById('summary-price-save');
+
+  function typed() {
     var prices = {};
     inputs.forEach(function (i) { prices[i.dataset.fuel] = parseFloat(i.value); });
-    out.replaceChildren.apply(out, window.FuelCompareText.simulate(data.comparison, prices).map(function (t) {
+    return prices;
+  }
+  function saved() {
+    try { return JSON.parse(localStorage.getItem(T.PRICE_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  /** Preços: o salvo neste navegador, ou o do último abastecimento de cada combustível quando houver um mais novo. */
+  function fill() {
+    var picked = T.pickPrices(data.comparison, saved());
+    inputs.forEach(function (i) { var p = picked[i.dataset.fuel]; i.value = p && p.price != null ? p.price.toFixed(2) : ''; });
+    if (source) source.textContent = T.priceSource(picked);
+  }
+  function drawBars(prices) {
+    if (!bars) return;
+    bars.replaceChildren.apply(bars, T.costBars(data.comparison, prices).map(function (r) {
+      var row = document.createElement('div');
+      row.className = 'cost-bar-row' + (r.best ? ' best' : '');
+      var lab = document.createElement('span');
+      lab.className = 'small text-body-secondary';
+      lab.textContent = r.name;
+      var track = document.createElement('span');
+      track.className = 'cost-bar-track';
+      var bar = document.createElement('span');
+      bar.className = 'cost-bar cost-' + r.type;
+      bar.style.width = r.widthPct + '%';
+      track.appendChild(bar);
+      var val = document.createElement('b');
+      val.className = 'telemetry-value';
+      val.textContent = r.value;
+      row.append(lab, track, val);
+      return row;
+    }));
+  }
+  function check() {
+    if (!data.comparison || !T || !out) return;
+    var prices = typed();
+    out.replaceChildren.apply(out, T.simulate(data.comparison, prices).map(function (t) {
       var p = document.createElement('p');
       p.className = 'mb-1';
       p.textContent = t;
       return p;
     }));
+    drawBars(prices);
   }
-  inputs.forEach(function (i) { i.addEventListener('input', check); });
-  check();
+  if (data.comparison && T) {
+    fill();
+    inputs.forEach(function (i) { i.addEventListener('input', check); });
+    if (save) {
+      save.addEventListener('click', function () {
+        var s = T.savePrices(data.comparison, typed());
+        if (!Object.keys(s).length) { if (source) source.textContent = 'Digite ao menos um preço.'; return; }
+        try { localStorage.setItem(T.PRICE_KEY, JSON.stringify(s)); } catch (e) { if (source) source.textContent = 'Não foi possível salvar os preços.'; return; }
+        fill();
+        check();
+        if (source) source.textContent = 'Preços salvos. ' + source.textContent;
+      });
+    }
+    check();
+  }
 
   var canvas = document.getElementById('summary-chart');
   if (!canvas || !window.Chart || !data.chart.length) return;

@@ -236,6 +236,16 @@ td .route-event { margin-left: 0; }
 .fuel-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); height: 100%; }
 .fuel-stat strong { font-size: 1.25rem; }
 .fuel-stat strong small { font-size: 0.8rem; color: var(--bs-secondary-color); }
+/* Custo por km nos preços do posto (comparativo de combustíveis) */
+.cost-bars { display: grid; gap: 6px; max-width: 720px; }
+.cost-bar-row { display: grid; grid-template-columns: 10.5em 1fr 7em; align-items: center; gap: 8px; }
+.cost-bar-track { background: var(--bs-tertiary-bg); border-radius: 6px; height: 12px; overflow: hidden; }
+.cost-bar { display: block; height: 100%; border-radius: 6px; background: var(--app-brand); }
+.cost-ethanol { background: var(--bs-warning); }
+.cost-gasoline_premium { opacity: 0.7; }
+.cost-bar-row b { text-align: right; white-space: nowrap; font-family: var(--app-font-num); font-variant-numeric: tabular-nums; }
+.cost-bar-row.best b { color: var(--bs-success); }
+.cost-bars:empty { display: none; }
 .fuel-removed td { opacity: .6; text-decoration: line-through; }
 .fuel-removed .badge { text-decoration: none; display: inline-block; }
 

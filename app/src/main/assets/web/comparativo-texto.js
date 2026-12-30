@@ -104,5 +104,66 @@
     });
   }
 
-  root.FuelCompareText = { NAMES: NAMES, TYPES: TYPES, basis: basis, rows: rows, simulate: simulate, notes: notes, tanks: tanks };
+
+  /** Chave do localStorage com os preços salvos (a mesma no app e no painel; no app entra no backup). */
+  var PRICE_KEY = 'resumo.precos';
+  function lastPrice(c, t) { var v = c.fuels[t].lastPricePerL; return v != null ? v : null; }
+
+  /**
+   * Preço de cada combustível para a conta: o salvo vale enquanto não houver abastecimento novo daquele combustível
+   * (o salvo guarda o preço do último abastecimento de quando foi salvo); depois, vale o preço do abastecimento novo.
+   * saved: {tipo: {price, base}}. Devolve {tipo: {price, source}}, com source 'saved', 'refuel' ou null.
+   */
+  function pickPrices(c, saved) {
+    var out = {};
+    TYPES.forEach(function (t) {
+      var last = lastPrice(c, t);
+      var s = saved && saved[t];
+      if (s && s.price > 0 && (s.base != null ? s.base : null) === last) out[t] = { price: s.price, source: 'saved' };
+      else if (last != null) out[t] = { price: last, source: 'refuel' };
+      else out[t] = { price: null, source: null };
+    });
+    return out;
+  }
+
+  /** O que guardar ao salvar: o preço digitado e o do último abastecimento daquele combustível, como base. */
+  function savePrices(c, prices) {
+    var out = {};
+    TYPES.forEach(function (t) {
+      if (prices[t] > 0) out[t] = { price: Math.round(prices[t] * 100) / 100, base: lastPrice(c, t) };
+    });
+    return out;
+  }
+
+  /** De onde veio cada preço, numa frase. */
+  function priceSource(picked) {
+    var saved = [], refuel = [];
+    TYPES.forEach(function (t) {
+      if (picked[t].source === 'saved') saved.push(NAMES[t].toLowerCase());
+      if (picked[t].source === 'refuel') refuel.push(NAMES[t].toLowerCase());
+    });
+    var out = [];
+    if (refuel.length) out.push('Do último abastecimento: ' + refuel.join(', ') + '.');
+    if (saved.length) out.push('Salvos por você: ' + saved.join(', ') + ' (um abastecimento novo do combustível troca pelo preço dele).');
+    return out.join(' ');
+  }
+
+  /** Barras do custo por km nos preços da tela: a menor é a mais barata; largura em % da mais cara. */
+  function costBars(c, prices) {
+    var rows = TYPES.filter(function (t) { return c.fuels[t].kmPerL > 0 && prices[t] > 0; })
+      .map(function (t) { return { type: t, name: NAMES[t], perKm: prices[t] / c.fuels[t].kmPerL }; })
+      .sort(function (a, b) { return a.perKm - b.perKm; });
+    var max = rows.reduce(function (m, r) { return Math.max(m, r.perKm); }, 0);
+    rows.forEach(function (r, i) {
+      r.widthPct = max > 0 ? Math.max(4, Math.round((r.perKm / max) * 100)) : 0;
+      r.value = brl(r.perKm) + '/km';
+      r.best = i === 0 && rows.length > 1;
+    });
+    return rows;
+  }
+
+  root.FuelCompareText = {
+    NAMES: NAMES, TYPES: TYPES, PRICE_KEY: PRICE_KEY, basis: basis, rows: rows, simulate: simulate, notes: notes, tanks: tanks,
+    pickPrices: pickPrices, savePrices: savePrices, priceSource: priceSource, costBars: costBars,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
