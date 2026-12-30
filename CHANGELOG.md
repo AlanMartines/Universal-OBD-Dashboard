@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.146] - 2026-12-30
+
 ### Adicionado
 - **Comparativo de combustíveis, preços do posto:** botão "Salvar preços" e barras do custo por km nesses preços, no app e no painel. Os campos vêm com o preço do último abastecimento de cada combustível; o preço salvo vale até um abastecimento novo daquele combustível, que passa a valer no lugar. No app os preços salvos entram no backup; no painel ficam no navegador.
 
