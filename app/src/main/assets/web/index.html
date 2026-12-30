@@ -20,7 +20,11 @@
         <span id="can-pill" class="pill" hidden>CAN</span>
       </div>
     </div>
-    <button id="toggle" class="btn btn-primary">Iniciar</button>
+    <div class="topbar-actions">
+      <!-- "Ir para…" (app-goto.js): procura entre as telas, as seções dos Ajustes e as ações marcadas com data-cmd -->
+      <button id="goto-open" class="btn topbar-search" type="button" aria-label="Ir para…" aria-haspopup="dialog" aria-keyshortcuts="Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      <button id="toggle" class="btn btn-primary" data-cmd="Iniciar ou parar a captura">Iniciar</button>
+    </div>
   </header>
 
 
@@ -36,6 +40,9 @@
       </div>
     </section>
     <div id="notices">
+      <!-- Avisos numa faixa de 1 linha ("N avisos ›"); tocar abre a lista (app-painel.js) -->
+      <button id="notices-strip" class="notices-strip" type="button" aria-expanded="false" aria-controls="notices-list" hidden><span id="notices-strip-n" class="notices-n"></span><span id="notices-strip-text" class="notices-text"></span><span class="notices-go" aria-hidden="true">›</span></button>
+      <div id="notices-list" class="notices-list">
       <div id="mt-aviso" class="card notice mt-aviso" role="status" hidden>
         <div class="row-between"><b id="mt-aviso-titulo"></b><button id="mt-aviso-fechar" class="btn btn-small" type="button" aria-label="Fechar aviso">✕</button></div>
         <p id="mt-aviso-texto" class="small"></p>
@@ -52,12 +59,22 @@
         <p class="small">Quando a captura começa sozinha (Bluetooth do carro ou Android Auto), o Android só mantém o GPS com a localização liberada "o tempo todo".</p>
         <button id="bgloc-fix" class="btn btn-small btn-primary">Permitir o tempo todo</button>
       </div>
+      </div>
     </div>
 
     <!-- ===================== PAINEL (temas Minimal, Cápsula, HUD — dash.js) ===================== -->
     <section id="tab-dash" class="tab-page active">
       <div id="dash-host" aria-label="Painel de instrumentos"></div>
     </section>
+
+    <!-- ===================== DIAGNÓSTICO: Detalhes, Sensores e Falhas como abas internas =====================
+         Os três botões continuam sendo .tab (data-tab panel, sensors e faults), então os atalhos de antes
+         (data-goto, "Ver na aba Falhas", testes) seguem funcionando; o "Mais" tem só "Diagnóstico" (app-core.js). -->
+    <nav id="diag-bar" class="diag-bar" aria-label="Diagnóstico" hidden>
+      <button class="tab diag-tab" data-tab="panel" type="button" aria-label="Detalhes"><span>Detalhes</span></button>
+      <button class="tab diag-tab" data-tab="sensors" type="button" aria-label="Sensores"><span>Sensores</span></button>
+      <button class="tab diag-tab" data-tab="faults" type="button" aria-label="Falhas"><span>Falhas</span></button>
+    </nav>
 
     <!-- ===================== DETALHES ===================== -->
     <section id="tab-panel" class="tab-page split">
@@ -120,7 +137,7 @@
         </div>
         <div class="small muted" id="pc-range-basis"></div>
         <div class="kv small" id="pc-stats"></div>
-        <p class="small muted pc-note">Consumo estimado pelo motor (MAP e rotação), calibrado com os seus abastecimentos. Km/l e médias só aparecem com dados suficientes.</p>
+        <p class="small muted pc-note" data-more="Como é calculado">Consumo estimado pelo motor (MAP e rotação), calibrado com os seus abastecimentos. Km/l e médias só aparecem com dados suficientes.</p>
       </div>
       <div class="card">
         <div class="row-between"><span class="label">Falhas (DTC)</span><span id="mil" class="pill">MIL --</span></div>
@@ -132,10 +149,10 @@
 
     <!-- ===================== RESUMO ===================== -->
     <section id="tab-summary" class="tab-page split">
-      <div class="tiles span">
-        <div class="card tile"><span class="label">7 dias</span><b id="rs-week-km">--</b><small id="rs-week-sub">&nbsp;</small></div>
-        <div class="card tile"><span class="label">No mês</span><b id="rs-month-km">--</b><small id="rs-month-sub">&nbsp;</small></div>
-        <div class="card tile"><span class="label">Por dia</span><b id="rs-day-km">--</b><small>média de 30 dias</small></div>
+      <!-- Uso: um período só (7 dias | Mês | Tudo) e uma faixa de números -->
+      <div class="card span rs-usage-card">
+        <div class="row-between"><span class="label">Uso</span><div id="rs-period"></div></div>
+        <div id="rs-usage" class="rs-strip"></div>
       </div>
       <!-- Em pares (tablet e celular deitado): os dois cards de cada linha ficam com a mesma altura -->
       <div class="card">
@@ -158,56 +175,78 @@
           <div class="pc-cell"><span class="label">Gasolina comum</span><b id="rs-cmp-gasoline">--</b><small id="rs-cmp-gasoline-sub">&nbsp;</small></div>
           <div class="pc-cell"><span class="label">Gasolina aditivada</span><b id="rs-cmp-gasoline_premium">--</b><small id="rs-cmp-gasoline_premium-sub">&nbsp;</small></div>
         </div>
-        <div class="row">
-          <label class="grow">Etanol no posto (R$/L) <input id="rs-price-ethanol" type="number" min="0" step="0.01" inputmode="decimal"></label>
-          <label class="grow">Gasolina comum no posto (R$/L) <input id="rs-price-gasoline" type="number" min="0" step="0.01" inputmode="decimal"></label>
-          <label class="grow">Gasolina aditivada no posto (R$/L) <input id="rs-price-gasoline_premium" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <div class="rs-price-row">
+          <span class="label sub">Preços</span>
+          <p id="rs-price-line" class="rs-price-line"></p>
         </div>
-        <div class="row">
-          <button id="rs-price-save" class="btn btn-small btn-primary" type="button">Salvar preços</button>
-        </div>
-        <p id="rs-price-source" class="small muted"></p>
+        <details class="more form" id="rs-price-edit">
+          <summary>Editar preços <span class="more-state"></span></summary>
+          <div class="row">
+            <label class="grow">Etanol no posto (R$/L) <input id="rs-price-ethanol" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label class="grow">Gasolina comum no posto (R$/L) <input id="rs-price-gasoline" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label class="grow">Gasolina aditivada no posto (R$/L) <input id="rs-price-gasoline_premium" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          </div>
+          <div class="row">
+            <button id="rs-price-save" class="btn btn-small btn-primary" type="button">Salvar preços</button>
+          </div>
+          <p id="rs-price-source" class="small muted"></p>
+        </details>
         <span class="label sub">Custo por km nesses preços</span>
         <div id="rs-cmp-bars" class="rs-cost-bars"></div>
         <div id="rs-cmp-result" class="small" aria-live="polite"></div>
-        <div id="rs-cmp-notes" class="small muted"></div>
         <details class="small">
           <summary>Tanques usados</summary>
           <div id="rs-cmp-tanks" class="list"></div>
         </details>
-        <p class="small muted card-foot">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, troca de combustível). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
+        <details class="more" id="rs-cmp-how">
+          <summary>Como é calculado <span class="more-state"></span></summary>
+          <div id="rs-cmp-notes" class="small muted"></div>
+          <p class="small muted">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, mistura). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
+        </details>
       </div>
-      <div class="card">
-        <span class="label">Uso</span>
-        <div id="rs-usage" class="list small"></div>
-      </div>
-      <div class="card">
+      <div class="card span">
         <span class="label">Consumo de cada tanque</span>
         <div id="rs-chart" class="rs-chart"></div>
-        <p class="small muted"><span class="rs-dot rs-gasoline"></span> Gasolina <span class="rs-dot rs-ethanol"></span> Etanol</p>
+        <p class="small muted"><span class="rs-dot rs-gasoline"></span> Gasolina comum ou aditivada <span class="rs-dot rs-ethanol"></span> Etanol</p>
+      </div>
+      <!-- Desempenho (arrancadas, retomadas e frenagem), vindo dos Ajustes: são números medidos, não um ajuste -->
+      <div class="card span" id="timers-card">
+        <span class="label">Desempenho</span>
+        <div id="timer-list"></div>
+        <p class="muted small" data-more="Como é medido">Os tempos são medidos sozinhos durante a captura: arrancadas, retomadas e a frenagem de 100 a 0 km/h (tempo e distância). Usa a velocidade da rede CAN quando ela chega (mais rápida que a do OBD) e o sensor de movimento para acertar a saída e a parada. Só valem corridas limpas: sem falha de leitura, sem troca de fonte no meio e em lugar quase plano. São aproximados. Acelere e freie forte só onde for seguro e permitido.</p>
+        <div class="row"><button id="timer-clear" class="btn">Zerar tempos</button></div>
       </div>
     </section>
 
     <!-- ===================== SENSORES ===================== -->
     <section id="tab-sensors" class="tab-page">
-      <div id="esp-card" class="card esp-card" hidden>
-        <div class="esp-head"><span class="label">Escuta CAN (ESP32)</span><span id="esp-pill" class="pill"></span></div>
-        <div class="kv" id="esp-kv"></div>
-        <p id="esp-note" class="small muted" hidden></p>
-      </div>
-      <div id="cross-card" class="card esp-card" hidden>
-        <div class="esp-head"><span class="label">Fontes cruzadas</span><span id="cross-pill" class="pill"></span></div>
-        <div id="cross-values" class="list small"></div>
-      </div>
-      <div id="adapter-card" class="card esp-card" hidden>
-        <div class="esp-head"><span class="label">Adaptador (ESP32) e app</span><span id="adapter-pill" class="pill"></span></div>
-        <p class="small muted">Última falha do adaptador</p>
-        <p id="adapter-fault" class="small"></p>
-        <p class="small muted">Fechamentos do app pelo Android</p>
-        <div id="adapter-exits" class="list small"></div>
+      <!-- Valores ao vivo primeiro, com filtro por fonte e "Só com leitura"; o estado das fontes fica recolhido (app-painel.js) -->
+      <div class="sens-filters">
+        <div id="sens-filter"></div>
+        <button id="sens-live" class="chip" type="button" aria-pressed="false">Só com leitura</button>
       </div>
       <div id="sensor-grid" class="sensor-grid"></div>
+      <p id="sens-empty" class="muted small" hidden>Nenhum sensor com leitura neste filtro agora.</p>
       <p id="disabled-pids" class="muted small"></p>
+      <details class="more" id="sens-state" hidden>
+        <summary>Estado das fontes <span class="more-state"></span></summary>
+        <div id="esp-card" class="card esp-card" hidden>
+          <div class="esp-head"><span class="label">Escuta CAN (ESP32)</span><span id="esp-pill" class="pill"></span></div>
+          <div class="kv" id="esp-kv"></div>
+          <p id="esp-note" class="small muted" hidden></p>
+        </div>
+        <div id="cross-card" class="card esp-card" hidden>
+          <div class="esp-head"><span class="label">Fontes cruzadas</span><span id="cross-pill" class="pill"></span></div>
+          <div id="cross-values" class="list small"></div>
+        </div>
+        <div id="adapter-card" class="card esp-card" hidden>
+          <div class="esp-head"><span class="label">Adaptador (ESP32) e app</span><span id="adapter-pill" class="pill"></span></div>
+          <p class="small muted">Última falha do adaptador</p>
+          <p id="adapter-fault" class="small"></p>
+          <p class="small muted">Fechamentos do app pelo Android</p>
+          <div id="adapter-exits" class="list small"></div>
+        </div>
+      </details>
     </section>
 
     <!-- ===================== HISTÓRICO ===================== -->
@@ -234,17 +273,18 @@
           <label class="grow">Preço por litro (R$) <input id="fu-ppl" type="number" min="0" step="0.001" inputmode="decimal" placeholder="6,49"></label>
         </div>
         <p class="muted small">Preencha dois entre litros, valor pago e preço por litro: o terceiro é calculado. Os dois últimos que você digitar mandam.</p>
-        <label>Combustível
-          <select id="fu-type">
-            <option value="gasoline">Gasolina</option><option value="gasoline_premium">Gasolina aditivada / premium</option>
-            <option value="ethanol">Etanol</option><option value="mix">Mistura (gasolina + etanol)</option>
-          </select>
-        </label>
+        <fieldset class="seg seg-wrap fu-type" id="fu-type">
+          <legend>Combustível</legend>
+          <label><input type="radio" name="fu-type" value="gasoline" checked><span>Gasolina comum</span></label>
+          <label><input type="radio" name="fu-type" value="gasoline_premium"><span>Gasolina aditivada</span></label>
+          <label><input type="radio" name="fu-type" value="ethanol"><span>Etanol</span></label>
+          <label><input type="radio" name="fu-type" value="mix"><span>Mistura</span></label>
+        </fieldset>
         <label id="fu-eth-wrap" hidden>% de etanol no que foi colocado <input id="fu-eth" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
-        <fieldset class="fu-fill" id="fu-fill">
-          <legend>Completou o tanque?</legend>
-          <label class="check"><input type="radio" name="fu-fill" id="fu-fill-full" value="full"> Sim, tanque cheio (a bomba desarmou)</label>
-          <label class="check"><input type="radio" name="fu-fill" id="fu-fill-partial" value="partial"> Não, abastecimento parcial</label>
+        <fieldset class="seg" id="fu-fill">
+          <legend>Completou o tanque? Cheio é quando a bomba desarmou.</legend>
+          <label><input type="radio" name="fu-fill" id="fu-fill-full" value="full"><span>Cheio</span></label>
+          <label><input type="radio" name="fu-fill" id="fu-fill-partial" value="partial"><span>Parcial</span></label>
         </fieldset>
         <label>Posto / observação <input id="fu-station" type="text" placeholder="Auto Posto ..., cidade"></label>
         <div class="row">
@@ -259,36 +299,43 @@
       <h2>Consumo medido</h2>
       <div id="fu-intervals" class="list"></div>
 
-      <div class="card form" id="fu-calibration">
-        <span class="label">Calibração do consumo: gasolina</span>
-        <p id="fu-cal-text" class="small"></p>
-        <div class="row">
-          <button id="fu-cal-apply" class="btn btn-primary" hidden>Aplicar correção</button>
-          <button id="fu-cal-reset" class="btn" hidden>Voltar ao padrão do perfil</button>
-        </div>
-        <p class="muted small">Compara os litros de cada intervalo entre tanques cheios com o que o app estimou. Intervalos com diferença acima de 25% (tanque não completado, % de etanol errado) ficam de fora. A correção vale para as próximas leituras; os intervalos seguintes servem para conferir. Cada combustível tem a sua: aqui entram os intervalos com menos da metade do tanque vindo da bomba de etanol.</p>
-      </div>
-
-      <div class="card form" id="fu-ethanol-hint" hidden>
-        <span class="label">Etanol no tanque: pista da central</span>
-        <p id="fu-hint-text" class="small"></p>
-        <div class="row"><button id="fu-hint-apply" class="btn btn-primary" hidden>Usar no tanque</button></div>
-        <p class="muted small">A central não informa o % de etanol. Nos primeiros minutos depois de abastecer, enquanto ela aprende o combustível novo, a correção da mistura salta; comparando o salto com o esperado pelo que foi informado, dá uma estimativa. É uma pista: confirme pelo que foi colocado.</p>
-      </div>
-
-      <div class="card form" id="fu-calibration-e" hidden>
-        <span class="label">Calibração do consumo: etanol</span>
-        <p id="fu-cal-text-e" class="small"></p>
-        <div class="row">
-          <button id="fu-cal-apply-e" class="btn btn-primary" hidden>Aplicar correção</button>
-          <button id="fu-cal-reset-e" class="btn" hidden>Voltar a seguir a gasolina</button>
-        </div>
-        <p class="muted small">Intervalos com metade ou mais do tanque vindo da bomba de etanol. Enquanto não houver correção própria, o etanol usa a da gasolina.</p>
+      <!-- Calibração do consumo: gasolina e etanol num card só, recolhido (abre sozinho com sugestão ou pista) -->
+      <div class="card form" id="fu-cal-card">
+        <details class="more" id="fu-cal-more">
+          <summary>Calibração do consumo <span class="more-state"></span></summary>
+          <fieldset class="seg" id="fu-cal-fuel">
+            <legend>Combustível</legend>
+            <label><input type="radio" name="fu-cal-fuel" id="fu-cal-fuel-g" value="" checked><span>Gasolina</span></label>
+            <label><input type="radio" name="fu-cal-fuel" id="fu-cal-fuel-e" value="-e"><span>Etanol</span></label>
+          </fieldset>
+          <div id="fu-calibration">
+            <p id="fu-cal-text" class="small"></p>
+            <div class="row">
+              <button id="fu-cal-apply" class="btn btn-primary" hidden>Aplicar correção</button>
+              <button id="fu-cal-reset" class="btn" hidden>Voltar ao padrão do perfil</button>
+            </div>
+            <p data-more="Como é calculado" class="muted small">Compara os litros de cada intervalo entre tanques cheios com o que o app estimou. Intervalos com diferença acima de 25% (tanque não completado, % de etanol errado) ficam de fora. A correção vale para as próximas leituras; os intervalos seguintes servem para conferir. Cada combustível tem a sua: aqui entram os intervalos com menos da metade do tanque vindo da bomba de etanol.</p>
+          </div>
+          <div id="fu-calibration-e" hidden>
+            <p id="fu-cal-text-e" class="small"></p>
+            <div class="row">
+              <button id="fu-cal-apply-e" class="btn btn-primary" hidden>Aplicar correção</button>
+              <button id="fu-cal-reset-e" class="btn" hidden>Voltar a seguir a gasolina</button>
+            </div>
+            <p class="muted small">Intervalos com metade ou mais do tanque vindo da bomba de etanol. Enquanto não houver correção própria, o etanol usa a da gasolina.</p>
+          </div>
+          <div id="fu-ethanol-hint" class="fu-hint" hidden>
+            <span class="label sub">Etanol no tanque: pista da central</span>
+            <p id="fu-hint-text" class="small"></p>
+            <div class="row"><button id="fu-hint-apply" class="btn btn-primary" hidden>Usar no tanque</button></div>
+            <p data-more="Como é calculado" class="muted small">A central não informa o % de etanol. Nos primeiros minutos depois de abastecer, enquanto ela aprende o combustível novo, a correção da mistura salta; comparando o salto com o esperado pelo que foi informado, dá uma estimativa. É uma pista: confirme pelo que foi colocado.</p>
+          </div>
+        </details>
       </div>
 
       <div class="row-between history-head">
         <h2>Abastecimentos</h2>
-        <button id="fu-export" class="btn btn-small">Exportar (.csv)</button>
+        <button id="fu-csv-menu" class="btn btn-small" type="button" aria-haspopup="dialog">CSV ▾</button>
       </div>
       <div class="row-between fu-sync">
         <span id="fu-sync-status" class="small muted"></span>
@@ -296,8 +343,10 @@
       </div>
       <div id="fu-list" class="list"></div>
 
-      <div class="card form">
-        <span class="label">Importar CSV (mesmo formato do exportado)</span>
+      <!-- Importar CSV: abre na folha pelo menu "CSV ▾" (o formulário volta para cá ao fechar) -->
+      <div id="fu-import-home" hidden>
+      <div class="form fu-import" id="fu-import-box">
+        <p class="small muted">Mesmo formato do exportado.</p>
         <button id="fu-pick" class="btn">Escolher arquivo (.csv)</button>
         <label>Conteúdo (do arquivo ou colado)
           <textarea id="fu-csv" rows="4" placeholder="data_hora,hodometro_km,litros,valor_total,preco_litro,combustivel,etanol_pct,tanque_cheio,posto,observacao"></textarea>
@@ -307,29 +356,50 @@
         <p id="fu-import-result" class="small"></p>
       </div>
       </div>
+      </div>
     </section>
 
     <section id="tab-maint" class="tab-page split">
-      <div class="tiles span">
-        <div class="card tile"><span class="label">Hodômetro</span><b id="mt-km">--</b><small>km (Total do app)</small></div>
-        <div class="card tile"><span class="label">Vencidos</span><b id="mt-due">0</b><small>itens</small></div>
-        <div class="card tile"><span class="label">Perto de vencer</span><b id="mt-soon">0</b><small>itens</small></div>
+      <!-- Hodômetro e filtro (Vencidos · Perto · Todos) no lugar dos três blocos; o filtro vale para itens e documentos -->
+      <div class="span mt-top">
+        <p class="small muted mt-odo">Hodômetro: <b id="mt-km" class="num">--</b> km (Total do app)</p>
+        <div id="mt-filter"></div>
       </div>
 
       <div class="card span health-card" id="hl-card">
-        <div class="esp-head"><span class="label">Saúde do carro</span><span id="hl-pill" class="pill"></span></div>
-        <p class="small muted" id="hl-note">Pré-diagnóstico com o que o app já lê. Um sinal só vira aviso depois de se repetir em várias viagens; sugere verificar, não é diagnóstico.</p>
+        <div class="esp-head">
+          <span class="label">Saúde do carro</span>
+          <span class="hl-side"><span id="hl-pill" class="pill"></span>
+            <button id="hl-more" class="btn btn-small btn-kebab" type="button" aria-label="Mais ações da saúde do carro" aria-haspopup="dialog">⋯</button></span>
+        </div>
+        <p class="small muted" id="hl-note">Pré-diagnóstico com o que o app já lê. Um sinal só vira aviso depois de se repetir em várias viagens; sugere verificar, não é diagnóstico. As partes em Atenção ou Verificar abrem sozinhas.</p>
         <div id="hl-list" class="health-list"></div>
         <div class="row">
-          <button id="hl-share" class="btn btn-small">Enviar resumo ao mecânico</button>
+          <button id="hl-share" data-cmd="Enviar resumo ao mecânico" class="btn btn-small">Enviar resumo ao mecânico</button>
           <button id="hl-ask" class="btn btn-small" hidden>Perguntar à IA</button>
-          <button id="hl-reset" class="btn btn-small">Recomeçar tudo (depois de um conserto)</button>
         </div>
       </div>
 
-      <div class="col col-sticky">
-      <div class="card form" id="mt-rec-form" hidden>
-        <span class="label">Registrar serviço feito</span>
+      <div class="col">
+      <div class="row-between history-head">
+        <h2>Itens</h2>
+        <button id="mt-new" data-cmd="Novo item de manutenção" class="btn btn-small btn-primary" type="button" aria-haspopup="dialog">+ Novo item</button>
+      </div>
+      <div id="mt-list" class="list"></div>
+      </div>
+
+      <div class="col">
+      <div class="row-between history-head">
+        <h2>Documentos</h2>
+        <button id="doc-new" data-cmd="Novo documento" class="btn btn-small btn-primary" type="button" aria-haspopup="dialog">+ Novo documento</button>
+      </div>
+      <div id="doc-list" class="list"></div>
+      </div>
+
+      <!-- Formulários sob demanda: abrem na folha (Novo item, Editar, Feito, Novo documento, Renovado) e voltam para cá ao fechar -->
+      <div id="mt-forms-home" hidden>
+      <div class="card form" id="mt-rec-form">
+        <span class="label" hidden>Registrar serviço feito</span>
         <b id="mt-rec-name"></b>
         <div class="row">
           <label class="grow">Data <input id="mt-rec-when" type="date"></label>
@@ -338,13 +408,17 @@
         <span class="label sub">Próxima troca (o que o mecânico passou)</span>
         <div class="row">
           <label class="grow">Daqui a (km) <input id="mt-rec-in-km" type="number" min="0" step="100" inputmode="numeric" placeholder="7000"></label>
-          <label class="grow">No km <input id="mt-rec-next-km" type="number" min="0" step="1" inputmode="numeric" placeholder="190000"></label>
-        </div>
-        <div class="row">
           <label class="grow">Daqui a (meses) <input id="mt-rec-in-months" type="number" min="0" max="240" step="1" inputmode="numeric" placeholder="opcional"></label>
-          <label class="grow">Na data <input id="mt-rec-next-date" type="date"></label>
         </div>
-        <fieldset class="fu-fill" id="mt-rec-oil" hidden>
+        <p class="mt-next-result small" id="mt-rec-next-result" aria-live="polite"></p>
+        <details class="more" id="mt-rec-next-exact">
+          <summary>No km ou na data exata <span class="more-state"></span></summary>
+          <div class="row">
+            <label class="grow">No km <input id="mt-rec-next-km" type="number" min="0" step="1" inputmode="numeric" placeholder="190000"></label>
+            <label class="grow">Na data <input id="mt-rec-next-date" type="date"></label>
+          </div>
+        </details>
+        <fieldset class="mt-oil-set" id="mt-rec-oil" hidden>
           <legend>Óleo colocado</legend>
           <div class="row">
             <label class="grow">Viscosidade <select id="mt-rec-oil-visc"></select></label>
@@ -355,8 +429,11 @@
         </fieldset>
         <div id="mt-rec-also" hidden>
           <label>Também feito nesta vez <select id="mt-rec-also-list" class="mt-multi" multiple size="5"></select></label>
-          <p class="small muted mt-sel-resumo" id="mt-rec-also-resumo"></p>
-          <p class="small muted">Os escolhidos ficam com a mesma data, o mesmo km e a mesma observação; a próxima troca de cada um sai do intervalo dele. O custo vai só no item principal: anote o total do serviço, se quiser.</p>
+          <div class="chips" id="mt-rec-also-list-chips" aria-live="polite"></div>
+          <details class="more">
+            <summary>Como funciona <span class="more-state"></span></summary>
+            <p class="small muted">Os escolhidos ficam com a mesma data, o mesmo km e a mesma observação; a próxima troca de cada um sai do intervalo dele. O custo vai só no item principal: anote o total do serviço, se quiser.</p>
+          </details>
         </div>
         <div class="row">
           <label class="grow">Custo (R$) <input id="mt-rec-cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -368,11 +445,11 @@
         </div>
       </div>
 
-      <div class="card form">
-        <span class="label" id="mt-form-title">Novo item de manutenção</span>
+      <div class="card form" id="mt-form">
+        <span class="label" id="mt-form-title" hidden>Novo item de manutenção</span>
         <div id="mt-pick">
           <label><span id="mt-sel-label">Itens feitos (um ou mais)</span> <select id="mt-sel" class="mt-multi" multiple size="6"></select></label>
-          <p class="small muted mt-sel-resumo" id="mt-sel-resumo"></p>
+          <div class="chips" id="mt-sel-chips" aria-live="polite"></div>
         </div>
         <p class="small muted" id="mt-multi-hint" hidden>Com mais de um item escolhido, todos ficam com a mesma última vez, e a próxima troca de cada um sai do intervalo do manual; o custo fica no primeiro item. Dá para ajustar um por um depois, em Editar.</p>
         <p class="small muted" id="mt-edit-hint" hidden>Os itens escolhidos além deste viram itens novos, com a mesma última vez deste; a próxima troca de cada um sai do intervalo do manual.</p>
@@ -386,15 +463,19 @@
         <span class="label sub">Próxima troca (o que o mecânico passou)</span>
         <div class="row">
           <label class="grow">Daqui a (km) <input id="mt-in-km" type="number" min="0" step="100" inputmode="numeric" placeholder="7000"></label>
-          <label class="grow">No km <input id="mt-next-km" type="number" min="0" step="1" inputmode="numeric" placeholder="190000"></label>
-        </div>
-        <div class="row">
           <label class="grow">Daqui a (meses) <input id="mt-in-months" type="number" min="0" max="240" step="1" inputmode="numeric" placeholder="opcional"></label>
-          <label class="grow">Na data <input id="mt-next-date" type="date"></label>
         </div>
+        <p class="mt-next-result small" id="mt-next-result" aria-live="polite"></p>
+        <details class="more" id="mt-next-exact">
+          <summary>No km ou na data exata <span class="more-state"></span></summary>
+          <div class="row">
+            <label class="grow">No km <input id="mt-next-km" type="number" min="0" step="1" inputmode="numeric" placeholder="190000"></label>
+            <label class="grow">Na data <input id="mt-next-date" type="date"></label>
+          </div>
+        </details>
         </div>
-        <label class="check" id="mt-wear-wrap"><input id="mt-wear" type="checkbox"> Óleo do motor: vencer também pela vida do óleo pelo uso</label>
-        <fieldset class="fu-fill" id="mt-oil" hidden>
+        <label class="check" id="mt-wear-wrap" hidden><input id="mt-wear" type="checkbox"> Óleo do motor: vencer também pela vida do óleo pelo uso</label>
+        <fieldset class="mt-oil-set" id="mt-oil" hidden>
           <legend>Óleo do motor</legend>
           <div class="row">
             <label class="grow">Viscosidade do manual <select id="mt-oil-spec-visc"></select></label>
@@ -405,18 +486,24 @@
             <label class="grow">Base <select id="mt-oil-base"></select></label>
             <label class="grow">Classificação API <select id="mt-oil-api"></select></label>
           </div>
-          <p class="small muted">A troca vence pelo que chegar primeiro: o km e a data, a próxima troca que o mecânico passou ou a vida do óleo pelo uso (trajetos curtos, motor frio, marcha lenta e rotação alta gastam mais). O intervalo vale o menor entre o do manual e o da base do óleo: mineral 5.000 km ou 6 meses, semissintético 10.000 km ou 12 meses, sintético 15.000 km ou 12 meses (referência do mercado, não norma).</p>
+          <details class="more">
+            <summary>Como vence a troca do óleo <span class="more-state"></span></summary>
+            <p class="small muted">A troca vence pelo que chegar primeiro: o km e a data, a próxima troca que o mecânico passou ou a vida do óleo pelo uso (trajetos curtos, motor frio, marcha lenta e rotação alta gastam mais). O intervalo vale o menor entre o do manual e o da base do óleo: mineral 5.000 km ou 6 meses, semissintético 10.000 km ou 12 meses, sintético 15.000 km ou 12 meses (referência do mercado, não norma).</p>
+          </details>
         </fieldset>
         <label id="mt-notes-wrap">Observação <input id="mt-notes" type="text" maxlength="200" placeholder="Óleo 5W30, 2,7 L"></label>
         <div class="row">
           <button id="mt-save" class="btn btn-primary">Salvar item</button>
-          <button id="mt-cancel" class="btn" hidden>Cancelar edição</button>
+          <button id="mt-cancel" class="btn">Cancelar</button>
         </div>
-        <p class="small muted">O km da próxima troca é o principal; a data é opcional e só vale se for futura. Vence pelo que chegar primeiro. Os itens do manual só sugerem os valores: vale o que o mecânico passar. Avisa perto de vencer, e uma notificação por dia ao começar a captura.</p>
+        <details class="more">
+          <summary>Como funciona <span class="more-state"></span></summary>
+          <p class="small muted">O km da próxima troca é o principal; a data é opcional e só vale se for futura. Vence pelo que chegar primeiro. Os itens do manual só sugerem os valores: vale o que o mecânico passar. Avisa perto de vencer, e uma notificação por dia ao começar a captura.</p>
+        </details>
       </div>
 
-      <div class="card form" id="doc-rec-form" hidden>
-        <span class="label">Documento renovado</span>
+      <div class="card form" id="doc-rec-form">
+        <span class="label" hidden>Documento renovado</span>
         <b id="doc-rec-name"></b>
         <div class="row">
           <label class="grow">Renovado em <input id="doc-rec-when" type="date"></label>
@@ -432,8 +519,8 @@
         </div>
       </div>
 
-      <div class="card form">
-        <span class="label" id="doc-form-title">Novo documento</span>
+      <div class="card form" id="doc-form">
+        <span class="label" id="doc-form-title" hidden>Novo documento</span>
         <label>Documento <select id="doc-sel"></select></label>
         <label id="doc-name-wrap" hidden>Nome <input id="doc-name" type="text" maxlength="80" placeholder="Ex.: Vistoria do GNV"></label>
         <div class="row">
@@ -443,17 +530,13 @@
         <label>Observação <input id="doc-notes" type="text" maxlength="200" placeholder="Ex.: seguradora, corretor"></label>
         <div class="row">
           <button id="doc-save" class="btn btn-primary">Salvar documento</button>
-          <button id="doc-cancel" class="btn" hidden>Cancelar edição</button>
+          <button id="doc-cancel" class="btn">Cancelar</button>
         </div>
-        <p class="small muted">Vence só pela data. O app avisa 30 dias antes, como na manutenção. Na renovação, o novo vencimento vem sugerido pelo "renova a cada".</p>
+        <details class="more">
+          <summary>Como funciona <span class="more-state"></span></summary>
+          <p class="small muted">Vence só pela data. O app avisa 30 dias antes, como na manutenção. Na renovação, o novo vencimento vem sugerido pelo "renova a cada".</p>
+        </details>
       </div>
-      </div>
-
-      <div class="col">
-      <h2>Itens</h2>
-      <div id="mt-list" class="list"></div>
-      <h2>Documentos</h2>
-      <div id="doc-list" class="list"></div>
       </div>
     </section>
 
@@ -462,9 +545,8 @@
       <div class="row-between history-head">
         <h2>Viagens</h2>
         <div class="history-actions">
-          <button id="ask-ai" class="btn btn-small" hidden>Perguntar à IA</button>
-          <button id="export-history" class="btn btn-small">Exportar tudo (.zip)</button>
-          <button id="clear-history" class="btn btn-small btn-danger-outline">Apagar histórico</button>
+          <button id="ask-ai" data-cmd="Perguntar à IA sobre as viagens" class="btn btn-small" hidden>Perguntar à IA</button>
+          <button id="history-more" class="btn btn-small btn-kebab" type="button" aria-label="Mais ações do histórico" aria-haspopup="dialog">⋯</button>
         </div>
       </div>
       <p id="history-result" class="small muted"></p>
@@ -480,24 +562,26 @@
 
     <!-- ===================== FALHAS ===================== -->
     <section id="tab-faults" class="tab-page split">
+      <!-- Falhas numa lista única: as de agora (e a leitura avulsa) e as registradas com freeze frame, no mesmo cartão -->
       <div class="col">
-      <div class="card">
-        <div class="row-between"><span class="label">Falhas agora</span><span id="fault-mil" class="pill">MIL --</span></div>
-        <div class="row"><button id="fault-scan" class="btn btn-primary" disabled>Ler falhas agora</button></div>
+      <div class="card fault-card">
+        <div class="row-between"><span class="label">Falhas</span><span id="fault-mil" class="pill">MIL --</span></div>
+        <div class="row"><button id="fault-scan" class="btn btn-primary" data-cmd="Ler falhas agora" disabled>Ler falhas agora</button></div>
         <p id="fault-scan-hint" class="muted small"></p>
+        <div class="fault-sec"><span class="label">Agora</span></div>
         <div id="fault-scan-result" class="no-num list small" hidden></div>
         <div id="fault-now" class="no-num list muted small">Nenhuma falha lida ainda.</div>
+        <div class="fault-sec"><span class="label">Registradas (freeze frame)</span><span id="dtc-history-n" class="pill" hidden></span></div>
+        <div id="dtc-history" class="no-num list"></div>
         <p class="muted small">Durante a captura, a injeção é lida a cada 30 s. "Ler falhas agora" consulta na hora as confirmadas, pendentes e permanentes, inclusive sem captura, com a ignição ligada. O app só consulta: ele não apaga falhas. A descrição vem do perfil do veículo ou da norma SAE, e a análise com IA usa a sua conta configurada em Ajustes.</p>
       </div>
+      </div>
+      <div class="col">
       <div class="card">
         <div class="row-between"><span class="label">Monitores de prontidão</span><span id="monitors-pill" class="pill">--</span></div>
         <div id="monitors" class="monitors muted small">Aparecem depois da primeira leitura de diagnóstico (até 30 s após conectar).</div>
         <p class="muted small">Autodiagnósticos que a injeção roda sozinha ao dirigir. "Em teste" é normal depois de desligar a bateria ou apagar códigos; completam após alguns dias de uso.</p>
       </div>
-      </div>
-      <div class="col">
-      <h2>Falhas registradas (freeze frame)</h2>
-      <div id="dtc-history" class="no-num list"></div>
       </div>
     </section>
 
@@ -509,7 +593,7 @@
           <div class="card">
             <div class="row-between"><span class="label">Pronto para viajar</span><span id="ready-summary" class="pill"></span></div>
             <div id="readiness" class="readiness"></div>
-            <div class="row"><button id="welcome-open" class="btn btn-small" type="button">Rever o roteiro de primeiro uso</button></div>
+            <div class="row"><button id="welcome-open" data-cmd="Rever o roteiro de primeiro uso" class="btn btn-small" type="button">Rever o roteiro de primeiro uso</button></div>
           </div>
         </div>
         <div class="col">
@@ -522,6 +606,11 @@
           <button type="button" class="settings-item" data-sub="conexoes">
             <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
             <span class="si-text"><b>Conexões</b><small id="sum-conexoes" class="muted"></small></span>
+            <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="settings-item" data-sub="web">
+            <svg class="si-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg>
+            <span class="si-text"><b>Painel web e privacidade</b><small id="sum-web" class="muted"></small></span>
             <svg class="si-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button type="button" class="settings-item" data-sub="painel">
@@ -586,10 +675,10 @@
               <p class="muted small" id="profile-info"></p>
               <div class="row">
                 <button id="vehicle-save" class="btn">Salvar nome</button>
-                <button id="vehicle-new" class="btn">Novo veículo</button>
                 <button id="vehicle-delete" class="btn btn-danger-outline">Apagar veículo</button>
               </div>
-              <div id="vehicle-new-form" hidden>
+              <!-- "+ Novo veículo…" no fim da lista abre este formulário na folha (sheetForm) -->
+              <div id="vehicle-new-form" class="form" hidden>
                 <label>Nome do novo veículo
                   <input id="vehicle-new-name" type="text" maxlength="40" autocomplete="off">
                 </label>
@@ -666,14 +755,22 @@
               <label>Adaptador OBD
                 <select id="adapter-select"></select>
               </label>
-              <label>Nome/MAC do adaptador (preenchido pela lista ou digitado)
-                <input id="adapter-names" type="text" placeholder="OBDII">
+              <!-- O campo do nome/MAC só aparece com "Outro (nome ou MAC)…" escolhido na lista (valor __manual) -->
+              <label id="adapter-names-box" hidden>Nome ou MAC do adaptador (vários separados por vírgula)
+                <input id="adapter-names" type="text" placeholder="OBDII" autocomplete="off" autocapitalize="off" spellcheck="false">
               </label>
-              <span class="label">Dispositivos-gatilho: ao conectar, iniciam a captura (ex.: multimídia do carro)</span>
-              <div id="trigger-list" class="trigger-list"></div>
-              <label>Outros gatilhos (nome ou MAC, separados por vírgula)
-                <input id="extra-triggers" type="text" placeholder="CAR MULTIMEDIA">
+              <!-- Gatilhos numa escolha múltipla (C1); o que se salva continua sendo o texto separado por vírgula de #extra-triggers -->
+              <label><span>Dispositivos-gatilho: ao conectar, iniciam a captura (ex.: multimídia do carro)</span>
+                <select id="trigger-list" class="mt-multi" multiple size="4"></select>
               </label>
+              <div class="chips" id="trigger-list-chips" aria-live="polite"></div>
+              <div class="row" id="trigger-other-box" hidden>
+                <label class="grow">Outro gatilho (nome ou MAC, vários separados por vírgula)
+                  <input id="trigger-other" type="text" placeholder="CAR MULTIMEDIA" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </label>
+                <button id="trigger-other-add" class="btn" type="button">Adicionar</button>
+              </div>
+              <input id="extra-triggers" type="hidden">
               <div class="row">
                 <button id="save-bt" class="btn btn-primary">Salvar Bluetooth</button>
                 <button id="refresh-bt" class="btn">Atualizar lista</button>
@@ -688,6 +785,18 @@
               <div id="companion-list" class="companion-list"></div>
               <p id="companion-result" class="small muted"></p>
             </div>
+            <div class="card form">
+              <span class="label">Permissões</span>
+              <div id="permissions" class="small"></div>
+              <div class="row">
+                <button id="ask-permissions" class="btn">Solicitar permissões</button>
+                <button id="ask-bgloc" class="btn">Localização o tempo todo</button>
+                <button id="open-app-settings" class="btn">Bateria e ajustes do app</button>
+              </div>
+              <p class="muted small">Em celulares Xiaomi/Redmi/POCO: em "Bateria e ajustes do app", escolha <b>Economia de bateria → Sem restrições</b> e ative <b>Início automático</b>. Sem isso o sistema pode cortar o GPS e a captura com a tela desligada.</p>
+            </div>
+          </div>
+          <div class="col">
             <div class="card form" id="tpms-card">
               <span class="label">Pressão dos pneus (sensores TPMS de bico)</span>
               <p class="muted small">Sensores Bluetooth que rosqueiam no bico (SYTPMS, TPMSII e ITPMS). O app só escuta o que eles anunciam e guarda só os deste carro; os dos carros por perto são ignorados. Com um sensor pareado, aparece a tela Pneus.</p>
@@ -738,59 +847,71 @@
                 <button id="can-test" class="btn">Testar (15 s)</button>
               </div>
               <div id="can-result" class="list small"></div>
-              <div id="fw-box" class="fw-box" hidden>
-                <span class="label">Firmware do ESP32</span>
-                <p class="small">Firmware no ESP32: <b id="fw-esp" class="num">--</b> · no app: <b id="fw-app" class="num">--</b></p>
-                <p id="fw-situacao" class="small"></p>
-                <p id="fw-aviso" class="muted small">Com o carro parado e a chave ligada. Leva de 1 a 2 minutos. Se falhar, a versão atual continua.</p>
-                <p id="fw-captura" class="muted small" hidden>A captura em andamento será encerrada antes de gravar.</p>
-                <div class="row" id="fw-row">
-                  <button id="fw-update" class="btn btn-primary" type="button">Atualizar o firmware</button>
+              <!-- C3: firmware, senha e velocidade da rede recolhidos; o resumo mostra o estado (renderCanMore) e abre sozinho no alerta -->
+              <details class="more" id="can-more">
+                <summary>Avançado <span class="more-state"></span></summary>
+                <div id="fw-box" class="fw-box" hidden>
+                  <span class="label">Firmware do ESP32</span>
+                  <p class="small">Firmware no ESP32: <b id="fw-esp" class="num">--</b> · no app: <b id="fw-app" class="num">--</b></p>
+                  <p id="fw-situacao" class="small"></p>
+                  <p id="fw-aviso" class="muted small">Com o carro parado e a chave ligada. Leva de 1 a 2 minutos. Se falhar, a versão atual continua.</p>
+                  <p id="fw-captura" class="muted small" hidden>A captura em andamento será encerrada antes de gravar.</p>
+                  <div class="row" id="fw-row">
+                    <button id="fw-update" class="btn btn-primary" type="button">Atualizar o firmware</button>
+                  </div>
+                  <progress id="fw-progress" class="fw-progress" max="100" value="0" hidden></progress>
+                  <p id="fw-msg" class="small" aria-live="polite"></p>
                 </div>
-                <progress id="fw-progress" class="fw-progress" max="100" value="0" hidden></progress>
-                <p id="fw-msg" class="small" aria-live="polite"></p>
-              </div>
-              <div id="senha-box" class="fw-box">
-                <span class="label">Senha do Bluetooth</span>
-                <p id="senha-situacao" class="small"></p>
-                <p class="muted small">O ESP32 pede esta senha a cada conexão (o pareamento do Android continua sem PIN). De 4 a 16 letras sem acento ou números.</p>
-                <div class="row" id="senha-trocar-row">
-                  <button id="senha-trocar" class="btn btn-primary" type="button">Trocar a senha</button>
+                <div id="senha-box" class="fw-box">
+                  <span class="label">Senha do Bluetooth</span>
+                  <p id="senha-situacao" class="small"></p>
+                  <p class="muted small">O ESP32 pede esta senha a cada conexão (o pareamento do Android continua sem PIN). De 4 a 16 letras sem acento ou números.</p>
+                  <div class="row" id="senha-trocar-row">
+                    <button id="senha-trocar" class="btn btn-primary" type="button">Trocar a senha</button>
+                  </div>
+                  <p id="senha-trocar-dica" class="muted small" hidden>Para trocar, a escuta precisa estar conectada (durante uma captura) com a senha aceita.</p>
+                  <label>Senha que o app usa
+                    <input id="senha-app" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="Só se a senha foi trocada por outro celular">
+                  </label>
+                  <div class="row">
+                    <button id="senha-app-salvar" class="btn" type="button">Salvar a senha</button>
+                  </div>
+                  <p id="senha-msg" class="small" aria-live="polite"></p>
                 </div>
-                <p id="senha-trocar-dica" class="muted small" hidden>Para trocar, a escuta precisa estar conectada (durante uma captura) com a senha aceita.</p>
-                <label>Senha que o app usa
-                  <input id="senha-app" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="Só se a senha foi trocada por outro celular">
-                </label>
-                <div class="row">
-                  <button id="senha-app-salvar" class="btn" type="button">Salvar a senha</button>
+                <div id="vel-box" class="fw-box" hidden>
+                  <span class="label">Velocidade da rede</span>
+                  <p id="vel-situacao" class="small"></p>
+                  <p class="muted small">Com o firmware 3.1 ou mais novo, o ESP32 acha a velocidade da rede sozinho, sempre só escutando (nada é enviado ao carro). Fixe uma só se a automática não achar a rede.</p>
+                  <label>Velocidade da escuta
+                    <select id="vel-escolha">
+                      <option value="auto">Automática</option>
+                      <option value="33.3">33,3 kbps</option>
+                      <option value="50">50 kbps</option>
+                      <option value="83.3">83,3 kbps</option>
+                      <option value="95.2">95,2 kbps</option>
+                      <option value="100">100 kbps</option>
+                      <option value="125">125 kbps</option>
+                      <option value="250">250 kbps</option>
+                      <option value="500">500 kbps</option>
+                    </select>
+                  </label>
+                  <div class="row">
+                    <button id="vel-aplicar" class="btn" type="button">Aplicar</button>
+                  </div>
+                  <p id="vel-dica" class="muted small" hidden>Para mudar, a escuta precisa estar conectada (durante uma captura, firmware 3.1 ou mais novo) com a senha aceita.</p>
+                  <p id="vel-msg" class="small" aria-live="polite"></p>
                 </div>
-                <p id="senha-msg" class="small" aria-live="polite"></p>
-              </div>
-              <div id="vel-box" class="fw-box" hidden>
-                <span class="label">Velocidade da rede</span>
-                <p id="vel-situacao" class="small"></p>
-                <p class="muted small">Com o firmware 3.1 ou mais novo, o ESP32 acha a velocidade da rede sozinho, sempre só escutando (nada é enviado ao carro). Fixe uma só se a automática não achar a rede.</p>
-                <label>Velocidade da escuta
-                  <select id="vel-escolha">
-                    <option value="auto">Automática</option>
-                    <option value="33.3">33,3 kbps</option>
-                    <option value="50">50 kbps</option>
-                    <option value="83.3">83,3 kbps</option>
-                    <option value="95.2">95,2 kbps</option>
-                    <option value="100">100 kbps</option>
-                    <option value="125">125 kbps</option>
-                    <option value="250">250 kbps</option>
-                    <option value="500">500 kbps</option>
-                  </select>
-                </label>
-                <div class="row">
-                  <button id="vel-aplicar" class="btn" type="button">Aplicar</button>
-                </div>
-                <p id="vel-dica" class="muted small" hidden>Para mudar, a escuta precisa estar conectada (durante uma captura, firmware 3.1 ou mais novo) com a senha aceita.</p>
-                <p id="vel-msg" class="small" aria-live="polite"></p>
-              </div>
+              </details>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="settings-sub" id="sub-web" hidden>
+        <div class="sub-head">
+          <button type="button" class="sub-back" aria-label="Voltar aos Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Ajustes</span></button>
+          <h2>Painel web e privacidade</h2>
+        </div>
+        <div class="sub-body split">
           <div class="col">
             <div class="card form" id="remote-card">
               <span class="label">Telemetria remota deste veículo (opcional)</span>
@@ -813,6 +934,8 @@
               <p class="muted small">ID desta instalação: <span id="remote-install"></span></p>
               <p id="remote-result" class="small"></p>
             </div>
+          </div>
+          <div class="col">
             <div class="card form" id="privacy-card">
               <span class="label">Zona de privacidade</span>
               <p class="muted small">Em volta de lugares como sua casa ou o trabalho, o percurso não sai do celular: o que vai ao painel e o que você exporta ou compartilha perde a posição dentro da zona, e a viagem parece começar e terminar na borda. O histórico do app fica completo, e distância e combustível não mudam. Até 3 zonas, de 100 a 2000 m, para todos os veículos. O painel tem o mesmo ajuste em Meus Dados.</p>
@@ -832,16 +955,6 @@
                 </div>
               </div>
               <p id="privacy-result" class="small"></p>
-            </div>
-            <div class="card form">
-              <span class="label">Permissões</span>
-              <div id="permissions" class="small"></div>
-              <div class="row">
-                <button id="ask-permissions" class="btn">Solicitar permissões</button>
-                <button id="ask-bgloc" class="btn">Localização o tempo todo</button>
-                <button id="open-app-settings" class="btn">Bateria e ajustes do app</button>
-              </div>
-              <p class="muted small">Em celulares Xiaomi/Redmi/POCO: em "Bateria e ajustes do app", escolha <b>Economia de bateria → Sem restrições</b> e ative <b>Início automático</b>. Sem isso o sistema pode cortar o GPS e a captura com a tela desligada.</p>
             </div>
           </div>
         </div>
@@ -889,15 +1002,6 @@
             </div>
             <div class="card form" id="dash-card">
               <span class="label">Mostradores</span>
-              <label>Velocidade máxima da escala
-                <select id="dash-speed-max"></select>
-              </label>
-              <label>RPM máximo da escala
-                <select id="dash-rpm-max"></select>
-              </label>
-              <label>Início da faixa vermelha (RPM)
-                <input id="dash-redline" type="number" min="500" max="20000" step="50" inputmode="numeric">
-              </label>
               <label>Correção da velocidade
                 <select id="dash-correction"></select>
               </label>
@@ -905,9 +1009,21 @@
                 <p class="small" id="dash-suggestion-text"></p>
                 <button id="dash-suggestion-use" class="btn btn-small">Usar sugestão</button>
               </div>
-              <p class="muted small">A correção só muda o número mostrado no app, no Android Auto e no Painel do veículo. O que é gravado, a distância e o consumo não mudam. Vale para este perfil.</p>
+              <p class="muted small">A correção só muda o número mostrado no app, no Android Auto e no Painel do veículo. O que é gravado, a distância e o consumo não mudam. Vale para este perfil e salva ao escolher, como a escala.</p>
+              <!-- C3: a escala dos mostradores recolhida, com os valores no resumo (renderDashMore); tudo salva ao mudar -->
+              <details class="more" id="dash-more">
+                <summary>Escala <span class="more-state"></span></summary>
+                <label>Velocidade máxima da escala
+                  <select id="dash-speed-max"></select>
+                </label>
+                <label>RPM máximo da escala
+                  <select id="dash-rpm-max"></select>
+                </label>
+                <label>Início da faixa vermelha (RPM)
+                  <input id="dash-redline" type="number" min="500" max="20000" step="50" inputmode="numeric">
+                </label>
+              </details>
               <div class="row">
-                <button id="dash-save" class="btn btn-primary">Salvar</button>
                 <button id="dash-reset" class="btn">Usar valores do perfil</button>
               </div>
               <p id="dash-result" class="small"></p>
@@ -917,22 +1033,26 @@
             <div class="card form" id="alarm-card">
               <span class="label">Meus alarmes</span>
               <div id="alarm-list"></div>
-              <label>Sinal
-                <select id="alarm-output"></select>
-              </label>
-              <div class="row">
-                <label class="grow">Condição
-                  <select id="alarm-above"><option value="1">Acima de</option><option value="0">Abaixo de</option></select>
+              <div class="row"><button id="alarm-new" data-cmd="Adicionar alarme" class="btn" type="button">+ Adicionar alarme</button></div>
+              <!-- O formulário abre na folha pelo "+ Adicionar alarme" (sheetForm) e volta para cá ao fechar -->
+              <div id="alarm-form" class="form" hidden>
+                <label>Sinal
+                  <select id="alarm-output"></select>
                 </label>
-                <label class="grow">Valor
-                  <input id="alarm-value" type="number" step="any" inputmode="decimal">
-                </label>
+                <div class="row">
+                  <label class="grow">Condição
+                    <select id="alarm-above"><option value="1">Acima de</option><option value="0">Abaixo de</option></select>
+                  </label>
+                  <label class="grow">Valor
+                    <input id="alarm-value" type="number" step="any" inputmode="decimal">
+                  </label>
+                </div>
+                <label class="check"><input id="alarm-critical" type="checkbox"> Alarme crítico</label>
+                <div class="row"><button id="alarm-add" class="btn btn-primary">Adicionar</button></div>
+                <p id="alarm-result" class="small"></p>
               </div>
-              <label class="check"><input id="alarm-critical" type="checkbox"> Alarme crítico</label>
-              <div class="row"><button id="alarm-add" class="btn">Adicionar</button></div>
               <p class="muted small">Dispara depois de 3 s na condição. Alterações valem a partir da próxima captura.</p>
               <p id="alarm-status" class="small"></p>
-              <p id="alarm-result" class="small"></p>
             </div>
             <div class="card form" id="drive-card">
               <span class="label">Ao dirigir</span>
@@ -943,39 +1063,39 @@
                   <option value="off">Desligados</option>
                 </select>
               </label>
-              <label>Motor de voz
-                <select id="alert-voice-engine"><option value="">Padrão do Android</option></select>
-              </label>
-              <label>Voz
-                <select id="alert-voice-name"><option value="">Automática (a melhor instalada)</option></select>
-              </label>
-              <label>Velocidade da fala
-                <select id="alert-voice-rate">
-                  <option value="0.8">Mais lenta</option>
-                  <option value="0.9">Um pouco mais lenta</option>
-                  <option value="1">Normal</option>
-                  <option value="1.1">Um pouco mais rápida</option>
-                  <option value="1.2">Mais rápida</option>
-                </select>
-              </label>
-              <label>Som antes do aviso
-                <select id="alert-voice-lead">
-                  <option value="beep">Bipe (dois no crítico)</option>
-                  <option value="quiet">Silencioso (só acorda o som do carro)</option>
-                  <option value="none">Nenhum</option>
-                </select>
-              </label>
-              <div class="row"><button id="alert-voice-test" class="btn">Ouvir um exemplo</button><button id="alert-voice-install" class="btn">Baixar vozes</button></div>
-              <p id="alert-voice-status" class="muted small"></p>
-              <p class="muted small">Com a captura rodando, os avisos que viram notificação também são falados. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele. O mesmo aviso fala no máximo uma vez por minuto. A lista mostra só as vozes em português do Brasil já instaladas que falam sem internet; em "Baixar vozes", instale a de qualidade alta. Outro motor de voz (por exemplo, um com voz neural) aparece em Motor de voz depois de instalado. O som antes do aviso evita que o começo da fala seja cortado pelo Bluetooth do carro.</p>
+              <div class="row"><button id="alert-voice-test" class="btn">Ouvir um exemplo</button></div>
+              <!-- C3: motor, voz, velocidade e som antes do aviso recolhidos, com o estado no resumo (renderVoiceMore) -->
+              <details class="more" id="voice-more">
+                <summary>Avançado <span class="more-state"></span></summary>
+                <label>Motor de voz
+                  <select id="alert-voice-engine"><option value="">Padrão do Android</option></select>
+                </label>
+                <label>Voz
+                  <select id="alert-voice-name"><option value="">Automática (a melhor instalada)</option></select>
+                </label>
+                <label>Velocidade da fala
+                  <select id="alert-voice-rate">
+                    <option value="0.8">Mais lenta</option>
+                    <option value="0.9">Um pouco mais lenta</option>
+                    <option value="1">Normal</option>
+                    <option value="1.1">Um pouco mais rápida</option>
+                    <option value="1.2">Mais rápida</option>
+                  </select>
+                </label>
+                <label>Som antes do aviso
+                  <select id="alert-voice-lead">
+                    <option value="beep">Bipe (dois no crítico)</option>
+                    <option value="quiet">Silencioso (só acorda o som do carro)</option>
+                    <option value="none">Nenhum</option>
+                  </select>
+                </label>
+                <div class="row"><button id="alert-voice-install" class="btn">Baixar vozes</button></div>
+                <p id="alert-voice-status" class="muted small"></p>
+                <p class="muted small">A lista mostra só as vozes em português do Brasil já instaladas que falam sem internet; em "Baixar vozes", instale a de qualidade alta. Outro motor de voz (por exemplo, um com voz neural) aparece em Motor de voz depois de instalado. O som antes do aviso evita que o começo da fala seja cortado pelo Bluetooth do carro.</p>
+              </details>
+              <p class="muted small">Com a captura rodando, os avisos que viram notificação também são falados. A voz abaixa a música enquanto fala e sai pelo som do carro quando o celular está ligado a ele. O mesmo aviso fala no máximo uma vez por minuto.</p>
               <label class="check"><input id="drive-lock-on" type="checkbox" checked> Travar as telas com o carro andando</label>
               <p class="muted small">A partir de 10 km/h, só o Painel e os Detalhes ficam abertos. As outras telas voltam quando o carro fica 10 s parado. Quem não está dirigindo libera com "Sou passageiro", até o fim da viagem.</p>
-            </div>
-            <div class="card form" id="timers-card">
-              <span class="label">Desempenho</span>
-              <div id="timer-list"></div>
-              <p class="muted small">Os tempos são medidos sozinhos durante a captura: arrancadas, retomadas e a frenagem de 100 a 0 km/h (tempo e distância). Usa a velocidade da rede CAN quando ela chega (mais rápida que a do OBD) e o sensor de movimento para acertar a saída e a parada. Só valem corridas limpas: sem falha de leitura, sem troca de fonte no meio e em lugar quase plano. São aproximados. Acelere e freie forte só onde for seguro e permitido.</p>
-              <div class="row"><button id="timer-clear" class="btn">Zerar tempos</button></div>
             </div>
           </div>
         </div>
@@ -988,10 +1108,10 @@
         <div class="sub-body sub-narrow">
           <div class="card form" id="sensor-card">
             <span class="label">Calibração dos sensores</span>
-            <p class="muted small">O app aprende sozinho a posição do sensor de movimento e da bússola do ESP32 e onde o celular está no suporte. Cada módulo tem suas diferenças, por isso nada disso fica fixo no código. Aqui você vê os valores e, se precisar, corrige à mão. Nada é enviado ao ESP32 nem ao carro.</p>
+            <p data-more="Como funciona" class="muted small">O app aprende sozinho a posição do sensor de movimento e da bússola do ESP32 e onde o celular está no suporte. Cada módulo tem suas diferenças, por isso nada disso fica fixo no código. Aqui você vê os valores e, se precisar, corrige à mão. Nada é enviado ao ESP32 nem ao carro.</p>
             <div id="sc-values" class="list small"></div>
             <span class="label">Ajuste fino</span>
-            <p class="muted small">Somado por cima do que foi aprendido. Use se, num piso plano, a inclinação não marcar zero, ou se a bússola puxar sempre para um lado. Vale na hora, inclusive durante a captura.</p>
+            <p class="muted small">Somado por cima do que foi aprendido. Use se, num piso plano, a inclinação não marcar zero, ou se a bússola puxar sempre para um lado. Salva ao escolher e vale na hora, inclusive durante a captura.</p>
             <label>Inclinação frontal (positivo levanta a frente)
               <select id="sc-pitch"></select>
             </label>
@@ -1002,7 +1122,6 @@
               <select id="sc-heading"></select>
             </label>
             <div class="row">
-              <button id="sc-save" class="btn btn-primary">Salvar ajuste</button>
               <button id="sc-zero" class="btn">Zerar ajuste</button>
               <button id="sc-help-open" class="btn sc-help-btn" aria-label="Como fazer o ajuste fino" title="Como fazer">ⓘ</button>
             </div>
@@ -1024,13 +1143,16 @@
               <button id="bat-zerar" class="btn">Voltar para ×1,00</button>
             </div>
             <span class="label">Recomeçar o aprendizado</span>
-            <p class="muted small">Use ao trocar o módulo de lugar ou por outro. O desvio do giroscópio não tem botão: ele muda a cada vez que o ESP32 liga e é medido de novo, sozinho, nos primeiros segundos parado.</p>
-            <div class="row">
-              <button id="sc-forget-imu" class="btn btn-small">Esquecer nível e frente</button>
-              <button id="sc-forget-compass" class="btn btn-small">Zerar bússola do ESP32</button>
-              <button id="sc-forget-phone" class="btn btn-small">Reaprender o celular</button>
-              <button id="sc-forget-speed" class="btn btn-small">Reaprender o fator da velocidade</button>
-            </div>
+            <p class="muted small">Use ao trocar o módulo de lugar ou por outro. O desvio do giroscópio não tem opção: ele muda a cada vez que o ESP32 liga e é medido de novo, sozinho, nos primeiros segundos parado.</p>
+            <label>Recomeçar o aprendizado de
+              <select id="sc-forget-what">
+                <option value="imu">Nível e frente do módulo</option>
+                <option value="compass">Bússola do ESP32</option>
+                <option value="phone">Celular no suporte</option>
+                <option value="speed">Fator da velocidade</option>
+              </select>
+            </label>
+            <div class="row"><button id="sc-forget" class="btn" type="button">Recomeçar</button></div>
             <p id="sc-result" class="small"></p>
           </div>
         </div>
@@ -1061,7 +1183,7 @@
             <div class="card form">
               <span class="label">Console da rede (escuta)</span>
               <p class="muted small">Escuta por 60 s o que os módulos do carro trocam na rede CAN (pinos 6/14), sem enviar nada. Exige um adaptador com modo silencioso (ATCSM); sem ele, a escuta é cancelada. Use com a captura encerrada. <b>Identificar adaptador</b> mostra se o ELM327 é original ou clone, usando só comandos internos do adaptador.</p>
-              <button id="console-open" class="btn">Abrir console</button>
+              <button id="console-open" class="btn" data-cmd="Abrir o console da rede">Abrir console</button>
             </div>
           </div>
           <div class="col">
@@ -1078,7 +1200,7 @@
               </div>
               <div id="script-entry" hidden>
                 <p class="muted small">Roteiro de captura: passos guiados por voz (portas, luzes, pedais, ventilação…) que marcam no arquivo de diagnóstico o instante exato de cada ação, para mapear a rede do carro. Só marca e lê: nada é enviado ao carro.</p>
-                <button id="script-open" class="btn">Abrir roteiro de captura</button>
+                <button id="script-open" data-cmd="Abrir o roteiro de captura" class="btn">Abrir roteiro de captura</button>
               </div>
             </div>
           </div>
@@ -1095,7 +1217,7 @@
               <span class="label">Backup completo</span>
               <p class="muted small">Um arquivo .zip com viagens, telemetria, falhas, abastecimentos, respostas da IA, ajustes e perfis importados, para guardar ou levar para outro celular. Leva também a configuração da IA e o endereço do painel. Por segurança, ficam de fora a chave de API da IA e o pareamento com o painel: depois de restaurar, cole a chave e pareie de novo (no painel, Dispositivos → novo código). Arquivos de diagnóstico ficam de fora (exporte-os à parte).</p>
               <div class="row">
-                <button id="backup-export" class="btn btn-primary">Gerar backup (.zip)</button>
+                <button id="backup-export" data-cmd="Gerar backup" class="btn btn-primary">Gerar backup (.zip)</button>
                 <button id="backup-restore" class="btn btn-danger-outline">Restaurar backup (.zip)…</button>
               </div>
               <p id="backup-result" class="small"></p>
@@ -1127,7 +1249,7 @@
     </section>
   </main>
 
-  <!-- Navegação embaixo: quatro abas principais e "Mais" com as outras quatro (todas são .tab, app-core.js) -->
+  <!-- Navegação embaixo: quatro abas principais e "Mais" com Resumo, Diagnóstico e Manutenção (.tab e .nav-group, app-core.js) -->
   <nav class="tabs" aria-label="Telas do app">
     <button class="tab active" data-tab="dash" aria-label="Painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4.2-4.2"/><circle cx="12" cy="16" r="1.3"/><path d="M6.6 10.6l1 1M12 7.5v1.4M17.4 10.6l-1 1"/></svg><span>Painel</span></button>
     <button class="tab" data-tab="fuel" aria-label="Abastecer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20V5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1V20M3 20h12M7 8.5h4M13.5 10.5h2a1 1 0 0 1 1 1v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><span>Abastecer</span></button>
@@ -1136,10 +1258,8 @@
     <button type="button" class="nav-more" id="nav-more" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg><span>Mais</span></button>
     <div class="more-menu" id="more-menu" hidden>
       <button class="tab" data-tab="summary" aria-label="Resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Resumo</span></button>
-      <button class="tab" data-tab="panel" aria-label="Detalhes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Detalhes</span></button>
-      <button class="tab" data-tab="sensors" aria-label="Sensores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Sensores</span></button>
+      <button type="button" class="nav-group" id="nav-diag" aria-label="Diagnóstico: Detalhes, Sensores e Falhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Diagnóstico</span></button>
       <button class="tab" data-tab="maint" aria-label="Manutenção"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg><span>Manutenção</span></button>
-      <button class="tab" data-tab="faults" aria-label="Falhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.3v.2"/></svg><span>Falhas</span></button>
     </div>
   </nav>
 
@@ -1209,6 +1329,17 @@
     </div>
   </div>
 
+  <!-- "Ir para…": a mesma paleta do painel web (busca sem acento; setas escolhem, Enter abre, Esc fecha). app-goto.js -->
+  <dialog id="goto-dialog" class="app-dialog goto" aria-label="Ir para">
+    <div class="goto-top">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="goto-q" type="search" class="goto-input" placeholder="Ir para… (tela, ajuste ou ação)" aria-label="Procurar" role="combobox" aria-expanded="true" aria-controls="goto-list" autocomplete="off">
+      <button id="goto-close" class="btn btn-small" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <p id="goto-lock" class="small muted goto-lock" hidden>Com o carro andando, só o Painel e os Detalhes.</p>
+    <ul id="goto-list" class="goto-list" role="listbox"></ul>
+  </dialog>
+
   <div id="console" class="console" hidden role="dialog" aria-label="Console da rede">
     <div class="console-bar">
       <b>Console da rede</b>
@@ -1228,8 +1359,13 @@
       </select>
       <button id="console-run" class="btn btn-primary">Escutar 60 s</button>
       <button id="console-identify" class="btn">Identificar adaptador</button>
-      <button id="console-history-btn" class="btn">Histórico</button>
     </div>
+    <!-- Escuta (saída ao vivo) | Histórico (gravações): rádios segmentados (app-console.js) -->
+    <fieldset id="console-view" class="seg console-view">
+      <legend class="sr-only">Mostrar</legend>
+      <label><input type="radio" name="console-view" id="console-view-out" value="out" checked><span>Escuta</span></label>
+      <label><input type="radio" name="console-view" id="console-view-history" value="history"><span>Histórico</span></label>
+    </fieldset>
     <pre id="console-out" class="console-out"></pre>
     <div id="console-history" class="console-history list" hidden></div>
   </div>
@@ -1409,10 +1545,20 @@
       <button id="senha-dialog-ok" class="btn btn-primary" type="button">Trocar</button>
     </div>
   </dialog>
+  <!-- Folha presa embaixo (app-ui.js, openSheet): menus de ações e formulários sob demanda, uma por vez -->
+  <dialog id="app-sheet" class="app-dialog sheet" aria-labelledby="app-sheet-title">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h3 id="app-sheet-title"></h3>
+      <button id="app-sheet-close" class="btn btn-small sheet-close" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div id="app-sheet-body"></div>
+  </dialog>
   <script src="hold.js"></script>
   <script src="dash.js"></script>
   <!-- Ordem importa: app-core primeiro (ponte e utilitários), app-main por último (inicialização). -->
   <script src="app-core.js"></script>
+  <script src="app-ui.js"></script>
   <script src="dtc-sae.js"></script>
   <script src="app-painel.js"></script>
   <script src="app-historico.js"></script>
@@ -1435,6 +1581,7 @@
   <script src="app-senha.js"></script>
   <script src="app-velocidade.js"></script>
 <script src="app-pneus.js"></script>
+  <script src="app-goto.js"></script>
   <script src="app-main.js"></script>
 </body>
 </html>

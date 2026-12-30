@@ -1,5 +1,6 @@
 /* Paleta de comandos (Ctrl+K ou ⌘K, ou o botão "Ir para…" do menu): procura entre as páginas do menu, as abas
-   da página aberta e os botões do cabeçalho dela. Tudo montado com createElement e textContent (CSP);
+   da página aberta (listas com data-tabs), os botões do cabeçalho dela, qualquer botão ou link marcado com
+   data-cmd="Rótulo" (grupo "Ações"; vazio usa o texto do botão) e os comandos fixos (tema e Sair). Tudo montado com createElement e textContent (CSP);
    setas escolhem, Enter abre, Esc fecha. Nada sai do navegador. */
 (function () {
   'use strict';
@@ -36,11 +37,33 @@
     }
     document.querySelectorAll('[data-tabs] [data-bs-toggle="tab"]').forEach(function (b) {
       add('Nesta página', b, function () {
-        // A aba pode estar escondida no "Mais": abre pelo Bootstrap, sem depender do clique
-        if (window.bootstrap) window.bootstrap.Tab.getOrCreateInstance(b).show(); else b.click();
+        // A aba pode estar escondida no "Mais" ou ser uma sub-aba: abre pelo tabs.js (com as de fora), sem depender do clique
+        if (window.showTabButton) window.showTabButton(b);
+        else if (window.bootstrap) window.bootstrap.Tab.getOrCreateInstance(b).show(); else b.click();
         var list = b.closest('[data-tabs]');
         if (list) list.scrollIntoView({ block: 'nearest' });
       });
+    });
+    // data-cmd: qualquer botão ou link da página. Se estiver numa aba fechada, abre a aba antes de acionar.
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+      if (b.disabled || b.closest('[hidden]')) return;
+      var rotulo = (b.getAttribute('data-cmd') || '').trim();
+      var label = rotulo || labelOf(b);
+      if (!label || seen['Ações' + label]) return;
+      seen['Ações' + label] = true;
+      items.push({ group: 'Ações', label: label, icon: iconOf(b), key: norm(label + ' Ações'), run: function () {
+        var pane = b.closest('.tab-pane');
+        // Sub-aba aberta dentro de uma aba fechada também conta como fechada (o painel dela não aparece)
+        if (pane && pane.id && (!pane.classList.contains('active') || pane.offsetParent === null)) {
+          var tab = document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + pane.id + '"]');
+          if (tab && window.showTabButton) window.showTabButton(tab);
+          else if (tab && window.bootstrap) window.bootstrap.Tab.getOrCreateInstance(tab).show();
+        }
+        // Dentro de um <details> fechado (ex.: "Editar preços"): abre antes, para o botão aparecer
+        for (var det = b.closest('details'); det; det = det.parentElement && det.parentElement.closest('details')) det.open = true;
+        if (b.scrollIntoView && !b.closest('.dropdown-menu')) b.scrollIntoView({ block: 'center' });
+        b.click();
+      } });
     });
     document.querySelectorAll('.page-header-actions a[href], .page-header-actions button:not([disabled])').forEach(function (b) {
       if (b.closest('[hidden]')) return;
@@ -49,7 +72,34 @@
     document.querySelectorAll('#app-sidebar .sidebar-nav a[href]').forEach(function (a) {
       add('Páginas', a, function () { window.location.href = a.href; });
     });
+    fixed().forEach(function (it) {
+      if (seen[it.group + it.label]) return;
+      seen[it.group + it.label] = true;
+      items.push(it);
+    });
     return items;
+  }
+
+  // Comandos fixos: os três temas e Sair (o mesmo formulário do menu, com o token dele)
+  function fixedIcon(cls) {
+    return function () { var n = document.createElement('i'); n.className = 'fa-solid ' + cls + ' fa-fw cmdk-ico'; n.setAttribute('aria-hidden', 'true'); return n; };
+  }
+  function fixed() {
+    var out = [];
+    if (window.appSetTheme) {
+      var atual = window.appThemeMode ? window.appThemeMode() : '';
+      [['light', 'Tema claro', 'fa-sun'], ['dark', 'Tema escuro', 'fa-moon'], ['auto', 'Tema automático', 'fa-circle-half-stroke']].forEach(function (t) {
+        var label = t[1] + (t[0] === atual ? ' (em uso)' : '');
+        out.push({ group: 'Comandos', label: label, icon: fixedIcon(t[2]), key: norm(label + ' tema aparencia cor Comandos'), run: function () { window.appSetTheme(t[0]); } });
+      });
+    }
+    var sair = document.querySelector('form[action="/logout"]');
+    if (sair) {
+      out.push({ group: 'Comandos', label: 'Sair', icon: fixedIcon('fa-right-from-bracket'), key: norm('Sair logout encerrar sessao Comandos'), run: function () {
+        if (sair.requestSubmit) sair.requestSubmit(); else sair.submit();
+      } });
+    }
+    return out;
   }
 
   var dlg;

@@ -75,3 +75,9 @@
 .mfa-progress li.done::before { color: var(--app-on-brand); content: "✓"; background: var(--app-brand); }
 .mfa-progress li.current { font-weight: 600; color: var(--bs-body-color); }
 .mfa-progress li.current::before { color: var(--app-on-brand); background: var(--app-brand); }
+
+/* Abas de Meus Dados (Perfil | Avisos | Privacidade e dados | Segurança): uma linha; o que não cabe vai ao "Mais" */
+.conta-abas { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.conta-abas .nav-link { white-space: nowrap; }
+.conta-abas.tabs-mais-pronto { overflow: visible; }
+.conta-abas .tab-extra { display: none !important; }

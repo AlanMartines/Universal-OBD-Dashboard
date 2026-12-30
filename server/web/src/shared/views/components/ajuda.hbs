@@ -1,0 +1,11 @@
+{{!--
+  Ajuda recolhida (C3): o texto de "como é calculado" fica fechado e a página mostra primeiro os números.
+  <details> nativo: abre pelo teclado, o leitor de tela anuncia o estado e não precisa de script (CSP).
+  Uso:  {{#> ajuda}}Texto ou HTML da explicação.{{/ajuda}}
+        {{#> ajuda titulo="Saiba mais" classe="mb-3" aberto=true}}...{{/ajuda}}
+  titulo: rótulo do resumo (padrão "Como é calculado"); classe: classes extras; aberto: já começa aberta.
+--}}
+<details class="ajuda small{{#if classe}} {{classe}}{{/if}}"{{#if aberto}} open{{/if}}>
+  <summary class="ajuda-resumo"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>{{#if titulo}}{{titulo}}{{else}}Como é calculado{{/if}}</span></summary>
+  <div class="ajuda-corpo text-body-secondary">{{> @partial-block}}</div>
+</details>

@@ -49,6 +49,7 @@ function fwSituation(s) {
 }
 
 function renderFirmwareCard() {
+  if (typeof renderCanMore === 'function') queueMicrotask(renderCanMore); // resumo do "Avançado" (app-dispositivo.js)
   const s = fwLoadStatus();
   const box = $('fw-box');
   box.hidden = !s || (!s.noApp && !s.noEsp32);

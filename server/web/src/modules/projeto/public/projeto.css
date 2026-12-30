@@ -173,3 +173,12 @@
   background: var(--bs-tertiary-bg);
   font-weight: 600;
 }
+
+/* Placa 3D: "Mostrar (N/M)" com as partes visíveis e as opções da vista num menu que não fecha a cada toque */
+.placa-mostrar-menu { min-width: 15rem; max-width: min(22rem, calc(100vw - 1.5rem)); padding: 0.5rem 0.75rem; }
+.placa-mostrar-menu fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.placa-camadas .form-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; margin: 0; padding-left: 0; }
+.placa-camadas .form-check-input { flex: none; float: none; margin: 0; }
+.placa-mostrar-menu .form-switch { min-height: 2.25rem; display: flex; align-items: center; gap: 0.5rem; padding-left: 0; margin: 0; }
+.placa-mostrar-menu .form-switch .form-check-input { flex: none; float: none; margin: 0; }
+.placa-modelo .dropdown-item.active { font-weight: 600; }

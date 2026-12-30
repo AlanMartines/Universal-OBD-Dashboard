@@ -39,10 +39,11 @@ function consolePoll() {
   $('console-status').textContent = s.running ? '● escutando' + (s.file ? ' — ' + s.file : '') : '';
 }
 
+/** Escuta | Histórico: mostra a saída ao vivo (ou a gravação aberta em "Ver"). */
 function consoleShowOutput() {
   $('console-history').hidden = true;
   $('console-out').hidden = false;
-  $('console-history-btn').textContent = 'Histórico';
+  $('console-view-out').checked = true;
 }
 
 /** Converte uma linha JSON Lines gravada de volta no texto do console. */
@@ -111,12 +112,11 @@ $('console-identify').addEventListener('click', () => {
   if (res !== 'ok') consoleAppend(['! ' + res]);
   consolePoll();
 });
-$('console-history-btn').addEventListener('click', () => {
-  if ($('console-history').hidden) {
+$('console-view').addEventListener('change', () => {
+  if ($('console-view-history').checked) {
     consoleRenderHistory();
     $('console-history').hidden = false;
     $('console-out').hidden = true;
-    $('console-history-btn').textContent = 'Voltar';
   } else {
     consoleShowOutput();
   }

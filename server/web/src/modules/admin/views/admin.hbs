@@ -20,26 +20,30 @@
   <div class="col-md-5">
     <div class="card h-100">
       <div class="card-header d-flex justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Cadastro público</h2>
-        {{#if signupOpen}}<span class="badge text-bg-warning">Aberto</span>{{else}}<span class="badge text-bg-secondary">Fechado</span>{{/if}}
+        <h2 class="h6 fw-semibold mb-0"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>Regras do painel</h2>
+        {{#if signupOpen}}<span class="badge text-bg-warning">Cadastro aberto</span>{{/if}}
       </div>
       <div class="card-body">
-        <p class="text-body-secondary">{{#if signupOpen}}Qualquer pessoa com o endereço do painel pode criar uma conta de Admin.{{else}}Só você cria contas. Abra apenas quando quiser receber cadastros pelo site.{{/if}}</p>
-        <form method="post" action="/admin/cadastro" {{#unless signupOpen}}data-confirm="Abrir o cadastro público? Qualquer pessoa poderá criar uma conta." data-confirm-label="Abrir cadastro" data-confirm-tone="warning"{{/unless}}>
+        <form method="post" action="/admin/cadastro" class="admin-regra" {{#unless signupOpen}}data-confirm="Abrir o cadastro público? Qualquer pessoa poderá criar uma conta." data-confirm-label="Abrir cadastro" data-confirm-tone="warning"{{/unless}}>
           <input type="hidden" name="_csrf" value="{{csrf}}">
           <input type="hidden" name="open" value="{{#if signupOpen}}false{{else}}true{{/if}}">
-          <button class="btn btn-outline-primary" type="submit"><i class="fa-solid {{#if signupOpen}}fa-lock{{else}}fa-lock-open{{/if}} me-1" aria-hidden="true"></i>{{#if signupOpen}}Fechar cadastro{{else}}Abrir cadastro{{/if}}</button>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="regra-cadastro" data-regra-switch {{#if signupOpen}}checked{{/if}} aria-describedby="regra-cadastro-texto">
+            <label class="form-check-label fw-semibold" for="regra-cadastro">Cadastro público aberto</label>
+          </div>
+          <p class="small text-body-secondary mb-0" id="regra-cadastro-texto">{{#if signupOpen}}Qualquer pessoa com o endereço do painel pode criar uma conta de Admin.{{else}}Só você cria contas. Abra apenas quando quiser receber cadastros pelo site.{{/if}}</p>
+          <button class="btn btn-outline-primary btn-sm mt-2 regra-enviar" type="submit">{{#if signupOpen}}Fechar cadastro{{else}}Abrir cadastro{{/if}}</button>
         </form>
         <hr>
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-          <h3 class="h6 fw-semibold mb-0"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>2FA dos donos de conta</h3>
-          {{#if mfaRequiredAdmins}}<span class="badge text-bg-success">Obrigatória</span>{{else}}<span class="badge text-bg-secondary">Opcional</span>{{/if}}
-        </div>
-        <p class="text-body-secondary">{{#if mfaRequiredAdmins}}Todo Admin (dono de conta) precisa ativar a verificação em duas etapas antes de usar o painel e não consegue desativá-la.{{else}}Para o Super Admin a verificação em duas etapas é sempre obrigatória. Os donos de conta (Admin) escolhem se ativam.{{/if}}</p>
-        <form method="post" action="/admin/2fa-donos" {{#unless mfaRequiredAdmins}}data-confirm="Exigir a verificação em duas etapas de todos os donos de conta? Quem ainda não ativou só volta a usar o painel depois de configurar o aplicativo autenticador." data-confirm-label="Exigir 2FA" data-confirm-tone="warning"{{/unless}}>
+        <form method="post" action="/admin/2fa-donos" class="admin-regra" {{#unless mfaRequiredAdmins}}data-confirm="Exigir a verificação em duas etapas de todos os donos de conta? Quem ainda não ativou só volta a usar o painel depois de configurar o aplicativo autenticador." data-confirm-label="Exigir 2FA" data-confirm-tone="warning"{{/unless}}>
           <input type="hidden" name="_csrf" value="{{csrf}}">
           <input type="hidden" name="required" value="{{#if mfaRequiredAdmins}}false{{else}}true{{/if}}">
-          <button class="btn btn-outline-primary" type="submit"><i class="fa-solid {{#if mfaRequiredAdmins}}fa-shield{{else}}fa-shield-halved{{/if}} me-1" aria-hidden="true"></i>{{#if mfaRequiredAdmins}}Tornar opcional{{else}}Exigir dos donos de conta{{/if}}</button>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="regra-2fa" data-regra-switch {{#if mfaRequiredAdmins}}checked{{/if}} aria-describedby="regra-2fa-texto">
+            <label class="form-check-label fw-semibold" for="regra-2fa"><i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Exigir 2FA dos donos de conta</label>
+          </div>
+          <p class="small text-body-secondary mb-0" id="regra-2fa-texto">{{#if mfaRequiredAdmins}}Todo Admin (dono de conta) precisa ativar a verificação em duas etapas antes de usar o painel e não consegue desativá-la.{{else}}Para o Super Admin a verificação em duas etapas é sempre obrigatória. Os donos de conta (Admin) escolhem se ativam.{{/if}}</p>
+          <button class="btn btn-outline-primary btn-sm mt-2 regra-enviar" type="submit">{{#if mfaRequiredAdmins}}Tornar opcional{{else}}Exigir dos donos de conta{{/if}}</button>
         </form>
       </div>
     </div>
@@ -82,17 +86,21 @@
             </select>
           </div>
           <div class="col-12" id="new-mechanic-box" hidden>
-            <fieldset class="border rounded p-2 mb-2">
-              <legend class="form-label small fw-semibold float-none w-auto px-1 mb-0">Veículos que ele pode ver</legend>
+            {{#if ownDevices.length}}
+            <span class="form-label small fw-semibold d-block" id="new-veiculos-rotulo">Veículos que ele pode ver</span>
+            <div class="mb-2">
+            {{#> multiEscolha id="new-veiculos" rotulo="Veículos" vazio="nenhum"}}
               {{#each ownDevices}}
-              <div class="form-check form-check-inline">
+              <div class="form-check">
                 <input class="form-check-input" type="checkbox" name="deviceIds" value="{{id}}" id="new-dev-{{id}}">
                 <label class="form-check-label" for="new-dev-{{id}}">{{name}}</label>
               </div>
-              {{else}}
-              <p class="small text-body-secondary mb-0">Nenhum veículo pareado ainda.</p>
               {{/each}}
-            </fieldset>
+            {{/multiEscolha}}
+            </div>
+            {{else}}
+            <p class="small text-body-secondary mb-2">Nenhum veículo pareado ainda.</p>
+            {{/if}}
             <label class="form-label small fw-semibold" for="new-days">Prazo</label>
             <select class="form-select" id="new-days" name="accessDays">
               <option value="">Sem prazo</option>
@@ -132,21 +140,29 @@
         <td data-label="Criado em">{{date created_at}}</td>
         <td class="table-actions text-center">
           {{#unless (eq id ../user.id)}}
+          <div class="acoes-linha">
           {{#if ../isSuper}}{{#unless (eq role "superadmin")}}{{#unless disabled}}
           <form method="post" action="/admin/usuarios/{{id}}/personificar" class="d-inline" data-confirm="Entrar como {{username}}? A sessão de suporte dura 1 hora e fica registrada na auditoria." data-confirm-label="Entrar" data-confirm-tone="primary">
             <input type="hidden" name="_csrf" value="{{../csrf}}">
             <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fa-solid fa-user-secret me-1" aria-hidden="true"></i>Entrar como</button>
           </form>
           {{/unless}}{{/unless}}{{/if}}
-          <form method="post" action="/admin/usuarios/{{id}}/status" class="d-inline" {{#unless disabled}}data-confirm="Desativar {{username}}? As sessões abertas serão encerradas." data-confirm-label="Desativar" data-confirm-tone="warning"{{/unless}}>
-            <input type="hidden" name="_csrf" value="{{../csrf}}">
-            <input type="hidden" name="disabled" value="{{#if disabled}}false{{else}}true{{/if}}">
-            <button class="btn btn-outline-warning btn-sm" type="submit"><i class="fa-solid {{#if disabled}}fa-user-check{{else}}fa-user-slash{{/if}} me-1" aria-hidden="true"></i>{{#if disabled}}Ativar{{else}}Desativar{{/if}}</button>
-          </form>
-          <form method="post" action="/admin/usuarios/{{id}}/excluir" class="d-inline" data-confirm="Apagar {{username}}? Dispositivos, telemetria e usuários vinculados também serão apagados." data-confirm-label="Apagar" data-confirm-tone="danger">
-            <input type="hidden" name="_csrf" value="{{../csrf}}">
-            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Apagar</button>
-          </form>
+          {{#> acoes rotulo=(concat "Mais ações para " username)}}
+            {{#if (eq role "mechanic")}}{{#unless @root.isSuper}}
+            <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#mec-modal-{{id}}"><i class="fa-solid fa-car-side fa-fw" aria-hidden="true"></i>Editar acesso</button></li>
+            {{/unless}}{{/if}}
+            <li><form method="post" action="/admin/usuarios/{{id}}/status" {{#unless disabled}}data-confirm="Desativar {{username}}? As sessões abertas serão encerradas." data-confirm-label="Desativar" data-confirm-tone="warning"{{/unless}}>
+              <input type="hidden" name="_csrf" value="{{@root.csrf}}">
+              <input type="hidden" name="disabled" value="{{#if disabled}}false{{else}}true{{/if}}">
+              <button class="dropdown-item" type="submit"><i class="fa-solid {{#if disabled}}fa-user-check{{else}}fa-user-slash{{/if}} fa-fw" aria-hidden="true"></i>{{#if disabled}}Ativar{{else}}Desativar{{/if}}</button>
+            </form></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="/admin/usuarios/{{id}}/excluir" data-confirm="Apagar {{username}}? Dispositivos, telemetria e usuários vinculados também serão apagados." data-confirm-label="Apagar" data-confirm-tone="danger">
+              <input type="hidden" name="_csrf" value="{{@root.csrf}}">
+              <button class="dropdown-item text-danger" type="submit"><i class="fa-solid fa-trash fa-fw" aria-hidden="true"></i>Apagar</button>
+            </form></li>
+          {{/acoes}}
+          </div>
           {{/unless}}
         </td>
       </tr>
@@ -155,41 +171,50 @@
 {{/dataTable}}
 {{> pagination pager=usersPager label="Páginas de usuários"}}
 
-{{#if mechanics.length}}
-<h2 class="h5 mb-3 mt-4"><i class="fa-solid fa-screwdriver-wrench me-2 text-body-secondary" aria-hidden="true"></i>Mecânicos: veículos e prazo</h2>
-<div class="row g-3 mb-3">
-  {{#each mechanics}}
-  <div class="col-md-6">
-    <form method="post" action="/admin/usuarios/{{id}}/mecanico" class="card card-body h-100">
+{{#each mechanics}}
+<div class="modal fade" id="mec-modal-{{id}}" tabindex="-1" aria-labelledby="mec-title-{{id}}" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="/admin/usuarios/{{id}}/mecanico" class="modal-content">
       <input type="hidden" name="_csrf" value="{{../csrf}}">
-      <h3 class="h6 mb-2">{{username}} {{#if expired}}<span class="badge text-bg-secondary">Prazo vencido</span>{{else if access_until}}<span class="small fw-normal text-body-secondary">até {{date access_until}}</span>{{else}}<span class="small fw-normal text-body-secondary">sem prazo</span>{{/if}}</h3>
-      <div class="mb-2">
-        {{#each devices}}
-        <div class="form-check form-check-inline">
-          <input class="form-check-input" type="checkbox" name="deviceIds" value="{{id}}" id="mec-{{../id}}-{{id}}" {{#if checked}}checked{{/if}}>
-          <label class="form-check-label" for="mec-{{../id}}-{{id}}">{{name}}</label>
-        </div>
-        {{/each}}
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="mec-title-{{id}}">Editar acesso de {{username}}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
-      <div class="d-flex flex-wrap gap-2 align-items-end mt-auto">
-        <div>
-          <label class="form-label small fw-semibold" for="mec-days-{{id}}">Prazo</label>
-          <select class="form-select form-select-sm" id="mec-days-{{id}}" name="accessDays">
-            <option value="manter" selected>Manter</option>
-            <option value="">Sem prazo</option>
-            <option value="7">7 dias a partir de hoje</option>
-            <option value="30">30 dias a partir de hoje</option>
-            <option value="90">90 dias a partir de hoje</option>
-            <option value="365">1 ano a partir de hoje</option>
-          </select>
+      <div class="modal-body">
+        <p class="small mb-3">{{#if expired}}<span class="badge text-bg-secondary">Prazo vencido</span>{{else if access_until}}<span class="text-body-secondary">Acesso até {{date access_until}}</span>{{else}}<span class="text-body-secondary">Sem prazo</span>{{/if}}</p>
+        <span class="form-label small fw-semibold d-block">Veículos que ele pode ver</span>
+        {{#if devices.length}}
+        <div class="mb-3">
+        {{#> multiEscolha id=(concat "mec-" id) rotulo="Veículos" vazio="nenhum" fixo=true}}
+          {{#each devices}}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="deviceIds" value="{{id}}" id="{{../id}}-{{id}}" {{#if checked}}checked{{/if}}>
+            <label class="form-check-label" for="{{../id}}-{{id}}">{{name}}</label>
+          </div>
+          {{/each}}
+        {{/multiEscolha}}
         </div>
-        <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar</button>
+        {{else}}
+        <p class="small text-body-secondary">Nenhum veículo pareado ainda.</p>
+        {{/if}}
+        <label class="form-label small fw-semibold" for="mec-days-{{id}}">Prazo</label>
+        <select class="form-select" id="mec-days-{{id}}" name="accessDays">
+          <option value="manter" selected>Manter</option>
+          <option value="">Sem prazo</option>
+          <option value="7">7 dias a partir de hoje</option>
+          <option value="30">30 dias a partir de hoje</option>
+          <option value="90">90 dias a partir de hoje</option>
+          <option value="365">1 ano a partir de hoje</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar</button>
       </div>
     </form>
   </div>
-  {{/each}}
 </div>
-{{/if}}
+{{/each}}
 
 {{#if isSuper}}
 <h2 class="h5 mb-3 mt-4"><i class="fa-solid fa-clipboard-list me-2 text-body-secondary" aria-hidden="true"></i>Auditoria recente</h2>

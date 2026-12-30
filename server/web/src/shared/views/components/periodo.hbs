@@ -1,0 +1,23 @@
+{{!--
+  Barra de período (C5): botões de escolha única (btn-check, com o estado anunciado ao leitor de tela) que viram
+  um select abaixo de 576 px. A escolha fica no endereço (?periodo=15) e vale para todas as barras da página com
+  o mesmo parâmetro. O periodo.js mantém botões e select juntos e avisa a página pelo evento "periodo".
+  Uso:  {{> periodo id="chart-range" rotulo="Período" opcoes="5:5 min,15:15 min*,60:1 h,1440:24 h"}}
+  opcoes: "valor:Rótulo" separados por vírgula; o * marca a escolha padrão (sem *, a primeira).
+          Também aceita uma lista vinda da rota: [{ valor, rotulo, padrao }].
+  param: nome do parâmetro no endereço (padrão "periodo"; "" não guarda no endereço).
+  classe: classes extras no contêiner.
+--}}
+<div class="periodo{{#if classe}} {{classe}}{{/if}}" id="{{id}}" data-periodo data-periodo-param="{{#if param}}{{param}}{{else}}{{#if (eq param "")}}{{else}}periodo{{/if}}{{/if}}">
+  <div class="btn-group btn-group-sm periodo-botoes" role="radiogroup" aria-label="{{rotulo}}">
+    {{#each (periodoOpcoes opcoes)}}
+    <input type="radio" class="btn-check" name="{{../id}}-opcao" id="{{../id}}-{{valor}}" value="{{valor}}" autocomplete="off"{{#if padrao}} checked{{/if}}>
+    <label class="btn btn-outline-secondary" for="{{../id}}-{{valor}}">{{rotulo}}</label>
+    {{/each}}
+  </div>
+  <select class="form-select form-select-sm periodo-select" aria-label="{{rotulo}}">
+    {{#each (periodoOpcoes opcoes)}}
+    <option value="{{valor}}"{{#if padrao}} selected{{/if}}>{{rotulo}}</option>
+    {{/each}}
+  </select>
+</div>

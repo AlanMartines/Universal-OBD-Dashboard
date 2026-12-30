@@ -110,6 +110,10 @@ export default function backupRoutes(app, { config, api, cookieName, requireAdmi
       pageCss: ['/modules/admin/admin.css'],
       estado,
       indisponivel,
+      // Configuração em seções recolhidas: abre sozinha a que falta preencher (ou todas, se a gravação deu erro)
+      abrirAgenda: Boolean(extra.error),
+      abrirCofre: Boolean(extra.error) || !estado?.config?.destinoPronto,
+      abrirCifra: Boolean(extra.error) || !estado?.config?.destinatario,
       ...extra,
     }));
   };

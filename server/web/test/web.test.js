@@ -8,7 +8,7 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { gunzipSync } from 'node:zlib';
-import { buildApp, checkFormToken, isSameOriginRequest, issueFormToken } from '../src/app.js';
+import { buildApp, checkFormToken, createHandlebars, isSameOriginRequest, issueFormToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { mudancaDoFormulario } from '../src/modules/admin/backup.js';
 import { BACKUP_KEY, falsoBackup } from './backup-falso.mjs';
@@ -42,7 +42,42 @@ describe('funções puras', () => {
     assert.equal(mudancaDoFormulario({}).ativo, false);
   });
 
-  test('site estático da placa em 3D (GitHub Pages): cinco páginas, só caminhos relativos', () => {
+  test('componentes compactos: ajuda, período, escolha múltipla e menu de ações', () => {
+  const hbs = createHandlebars();
+  const dir = join(HERE, '../src/shared/views/components');
+  for (const [nome, arq] of [['ajuda', 'ajuda'], ['periodo', 'periodo'], ['multiEscolha', 'multi-escolha'], ['acoes', 'acoes']]) {
+    hbs.registerPartial(nome, readFileSync(join(dir, `${arq}.hbs`), 'utf8'));
+  }
+  const html = (t, ctx = {}) => hbs.compile(t)(ctx);
+  // Ajuda: <details> fechado, rótulo padrão e o texto com o contexto da página
+  const a = html('{{#> ajuda classe="mb-2"}}Total {{n}}{{/ajuda}}', { n: 3 });
+  assert.match(a, /<details class="ajuda small mb-2">/);
+  assert.match(a, /Como é calculado/);
+  assert.match(a, /Total 3/);
+  assert.match(html('{{#> ajuda titulo="Saiba mais" aberto=true}}x{{/ajuda}}'), /<details class="ajuda small" open>[\s\S]*Saiba mais/);
+  // Período: botões btn-check + select com a mesma escolha; padrão pelo *, senão a primeira; parâmetro do endereço
+  const p = html('{{> periodo id="faixa" rotulo="Período" opcoes="5:5 min,15:15 min*,bad value:x"}}');
+  assert.match(p, /data-periodo-param="periodo"/);
+  assert.match(p, /role="radiogroup" aria-label="Período"/);
+  assert.match(p, /<input type="radio" class="btn-check" name="faixa-opcao" id="faixa-15" value="15" autocomplete="off" checked>/);
+  assert.match(p, /<option value="15" selected>15 min<\/option>/);
+  assert.doesNotMatch(p, /bad value/, 'valor fora do padrão não vira id');
+  assert.match(html('{{> periodo id="f" rotulo="R" opcoes="a:A,b:B" param=""}}'), /data-periodo-param=""/);
+  assert.match(html('{{> periodo id="f" rotulo="R" opcoes=lista}}', { lista: [{ valor: 'x', rotulo: 'X' }] }), /value="x" autocomplete="off" checked/);
+  // Escolha múltipla: as caixas de quem usa, com o name de sempre, dentro do menu que não fecha a cada toque
+  const m = html('{{#> multiEscolha id="mv" rotulo="Veículos" fixo=true}}<input type="checkbox" name="deviceIds" value="1">{{/multiEscolha}}');
+  assert.match(m, /data-bs-auto-close="outside"/);
+  assert.match(m, /data-bs-popper-config='\{"strategy":"fixed"\}'/);
+  assert.match(m, /name="deviceIds"/);
+  assert.match(m, /Marcar todos[\s\S]*Limpar/);
+  // Menu de ações: posição fixa (não é cortado em .table-responsive) e alinhado à direita
+  const c = html('{{#> acoes rotulo="Mais ações para X"}}<li>item</li>{{/acoes}}');
+  assert.match(c, /aria-label="Mais ações para X"/);
+  assert.match(c, /dropdown-menu dropdown-menu-end/);
+  assert.match(c, /"strategy":"fixed"/);
+  assert.match(html('{{#> acoes}}<li></li>{{/acoes}}'), /aria-label="Mais ações"/);
+});
+test('site estático da placa em 3D (GitHub Pages): cinco páginas, só caminhos relativos', () => {
     const out = join(mkdtempSync(join(tmpdir(), 'pages-')), 'site');
     execFileSync(process.execPath, [join(HERE, '../scripts/pages-placa.mjs'), out]);
     for (const p of ['index.html', 'sn65.html', 'pcb.html', 'pcb-sn65.html', 'kicad.html']) {
@@ -193,7 +228,7 @@ describe('resumo do dispositivo', () => {
     assert.equal(r.compare.rows[0].sub, '2 tanques, 690 km · R$ 0,57/km pago · ar ligado 38% do tempo');
     assert.equal(r.compare.rows[1].sub, 'sem tanque medido; usa o km/l da gasolina aditivada');
     assert.ok(r.compare.notes[0].startsWith('O etanol rodou com o ar ligado bem mais que a gasolina aditivada (16 pontos'));
-    assert.equal(r.compare.notes[1], 'Fora da comparação: 2 tanques de outro uso ou sem viagens gravadas e 1 tanque de troca de combustível.');
+    assert.equal(r.compare.notes[1], 'Fora da comparação: 2 tanques de outro uso ou sem viagens gravadas e 1 tanque de mistura.');
     // Do mais novo ao mais antigo, com a data no fuso do painel (21h UTC = 18h no Brasil, ainda dia 05)
     assert.deepEqual(r.compare.tanks.map((t) => [t.label, t.used]), [['23/10–24/10', false], ['05/11–16/11', true]]);
     assert.ok(r.compare.tanks[0].parts.includes('estrada (pelos km por dia)'));
@@ -206,8 +241,13 @@ describe('resumo do dispositivo', () => {
       '3 tanques de etanol rendem o mesmo que 2,3 de gasolina aditivada.',
     ]);
     assert.deepEqual(T.simulate(cmp, { ethanol: 4.19 }), ['Digite o preço de pelo menos dois combustíveis para comparar.']);
-    assert.equal(r.usage[2].note, 'Viagens e tempo dirigindo: dos últimos 90 dias guardados no painel.');
+    assert.equal(r.periodos[2].note, 'Viagens e tempo dirigindo: dos últimos 90 dias guardados no painel.');
+    assert.deepEqual(r.periodos.map((p) => [p.valor, p.rotulo, p.padrao]), [['semana', '7 dias', true], ['mes', 'Mês', false], ['tudo', 'Tudo', false]]);
+    assert.deepEqual(r.periodos[0].tiles.map((t) => t.label), ['Distância', 'Viagens', 'Dirigindo', 'Combustível', 'Abastecido', 'Por dia']);
+    assert.deepEqual(r.compare.rows.map((x) => x.short), ['Etanol', 'Comum', 'Aditivada']);
     assert.deepEqual(JSON.parse(r.data).chart, [{ label: '05/11–16/11', kmPerL: 10, fuel: 'gasoline' }]);
+    assert.deepEqual(JSON.parse(r.data).avg, { gasoline: 10 });
+    assert.deepEqual(r.avg.map((a) => [a.name, a.text]), [['gasolina', '10,0']]);
     assert.equal(buildResumo(null), null);
   });
 
@@ -596,7 +636,10 @@ describe('fluxo pelo navegador', () => {
     assert.match(res.body, /class="breadcrumb-item"><a href="\/projeto\/veiculos">/);
     for (const id of ['resumo', 'perfil', 'mapa', 'medidas', 'ligacao', 'notas']) assert.ok(res.body.includes(`id="painel-${id}"`), id);
     assert.match(res.body, /veiculos\/fiat-uno-vivace-2012\/mapa-can\.md/);
-    assert.match(res.body, /\/modules\/veiculos\/veiculo\.js/);
+    // Abas com endereço pelo tabs.js (data-tabs + data-hash), também na paleta "Ir para…"
+    assert.match(res.body, /\/static\/js\/tabs\.js/);
+    assert.match(res.body, /class="nav nav-tabs mb-3 veiculo-abas" role="tablist" data-tabs>/);
+    assert.match(res.body, /data-hash="mapa"/);
     assert.match(res.body, /href="\/modules\/projeto\/perfis\/fiat_uno_vivace_7gf\.json"/);
     // Notas e ligação em markdown: imagens servidas pelo painel e tabelas no padrão
     assert.match(res.body, /<img class="md-img" src="\/modules\/veiculos\/carros\/fiat-uno-vivace-2012\/img\/pinagem-obd2-uno\.svg"/);
@@ -869,6 +912,10 @@ describe('fluxo pelo navegador', () => {
     const panel = await web.inject({ method: 'GET', url: '/painel', headers: { cookie: adminCookie } });
     assert.ok(panel.body.includes('&quot;do&quot; carro &amp; cia'));
     assert.ok(!panel.body.includes('"do" carro'));
+    // Ação principal à vista e o resto no menu ⋯ (C4), com o token nos formulários de dentro
+    assert.match(panel.body, /class="dropdown-item" type="submit"><i class="fa-solid fa-qrcode fa-fw" aria-hidden="true"><\/i>Novo código de pareamento/);
+    assert.match(panel.body, /class="dropdown-item text-danger" type="submit"><i class="fa-solid fa-trash fa-fw" aria-hidden="true"><\/i>Apagar com dados/);
+    assert.ok(!panel.body.includes('name="_csrf" value=""'));
 
     const page = await web.inject({ method: 'GET', url: `/dispositivos/${deviceId}`, headers: { cookie: adminCookie } });
     assert.match(page.body, /id="fuel-title"/);
@@ -878,6 +925,14 @@ describe('fluxo pelo navegador', () => {
     assert.match(newCode.body, /font-monospace mb-2">[A-Z0-9-]+</);
     assert.match(page.body, /data-hash="viagens"/);
     assert.match(page.body, /data-hash="falhas"/);
+    // Seis abas com sub-abas: os endereços antigos continuam (o #relatorios leva ao Resumo, que tem o gráfico)
+    for (const h of ['consumo', 'diagnostico', 'resumo', 'abastecimentos', 'saude', 'historico', 'manutencao']) assert.match(page.body, new RegExp(`data-hash="${h}"`));
+    assert.match(page.body, /data-hash="resumo" data-hash-alias="relatorios"/);
+    assert.doesNotMatch(page.body, /id="pane-reports"|reports\.js/);
+    assert.match(page.body, /id="por-mes"/);
+    // Período do Histórico pela parcial {{> periodo}} (sem os botões data-minutes)
+    assert.match(page.body, /id="chart-range" data-periodo/);
+    assert.doesNotMatch(page.body, /data-minutes=/);
     // Arquivos do painel com versão no endereço: depois de atualizar, o navegador busca o novo
     assert.match(page.body, /src="\/static\/js\/theme\.js\?v=[0-9a-z]+"/);
     assert.match(page.body, /href="\/modules\/devices\/devices\.css\?v=[0-9a-z]+"/);
@@ -1166,7 +1221,12 @@ describe('fluxo pelo navegador', () => {
     assert.equal((await web.inject({ method: 'GET', url: `/dispositivos/${outro.id}/ficha`, headers: { cookie: mec } })).statusCode, 404);
     assert.equal((await web.inject({ method: 'GET', url: '/admin', headers: { cookie: mec } })).statusCode, 403);
     const lista = await web.inject({ method: 'GET', url: '/admin', headers: { cookie: dono } });
-    assert.match(lista.body, /Mecânicos: veículos e prazo/);
+    // Acesso do mecânico: "Editar acesso" no menu ⋯ da linha abre o modal com a escolha múltipla e o prazo
+    assert.ok(!lista.body.includes('Mecânicos: veículos e prazo'), 'a seção separada saiu');
+    assert.match(lista.body, /data-bs-target="#mec-modal-[0-9a-f-]+"[^>]*>.*Editar acesso/);
+    assert.match(lista.body, /id="mec-modal-[0-9a-f-]+"[\s\S]*?data-multi-escolha[\s\S]*?name="deviceIds"[\s\S]*?name="accessDays"/);
+    assert.match(lista.body, /class="dropdown-item text-danger" type="submit"><i class="fa-solid fa-trash/);
+    assert.ok(!lista.body.includes('name="_csrf" value=""'), 'o token chega aos formulários dentro do menu ⋯ (@root.csrf)');
 
     // Link temporário: aparece uma vez, abre sem login e cai quando o dono cancela
     const doDono = await web.inject({ method: 'GET', url: `/dispositivos/${carro.id}`, headers: { cookie: dono } });
@@ -1469,7 +1529,9 @@ describe('fluxo pelo navegador', () => {
     await post('/meus-dados/senha', { _csrf: await csrfOf(cookie, '/meus-dados/senha'), currentPassword: temp, newPassword: PW, confirm: PW }, cookie);
     const accountPage = await web.inject({ method: 'GET', url: '/meus-dados', headers: { cookie } });
     const c = field(accountPage.body, '_csrf');
-    assert.match(accountPage.body, /\/meus-dados\/sessoes/);
+    // Sessões ativas ficam na aba Segurança de Meus Dados (a página /meus-dados/sessoes continua)
+    assert.match(accountPage.body, /id="sessoes"[\s\S]*Sessão atual/);
+    assert.match(accountPage.body, /data-hash="seguranca" data-hash-alias="senha mfa passkeys sessoes"/);
     assert.equal((await post('/meus-dados/2fa/iniciar', { _csrf: c, currentPassword: PW }, cookie)).headers.location, '/meus-dados/2fa');
     const setup = await web.inject({ method: 'GET', url: '/meus-dados/2fa', headers: { cookie } });
     assert.match(setup.body, /src="data:image\/png;base64,/);

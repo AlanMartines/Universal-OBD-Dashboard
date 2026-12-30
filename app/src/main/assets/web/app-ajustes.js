@@ -3,6 +3,7 @@
 /* ---------------------------------------------------------------- Ajustes */
 /* ---------------------------------------------------------------- Veículo */
 let vehicles = { list: [], selected: '' };
+const VEHICLE_NEW = '__novo';
 
 function profileLabel(p) {
   return `${p.vehicleName} (${p.ecuModel})${p.source === 'user' ? ' • importado' : ''}`;
@@ -19,6 +20,11 @@ function loadVehicles(profiles) {
     o.selected = v.id === vehicles.selected;
     sel.appendChild(o);
   });
+  // No fim da lista, "+ Novo veículo…" abre o formulário na folha (a escolha volta ao veículo em uso)
+  const novo = document.createElement('option');
+  novo.value = VEHICLE_NEW;
+  novo.textContent = '+ Novo veículo…';
+  sel.appendChild(novo);
   const cur = vehicles.list.find((v) => v.id === vehicles.selected) || {};
   $('vehicle-name').value = cur.name || '';
   $('vehicle-plate').value = cur.plate || '';
@@ -52,6 +58,11 @@ function vehicleChanged(message) {
 }
 
 $('vehicle-select').addEventListener('change', (e) => {
+  if (e.target.value === VEHICLE_NEW) {
+    e.target.value = vehicles.selected;
+    sheetForm($('vehicle-new-form'), 'Novo veículo');
+    return;
+  }
   const res = bridge.selectVehicle(e.target.value);
   if (res !== 'ok') { vehicleMessage(res, true); loadSettings(); return; }
   vehicleChanged('Veículo trocado.');
@@ -65,16 +76,12 @@ $('vehicle-save').addEventListener('click', () => {
   loadSettings();
   vehicleMessage('Salvo.', false);
 });
-$('vehicle-new').addEventListener('click', () => {
-  $('vehicle-new-form').hidden = !$('vehicle-new-form').hidden;
-  if (!$('vehicle-new-form').hidden) $('vehicle-new-name').focus();
-});
 $('vehicle-new-add').addEventListener('click', () => {
   const res = bridge.addVehicle($('vehicle-new-name').value, $('vehicle-new-profile').value, $('vehicle-new-plate').value);
   if (res !== 'ok') { vehicleMessage(res, true); return; }
   // O novo veículo já está em uso: os anos vão para ele (com ano inválido, o veículo fica sem ano e o aviso aparece)
   const years = bridge.setVehicleYears($('vehicle-new-manufacture-year').value, $('vehicle-new-model-year').value);
-  $('vehicle-new-form').hidden = true;
+  closeSheetWith($('vehicle-new-form'));
   $('vehicle-new-name').value = '';
   $('vehicle-new-plate').value = '';
   $('vehicle-new-manufacture-year').value = '';
@@ -134,6 +141,7 @@ function showInSettings(el, block = 'center') {
   if (tab && !tab.classList.contains('active')) tab.click();
   const sub = el.closest('.settings-sub');
   if (sub) openSettingsSub(sub.id.replace(/^sub-/, '')); else showSettingsHome();
+  openDetailsAround(el);
   const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   setTimeout(() => el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block }), 60);
 }
@@ -146,6 +154,9 @@ function renderSettingsMenu() {
   const obd = $('adapter-names').value.trim();
   const esp = $('can-card').hidden ? '' : opt('can-adapter');
   set('conexoes', [obd ? 'OBD: ' + obd : 'Adaptador OBD não escolhido', esp && 'Escuta: ' + esp].filter(Boolean).join(' · '));
+  const zonas = $('privacy-list').querySelectorAll('.item').length;
+  set('web', [$('remote-paired').hidden ? 'Telemetria remota não pareada' : 'Telemetria remota pareada',
+    zonas ? `${zonas} zona${zonas > 1 ? 's' : ''} de privacidade` : 'sem zonas de privacidade'].join(' · '));
   const alarmes = $('alarm-list').querySelectorAll('.item').length;
   set('painel', ['Tema ' + (opt('app-theme') || '').split(' (')[0].toLowerCase(), alarmes ? `${alarmes} alarme${alarmes > 1 ? 's' : ''}` : 'sem alarmes'].join(' · '));
   set('calibracao', 'Movimento, bússola, celular e bateria');
@@ -175,6 +186,9 @@ window.appBack = function appBack() {
   }
   if (typeof moreMenu !== 'undefined' && !moreMenu.hidden) { setMoreOpen(false); return true; }
   if (settingsSub && $('tab-settings').classList.contains('active')) { showSettingsHome(); return true; }
+  // Fora do Painel, o Voltar leva ao Painel (a tela base); só no Painel ele fecha o app
+  const dashTab = document.querySelector('.tab[data-tab="dash"]');
+  if (dashTab && !dashTab.classList.contains('active')) { dashTab.click(); return true; }
   return false;
 };
 
@@ -239,8 +253,7 @@ async function loadSpeedSuggestion() {
 }
 $('dash-suggestion-use').addEventListener('click', () => {
   $('dash-correction').value = String(speedSuggestionPct);
-  $('dash-result').textContent = 'Toque em Salvar para aplicar.';
-  toast('Sugestão escolhida. Toque em Salvar para aplicar.');
+  saveDashboard('Sugestão aplicada.');
 });
 
 function loadAlarms() {
@@ -269,13 +282,14 @@ function loadAlarms() {
     box.appendChild(row);
   });
 }
+$('alarm-new').addEventListener('click', () => sheetForm($('alarm-form'), 'Novo alarme', { onClose: () => { $('alarm-result').textContent = ''; } }));
 $('alarm-add').addEventListener('click', () => {
   const raw = $('alarm-value').value;
   const res = bridge.addUserAlarm($('alarm-output').value, $('alarm-above').value === '1', raw === '' ? NaN : Number(raw), $('alarm-critical').checked);
   $('alarm-result').textContent = res === 'ok' ? 'Adicionado.' : res;
   okOrToast(res, 'Alarme adicionado. Vale a partir da próxima captura.');
   $('alarm-result').style.color = res === 'ok' ? '' : 'var(--danger, #e5484d)';
-  if (res === 'ok') { $('alarm-value').value = ''; loadAlarms(); }
+  if (res === 'ok') { $('alarm-value').value = ''; loadAlarms(); renderSettingsMenu(); closeSheetWith($('alarm-form')); }
 });
 
 /** Mostra se a captura em andamento carregou os alarmes e quais estão disparados agora. */
@@ -341,6 +355,14 @@ function loadDashboardSettings() {
   dashOptions('dash-rpm-max', rpms.includes(rpmTop) ? rpms : [rpmTop, ...rpms], (v) => v.toLocaleString('pt-BR') + ' RPM', rpmTop);
   dashOptions('dash-correction', corrections, (v) => (v === 0 ? 'Sem correção' : signedPct(v)), d.speedCorrectionPct);
   $('dash-redline').value = String(d.rpmRedline);
+  renderDashMore();
+}
+
+/** Resumo da "Escala" recolhida (C3): os três valores numa linha. */
+function renderDashMore() {
+  const opt = (id) => { const o = $(id).selectedOptions[0]; return o ? o.textContent : ''; };
+  const red = Number($('dash-redline').value);
+  setMore($('dash-more'), [opt('dash-speed-max'), opt('dash-rpm-max'), red ? 'vermelho em ' + red.toLocaleString('pt-BR') : ''].filter(Boolean).join(' · '));
 }
 
 function dashboardChanged(res, message) {
@@ -354,10 +376,12 @@ function dashboardChanged(res, message) {
   loadDashboardSettings();
 }
 
-$('dash-save').addEventListener('click', () => {
+/** Escala e correção salvam ao mudar (selects sem efeito colateral; a faixa vermelha, ao sair do campo). */
+function saveDashboard(message = 'Salvo.') {
   const redline = $('dash-redline').value === '' ? NaN : Number($('dash-redline').value);
-  dashboardChanged(bridge.setDashboardSettings(Number($('dash-rpm-max').value), redline, Number($('dash-speed-max').value), Number($('dash-correction').value)), 'Salvo.');
-});
+  dashboardChanged(bridge.setDashboardSettings(Number($('dash-rpm-max').value), redline, Number($('dash-speed-max').value), Number($('dash-correction').value)), message);
+}
+['dash-speed-max', 'dash-rpm-max', 'dash-correction', 'dash-redline'].forEach((id) => $(id).addEventListener('change', () => saveDashboard()));
 $('dash-reset').addEventListener('click', () => dashboardChanged(bridge.resetDashboardSettings(), 'Voltou aos valores do perfil.'));
 
 /* ---------------------------------------------------------------- Calibração dos sensores */
@@ -452,8 +476,9 @@ function sensorCalDone(res, message) {
   okOrToast(res, message);
   if (res === 'ok') loadSensorCal();
 }
-$('sc-save').addEventListener('click', () => sensorCalDone(
-  bridge.setSensorTrims(Number($('sc-pitch').value), Number($('sc-roll').value), Number($('sc-heading').value)), 'Ajuste fino salvo.'));
+// O ajuste fino salva ao escolher (selects sem efeito colateral; vale na hora)
+['sc-pitch', 'sc-roll', 'sc-heading'].forEach((id) => $(id).addEventListener('change', () => sensorCalDone(
+  bridge.setSensorTrims(Number($('sc-pitch').value), Number($('sc-roll').value), Number($('sc-heading').value)), 'Ajuste fino salvo.')));
 holdToConfirm($('sc-zero'), () => sensorCalDone(bridge.setSensorTrims(0, 0, 0), 'Ajuste fino zerado.'));
 holdToConfirm($('bat-calibrar'), () => {
   const v = parseFloat(String($('bat-multimetro').value).replace(',', '.'));
@@ -468,13 +493,17 @@ $('bat-aplicar').addEventListener('click', () => {
 holdToConfirm($('bat-zerar'), () => sensorCalDone(bridge.clearBatteryCalibration(), 'Fator ×1,00: vale a leitura crua do ESP32.'));
 $('sc-help-open').addEventListener('click', () => { $('sc-help').hidden = false; });
 $('sc-help-close').addEventListener('click', () => { $('sc-help').hidden = true; });
-holdToConfirm($('sc-forget-imu'), () => sensorCalDone(bridge.forgetSensorCalibration('imu'),
-  'Nível e frente esquecidos. O app aprende de novo: pare o carro alguns segundos e depois ande, acelerando e freando em reta. Se quiser, refaça Zerar nível e Calibrar frente na aba Dinâmica.'));
-holdToConfirm($('sc-forget-compass'), () => sensorCalDone(bridge.forgetSensorCalibration('compass'),
-  'Bússola zerada. Ela aprende de novo andando com GPS, com curvas para todos os lados.'));
-holdToConfirm($('sc-forget-speed'), () => sensorCalDone(bridge.forgetSensorCalibration('speed'),
-  'O fator da velocidade será reaprendido. Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil; a sugestão da correção também recomeça.'));
-holdToConfirm($('sc-forget-phone'), () => sensorCalDone(bridge.forgetSensorCalibration('phone'), 'O celular será reaprendido andando em reta com GPS.'));
+/** "Recomeçar o aprendizado de": uma escolha e um botão de segurar 3 s (as mesmas mensagens de antes). */
+const SC_FORGET = {
+  imu: 'Nível e frente esquecidos. O app aprende de novo: pare o carro alguns segundos e depois ande, acelerando e freando em reta. Se quiser, refaça Zerar nível e Calibrar frente na aba Dinâmica.',
+  compass: 'Bússola zerada. Ela aprende de novo andando com GPS, com curvas para todos os lados.',
+  speed: 'O fator da velocidade será reaprendido. Até conferir 5 km de novo (retas acima de 30 km/h com GPS), vale o fator do perfil; a sugestão da correção também recomeça.',
+  phone: 'O celular será reaprendido andando em reta com GPS.',
+};
+holdToConfirm($('sc-forget'), () => {
+  const what = $('sc-forget-what').value;
+  if (SC_FORGET[what]) sensorCalDone(bridge.forgetSensorCalibration(what), SC_FORGET[what]);
+});
 
 /* ---------------------------------------------------------------- Sobre */
 const appInfo = parse(bridge.getAppInfo(), {});

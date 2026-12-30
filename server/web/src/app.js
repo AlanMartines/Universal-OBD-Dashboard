@@ -54,6 +54,8 @@ export function createHandlebars() {
     return new hbs.SafeString(`${Handlebars.escapeExpression(text)}${text.includes('?') ? '&amp;' : '?'}v=${ASSET_VERSION}`);
   });
   hbs.registerHelper('eq', (a, b) => a === b);
+  // Junta textos numa subexpressão: rotulo=(concat "Mais ações para " username)
+  hbs.registerHelper('concat', (...args) => args.slice(0, -1).map((v) => (v == null ? '' : String(v))).join(''));
   hbs.registerHelper('initials', (name, fallback) => {
     const text = String((typeof name === 'string' && name) || fallback || '').trim();
     const parts = text.split(/\s+/).filter(Boolean);
@@ -82,8 +84,23 @@ export function createHandlebars() {
   hbs.registerHelper('thumbPoints', (part) => (Array.isArray(part)
     ? part.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => `${Math.round(p[0])},${Math.round(p[1])}`).join(' ')
     : ''));
+  // Opções da barra de período ({{> periodo}}): "15:15 min*,60:1 h" (o * marca a padrão) ou [{ valor, rotulo, padrao }].
+  // Sem padrão marcada, vale a primeira. Valores só com letras, números, ponto e hífen (viram id e endereço).
+  hbs.registerHelper('periodoOpcoes', (opcoes) => {
+    const lista = (Array.isArray(opcoes) ? opcoes : String(opcoes ?? '').split(',').map((par) => {
+      const i = par.indexOf(':');
+      const valor = (i < 0 ? par : par.slice(0, i)).trim();
+      let rotulo = (i < 0 ? par : par.slice(i + 1)).trim();
+      const padrao = rotulo.endsWith('*');
+      if (padrao) rotulo = rotulo.slice(0, -1).trim();
+      return { valor, rotulo, padrao };
+    })).map((o) => ({ valor: String(o.valor ?? ''), rotulo: String(o.rotulo ?? o.valor ?? ''), padrao: Boolean(o.padrao) }))
+      .filter((o) => /^[\w.-]+$/.test(o.valor));
+    if (lista.length && !lista.some((o) => o.padrao)) lista[0].padrao = true;
+    return lista;
+  });
   hbs.registerHelper('fuelName', (type) => ({
-    gasoline: 'Gasolina', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura',
+    gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura',
   }[type] ?? '—'));
   return hbs;
 }
@@ -94,7 +111,6 @@ function activePageOf(url) {
   if (url.startsWith('/admin/mapas')) return 'mapas';
   if (url.startsWith('/admin/backup')) return 'backup';
   if (url.startsWith('/admin')) return 'admin';
-  if (url.startsWith('/meus-dados/sessoes')) return 'sessoes';
   if (url.startsWith('/meus-dados')) return 'conta';
   return 'painel';
 }
@@ -175,6 +191,11 @@ export async function buildApp({ config, logger, pwned = null }) {
         passwordStrength: 'shared/views/components/password-strength.hbs',
         emptyState: 'shared/views/components/empty-state.hbs',
         telemetryValue: 'shared/views/components/telemetry-value.hbs',
+        ajuda: 'shared/views/components/ajuda.hbs',
+        periodo: 'shared/views/components/periodo.hbs',
+        multiEscolha: 'shared/views/components/multi-escolha.hbs',
+        acoes: 'shared/views/components/acoes.hbs',
+        sessoesLista: 'modules/account/views/sessions-list.hbs',
       },
     },
   });

@@ -101,44 +101,75 @@ function loadBluetooth(s) {
       sel.appendChild(o);
     }
     sel.value = o.value;
-  } else if (current.length) {
-    const o = document.createElement('option');
-    o.value = '__manual';
-    o.textContent = `Digitado: ${current.join(', ')}`;
-    sel.appendChild(o);
-    sel.value = '__manual';
   }
+  // Por último, "Outro (nome ou MAC)…": abre o campo do nome/MAC (com o que já estiver digitado, se houver)
+  const typed = current.length && !match && !bleCurrent;
+  const manual = document.createElement('option');
+  manual.value = '__manual';
+  manual.textContent = typed ? `Digitado: ${current.join(', ')}` : 'Outro (nome ou MAC)…';
+  sel.appendChild(manual);
+  if (typed) sel.value = '__manual';
   sel.disabled = !data.permission;
   if (!data.permission) {
     auto.textContent = 'Permita o Bluetooth em Permissões para listar os pareados';
   }
+  // Sem a lista (sem permissão) o campo fica à vista, para digitar
+  $('adapter-names-box').hidden = data.permission && sel.value !== '__manual';
   renderTriggers();
   renderCompanion();
 }
 
-/** Gatilhos: caixas para os pareados (exceto o adaptador); o campo de texto guarda o resto. */
+/**
+ * Gatilhos numa escolha múltipla (C1): os pareados (menos o adaptador), os digitados antes e "Outro (nome ou MAC)…".
+ * O que se salva continua sendo o texto separado por vírgula de #extra-triggers (setExtraTriggers), na mesma ordem.
+ */
+const TRIGGER_TYPED = 'txt:';
+const TRIGGER_OTHER = '__other';
+
 function renderTriggers() {
-  const box = $('trigger-list');
-  box.replaceChildren();
+  const sel = $('trigger-list');
   const adapter = $('adapter-select').value;
   const entries = csvList($('extra-triggers').value);
-  bonded.filter((d) => d.address !== adapter).forEach((d) => {
-    const label = document.createElement('label');
-    label.className = 'check';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.id = 'trigger-' + d.address.replace(/:/g, '');
-    input.checked = entries.some((e) => sameDevice(e, d));
-    input.addEventListener('change', () => toggleTrigger(d, input.checked));
-    const text = document.createElement('span');
-    text.textContent = (d.name || 'Sem nome') + ' ';
-    const mac = document.createElement('span');
-    mac.className = 'mac';
-    mac.textContent = d.address;
-    text.appendChild(mac);
-    label.append(input, text);
-    box.appendChild(label);
+  const paired = bonded.filter((d) => d.address !== adapter);
+  sel.replaceChildren();
+  const group = (label) => { const g = document.createElement('optgroup'); g.label = label; sel.appendChild(g); return g; };
+  const add = (g, value, text, selected) => {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;
+    o.selected = selected;
+    g.appendChild(o);
+  };
+  if (paired.length) {
+    const g = group('Pareados');
+    paired.forEach((d) => add(g, d.address, `${d.name || 'Sem nome'} — ${d.address}`, entries.some((e) => sameDevice(e, d))));
+  }
+  // Digitados que não são um pareado da lista (o adaptador fica de fora, guardado como estava)
+  const adapterDev = bonded.find((d) => d.address === adapter);
+  const typed = entries.filter((e) => !paired.some((d) => sameDevice(e, d)) && !(adapterDev && sameDevice(e, adapterDev)));
+  if (typed.length) {
+    const g = group('Digitados');
+    typed.forEach((e) => add(g, TRIGGER_TYPED + e, e, true));
+  }
+  add(group('Outro'), TRIGGER_OTHER, 'Outro (nome ou MAC)…', false);
+  // Altura da lista: opções e títulos dos grupos à vista, até 8 linhas
+  sel.size = Math.min(8, sel.options.length + sel.querySelectorAll('optgroup').length);
+  multiPick(sel).refresh();
+}
+
+/** Escolhidos na lista → texto de #extra-triggers: os que já estavam ficam como estavam (nome ou MAC) e na mesma ordem. */
+function syncTriggers() {
+  const entries = csvList($('extra-triggers').value);
+  const adapterDev = bonded.find((d) => d.address === $('adapter-select').value);
+  const chosen = adapterDev ? entries.filter((e) => sameDevice(e, adapterDev)) : [];
+  [...$('trigger-list').selectedOptions].forEach((o) => {
+    if (o.value === TRIGGER_OTHER) return;
+    if (o.value.startsWith(TRIGGER_TYPED)) { chosen.push(o.value.slice(TRIGGER_TYPED.length)); return; }
+    const d = bonded.find((x) => x.address === o.value);
+    chosen.push((d && entries.find((e) => sameDevice(e, d))) || o.value);
   });
+  const kept = entries.filter((e) => chosen.includes(e));
+  $('extra-triggers').value = kept.concat(chosen.filter((c) => !kept.includes(c))).join(', ');
 }
 
 function toggleTrigger(d, on) {
@@ -147,9 +178,37 @@ function toggleTrigger(d, on) {
   $('extra-triggers').value = rest.join(', ');
 }
 
+// Registrado antes do multiPick (chamado no renderTriggers): "Outro…" sai da escolha antes de virar chip
+$('trigger-list').addEventListener('change', () => {
+  const other = [...$('trigger-list').options].find((o) => o.value === TRIGGER_OTHER);
+  if (other && other.selected) {
+    other.selected = false;
+    $('trigger-other-box').hidden = false;
+    $('trigger-other').focus();
+  }
+  syncTriggers();
+  multiPick($('trigger-list')).refresh();
+  $('bt-result').textContent = 'Toque em Salvar Bluetooth para aplicar.';
+});
+function addOtherTriggers() {
+  const novos = csvList($('trigger-other').value);
+  if (!novos.length) { $('trigger-other').focus(); return; }
+  const entries = csvList($('extra-triggers').value);
+  novos.forEach((n) => { if (!entries.some((e) => e.toLowerCase() === n.toLowerCase())) entries.push(n); });
+  $('extra-triggers').value = entries.join(', ');
+  $('trigger-other').value = '';
+  $('trigger-other-box').hidden = true;
+  renderTriggers();
+  $('bt-result').textContent = 'Toque em Salvar Bluetooth para aplicar.';
+}
+$('trigger-other-add').addEventListener('click', addOtherTriggers);
+$('trigger-other').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addOtherTriggers(); } });
+
 $('adapter-select').addEventListener('change', (e) => {
   const v = e.target.value;
-  if (v === '__manual') return;
+  const manual = v === '__manual';
+  $('adapter-names-box').hidden = !manual && !e.target.disabled;
+  if (manual) { $('adapter-names').focus(); return; }
   $('adapter-names').value = v; // vazio = automático
   // O adaptador não pode ser também gatilho de si mesmo na lista
   const d = bonded.find((x) => x.address === v);
@@ -269,6 +328,35 @@ function loadCanCard(s) {
   if (typeof renderSenhaCard === 'function') renderSenhaCard();
   // Velocidade da rede da escuta (app-velocidade.js)
   if (typeof renderVelocidadeCard === 'function') renderVelocidadeCard();
+}
+
+/**
+ * Resumo do "Avançado" da escuta CAN (C3): firmware, senha e velocidade da rede numa linha. Abre sozinho com
+ * firmware novo ou com problema e com a senha de fábrica ou recusada. Chamado depois de cada um dos três cartões.
+ */
+function renderCanMore() {
+  const d = $('can-more');
+  if (!d || $('can-card').hidden) return;
+  const parts = [];
+  let alert = false;
+  if (!$('fw-box').hidden && typeof fwStatus !== 'undefined' && fwStatus) {
+    parts.push('Firmware ' + (fwStatus.noEsp32 || '?'));
+    const kind = typeof fwSituation === 'function' ? fwSituation(fwStatus)[0] : 'ok';
+    if (kind === 'warn' || kind === 'bad') alert = true;
+  }
+  const sh = typeof senhaStatus !== 'undefined' ? senhaStatus : null;
+  if (!$('senha-box').hidden && sh) {
+    if (sh.estado === 'recusada' || sh.estado === 'espera') { parts.push('senha recusada'); alert = true; }
+    else if (sh.padrao === true) { parts.push('senha de fábrica'); alert = true; }
+    else if (sh.padrao === false) parts.push('senha própria');
+    else if (sh.estado === 'aceita') parts.push('senha aceita');
+  }
+  const v = typeof velStatus !== 'undefined' ? velStatus : null;
+  if (!$('vel-box').hidden && v && v.conectada) {
+    if (v.modo === 'procurando') parts.push('procurando a velocidade');
+    else if (v.kbps != null && typeof velocidadeTexto === 'function') parts.push(velocidadeTexto(v.kbps));
+  }
+  setMore(d, parts.length ? parts.join(' · ') : 'firmware, senha e velocidade', alert);
 }
 
 $('can-save').addEventListener('click', () => {

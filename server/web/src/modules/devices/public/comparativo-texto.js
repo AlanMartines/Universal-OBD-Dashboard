@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  var NAMES = { ethanol: 'Etanol', gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', mix: 'Troca de combustível' };
+  var NAMES = { ethanol: 'Etanol', gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', mix: 'Mistura' };
   var ART = { ethanol: 'o etanol', gasoline: 'a gasolina comum', gasoline_premium: 'a gasolina aditivada' };
   var TYPES = ['ethanol', 'gasoline', 'gasoline_premium'];
   var GASOLINES = ['gasoline', 'gasoline_premium'];
@@ -78,7 +78,7 @@
     }
     var off = [];
     if (c.excludedUse > 0) off.push(plural(c.excludedUse, 'tanque', 'tanques') + ' de outro uso ou sem viagens gravadas');
-    if (c.excludedMix > 0) off.push(plural(c.excludedMix, 'tanque', 'tanques') + ' de troca de combustível');
+    if (c.excludedMix > 0) off.push(plural(c.excludedMix, 'tanque', 'tanques') + ' de mistura');
     if (off.length) out.push('Fora da comparação: ' + off.join(' e ') + '.');
     var few = TYPES.filter(function (t) { return c.fuels[t].tanks > 0 && c.fuels[t].tanks < 3; });
     if (few.length) out.push('Com menos de 3 tanques medidos (' + few.map(function (t) { return ART[t]; }).join(', ') + '), o número ainda pode mudar.');

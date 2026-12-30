@@ -7,41 +7,37 @@ $('import-profile').addEventListener('click', () => {
   out.style.color = res.ok ? 'var(--accent)' : 'var(--red)';
   if (res.ok) loadSettings();
 });
-$('trips').addEventListener('click', async (e) => {
+$('trips').addEventListener('click', (e) => {
   const sum = e.target.closest('[data-summary]');
-  if (sum) { showTripSummary(sum); return; }
-  const del = e.target.closest('[data-delete-trip]');
-  if (del) {
-    if (!confirm('Apagar esta viagem, com a telemetria e as falhas registradas nela?')) return;
-    const res = await nativeAsync((id) => bridge.deleteTrip(id, Number(del.dataset.deleteTrip))).catch((err) => err.message);
-    if (res !== 'ok') alert(res);
-    loadHistory();
+  const more = e.target.closest('[data-trip-more]');
+  if (!sum && !more) return;
+  e.preventDefault(); // os botões ficam no resumo da viagem: tocar neles não abre nem fecha a viagem
+  if (sum) {
+    const item = sum.closest('details');
+    if (item) item.open = true;
+    showTripSummary(sum);
     return;
   }
-  const btn = e.target.closest('[data-export]');
-  if (!btn) return;
-  btn.disabled = true;
-  const res = await nativeAsync((id) => bridge.exportTrip(id, Number(btn.dataset.trip), btn.dataset.export)).catch((err) => err.message);
-  btn.disabled = false;
-  if (res !== 'ok') alert(res);
+  const t = historyTrips[more.dataset.tripMore];
+  if (t) tripMenu(t);
 });
 // Um .zip com o CSV de cada viagem do veículo e o GPX das que têm GPS, no menu de compartilhamento.
-$('export-history').addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  btn.disabled = true;
-  btn.textContent = 'Gerando…';
+async function exportHistoryZip() {
+  toast('Gerando o arquivo .zip…');
   const res = await nativeAsync((id) => bridge.exportAllTrips(id)).catch((err) => err.message);
-  btn.disabled = false;
-  btn.textContent = 'Exportar tudo (.zip)';
   if (res !== 'ok') alert(res);
-});
-$('clear-history').addEventListener('click', async () => {
+}
+async function clearHistoryAsk() {
   if (!confirm('Apagar as viagens, a telemetria e as falhas deste veículo? Isso não pode ser desfeito. Os totais (km, consumo e calibrações) ficam guardados.')) return;
   const res = await nativeAsync((id) => bridge.deleteAllHistory(id)).catch((err) => err.message);
   $('history-result').textContent = res === 'ok' ? 'Histórico apagado.'
     : res === 'ok:keep' ? 'Histórico apagado. A viagem em andamento foi mantida.' : res;
   loadHistory();
-});
+}
+$('history-more').addEventListener('click', () => actionMenu('Histórico', [
+  { label: 'Exportar tudo (.zip)', hint: 'CSV de cada viagem e GPX das que têm GPS', action: exportHistoryZip },
+  { label: 'Apagar histórico', hint: 'Os totais (km, consumo e calibrações) ficam guardados', danger: true, action: clearHistoryAsk },
+]));
 // Recomeço do zero: os totais guardados das viagens apagadas deixam de contar
 $('clear-kept').addEventListener('click', async () => {
   if (!confirm('Zerar todos os totais guardados das viagens já apagadas? O hodômetro do app, os parciais do computador de bordo, o consumo estimado dos intervalos e a sugestão da velocidade passam a contar só as viagens gravadas. Para uma parte só, use o Zerar dela. Isso não pode ser desfeito.')) return;

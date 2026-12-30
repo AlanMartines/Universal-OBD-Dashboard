@@ -6,13 +6,14 @@ import './public/comparativo-texto.js';
 
 const TZ = 'America/Sao_Paulo';
 const FUEL = { gasoline: 'Gasolina', ethanol: 'Etanol' };
-const FUEL_TYPE = { gasoline: 'Gasolina', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura' };
+const FUEL_TYPE = { gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura' };
+// Rótulos curtos dos preços do comparativo (os mesmos do app)
+const SHORT = { ethanol: 'Etanol', gasoline: 'Comum', gasoline_premium: 'Aditivada' };
 const DAY = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit' });
 const WHEN = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 const num = (v, d = 0) => (v == null || !Number.isFinite(v) ? '--' : v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const brl = (v) => (v == null ? '--' : 'R$ ' + num(v, 2));
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function hours(s) {
   const m = Math.round((s || 0) / 60);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
@@ -20,14 +21,20 @@ function hours(s) {
 
 export function buildResumo(r) {
   if (!r) return null;
-  const usageRow = (label, u, note) => ({
-    label,
-    parts: [
-      `${num(u.km)} km`, plural(u.trips, 'viagem', 'viagens'), `dirigindo ${hours(u.drivingS)}`, `${num(u.litersEst, 1)} L estimados`,
-      u.km > 0 && u.litersEst > 0.5 ? `${num(u.km / u.litersEst, 1)} km/l` : null,
-      u.spent > 0 ? `${brl(u.spent)} abastecidos` : null,
-    ].filter(Boolean),
+  // Faixa de números de um período (seletor 7 dias | Mês | Tudo): o mesmo card numérico da Visão geral
+  const periodo = (valor, rotulo, u, padrao, note) => ({
+    valor,
+    rotulo,
+    padrao,
     note,
+    tiles: [
+      { label: 'Distância', value: num(u.km), unit: 'km', sub: 'rodados' },
+      { label: 'Viagens', value: String(u.trips ?? 0), unit: '', sub: u.trips === 1 ? 'viagem gravada' : 'viagens gravadas' },
+      { label: 'Dirigindo', value: hours(u.drivingS), unit: '', sub: 'tempo dirigindo' },
+      { label: 'Combustível', value: num(u.litersEst, 1), unit: 'L', sub: u.km > 0 && u.litersEst > 0.5 ? `${num(u.km / u.litersEst, 1)} km/l estimados` : 'estimados pelo app' },
+      { label: 'Abastecido', value: u.spent > 0 ? brl(u.spent) : '--', unit: '', sub: u.spent > 0 ? 'nos abastecimentos' : 'nenhum abastecimento' },
+      { label: 'Por dia', value: r.kmPerDay30 != null ? num(r.kmPerDay30) : '--', unit: r.kmPerDay30 != null ? 'km' : '', sub: 'média de 30 dias' },
+    ],
   });
 
   // Valor em destaque: número (fonte de telemetria) e unidade à parte; sem número, uma frase na fonte do texto.
@@ -61,29 +68,33 @@ export function buildResumo(r) {
   const cmp = r.comparison;
   const compare = cmp ? {
     basis: T.basis(cmp),
-    rows: T.rows(cmp).map((row) => ({ ...row, priceValue: row.price != null ? row.price.toFixed(2) : '', value: row.kmPerL != null ? med(cmp.fuels[row.type].kmPerL, 'km/l', 1) : txt(row.missing) })),
+    rows: T.rows(cmp).map((row) => ({ ...row, short: SHORT[row.type] ?? row.name, priceValue: row.price != null ? row.price.toFixed(2) : '', value: row.kmPerL != null ? med(cmp.fuels[row.type].kmPerL, 'km/l', 1) : txt(row.missing) })),
     notes: T.notes(cmp),
     tanks: T.tanks(cmp, TZ),
   } : null;
 
+  const chart = r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel }));
+  const avg = ['gasoline', 'ethanol'].map((fuel) => {
+    const v = chart.filter((p) => (p.fuel === 'ethanol') === (fuel === 'ethanol')).map((p) => p.kmPerL);
+    return v.length ? { fuel, name: FUEL[fuel].toLowerCase(), kmPerL: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 } : null;
+  }).filter(Boolean).map((a) => ({ ...a, text: num(a.kmPerL, 1) }));
+
   return {
-    // Mesmo card numérico da Visão geral: número grande e unidade à parte
-    tiles: [
-      { label: '7 dias', value: num(r.week.km), unit: 'km', sub: plural(r.week.trips, 'viagem', 'viagens') },
-      { label: 'No mês', value: num(r.month.km), unit: 'km', sub: r.month.spent > 0 ? `${brl(r.month.spent)} abastecidos` : 'nenhum abastecimento' },
-      { label: 'Por dia', value: r.kmPerDay30 != null ? num(r.kmPerDay30) : '--', unit: r.kmPerDay30 != null ? 'km' : '', sub: 'média de 30 dias' },
+    // Um seletor de período (parcial {{> periodo}}) e uma faixa de números por período
+    periodos: [
+      periodo('semana', '7 dias', r.week, true),
+      periodo('mes', 'Mês', r.month, false),
+      periodo('tudo', 'Tudo', r.total, false, `Viagens e tempo dirigindo: dos últimos ${r.retentionDays} dias guardados no painel.`),
     ],
-    usage: [
-      usageRow('Últimos 7 dias', r.week),
-      usageRow('No mês', r.month),
-      usageRow('Tudo', r.total, `Viagens e tempo dirigindo: dos últimos ${r.retentionDays} dias guardados no painel.`),
-    ],
+    // Média de cada combustível nos tanques do gráfico (linha tracejada e texto do título)
+    avg,
     current,
     compare,
     // Para o script da página (preços do posto e gráfico): só números
     data: JSON.stringify({
       comparison: cmp ? { fuels: cmp.fuels, ethanolRatio: cmp.ethanolRatio } : null,
-      chart: r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel })),
+      chart,
+      avg: Object.fromEntries(avg.map((a) => [a.fuel, a.kmPerL])),
     }),
     hasChart: r.chart.length > 0,
   };

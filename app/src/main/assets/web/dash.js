@@ -16,7 +16,7 @@
  *
  *   Dash.mount(hostElement)  ·  Dash.setMeta(meta)  ·  Dash.update(state)
  *   Dash.setLook('minimal'|'capsule'|'hud'|'sport'|'classic'|'horizon'), Dash.setMode('auto'|'day'|'night'),
- *   Dash.setPage('road'|'engine'|'trip'|'motion'|'tires'), Dash.setAutoPage(bool)
+ *   Dash.setPage('road'|'engine'|'trip'|'motion'|'tires'), Dash.setAutoPage(bool), Dash.openVisual(): folha "Visual"
  *   Dash.setImuAction(fn): liga os botões Zerar nível / Calibrar frente da Dinâmica (fn('level'|'forward'))
  *   Dash.setAmbient('day'|'night'): luz do ambiente medida pelo app (sensor de luz), usada no "Luz auto"
  *   Dash.setNightDim(100|80|60|40) / Dash.onScheme(fn) / Dash.scheme: brilho dos mostradores à noite e aviso
@@ -29,7 +29,8 @@ window.Dash = (function () {
   const LOOKS = [['minimal', 'Minimal'], ['capsule', 'Cápsula'], ['hud', 'HUD'], ['sport', 'Pista'], ['classic', 'Clássico'], ['horizon', 'Horizonte']];
   const MODES = ['auto', 'day', 'night'];
   // Rótulos distintos: o rodapé também tem o botão "Telas auto" (troca automática de tela).
-  const MODE_LABEL = { auto: 'Luz auto', day: 'Luz dia', night: 'Luz noite' };
+  // Folha "Visual": a luz na ordem da tela (Dia | Auto | Noite)
+  const MODE_LABEL = [['day', 'Dia'], ['auto', 'Auto'], ['night', 'Noite']];
   const PAGES = [['road', 'Estrada'], ['engine', 'Motor'], ['trip', 'Viagem'], ['motion', 'Dinâmica'], ['tires', 'Pneus']];
   const TAU_MS = 120;            // suavização de RPM e velocidade entre leituras
   const STOP_TO_TRIP_MS = 6000;  // parado há tanto tempo → tela Viagem (com troca automática)
@@ -88,6 +89,8 @@ window.Dash = (function () {
 
   /* ================================================================ Luzes-espia (24×24) */
   const ICONS = {
+    // Botão "Visual" do rodapé: três controles deslizantes (tema, luz e cor)
+    look: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     link: '<path d="M7 4v4M17 4v4M5 8h14v4a7 7 0 0 1-14 0zM12 19v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     fan: '<circle cx="12" cy="12" r="9.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/><g transform="rotate(120 12 12)"><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/></g><g transform="rotate(240 12 12)"><path d="M10.94 9.09C9.68 7.02 10.06 4.76 11.29 3.93A8.1 8.1 0 0 1 19.82 9.90C17.58 11.51 15.38 10.77 13.99 9.63A3.1 3.1 0 0 0 10.94 9.09z" fill="currentColor"/></g>',
     temp: '<path d="M12 3.5a2 2 0 0 1 2 2v8.6a3.6 3.6 0 1 1-4 0V5.5a2 2 0 0 1 2-2zM12 9v7.5M16.5 6.5h3M16.5 9.5h3M3.5 20.5c1.4-1 2.8-1 4.2 0M16.3 20.5c1.4-1 2.8-1 4.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -360,12 +363,8 @@ window.Dash = (function () {
       ${opts.lights ? '<span class="cl-lights" data-ui="lights"></span>' : ''}
       <span class="cl-spacer"></span>
       <span class="cl-pages" data-ui="pages" role="tablist"></span>
-      <button type="button" class="cl-chip" id="dash-autopage" data-ui="autoBtn" title="Trocar de tela sozinho: Viagem quando parado">Telas auto</button>
       <span class="cl-spacer"></span>
-      ${opts.tint ? '<button type="button" class="cl-chip" id="dash-tint" data-ui="tintBtn" title="Cor dos mostradores"></button>' : ''}
-      <button type="button" class="cl-chip" id="dash-look" data-ui="lookBtn" title="Trocar tema"></button>
-      <button type="button" class="cl-chip" id="dash-mode" data-ui="modeBtn" title="Dia / noite"></button>
-      <button type="button" class="cl-chip" id="dash-focus" data-ui="focusBtn" title="Só a velocidade, as luzes acesas e os alertas">Foco</button>
+      <button type="button" class="cl-chip cl-visual-btn" id="dash-visual" data-ui="visualBtn" aria-haspopup="dialog" title="Tema, luz, cor, telas e foco">${icon('look')}<span>Visual</span></button>
     </div>`;
   }
 
@@ -1676,19 +1675,10 @@ window.Dash = (function () {
       ui['flight_' + id] = f;
       ui.focusLights.appendChild(f);
     });
-    ui.focusBtn.addEventListener('click', () => setFocus(true));
     ui.focus.addEventListener('click', () => setFocus(false));
     ui.focus.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); setFocus(false); } });
     ui.focus.hidden = !focus;
-    ui.modeBtn.addEventListener('click', () => { setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); userPrefs(); });
-    ui.autoBtn.addEventListener('click', () => setAutoPage(!autoPage));
-    ui.lookBtn.addEventListener('click', () => {
-      const i = LOOKS.findIndex((l) => l[0] === look);
-      setLook(LOOKS[(i + 1) % LOOKS.length][0]);
-      userPrefs();
-    });
-    ui.lookBtn.textContent = LOOKS.find((l) => l[0] === look)[1];
-    if (ui.tintBtn) ui.tintBtn.addEventListener('click', () => { setTint(tint === 'green' ? 'red' : 'green'); userPrefs(); });
+    ui.visualBtn.addEventListener('click', openVisual);
     applyTint();
 
     theme.build();
@@ -1716,12 +1706,12 @@ window.Dash = (function () {
     return h >= 18 || h < 6 ? 'night' : 'day';
   }
   function applyScheme() {
-    if (!root || !ui.modeBtn) return;
+    if (!root) return;
     const scheme = resolveScheme();
     root.dataset.scheme = scheme;
     root.style.setProperty('--night-dim', String(nightDim / 100));
     root.classList.toggle('night-dim', scheme === 'night' && nightDim < 100);
-    ui.modeBtn.textContent = MODE_LABEL[mode];
+    syncVisual();
     if (scheme !== lastScheme) {
       lastScheme = scheme;
       if (onSchemeFn) onSchemeFn(scheme);
@@ -1748,7 +1738,7 @@ window.Dash = (function () {
   function applyTint() {
     if (!root) return;
     root.dataset.tint = tint;
-    if (ui.tintBtn) ui.tintBtn.textContent = TINTS.find((t) => t[0] === tint)[1];
+    syncVisual();
   }
   function setTint(t) { if (TINTS.some((x) => x[0] === t)) { tint = t; store.set('tint', t); applyTint(); } }
   function setMode(m) { if (MODES.includes(m)) { mode = m; store.set('mode', m); applyScheme(); } }
@@ -1769,7 +1759,7 @@ window.Dash = (function () {
       if (id === page) ui['tab_' + id].setAttribute('aria-current', 'page'); else ui['tab_' + id].removeAttribute('aria-current');
       ui['tab_' + id].hidden = !pageShown(id);
     });
-    ui.autoBtn.setAttribute('aria-pressed', String(autoPage));
+    syncVisual();
     root.dataset.page = page;
     LAYOUT[page].forEach((key, i) => {
       const node = ui.fields[i];
@@ -1979,6 +1969,118 @@ window.Dash = (function () {
     if (focus && ui.focus) ui.focus.focus();
   }
 
+  /* ================================================================ Folha "Visual"
+     Um botão no rodapé abre uma folha (<dialog>) com o tema em miniatura, a luz (Dia | Auto | Noite), a cor da
+     Cápsula, a troca automática de telas e o modo foco. Montada com createElement (CSP do painel web); fica fora
+     do .cluster, para a troca de tema (que remonta o cluster) não a fechar. Esc, o ✕, tocar fora e o Voltar
+     do Android (app) fecham. */
+  let vis = null;
+  // Miniaturas dos temas: um desenho simples de cada um (viewBox 64 × 40)
+  const THUMBS = {
+    minimal: [['path', { d: 'M5 7h3M10 7h3M15 7h3M20 7h3M25 7h3M30 7h3M35 7h3M40 7h3', 'stroke-width': 3 }], ['rect', { x: 25, y: 16, width: 14, height: 13, rx: 2 }],
+      ['path', { d: 'M6 18h10M6 24h10M6 30h10M48 18h10M48 24h10M48 30h10' }]],
+    capsule: [['circle', { cx: 15, cy: 21, r: 10 }], ['circle', { cx: 49, cy: 21, r: 10 }], ['rect', { x: 27, y: 11, width: 10, height: 20, rx: 5 }],
+      ['path', { d: 'M15 21l-5-5M49 21l5-5' }]],
+    hud: [['path', { d: 'M4 6h56v28H4z' }], ['path', { d: 'M24 34l6-16M40 34l-6-16M32 34v-4M32 26v-3' }], ['path', { d: 'M8 10h8M48 10h8', 'stroke-width': 3 }]],
+    sport: [['path', { d: 'M12 33a20 20 0 1 1 40 0', 'stroke-width': 4 }], ['rect', { x: 27, y: 20, width: 10, height: 10, rx: 2 }], ['path', { d: 'M4 37h8M52 37h8' }]],
+    classic: [['circle', { cx: 17, cy: 21, r: 12 }], ['circle', { cx: 47, cy: 21, r: 12 }], ['path', { d: 'M17 21l6-6M47 21l-7-4M30 14v14M34 14v14' }]],
+    horizon: [['path', { d: 'M4 30C14 8 50 8 60 30', 'stroke-width': 3 }], ['rect', { x: 25, y: 20, width: 14, height: 10, rx: 2 }], ['path', { d: 'M6 36h14M44 36h14' }]],
+  };
+  const thumb = (id) => {
+    const s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', '0 0 64 40');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('class', 'clv-thumb');
+    (THUMBS[id] || []).forEach(([tag, attrs]) => svg(tag, Object.assign({ fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, attrs), s));
+    return s;
+  };
+  const vbtn = (cls, text, onClick) => {
+    const b = el('button', cls);
+    b.type = 'button';
+    if (text) { const t = el('span'); t.textContent = text; b.appendChild(t); }
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const vgroup = (title, cls) => {
+    const sec = el('section', 'clv-sec');
+    const h = el('h4', 'clv-h');
+    h.textContent = title;
+    const g = el('div', cls);
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', title);
+    sec.append(h, g);
+    return [sec, g];
+  };
+  function buildVisual() {
+    vis = el('dialog', 'cl-visual');
+    vis.setAttribute('aria-labelledby', 'dash-visual-title');
+    const head = el('div', 'clv-head');
+    const h = el('h3');
+    h.id = 'dash-visual-title';
+    h.textContent = 'Visual';
+    const x = vbtn('clv-close', '', () => vis.close());
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'Fechar');
+    head.append(h, x);
+    vis.appendChild(head);
+    vis.refs = { looks: new Map(), modes: new Map(), tints: new Map() };
+    const [secLook, looks] = vgroup('Tema', 'clv-looks');
+    LOOKS.forEach(([id, label]) => {
+      const b = vbtn('clv-look', '', () => { if (id !== look) { setLook(id); userPrefs(); } });
+      const t = el('span');
+      t.textContent = label;
+      b.append(thumb(id), t);
+      vis.refs.looks.set(id, b);
+      looks.appendChild(b);
+    });
+    const [secMode, modes] = vgroup('Luz', 'clv-seg');
+    MODE_LABEL.forEach(([id, label]) => {
+      const b = vbtn('clv-opt', label, () => { if (id !== mode) { setMode(id); userPrefs(); } });
+      vis.refs.modes.set(id, b);
+      modes.appendChild(b);
+    });
+    const [secTint, tints] = vgroup('Cor', 'clv-seg');
+    TINTS.forEach(([id, label]) => {
+      const b = vbtn('clv-opt', label, () => { if (id !== tint) { setTint(id); userPrefs(); } });
+      vis.refs.tints.set(id, b);
+      tints.appendChild(b);
+    });
+    vis.refs.tintSec = secTint;
+    const auto = vbtn('clv-row clv-auto', 'Telas auto', () => setAutoPage(!autoPage));
+    const autoNote = el('small');
+    autoNote.textContent = 'Troca de tela sozinho: Viagem quando parado';
+    auto.appendChild(autoNote);
+    vis.refs.auto = auto;
+    const foc = vbtn('clv-row clv-focus', 'Modo foco', () => { vis.close(); setFocus(true); });
+    const focNote = el('small');
+    focNote.textContent = 'Só a velocidade, as luzes acesas e os alertas; toque para voltar';
+    foc.appendChild(focNote);
+    const rows = el('section', 'clv-sec clv-rows');
+    rows.append(auto, foc);
+    vis.append(secLook, secMode, secTint, rows);
+    vis.addEventListener('click', (e) => { if (e.target === vis) vis.close(); });
+    vis.addEventListener('close', () => { if (vis.opener && vis.opener.isConnected && vis.opener.focus) vis.opener.focus(); });
+    document.body.appendChild(vis);
+  }
+  function syncVisual() {
+    if (!vis || !root) return;
+    vis.dataset.scheme = root.dataset.scheme || 'night';
+    vis.refs.looks.forEach((b, id) => b.setAttribute('aria-pressed', String(id === look)));
+    vis.refs.modes.forEach((b, id) => b.setAttribute('aria-pressed', String(id === mode)));
+    vis.refs.tints.forEach((b, id) => b.setAttribute('aria-pressed', String(id === tint)));
+    // A cor só existe na Cápsula
+    vis.refs.tintSec.hidden = look !== 'capsule';
+    vis.refs.auto.setAttribute('aria-pressed', String(autoPage));
+  }
+  function openVisual() {
+    if (!root) return;
+    if (!vis) buildVisual();
+    if (vis.open) return;
+    vis.opener = document.activeElement;
+    syncVisual();
+    if (vis.showModal) vis.showModal(); else vis.setAttribute('open', '');
+  }
+
   /* ================================================================ Animação */
   function animate() {
     if (reduceMotion) { shown.rpm = target.rpm; shown.speed = target.speed; paint(); return; }
@@ -2002,7 +2104,7 @@ window.Dash = (function () {
   function paint() { if (theme && theme.paint) theme.paint(shown); }
 
   return {
-    mount, setMeta, update, setLook, setMode, setPage, setAutoPage, applyPrefs, setNightDim,
+    mount, setMeta, update, setLook, setMode, setPage, setAutoPage, applyPrefs, setNightDim, openVisual,
     onScheme(fn) { onSchemeFn = typeof fn === 'function' ? fn : null; },
     get scheme() { return lastScheme; }, get nightDim() { return nightDim; },
     /** Luz do ambiente medida pelo app ('day' ou 'night'); só vale no "Luz auto". */

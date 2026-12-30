@@ -1,0 +1,21 @@
+{{!--
+  Menu de ações da linha (C4, "Mais ações" ⋯): a ação principal fica à vista e o resto vai para este menu.
+  As perigosas vão no fim, depois de <li><hr class="dropdown-divider"></li>, com form data-confirm (confirm.js).
+  O menu usa posição fixa (Popper strategy fixed): dentro de .table-responsive ele não é cortado.
+  Uso:  {{#> acoes rotulo="Mais ações para Fulano"}}
+          <li><a class="dropdown-item" href="/x"><i class="fa-solid fa-pen fa-fw" aria-hidden="true"></i>Editar</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="/x/apagar" data-confirm="Apagar?"><input type="hidden" name="_csrf" value="{{@root.csrf}}">
+            <button class="dropdown-item text-danger" type="submit"><i class="fa-solid fa-trash fa-fw" aria-hidden="true"></i>Apagar</button></form></li>
+        {{/acoes}}
+  Dentro do bloco, use @root.csrf (e @root.user...): a parcial com parâmetros abre um contexto novo, e ../csrf
+  sai vazio.
+  rotulo: nome acessível do botão (padrão "Mais ações"); texto: mostra um texto ao lado dos três pontos;
+  classe: classes extras no contêiner.
+--}}
+<div class="dropdown acoes-menu{{#if classe}} {{classe}}{{/if}}">
+  <button class="btn btn-outline-secondary btn-sm acoes-botao" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{{#if rotulo}}{{rotulo}}{{else}}Mais ações{{/if}}" title="{{#if rotulo}}{{rotulo}}{{else}}Mais ações{{/if}}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i>{{#if texto}}<span class="ms-1">{{texto}}</span>{{/if}}</button>
+  <ul class="dropdown-menu dropdown-menu-end acoes-lista">
+    {{> @partial-block}}
+  </ul>
+</div>

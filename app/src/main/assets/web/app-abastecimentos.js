@@ -1,7 +1,8 @@
 'use strict';
 /* Abastecimentos: registro, consumo real, calibração e CSV. Os arquivos app-*.js compartilham o escopo global e são carregados em ordem (index.html). */
 /* ---------------------------------------------------------------- Abastecimentos */
-const FUEL_NAMES = { gasoline: 'Gasolina', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura' };
+/** Nomes únicos dos combustíveis (os mesmos no formulário, no Resumo, no comparativo e no painel web). */
+const FUEL_NAMES = { gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol', mix: 'Mistura' };
 const brl = (v, d = 2) => (v == null ? '--' : 'R$ ' + fmt(v, d));
 const localInput = (ms) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
@@ -155,6 +156,7 @@ let fuHint = null;
 function renderEthanolHint(h) {
   fuHint = h;
   $('fu-ethanol-hint').hidden = !h;
+  renderCalCard();
   if (!h) return;
   const sinal = (x) => (x > 0 ? 'a mais' : 'a menos');
   const salto = `a mistura pediu ${fmt(Math.abs(h.shift), 0)}% de combustível ${sinal(h.shift)}`;
@@ -174,10 +176,41 @@ holdToConfirm($('fu-hint-apply'), () => {
 
 // Uma calibração por combustível: '' = gasolina, '-e' = etanol (tanque com metade ou mais de etanol da bomba)
 const fuCal = { '': null, '-e': null };
+/** Combustível visto no card (''/'-e'); null = ainda não escolhido pela pessoa (vai para o que tem sugestão). */
+let fuCalPicked = null;
+/** Card único "Calibração do consumo": Gasolina | Etanol, recolhido; abre sozinho com sugestão ou pista que não bate. */
+function renderCalCard() {
+  const g = fuCal[''], e = fuCal['-e'];
+  const card = $('fu-cal-card');
+  card.hidden = !g && !e && !fuHint;
+  if (card.hidden) return;
+  $('fu-cal-fuel-g').disabled = !g;
+  $('fu-cal-fuel-e').disabled = !e;
+  $('fu-cal-fuel').hidden = !g || !e;
+  let pick = fuCalPicked;
+  if (pick == null || !fuCal[pick]) pick = e && e.suggested != null && !(g && g.suggested != null) ? '-e' : g ? '' : e ? '-e' : '';
+  $(pick === '-e' ? 'fu-cal-fuel-e' : 'fu-cal-fuel-g').checked = true;
+  $('fu-calibration').hidden = pick !== '' || !g;
+  $('fu-calibration-e').hidden = pick !== '-e' || !e;
+  const state = (c, name, ethanol) => {
+    if (!c) return null;
+    if (c.suggested != null) return `${name}: sugere ${fmt(c.suggested, 3)}`;
+    if (ethanol && !c.own) return `${name}: segue a gasolina`;
+    return `${name}: fator ${fmt(c.factor, 3)}`;
+  };
+  const parts = [state(g, 'Gasolina', false), state(e, 'Etanol', true), fuHint && fuHint.mismatch ? 'pista do etanol' : null].filter(Boolean);
+  const alert = !!((g && g.suggested != null) || (e && e.suggested != null) || (fuHint && fuHint.mismatch));
+  setMore($('fu-cal-more'), parts.join(' · '), alert);
+}
+$('fu-cal-fuel').addEventListener('change', () => {
+  const r = document.querySelector('input[name="fu-cal-fuel"]:checked');
+  fuCalPicked = r ? r.value : '';
+  renderCalCard();
+});
 function renderCalibration(c, sfx = '') {
   fuCal[sfx] = c;
-  if (!c) { $('fu-calibration' + sfx).hidden = true; return; }
-  $('fu-calibration' + sfx).hidden = false;
+  renderCalCard();
+  if (!c) return;
   const pct = (x) => (x > 0 ? '+' : '') + fmt(x * 100, 1) + '%';
   const ethanol = sfx === '-e';
   const factor = ethanol && !c.own
@@ -226,6 +259,13 @@ holdToConfirm($('fu-cal-reset-e'), () => {
 // (litros × preço = valor; valor ÷ litros = preço; valor ÷ preço = litros).
 const num = (id) => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? v : null; };
 const FU_TRIO = ['fu-liters', 'fu-total', 'fu-ppl'];
+/** Combustível escolhido no segmentado (rádios name="fu-type"); fuTypeSet marca outro e mostra o % de etanol da mistura. */
+function fuType() { const r = document.querySelector('input[name="fu-type"]:checked'); return r ? r.value : 'gasoline'; }
+function fuTypeSet(v) {
+  const r = document.querySelector(`input[name="fu-type"][value="${v in FUEL_NAMES ? v : 'gasoline'}"]`);
+  if (r) r.checked = true;
+  $('fu-eth-wrap').hidden = fuType() !== 'mix';
+}
 let fuDigitados = ['fu-liters', 'fu-total'];   // do mais recente ao mais antigo; o que falta é o calculado
 function fuCalcula(id) {
   fuDigitados = [id, ...fuDigitados.filter((x) => x !== id)].slice(0, 2);
@@ -236,7 +276,7 @@ function fuCalcula(id) {
   else if (alvo === 'fu-liters' && t > 0 && p > 0) $('fu-liters').value = (t / p).toFixed(3);
 }
 FU_TRIO.forEach((id) => $(id).addEventListener('input', () => fuCalcula(id)));
-$('fu-type').addEventListener('change', (e) => { $('fu-eth-wrap').hidden = e.target.value !== 'mix'; });
+$('fu-type').addEventListener('change', () => { $('fu-eth-wrap').hidden = fuType() !== 'mix'; });
 $('fu-save').addEventListener('click', async () => {
   // Sem escolha pronta: o consumo real e a calibração dependem de saber se o tanque foi completado
   if (!$('fu-fill-full').checked && !$('fu-fill-partial').checked) {
@@ -247,7 +287,7 @@ $('fu-save').addEventListener('click', async () => {
   const when = fuWhenEdited && $('fu-when').value ? new Date($('fu-when').value).getTime() : Date.now();
   const json = JSON.stringify({
     timestamp: when, odometerKm: num('fu-odo'), liters: num('fu-liters'), totalPrice: num('fu-total'), pricePerLiter: num('fu-ppl'),
-    fuelType: $('fu-type').value, ethanolPct: $('fu-type').value === 'mix' ? num('fu-eth') : null,
+    fuelType: fuType(), ethanolPct: fuType() === 'mix' ? num('fu-eth') : null,
     fullTank: $('fu-fill-full').checked, station: $('fu-station').value,
   });
   $('fu-save').disabled = true; // evita salvar duas vezes com toques repetidos
@@ -274,12 +314,28 @@ $('fu-list').addEventListener('click', async (e) => {
   if (res !== 'ok') alert(res);
   loadFuel();
 });
-$('fu-export').addEventListener('click', async () => {
+async function fuExportCsv() {
   const r = await nativeAsync((id) => bridge.exportFuelUps(id)).catch((err) => err.message);
   if (r !== 'ok') alert(r);
-});
+}
+/** Importar CSV na folha: o formulário (#fu-import-box) vai para a folha e volta para o lugar dele ao fechar. */
+function openFuImport() {
+  const box = $('fu-import-box');
+  if (box.closest('#app-sheet')) return;
+  openSheet({
+    title: 'Importar CSV',
+    tall: true,
+    build(body) { body.append(box); },
+    onClose() { $('fu-import-home').append(box); },
+  });
+}
+$('fu-csv-menu').addEventListener('click', () => actionMenu('CSV', [
+  { label: 'Exportar (.csv)', hint: 'Os abastecimentos deste veículo, no menu de compartilhamento', action: fuExportCsv },
+  { label: 'Importar CSV…', hint: 'Mesmo formato do exportado', action: openFuImport },
+]));
 $('fu-pick').addEventListener('click', () => bridge.pickFuelCsv());
 window.onFuelCsvPicked = (r) => {
+  openFuImport();
   if (r.ok) $('fu-csv').value = r.text;
   const lines = r.ok ? r.text.split(/\r?\n/).filter((l) => l.trim()).length - 1 : 0;
   $('fu-import-result').textContent = r.ok ? `Arquivo carregado: ${lines} linha(s). Confira e toque em Importar.` : 'Erro: ' + r.error;
@@ -304,8 +360,7 @@ function resetFuelForm() {
   ['fu-odo', 'fu-liters', 'fu-total', 'fu-ppl', 'fu-eth', 'fu-station'].forEach((id) => { $(id).value = ''; });
   $('fu-fill-full').checked = false;
   $('fu-fill-partial').checked = false;
-  $('fu-type').value = 'gasoline';
-  $('fu-eth-wrap').hidden = true;
+  fuTypeSet('gasoline');
   fuEditingId = null;
   fuWhenEdited = false;
   fuDigitados = ['fu-liters', 'fu-total'];
@@ -325,8 +380,7 @@ function editFuelUp(f) {
   $('fu-total').value = val(f.totalPrice, 2);
   $('fu-ppl').value = val(f.pricePerLiter, 3);
   fuDigitados = ['fu-liters', 'fu-total'];
-  $('fu-type').value = f.fuelType;
-  $('fu-eth-wrap').hidden = f.fuelType !== 'mix';
+  fuTypeSet(f.fuelType);
   $('fu-eth').value = val(f.ethanolPct, 0);
   $('fu-fill-full').checked = !!f.fullTank;
   $('fu-fill-partial').checked = !f.fullTank;

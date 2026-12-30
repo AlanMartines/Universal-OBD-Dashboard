@@ -27,6 +27,7 @@
 
 {{> formError}}
 
+{{#*inline "contaDados"}}
 <div class="card mb-4">
   <div class="card-header fw-semibold"><i class="fa-solid fa-id-card me-2" aria-hidden="true"></i>Dados</div>
   <div class="card-body">
@@ -47,9 +48,30 @@
     </form>
   </div>
 </div>
+{{/inline}}
 
-{{#unless user.impersonatedBy}}
-<div class="card mb-4">
+{{#if user.impersonatedBy}}
+{{> contaDados}}
+{{else}}
+{{!-- Abas com endereço (tabs.js): #perfil, #avisos, #privacidade, #seguranca. Os endereços antigos dos cartões
+     (#mfa, #passkeys, #avisos-carro, #areas-aviso, #zona-privacidade, #baixar-dados, #sessoes) abrem a aba certa
+     pelo data-hash-alias e rolam até o cartão. --}}
+<ul class="nav nav-tabs mb-3 conta-abas" role="tablist" data-tabs>
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if (eq abaInicial "perfil")}} active{{/if}}" id="aba-perfil" data-bs-toggle="tab" data-bs-target="#conta-perfil" data-hash="perfil" data-hash-alias="email" type="button" role="tab" aria-controls="conta-perfil" aria-selected="{{#if (eq abaInicial "perfil")}}true{{else}}false{{/if}}"><i class="fa-solid fa-id-card me-1" aria-hidden="true"></i>Perfil</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if (eq abaInicial "avisos")}} active{{/if}}" id="aba-avisos" data-bs-toggle="tab" data-bs-target="#conta-avisos" data-hash="avisos" data-hash-alias="avisos-carro areas-aviso" type="button" role="tab" aria-controls="conta-avisos" aria-selected="{{#if (eq abaInicial "avisos")}}true{{else}}false{{/if}}"><i class="fa-solid fa-bell me-1" aria-hidden="true"></i>Avisos</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if (eq abaInicial "privacidade")}} active{{/if}}" id="aba-privacidade" data-bs-toggle="tab" data-bs-target="#conta-privacidade" data-hash="privacidade" data-hash-alias="zona-privacidade baixar-dados apagar-conta" type="button" role="tab" aria-controls="conta-privacidade" aria-selected="{{#if (eq abaInicial "privacidade")}}true{{else}}false{{/if}}"><i class="fa-solid fa-eye-slash me-1" aria-hidden="true"></i>Privacidade e dados</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if (eq abaInicial "seguranca")}} active{{/if}}" id="aba-seguranca" data-bs-toggle="tab" data-bs-target="#conta-seguranca" data-hash="seguranca" data-hash-alias="senha mfa passkeys sessoes" type="button" role="tab" aria-controls="conta-seguranca" aria-selected="{{#if (eq abaInicial "seguranca")}}true{{else}}false{{/if}}"><i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Segurança</button></li>
+  <li class="nav-item dropdown" role="presentation" data-tabs-mais hidden>
+    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"><span data-tabs-mais-rotulo>Mais</span></button>
+    <ul class="dropdown-menu dropdown-menu-end" data-tabs-menu></ul>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade{{#if (eq abaInicial "perfil")}} show active{{/if}}" id="conta-perfil" role="tabpanel" aria-labelledby="aba-perfil" tabindex="0">
+{{> contaDados}}
+
+<div class="card mb-4" id="email">
   <div class="card-header fw-semibold"><i class="fa-solid fa-envelope me-2" aria-hidden="true"></i>Trocar e-mail</div>
   <div class="card-body">
     {{#if account.pendingEmail}}<div class="alert alert-warning" role="status">Aguardando confirmação de <strong class="text-break">{{account.pendingEmail}}</strong>. Abra o link enviado para esse endereço.</div>{{/if}}
@@ -80,7 +102,8 @@
     </form>
   </div>
 </div>
-
+  </div>
+  <div class="tab-pane fade{{#if (eq abaInicial "avisos")}} show active{{/if}}" id="conta-avisos" role="tabpanel" aria-labelledby="aba-avisos" tabindex="0">
 <div class="card mb-4" id="avisos-carro">
   <div class="card-header fw-semibold"><i class="fa-solid fa-bell me-2" aria-hidden="true"></i>Avisos do carro por e-mail</div>
   <div class="card-body">
@@ -102,7 +125,8 @@
 <div class="card mb-4" id="areas-aviso">
   <div class="card-header fw-semibold"><i class="fa-solid fa-location-dot me-2" aria-hidden="true"></i>Avisos por local e horário</div>
   <div class="card-body">
-    <p class="small text-body-secondary">Um e-mail quando um veículo da conta sai de uma das áreas abaixo, ou quando anda no horário marcado. Os dois avisos ligam e desligam em "Avisos do carro por e-mail" e nunca levam a localização. Valem só para as viagens depois de salvar. Se o lugar estiver numa zona de privacidade do app, faça a área maior que a zona: o app não manda a posição de dentro dela.</p>
+    <p class="small mb-1">Um e-mail quando um veículo da conta sai de uma das áreas abaixo, ou quando anda no horário marcado.</p>
+    {{#> ajuda titulo="Saiba mais"}}<p>Os dois avisos ligam e desligam em "Avisos do carro por e-mail" e nunca levam a localização. Valem só para as viagens depois de salvar. Se o lugar estiver numa zona de privacidade do app, faça a área maior que a zona: o app não manda a posição de dentro dela.</p>{{/ajuda}}
     <h3 class="h6 mt-3">Áreas</h3>
     {{#if account.alertAreas.length}}
     <div class="table-responsive mb-3">
@@ -129,7 +153,9 @@
     </div>
     {{/if}}
     {{#unless account.alertAreasFull}}
-    <form method="post" action="/meus-dados/areas-de-aviso" class="row g-3" data-validate>
+    <button class="btn btn-outline-primary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#area-nova" aria-expanded="{{#if account.alertAreas.length}}false{{else}}true{{/if}}" aria-controls="area-nova" data-cmd="Adicionar área de aviso"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar área</button>
+    <div class="collapse{{#unless account.alertAreas.length}} show{{/unless}}" id="area-nova">
+    <form method="post" action="/meus-dados/areas-de-aviso" class="row g-3 mb-2" data-validate>
       <input type="hidden" name="_csrf" value="{{csrf}}">
       <div class="col-md-4">
         <label class="form-label fw-semibold required-mark" for="areaName">Nome</label>
@@ -157,6 +183,7 @@
         <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar área</button>
       </div>
     </form>
+    </div>
     {{else}}
     <p class="small text-body-secondary">Limite de 5 áreas. Remova uma para adicionar outra.</p>
     {{/unless}}
@@ -186,12 +213,14 @@
   </div>
 </div>
 {{/unless}}{{/if}}
-
+  </div>
+  <div class="tab-pane fade{{#if (eq abaInicial "privacidade")}} show active{{/if}}" id="conta-privacidade" role="tabpanel" aria-labelledby="aba-privacidade" tabindex="0">
 {{#if account.canSetPrivacyZones}}{{#unless user.impersonatedBy}}
 <div class="card mb-4" id="zona-privacidade">
   <div class="card-header fw-semibold"><i class="fa-solid fa-eye-slash me-2" aria-hidden="true"></i>Zona de privacidade</div>
   <div class="card-body">
-    <p class="small text-body-secondary">Em volta de lugares como sua casa ou o trabalho, o painel não mostra o percurso: os pontos dentro da zona somem, e a viagem parece começar e terminar na borda. Vale para o mapa das viagens, a posição ao vivo, as exportações e para todos que veem seus veículos. Distância e combustível não mudam. Até 3 zonas, de 100 a 2000 m. O app tem o mesmo ajuste para o que ele envia e exporta.</p>
+    <p class="small mb-1">Em volta de lugares como sua casa ou o trabalho, o painel não mostra o percurso: os pontos dentro da zona somem, e a viagem parece começar e terminar na borda.</p>
+    {{#> ajuda titulo="Saiba mais"}}<p>Vale para o mapa das viagens, a posição ao vivo, as exportações e para todos que veem seus veículos. Distância e combustível não mudam. Até 3 zonas, de 100 a 2000 m. O app tem o mesmo ajuste para o que ele envia e exporta.</p>{{/ajuda}}
     {{#if account.privacyZones.length}}
     <div class="table-responsive mb-3">
       <table class="table table-sm table-striped table-hover align-middle mb-0">
@@ -217,6 +246,8 @@
     </div>
     {{/if}}
     {{#unless account.privacyZonesFull}}
+    <button class="btn btn-outline-primary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#zona-nova" aria-expanded="{{#if account.privacyZones.length}}false{{else}}true{{/if}}" aria-controls="zona-nova" data-cmd="Adicionar zona de privacidade"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar zona</button>
+    <div class="collapse{{#unless account.privacyZones.length}} show{{/unless}}" id="zona-nova">
     <form method="post" action="/meus-dados/zona-de-privacidade" class="row g-3" data-validate>
       <input type="hidden" name="_csrf" value="{{csrf}}">
       <div class="col-md-4">
@@ -243,6 +274,7 @@
         <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar zona</button>
       </div>
     </form>
+    </div>
     {{else}}
     <p class="small text-body-secondary mb-0">Limite de 3 zonas. Remova uma para adicionar outra.</p>
     {{/unless}}
@@ -250,7 +282,37 @@
 </div>
 {{/unless}}{{/if}}
 
-<div class="card mb-4">
+<div class="card mb-4" id="baixar-dados">
+  <div class="card-header fw-semibold"><i class="fa-solid fa-file-arrow-down me-2" aria-hidden="true"></i>Baixar meus dados</div>
+  <div class="card-body">
+    <p>Um arquivo com tudo o que o painel guarda de você: cadastro, veículos, leituras, viagens, abastecimentos, manutenção, saúde do carro, estado do adaptador, avisos enviados, sessões e acessos. Senha, verificação em duas etapas, códigos de recuperação e chaves de acesso ficam de fora.</p>
+    {{#> ajuda titulo="Saiba mais"}}<p>O arquivo é JSON comprimido (.json.gz): descompacte e abra em qualquer editor de texto ou planilha que leia JSON. Ele vem completo, com as posições inclusive dentro da zona de privacidade: guarde-o em lugar seguro. Até 3 vezes por dia, e cada pedido fica registrado nos acessos.</p>{{/ajuda}}
+    <form method="post" action="/meus-dados/baixar">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <button class="btn btn-primary" type="submit"><i class="fa-solid fa-file-arrow-down me-1" aria-hidden="true"></i>Baixar meus dados</button>
+    </form>
+  </div>
+</div>
+
+{{#if (eq account.role "admin")}}
+<div class="card border-danger-subtle mb-4" id="apagar-conta">
+  <div class="card-header fw-semibold text-danger-emphasis"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Apagar conta</div>
+  <div class="card-body">
+    <p class="text-body-secondary">Apaga sua conta, seus dispositivos, os usuários vinculados e toda a telemetria. Não tem como desfazer.</p>
+    <form method="post" action="/meus-dados/excluir" class="row g-3 align-items-end" data-validate data-confirm="Apagar sua conta, dispositivos, usuários vinculados e telemetria? Não tem como desfazer." data-confirm-label="Apagar conta" data-confirm-tone="danger">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold required-mark" for="deletePassword">Confirme com sua senha</label>
+        <input class="form-control" id="deletePassword" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="col-md-6 text-end"><button class="btn btn-danger" type="submit">Apagar minha conta</button></div>
+    </form>
+  </div>
+</div>
+{{/if}}
+  </div>
+  <div class="tab-pane fade{{#if (eq abaInicial "seguranca")}} show active{{/if}}" id="conta-seguranca" role="tabpanel" aria-labelledby="aba-seguranca" tabindex="0">
+<div class="card mb-4" id="senha">
   <div class="card-header fw-semibold"><i class="fa-solid fa-lock me-2" aria-hidden="true"></i>Trocar senha</div>
   <div class="card-body">
     <form method="post" action="/meus-dados/senha" class="row g-3" data-validate>
@@ -422,32 +484,24 @@
 </div>
 {{/if}}
 
-<div class="card mb-4" id="baixar-dados">
-  <div class="card-header fw-semibold"><i class="fa-solid fa-file-arrow-down me-2" aria-hidden="true"></i>Baixar meus dados</div>
-  <div class="card-body">
-    <p>Um arquivo com tudo o que o painel guarda de você: cadastro, veículos, leituras, viagens, abastecimentos, manutenção, saúde do carro, estado do adaptador, avisos enviados, sessões e acessos. Senha, verificação em duas etapas, códigos de recuperação e chaves de acesso ficam de fora.</p>
-    <p class="small text-body-secondary">O arquivo é JSON comprimido (.json.gz): descompacte e abra em qualquer editor de texto ou planilha que leia JSON. Ele vem completo, com as posições inclusive dentro da zona de privacidade: guarde-o em lugar seguro. Até 3 vezes por dia, e cada pedido fica registrado nos acessos.</p>
-    <form method="post" action="/meus-dados/baixar">
+{{#if sessions}}
+<div class="card mb-4" id="sessoes">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Sessões ativas</span>
+    {{#if hasOthers}}
+    <form method="post" action="/meus-dados/sessoes/encerrar-outras" data-confirm="Encerrar todas as outras sessões?" data-confirm-label="Encerrar" data-confirm-tone="warning">
       <input type="hidden" name="_csrf" value="{{csrf}}">
-      <button class="btn btn-primary" type="submit"><i class="fa-solid fa-file-arrow-down me-1" aria-hidden="true"></i>Baixar meus dados</button>
+      <input type="hidden" name="volta" value="conta">
+      <button class="btn btn-outline-danger btn-sm" type="submit" data-cmd="Encerrar as outras sessões"><i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Encerrar as outras</button>
     </form>
+    {{/if}}
   </div>
-</div>
-
-{{#if (eq account.role "admin")}}
-<div class="card border-danger-subtle mb-4">
-  <div class="card-header fw-semibold text-danger-emphasis"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Apagar conta</div>
   <div class="card-body">
-    <p class="text-body-secondary">Apaga sua conta, seus dispositivos, os usuários vinculados e toda a telemetria. Não tem como desfazer.</p>
-    <form method="post" action="/meus-dados/excluir" class="row g-3 align-items-end" data-validate data-confirm="Apagar sua conta, dispositivos, usuários vinculados e telemetria? Não tem como desfazer." data-confirm-label="Apagar conta" data-confirm-tone="danger">
-      <input type="hidden" name="_csrf" value="{{csrf}}">
-      <div class="col-md-6">
-        <label class="form-label fw-semibold required-mark" for="deletePassword">Confirme com sua senha</label>
-        <input class="form-control" id="deletePassword" name="password" type="password" autocomplete="current-password" required>
-      </div>
-      <div class="col-md-6 text-end"><button class="btn btn-danger" type="submit">Apagar minha conta</button></div>
-    </form>
+    <p class="small text-body-secondary">Dispositivos com sua conta conectada no momento.</p>
+    {{> sessoesLista}}
   </div>
 </div>
 {{/if}}
-{{/unless}}
+  </div>
+</div>
+{{/if}}

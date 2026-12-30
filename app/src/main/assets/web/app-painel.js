@@ -63,19 +63,77 @@ const THERMO_MIN = 40, THERMO_MAX = 120;
 const thermoPct = (c) => Math.max(0, Math.min(100, (c - THERMO_MIN) / (THERMO_MAX - THERMO_MIN) * 100));
 
 /* ---------------------------------------------------------------- Sensores (agnóstico) */
+/** Fonte de cada valor, para o filtro: a esteira 'can' é a escuta (ESP32 na rede do carro); as outras vêm do OBD. */
+const SENS_SOURCES = [['all', 'Todos'], ['obd', 'OBD'], ['can', 'CAN'], ['esp', 'ESP32'], ['phone', 'Celular']];
+const sensSource = (o) => {
+  const lane = String(o.lane || '').toLowerCase();
+  if (lane === 'can') return 'can';
+  if (/esp/.test(lane)) return 'esp';
+  if (/phone|celular|gps/.test(lane)) return 'phone';
+  return 'obd';
+};
+let sensFilter = null;
+let sensLive = false;
+try { sensLive = localStorage.getItem('sensores-so-leitura') === '1'; } catch (e) { /* sem armazenamento */ }
+/** Mostra só os sensores da fonte escolhida e, com "Só com leitura", só os que têm valor agora. */
+function applySensFilter() {
+  const f = sensFilter ? sensFilter.value() : 'all';
+  let shown = 0;
+  let total = 0;
+  $('sensor-grid').querySelectorAll('.sensor').forEach((el) => {
+    total++;
+    const hide = (f !== 'all' && el.dataset.src !== f) || (sensLive && el.classList.contains('stale'));
+    if (el.hidden !== hide) el.hidden = hide;
+    if (!hide) shown++;
+  });
+  $('sens-empty').hidden = !total || shown > 0;
+}
+$('sens-live').setAttribute('aria-pressed', String(sensLive));
+$('sens-live').addEventListener('click', () => {
+  sensLive = !sensLive;
+  $('sens-live').setAttribute('aria-pressed', String(sensLive));
+  try { localStorage.setItem('sensores-so-leitura', sensLive ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+  applySensFilter();
+});
+
 function buildSensorGrid() {
   const grid = $('sensor-grid');
   grid.replaceChildren();
+  const counts = {};
   (meta.outputs || []).forEach((o) => {
     const el = document.createElement('div');
     el.className = 'sensor stale';
     el.id = 'sensor-' + o.id;
+    el.dataset.src = sensSource(o);
+    counts[el.dataset.src] = (counts[el.dataset.src] || 0) + 1;
     el.innerHTML = html`<div class="lane">${String(o.lane).replace('_', ' ')}</div><div class="name"></div><div class="val">--</div>`;
     el.querySelector('.name').textContent = o.name;
     grid.appendChild(el);
   });
   // Perfil sem saídas (ou ainda sem perfil): explica em vez de deixar a aba em branco
   if (!grid.childElementCount) grid.innerHTML = html`${emptyState('pulse', 'Nenhum sensor para mostrar', 'Os sensores vêm do perfil do veículo (Ajustes → Veículo) e ganham valores durante a captura.')}`;
+  // Chips por fonte (só as que o perfil tem, com o número de sensores); com uma fonte só, basta o "Só com leitura"
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const options = SENS_SOURCES.filter(([v]) => v === 'all' || counts[v]).map(([v, label]) => ({ value: v, label, count: v === 'all' ? total : counts[v] }));
+  const box = $('sens-filter');
+  box.hidden = options.length <= 2;
+  sensFilter = periodBar(box, { key: 'sensores', label: 'Fonte', options: options.length <= 2 ? [options[0]] : options, value: 'all', onChange: applySensFilter });
+  $('sens-live').hidden = !total;
+  applySensFilter();
+}
+
+/** Estado das fontes (ESP32, fontes cruzadas, adaptador) recolhido abaixo da grade; abre sozinho com problema. */
+let lastSensStateKey = '';
+function renderSensState() {
+  const cards = [['esp-card', 'esp-pill', 'ESP32'], ['cross-card', 'cross-pill', 'Fontes'], ['adapter-card', 'adapter-pill', 'Adaptador']];
+  const vis = cards.filter(([c]) => !$(c).hidden);
+  const parts = vis.map(([, p, n]) => { const t = $(p).textContent.trim(); return t ? n + ': ' + t : n; });
+  const bad = vis.some(([, p]) => $(p).classList.contains('pill-bad'));
+  const key = parts.join('|') + bad;
+  if (key === lastSensStateKey) return;
+  lastSensStateKey = key;
+  $('sens-state').hidden = !vis.length;
+  setMore($('sens-state'), parts.join(' · '), bad);
 }
 
 /* ---------------------------------------------------------------- Atualização em tempo real */
@@ -440,14 +498,7 @@ function onTelemetry(s) {
   $('map').textContent = fmt(r[roles.map || 'map'], 0);
 
   // Alertas
-  const alerts = $('alerts');
-  alerts.replaceChildren();
-  (s.alerts || []).forEach((a) => {
-    const el = document.createElement('div');
-    el.className = 'alert ' + a.level;
-    el.textContent = a.message;
-    alerts.appendChild(el);
-  });
+  renderAlerts(s.alerts || []);
 
   // DTCs
   const mil = r.mil_on;
@@ -492,6 +543,8 @@ function onTelemetry(s) {
     el.classList.toggle('stale', v == null);
     setNum(el.querySelector('.val'), v == null ? '--' : `${fmt(v, o.decimals)} ${o.unit}`);
   });
+  applySensFilter();
+  renderSensState();
   $('disabled-pids').textContent = (s.disabledPids || []).length
     ? 'Não suportados pela ECU: ' + s.disabledPids.join(', ')
     : (s.adapterVersion ? 'Adaptador: ' + s.adapterVersion : '');
@@ -523,3 +576,70 @@ function chip(code, kind) {
   el.textContent = code + (kind === 'pending' ? ' (pend.)' : '') + (desc ? ' · ' + desc : '');
   return el;
 }
+
+/* ---------------------------------------------------------------- Alertas de Detalhes: o mais grave e "+N" */
+const ALERT_RANK = { CRITICAL: 0, WARNING: 1, INFO: 2 };
+let lastAlertsKey = '';
+let alertsOpen = false;
+function renderAlerts(list) {
+  const sorted = [...list].sort((a, b) => (ALERT_RANK[a.level] ?? 3) - (ALERT_RANK[b.level] ?? 3));
+  const key = JSON.stringify(sorted.map((a) => [a.level, a.message]));
+  if (key === lastAlertsKey) return;
+  lastAlertsKey = key;
+  const box = $('alerts');
+  box.replaceChildren();
+  if (!sorted.length) { alertsOpen = false; return; }
+  const item = (a) => {
+    const el = document.createElement('div');
+    el.className = 'alert ' + a.level;
+    el.textContent = a.message;
+    return el;
+  };
+  const row = document.createElement('div');
+  row.className = 'alert-row';
+  row.appendChild(item(sorted[0]));
+  box.appendChild(row);
+  if (sorted.length < 2) return;
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'btn btn-small alert-more';
+  more.setAttribute('aria-expanded', String(alertsOpen));
+  more.setAttribute('aria-label', alertsOpen ? 'Mostrar só o mais grave' : `Mostrar mais ${sorted.length - 1} ${sorted.length - 1 === 1 ? 'alerta' : 'alertas'}`);
+  more.textContent = alertsOpen ? '−' : '+' + (sorted.length - 1);
+  row.appendChild(more);
+  const rest = document.createElement('div');
+  rest.className = 'alert-rest';
+  rest.hidden = !alertsOpen;
+  sorted.slice(1).forEach((a) => rest.appendChild(item(a)));
+  box.appendChild(rest);
+  more.addEventListener('click', () => {
+    alertsOpen = !alertsOpen;
+    lastAlertsKey = '';
+    renderAlerts(list);
+    const b = box.querySelector('.alert-more');
+    if (b) b.focus();
+  });
+}
+
+/* ---------------------------------------------------------------- Avisos do alto numa faixa de 1 linha */
+// Os cartões de #notices (manutenção, notificações, GPS) continuam com os mesmos ids; a faixa só conta os visíveis
+// e mostra o primeiro. Tocar abre ou fecha a lista. Vale enquanto o app está aberto (sem preferência guardada).
+let noticesOpen = false;
+function renderNotices() {
+  const cards = [...$('notices-list').children].filter((c) => c.classList.contains('notice') && !c.hidden);
+  const strip = $('notices-strip');
+  if (strip.hidden !== !cards.length) strip.hidden = !cards.length;
+  if (!cards.length) noticesOpen = false;
+  // O vencido da manutenção é o mais grave; depois a ordem da tela
+  const first = cards.find((c) => c.classList.contains('due')) || cards[0];
+  $('notices-strip-n').textContent = cards.length === 1 ? '1 aviso' : cards.length + ' avisos';
+  const title = first ? first.querySelector('b') : null;
+  $('notices-strip-text').textContent = title ? title.textContent : '';
+  strip.dataset.level = first && first.classList.contains('due') ? 'bad' : 'warn';
+  strip.setAttribute('aria-expanded', String(noticesOpen));
+  // Só muda quando precisa: o observador abaixo também vê o próprio #notices-list
+  if ($('notices-list').hidden !== !noticesOpen) $('notices-list').hidden = !noticesOpen;
+}
+$('notices-strip').addEventListener('click', () => { noticesOpen = !noticesOpen; renderNotices(); });
+new MutationObserver(renderNotices).observe($('notices-list'), { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'], childList: true, characterData: true });
+renderNotices();

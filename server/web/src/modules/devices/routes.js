@@ -27,6 +27,7 @@ const DAY = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', da
  * Relatórios da tela do dispositivo: km/l de cada tanque (entre tanques cheios) para o gráfico e o resumo
  * dos últimos 6 meses (km das viagens enviadas, litros e gasto dos abastecimentos, km/l dos tanques fechados no mês).
  */
+const MT_URGENCIA = { DUE: 0, SOON: 1, UNKNOWN: 2, OK: 3 };
 const MT_LABEL = { DUE: ['Vencido', 'bad', 'fa-circle-exclamation'], SOON: ['Perto de vencer', 'warn', 'fa-triangle-exclamation'], OK: ['Em dia', 'ok', 'fa-circle-check'], UNKNOWN: ['Sem registro', 'info', 'fa-circle-info'] };
 /** Leituras da ficha da oficina: último valor válido das últimas 24 h, na ordem em que o mecânico olha. */
 const FICHA_LEITURAS = [
@@ -88,15 +89,31 @@ export function buildMaintenance(m) {
       when: parts.join(' · ') || 'Sem próxima troca anotada.',
       last: last ? `${ptDate(last.ts)}${last.odometerKm != null ? ' · ' + ptNum(last.odometerKm) + ' km' : ''}` : null,
       history: it.records.map((r) => ({ ...r, dateText: ptDate(r.ts) })),
+      // Filtro da aba (chips Vencidos | Perto | Todos) e ordem por urgência
+      grupo: s.level === 'DUE' ? 'vencidos' : s.level === 'SOON' ? 'perto' : 'outros',
+      urgencia: MT_URGENCIA[s.level] ?? 2,
       spent: it.records.reduce((sum, r) => sum + (r.cost ?? 0), 0),
       renewed: last ? ptDate(last.ts) : null,
     };
   });
   const items = all.filter((i) => i.kind !== 'document');
   const documents = all.filter((i) => i.kind === 'document');
+  // Lista compacta da aba: vencidos, perto de vencer, sem registro e em dia (estável dentro de cada grupo);
+  // o histórico mostra os 2 mais recentes e o resto num "Ver todos"
+  const lista = items.map((it, i) => ({ ...it, i, temDetalhe: Boolean(it.oil || it.notes || it.history.length), historyHead: it.history.slice(0, 2), historyRest: it.history.slice(2) }))
+    .sort((a, b) => a.urgencia - b.urgencia || a.i - b.i);
+  const due = items.filter((i) => i.grupo === 'vencidos').length;
+  const soon = items.filter((i) => i.grupo === 'perto').length;
   return {
     ...m,
     items,
+    lista,
+    // Chips da parcial {{> periodo}}: o padrão é "Todos"
+    filtros: [
+      { valor: 'vencidos', rotulo: `Vencidos ${due}` },
+      { valor: 'perto', rotulo: `Perto ${soon}` },
+      { valor: 'todos', rotulo: `Todos ${items.length}`, padrao: true },
+    ],
     documents,
     // O gasto do quadro é o dos serviços; o dos documentos (IPVA, seguro) aparece em cada um
     totalCost: items.reduce((s, i) => s + i.spent, 0),
@@ -296,7 +313,6 @@ export default function devicesRoutes(app, {
       tripsTotal: tripsPagination?.total ?? trips.length,
       performance,
       report,
-      reportJson: JSON.stringify(report.chart),
       resumo: buildResumo(summary),
       health,
       healthJson: JSON.stringify(health.chart),
@@ -317,7 +333,7 @@ export default function devicesRoutes(app, {
       lastValidJson: JSON.stringify(data.lastValid ?? {}),
       limitsJson: JSON.stringify(data.device.dashLimits),
       ...DEVICE_ASSETS,
-      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/reports.js', '/modules/devices/comparativo-texto.js', '/modules/devices/resumo.js', '/modules/devices/health.js', '/modules/devices/tires.js', '/modules/devices/maintenance.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
+      pageScripts: ['/vendor/chartjs/chart.umd.min.js', '/static/js/chart-theme.js', '/static/js/tabs.js', '/static/js/dtc-sae.js', '/modules/devices/live.js', '/modules/devices/faults.js', '/modules/devices/comparativo-texto.js', '/modules/devices/resumo.js', '/modules/devices/health.js', '/modules/devices/tires.js', '/modules/devices/maintenance.js', ...(data.locationAllowed ? ['/vendor/pmtiles/pmtiles.js', '/vendor/basemaps/basemaps.js'] : [])],
       pageModules: data.locationAllowed ? ['/modules/devices/route.js'] : [],
       pageCss: ['/modules/devices/devices.css', ...(data.locationAllowed ? ['/vendor/maplibre/maplibre-gl.css'] : [])],
       locationAllowed: data.locationAllowed,

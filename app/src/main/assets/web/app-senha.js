@@ -41,6 +41,7 @@ function senhaTextoComMarca(el, kind, text) {
 }
 
 function renderSenhaCard() {
+  if (typeof renderCanMore === 'function') queueMicrotask(renderCanMore); // resumo do "Avançado" (app-dispositivo.js)
   const s = typeof bridge.getEscutaSenha === 'function' ? parse(bridge.getEscutaSenha(), null) : null;
   senhaStatus = s;
   const box = $('senha-box');

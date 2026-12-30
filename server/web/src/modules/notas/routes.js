@@ -30,7 +30,7 @@ export default function notasRoutes(app) {
   };
   app.get('/projeto/notas', async (_request, reply) => reply.view('modules/notas/views/notas.hbs', {
     publicPage: true, repoUrl: REPO_URL, title: 'Notas do projeto', activeTab: 'notas',
-    pageCss: ['/modules/projeto/projeto.css', '/modules/notas/notas.css'], timeline, stats,
+    pageCss: ['/modules/projeto/projeto.css', '/modules/notas/notas.css'], pageScripts: ['/modules/notas/notas.js'], timeline, stats,
   }));
   // Endereço antigo, de quando a página era só do Super Admin
   app.get('/admin/notas', async (_request, reply) => reply.redirect('/projeto/notas', 301));

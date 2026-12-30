@@ -125,9 +125,24 @@ window.loadVoiceOptions = function loadVoiceOptions(retry) {
   $('alert-voice-rate').value = String(s.alertVoiceRate != null ? s.alertVoiceRate : 1);
   $('alert-voice-lead').value = s.alertVoiceLead || 'beep';
   $('alert-voice-status').textContent = voiceStatus(o);
+  renderVoiceMore(o);
   if (o.loading && voiceTries++ < 8) voiceTimer = setTimeout(() => window.loadVoiceOptions(true), 700);
 };
+/**
+ * Resumo do "Avançado" da voz (C3): motor, velocidade e som antes do aviso. Abre sozinho quando falta a voz em
+ * português do Brasil (o aviso pede "Baixar vozes", que está lá dentro).
+ */
+let voiceLast = null;
+function renderVoiceMore(o = voiceLast) {
+  if (o) voiceLast = o;
+  const opt = (id) => { const x = $(id).selectedOptions[0]; return x ? x.textContent : ''; };
+  const engine = $('alert-voice-engine').value ? opt('alert-voice-engine') : 'voz do Android';
+  const parts = [engine, opt('alert-voice-rate').toLowerCase(), opt('alert-voice-lead').split(' (')[0].toLowerCase()];
+  const missing = $('alert-voice').value !== 'off' && !!(voiceLast && !voiceLast.loading && (voiceLast.languageOk === false || !voiceLast.voices || !voiceLast.voices.length));
+  setMore($('voice-more'), parts.filter(Boolean).join(' · '), missing);
+}
 function saveVoiceOptions(reload) {
+  renderVoiceMore();
   bridge.setAlertVoiceOptions($('alert-voice-engine').value, $('alert-voice-name').value,
     Number($('alert-voice-rate').value) || 1, $('alert-voice-lead').value);
   toast('Voz dos avisos salva.');

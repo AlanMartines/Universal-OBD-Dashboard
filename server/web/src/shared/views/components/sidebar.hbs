@@ -53,7 +53,6 @@
     <p class="sidebar-group sidebar-label">Conta</p>
     <ul class="sidebar-nav">
       {{#unless user.viaLink}}<li><a href="/meus-dados" title="Meus Dados" class="{{#if (eq activePage "conta")}}active{{/if}}" {{#if (eq activePage "conta")}}aria-current="page"{{/if}}>{{ti "user-circle"}}<span class="sidebar-label">Meus Dados</span></a></li>{{/unless}}
-      {{#unless user.viaLink}}<li><a href="/meus-dados/sessoes" title="Sessões" class="{{#if (eq activePage "sessoes")}}active{{/if}}" {{#if (eq activePage "sessoes")}}aria-current="page"{{/if}}>{{ti "shield-half"}}<span class="sidebar-label">Sessões</span></a></li>{{/unless}}
       <li><button type="button" class="sidebar-button" data-theme-toggle aria-label="Tema"><svg class="ti" data-theme-icon aria-hidden="true" focusable="false"><use href="{{asset "/static/icons/tabler.svg"}}#ti-circle-half-2"></use></svg><span class="sidebar-label" data-theme-label>Tema automático</span></button></li>
     </ul>
   </div>

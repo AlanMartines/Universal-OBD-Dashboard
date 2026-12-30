@@ -40,6 +40,16 @@
   /** Tema em uso agora ('light' ou 'dark'), para gráficos e mapas. */
   window.appTheme = function () { return root.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'; };
 
+  /** Escolhe o tema ('auto', 'light' ou 'dark') e guarda, como o botão (usado pela paleta "Ir para…"). */
+  window.appSetTheme = function (m) {
+    if (MODES.indexOf(m) < 0) return;
+    mode = m;
+    try { localStorage.setItem(KEY, mode); } catch (e) { /* vale só nesta visita */ }
+    apply();
+  };
+  /** Tema escolhido ('auto', 'light' ou 'dark'), não o resolvido. */
+  window.appThemeMode = function () { return mode; };
+
   apply();
   system.addEventListener('change', function () { if (mode === 'auto') apply(); });
   document.addEventListener('DOMContentLoaded', function () {

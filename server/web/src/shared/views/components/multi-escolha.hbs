@@ -1,0 +1,24 @@
+{{!--
+  Escolha múltipla compacta (C1): um botão com o resumo ("Veículos: 2 de 5") abre um menu com as caixas de marcar
+  nativas, mais "Marcar todos" e "Limpar". As caixas são escritas por quem usa, com o mesmo name de sempre: o
+  formulário envia igual e o servidor não muda. O multi-escolha.js atualiza o resumo.
+  Uso:  {{#> multiEscolha id="mec-veiculos" rotulo="Veículos"}}
+          {{#each devices}}<div class="form-check"><input class="form-check-input" type="checkbox" name="deviceIds" value="{{id}}" id="mv-{{id}}"><label class="form-check-label" for="mv-{{id}}">{{name}}</label></div>{{/each}}
+        {{/multiEscolha}}
+  id: prefixo único na página; rotulo: o nome da escolha; vazio: texto quando nada está marcado (padrão "nenhum");
+  classe: classes extras no contêiner; fixo=true: menu com posição fixa (dentro de .table-responsive ou de um card
+  com overflow, para não ser cortado).
+--}}
+<div class="dropdown multi-escolha{{#if classe}} {{classe}}{{/if}}" id="{{id}}" data-multi-escolha data-rotulo="{{rotulo}}"{{#if vazio}} data-vazio="{{vazio}}"{{/if}}>
+  <button class="btn btn-outline-secondary btn-sm dropdown-toggle multi-escolha-botao" type="button" id="{{id}}-botao" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"{{#if fixo}} data-bs-popper-config='{"strategy":"fixed"}'{{/if}}><span class="multi-escolha-resumo" data-multi-resumo>{{rotulo}}</span></button>
+  <div class="dropdown-menu multi-escolha-menu" aria-labelledby="{{id}}-botao">
+    <fieldset>
+      <legend class="visually-hidden">{{rotulo}}</legend>
+      <div class="multi-escolha-lista">{{> @partial-block}}</div>
+      <div class="multi-escolha-acoes">
+        <button type="button" class="btn btn-link btn-sm" data-multi-todos>Marcar todos</button>
+        <button type="button" class="btn btn-link btn-sm" data-multi-limpar>Limpar</button>
+      </div>
+    </fieldset>
+  </div>
+</div>

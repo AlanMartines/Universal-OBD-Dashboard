@@ -22,7 +22,6 @@
               <span class="fw-semibold">{{carro}}</span>
               {{#if motor}}<br><span class="small text-body-secondary">{{motor}}</span>{{/if}}
               <br><code class="small">{{id}}</code>
-              {{#if pastaUrl}}<br><a class="small" href="{{pastaUrl}}">Página do carro</a>{{/if}}
             </td>
             <td>{{#if ano}}<span class="font-telemetry">{{ano}}</span>{{else}}<span class="text-body-secondary">Qualquer</span>{{/if}}</td>
             <td>{{#if central}}{{central}}{{else}}<span class="text-body-secondary">Não informada</span>{{/if}}</td>
@@ -33,7 +32,6 @@
               <span class="badge text-bg-success"><span class="font-telemetry">{{can.confirmados}}</span> confirmados</span>
               {{#if can.provaveis}}<br><span class="badge text-bg-warning mt-1"><span class="font-telemetry">{{can.provaveis}}</span> prováveis</span>{{/if}}
               {{#if can.kbps}}<br><span class="small text-body-secondary"><span class="font-telemetry">{{can.kbps}}</span> <small>kbit/s</small></span>{{/if}}
-              {{#if mapaCanUrl}}<br><a class="small" href="{{mapaCanUrl}}">Mapa da rede</a>{{/if}}
               {{else}}
               <span class="text-body-secondary">Sem escuta</span>
               {{/if}}
@@ -43,7 +41,17 @@
                 {{#each luzes}}<li>{{nome}} <span class="text-body-secondary">({{fonte}})</span></li>{{/each}}
               </ul>
             </td>
-            <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{download}}" download="{{arquivo}}"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>JSON</a></td>
+            <td class="text-nowrap">
+              <div class="acoes-linha">
+                <a class="btn btn-sm btn-outline-primary" href="{{download}}" download="{{arquivo}}"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>JSON</a>
+                {{#if pastaUrl}}{{#> acoes rotulo=(concat "Mais sobre " carro)}}
+                  <li><a class="dropdown-item" href="{{pastaUrl}}"><i class="fa-solid fa-car-side fa-fw" aria-hidden="true"></i>Página do carro</a></li>
+                  {{#if mapaCanUrl}}<li><a class="dropdown-item" href="{{mapaCanUrl}}"><i class="fa-solid fa-network-wired fa-fw" aria-hidden="true"></i>Mapa da rede</a></li>{{/if}}
+                {{/acoes}}{{else}}{{#if mapaCanUrl}}{{#> acoes rotulo=(concat "Mais sobre " carro)}}
+                  <li><a class="dropdown-item" href="{{mapaCanUrl}}"><i class="fa-solid fa-network-wired fa-fw" aria-hidden="true"></i>Mapa da rede</a></li>
+                {{/acoes}}{{/if}}{{/if}}
+              </div>
+            </td>
           </tr>
           {{/each}}
         </tbody>

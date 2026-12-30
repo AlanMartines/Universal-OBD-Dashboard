@@ -4,6 +4,8 @@
    andamento (só com a senha aceita). A troca só muda como o ESP32 escuta: nada é enviado ao carro. */
 let velChave = '';
 let velBusy = false;
+/** Última situação lida da ponte (o resumo do "Avançado" usa). */
+let velStatus = null;
 
 /** Situação: [tipo da marca (ok, warn, wait), texto]. */
 function velSituacao(v) {
@@ -20,7 +22,9 @@ function velSituacao(v) {
 }
 
 function renderVelocidadeCard() {
+  if (typeof renderCanMore === 'function') queueMicrotask(renderCanMore); // resumo do "Avançado" (app-dispositivo.js)
   const v = typeof bridge.getEscutaVelocidade === 'function' ? parse(bridge.getEscutaVelocidade(), null) : null;
+  velStatus = v;
   const box = $('vel-box');
   box.hidden = !v;
   if (!v) return;

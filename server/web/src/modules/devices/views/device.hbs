@@ -20,18 +20,16 @@
   </div>
 
 
+  {{!-- Seis abas (as que tinham o mesmo assunto viraram sub-abas). Cada aba e sub-aba tem endereço (tabs.js):
+       #resumo, #abastecimentos, #viagens, #percurso, #saude, #falhas, #pneus continuam levando ao lugar certo, e o
+       antigo #relatorios leva ao Resumo (data-hash-alias). --}}
   <ul class="nav nav-tabs device-tabs mb-3" role="tablist" data-tabs>
     <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-overview" data-bs-toggle="tab" data-bs-target="#pane-overview" data-hash="visao-geral" type="button" role="tab" aria-controls="pane-overview" aria-selected="true"><i class="fa-solid fa-gauge me-1" aria-hidden="true"></i>Visão geral</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-summary" data-bs-toggle="tab" data-bs-target="#pane-summary" data-hash="resumo" type="button" role="tab" aria-controls="pane-summary" aria-selected="false"><i class="fa-solid fa-chart-simple me-1" aria-hidden="true"></i>Resumo</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-g-consumo" data-bs-toggle="tab" data-bs-target="#pane-g-consumo" data-hash="consumo" type="button" role="tab" aria-controls="pane-g-consumo" aria-selected="false"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Consumo</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-g-viagens" data-bs-toggle="tab" data-bs-target="#pane-g-viagens" data-hash="{{#if locationAllowed}}trajetos{{else}}viagens{{/if}}" type="button" role="tab" aria-controls="pane-g-viagens" aria-selected="false"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Viagens</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history" data-hash="historico" type="button" role="tab" aria-controls="pane-history" aria-selected="false"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>Histórico</button></li>
-    {{#if locationAllowed}}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-route" data-bs-toggle="tab" data-bs-target="#pane-route" data-hash="percurso" type="button" role="tab" aria-controls="pane-route" aria-selected="false"><i class="fa-solid fa-route me-1" aria-hidden="true"></i>Percurso</button></li>{{/if}}
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-trips" data-bs-toggle="tab" data-bs-target="#pane-trips" data-hash="viagens" type="button" role="tab" aria-controls="pane-trips" aria-selected="false"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Viagens</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-fuel" data-bs-toggle="tab" data-bs-target="#pane-fuel" data-hash="abastecimentos" type="button" role="tab" aria-controls="pane-fuel" aria-selected="false"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-reports" data-bs-toggle="tab" data-bs-target="#pane-reports" data-hash="relatorios" type="button" role="tab" aria-controls="pane-reports" aria-selected="false"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Relatórios</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tab-maint" data-bs-toggle="tab" data-bs-target="#pane-maint" data-hash="manutencao" type="button" role="tab" aria-controls="pane-maint" aria-selected="false"><i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>Manutenção{{#if maintenance.due}} <span class="badge text-bg-danger">{{maintenance.due}}</span>{{else if maintenance.soon}} <span class="badge text-bg-warning">{{maintenance.soon}}</span>{{/if}}</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-health" data-bs-toggle="tab" data-bs-target="#pane-health" data-hash="saude" type="button" role="tab" aria-controls="pane-health" aria-selected="false"><i class="fa-solid fa-heart-pulse me-1" aria-hidden="true"></i>Saúde</button></li>
-    {{#if tires}}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-tires" data-bs-toggle="tab" data-bs-target="#pane-tires" data-hash="pneus" type="button" role="tab" aria-controls="pane-tires" aria-selected="false"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pneus{{#if (eq tires.worst "bad")}} <span class="badge text-bg-danger">{{tires.alerts}}</span>{{else if (eq tires.worst "warn")}} <span class="badge text-bg-warning">{{tires.alerts}}</span>{{/if}}</button></li>{{/if}}
-    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-faults" data-bs-toggle="tab" data-bs-target="#pane-faults" data-hash="falhas" type="button" role="tab" aria-controls="pane-faults" aria-selected="false"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falhas{{#if faultsActive}} <span class="badge text-bg-danger">{{faultsActive}}</span>{{/if}}</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-g-diag" data-bs-toggle="tab" data-bs-target="#pane-g-diag" data-hash="diagnostico" type="button" role="tab" aria-controls="pane-g-diag" aria-selected="false"><i class="fa-solid fa-stethoscope me-1" aria-hidden="true"></i>Diagnóstico{{#if faultsActive}} <span class="badge text-bg-danger">{{faultsActive}}</span>{{else if (eq tires.worst "bad")}} <span class="badge text-bg-danger">{{tires.alerts}}</span>{{else if (eq tires.worst "warn")}} <span class="badge text-bg-warning">{{tires.alerts}}</span>{{/if}}</button></li>
     <li class="nav-item dropdown" role="presentation" data-tabs-mais hidden>
       <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"><span data-tabs-mais-rotulo>Mais</span></button>
       <ul class="dropdown-menu dropdown-menu-end" data-tabs-menu></ul>
@@ -134,25 +132,264 @@
   {{/if}}
   </div>
 
-  <div class="tab-pane fade" id="pane-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0">
-  <section class="stat-panel mb-3" aria-labelledby="history-title">
+  <div class="tab-pane fade" id="pane-g-consumo" role="tabpanel" aria-labelledby="tab-g-consumo" tabindex="0">
+  <ul class="nav nav-pills device-subtabs mb-3" role="tablist" aria-label="Consumo" data-tabs>
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-summary" data-bs-toggle="tab" data-bs-target="#pane-summary" data-hash="resumo" data-hash-alias="relatorios" type="button" role="tab" aria-controls="pane-summary" aria-selected="true"><i class="fa-solid fa-chart-simple me-1" aria-hidden="true"></i>Resumo</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-fuel" data-bs-toggle="tab" data-bs-target="#pane-fuel" data-hash="abastecimentos" type="button" role="tab" aria-controls="pane-fuel" aria-selected="false"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</button></li>
+  </ul>
+  <div class="tab-content">
+  <div class="tab-pane fade show active" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">
+  {{#if resumo}}
+  <section class="stat-panel mb-3" aria-labelledby="summary-period-title" id="summary-period">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <h2 class="h6 mb-0 me-auto" id="history-title">Histórico</h2>
-      <label class="visually-hidden" for="chart-metric">Sinal</label>
-      <select id="chart-metric" class="form-select form-select-sm w-auto"></select>
-      <label class="visually-hidden" for="chart-compare">Comparar com</label>
-      <select id="chart-compare" class="form-select form-select-sm w-auto"><option value="">Comparar com…</option></select>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Período" id="chart-range">
-        <button type="button" class="btn btn-outline-secondary" data-minutes="5">5 min</button>
-        <button type="button" class="btn btn-outline-secondary active" data-minutes="15">15 min</button>
-        <button type="button" class="btn btn-outline-secondary" data-minutes="60">1 h</button>
-        <button type="button" class="btn btn-outline-secondary" data-minutes="360">6 h</button>
-        <button type="button" class="btn btn-outline-secondary" data-minutes="1440">24 h</button>
-        <button type="button" class="btn btn-outline-secondary" data-minutes="10080">7 d</button>
-      </div>
+      <h2 class="h6 mb-0 me-auto" id="summary-period-title"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Uso</h2>
+      {{> periodo id="summary-range" rotulo="Período do uso" opcoes=resumo.periodos param="resumo"}}
     </div>
-    <div class="chart-box"><canvas id="history-chart" aria-label="Gráfico do sinal escolhido" role="img"></canvas></div>
+    {{#each resumo.periodos}}
+    <div class="summary-strip" data-resumo-periodo="{{valor}}"{{#unless padrao}} hidden{{/unless}}>
+      <div class="row row-cols-2 row-cols-md-3 row-cols-xxl-6 g-2">
+        {{#each tiles}}
+        <div class="col d-flex"><div class="stat-card summary-tile w-100"><span class="stat-label">{{label}}</span><span class="stat-line"><span class="stat-value">{{value}}</span>{{#if unit}}<span class="stat-unit">{{unit}}</span>{{/if}}</span><span class="small text-body-secondary">{{sub}}</span></div></div>
+        {{/each}}
+      </div>
+      {{#if note}}<p class="small text-body-secondary mb-0 mt-2">{{note}}</p>{{/if}}
+    </div>
+    {{/each}}
   </section>
+  {{!-- Duas linhas de pares: os cards lado a lado têm sempre a mesma altura (sem vão embaixo do mais curto) --}}
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6 d-flex">
+      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-tank-title">
+        <h2 class="h6 mb-1 d-flex align-items-center gap-2" id="summary-tank-title"><i class="fa-solid fa-gas-pump" aria-hidden="true"></i>Tanque atual{{#if resumo.current}} <span class="badge text-bg-{{resumo.current.tone}}">{{resumo.current.fuel}}</span>{{/if}}</h2>
+        {{#if resumo.current}}
+        <p class="small text-body-secondary mb-2">{{resumo.current.since}}</p>
+        <div class="row row-cols-2 g-2 mb-2">
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Rodados</span>{{> telemetryValue v=resumo.current.km}}<span class="small text-body-secondary">{{resumo.current.kmSub}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo até agora</span>{{> telemetryValue v=resumo.current.kmPerL}}<span class="small text-body-secondary">{{resumo.current.liters}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto até agora</span>{{> telemetryValue v=resumo.current.cost}}<span class="small text-body-secondary">{{resumo.current.price}}</span></div></div>
+          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Tanque inteiro daria</span>{{> telemetryValue v=resumo.current.fullTank}}<span class="small text-body-secondary">{{resumo.current.fullTankSub}}</span></div></div>
+        </div>
+        {{#if resumo.current.compare}}<p class="small mb-2">{{resumo.current.compare}}</p>{{/if}}
+        <div class="stat-panel-foot">{{#> ajuda classe="mb-0"}}Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.{{/ajuda}}</div>
+        {{else}}
+        {{> emptyState icon="fa-gas-pump" title="Nenhum abastecimento ainda" text="Registre um abastecimento na aba Abastecer do app para acompanhar o tanque."}}
+        {{/if}}
+      </section>
+    </div>
+    <div class="col-12 col-lg-6 d-flex">
+      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-chart-title">
+        <h2 class="h6 mb-1" id="summary-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo de cada tanque</h2>
+        {{#if resumo.avg.length}}<p class="small mb-1" data-nums>Média: {{#each resumo.avg}}{{#unless @first}} · {{/unless}}{{name}} {{text}} km/l{{/each}}</p>{{/if}}
+        {{#> ajuda classe="mb-2"}}km/l real de cada tanque cheio, entre dois abastecimentos de tanque cheio com hodômetro, pelo combustível do tanque: gasolina em verde, etanol em amarelo. A linha tracejada é a média de cada combustível nos tanques do gráfico.{{/ajuda}}
+        {{#if resumo.hasChart}}
+        <div class="report-chart"><canvas id="summary-chart" role="img" aria-label="Gráfico de km/l de cada tanque, por combustível, com a média"></canvas></div>
+        {{else}}
+        {{> emptyState icon="fa-chart-column" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
+        {{/if}}
+      </section>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-12">
+      <section class="stat-panel w-100" aria-labelledby="summary-fuel-title" id="summary-fuel" data-resumo="{{resumo.data}}">
+        <h2 class="h6 mb-1" id="summary-fuel-title"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Comparativo de combustíveis</h2>
+        {{#if resumo.compare}}
+        <p class="small text-body-secondary mb-2">{{resumo.compare.basis}}</p>
+        <div class="row row-cols-1 row-cols-md-3 g-2 mb-2">
+          {{#each resumo.compare.rows}}
+          <div class="col d-flex"><div class="fuel-stat w-100"><span class="small text-body-secondary">{{name}}</span>{{> telemetryValue v=value}}<span class="small text-body-secondary">{{sub}}</span></div></div>
+          {{/each}}
+        </div>
+        {{!-- Preços numa linha só; os campos ficam em "Editar preços" (abre sozinho quando não há preço nenhum) --}}
+        <div class="d-flex flex-wrap align-items-baseline column-gap-2 row-gap-1 mb-1 summary-price-line">
+          <span class="small fw-semibold">Preços (R$/L):</span>
+          <span class="small" id="summary-price-line" data-nums>{{#each resumo.compare.rows}}{{#unless @first}} · {{/unless}}{{short}} {{#if priceValue}}R$ {{priceValue}}{{else}}—{{/if}}{{/each}}</span>
+        </div>
+        <details class="summary-price-edit mb-2" id="summary-price-edit">
+          <summary class="small">Editar preços</summary>
+          <div class="row row-cols-1 row-cols-sm-3 g-2 mt-1">
+            {{#each resumo.compare.rows}}
+            <div class="col"><label class="form-label small mb-1" for="summary-price-{{type}}">{{short}} (R$/L)</label><input class="form-control form-control-sm" id="summary-price-{{type}}" data-fuel="{{type}}" data-short="{{short}}" type="number" min="0" step="0.01" inputmode="decimal"{{#if priceValue}} value="{{priceValue}}"{{/if}}></div>
+            {{/each}}
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-primary" id="summary-price-save" data-cmd="Salvar preços"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar preços</button>
+            <span class="small text-body-secondary" id="summary-price-source"></span>
+          </div>
+        </details>
+        <p class="small fw-semibold mb-1 mt-2">Custo por km nesses preços</p>
+        <div class="cost-bars mb-2" id="summary-cost-bars"></div>
+        <div class="small mb-2" id="summary-price-result" aria-live="polite"></div>
+        {{#if resumo.compare.notes.length}}{{#> ajuda titulo="Saiba mais" classe="mb-1"}}{{#each resumo.compare.notes}}<p class="mb-1">{{this}}</p>{{/each}}{{/ajuda}}{{/if}}
+        <details class="mt-2">
+          <summary class="small">Tanques usados</summary>
+          <div class="table-responsive mt-2">
+            <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+              <thead class="table-dark"><tr><th scope="col">Período</th><th scope="col">Combustível</th><th scope="col">Resumo</th></tr></thead>
+              <tbody data-nums>
+                {{#each resumo.compare.tanks}}
+                <tr{{#unless used}} class="text-body-secondary"{{/unless}}><td data-label="Período">{{label}}</td><td data-label="Combustível" class="no-num">{{name}}{{#unless used}} (fora){{/unless}}</td><td data-label="Resumo"><div>{{#each parts}}<span class="me-3 d-inline-block">{{this}}</span>{{/each}}</div></td></tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p class="small text-body-secondary mb-0 mt-2">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, mistura). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
+        {{else}}
+        {{> emptyState icon="fa-scale-balanced" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
+        {{/if}}
+      </section>
+    </div>
+  </div>
+  {{else}}
+  {{> emptyState icon="fa-chart-simple" title="Resumo indisponível" text="Não foi possível montar o resumo agora. Tente de novo em instantes."}}
+  {{/if}}
+  <details class="stat-panel mb-3" id="por-mes">
+    <summary class="h6 mb-0" id="report-month-title"><i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>Resumo por mês</summary>
+    <div class="mt-2">
+    {{#> ajuda classe="mb-3"}}km de todos os dias enviados pelo app (o resumo diário fica guardado mesmo depois da limpeza das amostras); viagens contadas entre as mais recentes; litros e gasto dos abastecimentos; km/l dos tanques fechados no mês.{{/ajuda}}
+    {{#if report.monthly.length}}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Mês</th><th scope="col" class="text-end">Viagens</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">Gasto</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">R$/km</th></tr></thead>
+        <tbody>
+          {{#each report.monthly}}
+          <tr><td data-label="Mês">{{label}}</td><td data-label="Viagens" class="text-end">{{#if (eq trips null)}}—{{else}}{{trips}}{{/if}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 1}}</td><td data-label="Gasto" class="text-end">{{brl cost}}</td><td data-label="km/l" class="text-end">{{#if kmPerL}}{{num kmPerL 1}}{{else}}—{{/if}}</td><td data-label="R$/km" class="text-end">{{#if costPerKm}}{{brl costPerKm}}{{else}}—{{/if}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    {{> emptyState icon="fa-calendar-days" title="Nada para resumir ainda" text="O resumo aparece com as primeiras viagens e abastecimentos."}}
+    {{/if}}
+    </div>
+  </details>
+  </div>
+
+  <div class="tab-pane fade" id="pane-fuel" role="tabpanel" aria-labelledby="tab-fuel" tabindex="0">
+  <section class="stat-panel mb-3" aria-labelledby="fuel-title">
+    <h2 class="h6 mb-3" id="fuel-title"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</h2>
+    {{#if fuel.items.length}}
+    <div class="row row-cols-1 row-cols-sm-3 g-2 mb-3">
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo real</span><strong class="font-telemetry">{{#if fuel.summary.avgKmPerL}}{{num fuel.summary.avgKmPerL 1}} <small>km/l</small>{{else}}—{{/if}}</strong><span class="small text-body-secondary">entre tanques cheios</span></div></div>
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Custo por km</span><strong class="font-telemetry">{{brl fuel.summary.costPerKm}}</strong><span class="small text-body-secondary">{{brl fuel.summary.totalCost}} no total</span></div></div>
+      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto no mês</span><strong class="font-telemetry">{{#if fuel.month}}{{brl fuel.month.total}}{{else}}—{{/if}}</strong><span class="small text-body-secondary">{{fuel.month.label}}</span></div></div>
+    </div>
+    <p class="small text-body-secondary mb-2">Últimos abastecimentos registrados no app. Os apagados no app ficam aqui por {{fuel.removedDays}} dias, marcados, e não entram nas contas.</p>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-2">
+        <thead class="table-dark">
+          <tr><th scope="col">Data</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">Valor</th><th scope="col" class="text-end">R$/L</th><th scope="col">Combustível</th><th scope="col">Tanque</th><th scope="col" class="text-end">Hodômetro</th></tr>
+        </thead>
+        <tbody>
+          {{#each fuel.recent}}
+          <tr{{#if removedAt}} class="fuel-removed"{{/if}}><td data-label="Data">{{date ts}}{{#if removedAt}} <span class="badge text-bg-secondary">Removido no app</span>{{/if}}</td><td data-label="Litros" class="text-end">{{num liters 3}}</td><td data-label="Valor" class="text-end">{{brl totalPrice}}</td><td data-label="R$/L" class="text-end">{{num pricePerLiter 3}}</td><td data-label="Combustível">{{fuelName fuelType}}{{#if ethanolPct}} ({{num ethanolPct 0}}% etanol){{/if}}</td><td data-label="Tanque">{{#if fullTank}}Cheio{{else}}Parcial{{/if}}</td><td data-label="Hodômetro" class="text-end">{{#if odometerKm}}{{num odometerKm 0}} km{{else}}—{{/if}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{#if fuel.intervals.length}}
+    <h3 class="h6 mt-3">Consumo medido</h3>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark">
+          <tr><th scope="col">Período</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">R$/km</th><th scope="col">Combustível</th>{{#if fuel.reference}}<th scope="col" class="text-end">Contra o Inmetro</th>{{/if}}</tr>
+        </thead>
+        <tbody>
+          {{#each fuel.intervals}}
+          <tr><td data-label="Período">{{date from}} → {{date to}}</td><td data-label="km/l" class="text-end">{{num kmPerL 1}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 2}}</td><td data-label="R$/km" class="text-end">{{brl costPerKm}}</td><td data-label="Combustível">{{fuelName fuelType}}</td>{{#if ../fuel.reference}}<td data-label="Contra o Inmetro" class="text-end">{{signedPct vsRef}}</td>{{/if}}</tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{#if fuel.reference}}
+    {{#> ajuda titulo="Consumo oficial (Inmetro)" classe="mt-2 mb-0"}}Consumo oficial (PBE/Inmetro, perfil do carro):{{#if fuel.reference.gasoline}} gasolina {{num fuel.reference.gasoline.city 1}} cidade e {{num fuel.reference.gasoline.highway 1}} estrada{{/if}}{{#if fuel.reference.ethanol}}; etanol {{num fuel.reference.ethanol.city 1}} cidade e {{num fuel.reference.ethanol.highway 1}} estrada{{/if}} km/l.{{#if fuel.reference.gasoline.adjustPct}} A gasolina já está corrigida para a de hoje{{#if fuel.reference.gasoline.ethanolPct}} (E{{num fuel.reference.gasoline.ethanolPct 0}}){{/if}}: o Inmetro mediu com a E{{#if fuel.reference.gasoline.testEthanolPct}}{{num fuel.reference.gasoline.testEthanolPct 0}}{{else}}22{{/if}}, e a energia por litro muda {{signedPct fuel.reference.gasoline.adjustPct}}.{{/if}} Cada intervalo de um combustível só é comparado com a média combinada (55% cidade, 45% estrada).{{/ajuda}}
+    {{/if}}
+    {{else}}
+    <p class="small text-body-secondary mb-0">O consumo real aparece depois de dois tanques cheios com hodômetro.</p>
+    {{/if}}
+    {{else}}
+    {{> emptyState icon="fa-gas-pump" title="Nenhum abastecimento ainda" text="Os registrados no app chegam aqui com a telemetria remota ligada."}}
+    {{/if}}
+  </section>
+  </div>
+
+  </div>
+  </div>
+
+  <div class="tab-pane fade" id="pane-g-viagens" role="tabpanel" aria-labelledby="tab-g-viagens" tabindex="0">
+  {{#if locationAllowed}}
+  <ul class="nav nav-pills device-subtabs mb-3" role="tablist" aria-label="Viagens" data-tabs>
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-trips" data-bs-toggle="tab" data-bs-target="#pane-trips" data-hash="viagens" type="button" role="tab" aria-controls="pane-trips" aria-selected="true"><i class="fa-solid fa-list me-1" aria-hidden="true"></i>Lista</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-route" data-bs-toggle="tab" data-bs-target="#pane-route" data-hash="percurso" type="button" role="tab" aria-controls="pane-route" aria-selected="false"><i class="fa-solid fa-route me-1" aria-hidden="true"></i>Percurso</button></li>
+  </ul>
+  {{/if}}
+  <div class="tab-content">
+  <div class="tab-pane fade show active" id="pane-trips" role="tabpanel" aria-labelledby="tab-trips" tabindex="0">
+  <section class="stat-panel mb-3" aria-labelledby="trips-title">
+    <h2 class="h6 mb-3" id="trips-title"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Viagens</h2>
+    {{#if trips.length}}
+    {{#> ajuda classe="mb-2"}}Montadas a partir das leituras enviadas pelo app ({{tripsTotal}} no total). Distância e combustível são estimados pela velocidade e pelo consumo instantâneo. As leituras completas ficam 90 dias; depois disso a viagem continua aqui com o resumo e o percurso simplificado (marcada como <span class="badge text-bg-secondary">Resumo</span>), sem simulação nem exportação.{{/ajuda}}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark">
+          <tr><th scope="col">Início</th><th scope="col" class="text-end">Distância</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">Custo</th><th scope="col" class="text-center">Ações</th></tr>
+        </thead>
+        <tbody>
+          {{#each trips}}
+          <tr>
+            <td data-label="Início"><span class="trip-start">{{#if thumb}}<svg class="trip-thumb" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{{#each thumb}}<polyline points="{{thumbPoints this}}"/>{{/each}}</svg>{{/if}}<a href="/dispositivos/{{@root.device.id}}/viagens/{{id}}">{{date start}}</a>{{#if stored}} <span class="badge text-bg-secondary">Resumo</span>{{/if}}</span>
+              <details class="trip-more small">
+                <summary>Detalhes</summary>
+                <dl class="trip-more-list mb-0" data-nums>
+                  <div><dt>Duração</dt><dd>{{minutes}} min</dd></div>
+                  <div><dt>Combustível</dt><dd>{{num liters 2}} L</dd></div>
+                  <div><dt>Vel. média</dt><dd>{{#if avgSpeed}}{{num avgSpeed 0}} km/h{{else}}—{{/if}}</dd></div>
+                  <div><dt>Vel. máx.</dt><dd>{{num maxSpeed 0}} km/h</dd></div>
+                  <div><dt>Temp. máx.</dt><dd>{{num maxCoolant 0}} °C</dd></div>
+                </dl>
+              </details>
+            </td>
+            <td data-label="Distância" class="text-end">{{num km 1}} km</td>
+            <td data-label="km/l" class="text-end">{{num kmPerL 1}}</td>
+            <td data-label="Custo" class="text-end">{{#if cost}}{{brl cost}}{{else}}—{{/if}}</td>
+            <td data-label="Ações" class="table-actions text-center">
+              {{#> acoes rotulo="Ações da viagem" texto="Ações"}}
+              <li><a class="dropdown-item" href="/dispositivos/{{@root.device.id}}/viagens/{{id}}"><i class="fa-solid fa-up-right-from-square fa-fw" aria-hidden="true"></i>Abrir a viagem</a></li>
+              {{#if @root.locationAllowed}}<li><button class="dropdown-item" type="button" data-show-trip="{{id}}"><i class="fa-solid fa-route fa-fw" aria-hidden="true"></i>Ver no mapa</button></li>{{/if}}
+              {{#unless stored}}<li><a class="dropdown-item" href="/painel-veiculo?dispositivo={{@root.device.id}}&amp;viagem={{id}}"><i class="fa-solid fa-circle-play fa-fw" aria-hidden="true"></i>Simular no painel</a></li>{{/unless}}
+              {{/acoes}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{> pagination pager=tripsPager label="Páginas de viagens"}}
+    {{else}}
+    {{> emptyState icon="fa-road" title="Nenhuma viagem ainda" text="Elas aparecem quando o app grava uma captura com a telemetria remota ligada."}}
+    {{/if}}
+  </section>
+  {{#if performance}}
+  <section class="stat-panel mb-3" id="desempenho" aria-labelledby="performance-title">
+    <h2 class="h6 mb-2" id="performance-title"><i class="fa-solid fa-stopwatch me-1" aria-hidden="true"></i>Desempenho</h2>
+    {{#if performance.any}}
+    {{#> ajuda}}Arrancadas, retomadas e a frenagem de 100 a 0 km/h medidas sozinhas pelo app, em todas as viagens. Só valem corridas limpas (sem falha de leitura, sem troca de fonte da velocidade e em lugar quase plano). Na frenagem, a melhor é a de menor distância.{{/ajuda}}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Faixa</th><th scope="col" class="text-end">Melhor</th><th scope="col" class="text-end">Último</th><th scope="col" class="text-end">Medições</th></tr></thead>
+        <tbody data-nums>
+          {{#each performance.rows}}
+          <tr><td data-label="Faixa">{{label}}</td><td data-label="Melhor" class="text-end">{{#if best}}{{num best.s 1}} s{{#if best.m}} · {{num best.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{best.tripId}}">{{best.date}}</a>{{else}}—{{/if}}</td><td data-label="Último" class="text-end">{{#if last}}{{num last.s 1}} s{{#if last.m}} · {{num last.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{last.tripId}}">{{last.date}}</a>{{else}}—{{/if}}</td><td data-label="Medições" class="text-end">{{count}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    {{> emptyState icon="fa-stopwatch" title="Nenhuma corrida medida" text="O app mede sozinho 0 a 100 km/h, retomadas e a frenagem de 100 a 0 km/h durante a captura. Acelere e freie forte só onde for seguro e permitido."}}
+    {{/if}}
+  </section>
+  {{/if}}
   </div>
 
   {{#if locationAllowed}}
@@ -163,13 +400,15 @@
       <span class="route-live" id="route-live" data-state="live" role="status" hidden><span class="route-live-dot" aria-hidden="true"></span><span id="route-live-text">Ao vivo</span></span>
       <button type="button" class="btn btn-sm btn-outline-primary" id="route-snap" aria-pressed="true" title="Encaixar o traço nas ruas do mapa" hidden><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Ajustar às ruas</button>
       <button type="button" class="btn btn-sm btn-outline-primary" id="route-follow" aria-pressed="true" hidden><i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i>Seguir</button>
-      <label class="visually-hidden" for="route-trip">Viagem</label>
-      <select id="route-trip" class="form-select form-select-sm w-auto"><option value="">Todas as viagens do período</option></select>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Período do percurso" id="route-range">
-        <button type="button" class="btn btn-outline-secondary" data-minutes="60">1 h</button>
-        <button type="button" class="btn btn-outline-secondary active" data-minutes="1440">24 h</button>
-        <button type="button" class="btn btn-outline-secondary" data-minutes="10080">7 d</button>
-      </div>
+      <label class="visually-hidden" for="route-pick">Período ou viagem</label>
+      <select id="route-pick" class="form-select form-select-sm w-auto route-pick" title="Período ou viagem">
+        <optgroup label="Período" id="route-pick-periods">
+          <option value="60">Última 1 h</option>
+          <option value="1440" selected>Últimas 24 h</option>
+          <option value="10080">Últimos 7 dias</option>
+        </optgroup>
+        <optgroup label="Viagens do período" id="route-pick-trips" hidden></optgroup>
+      </select>
     </div>
     <p class="small text-body-secondary" id="route-notice" hidden></p>
     <div class="skeleton route-skeleton" id="route-loading" aria-hidden="true"></div>
@@ -188,234 +427,87 @@
   </div>
   {{/if}}
 
-  <div class="tab-pane fade" id="pane-trips" role="tabpanel" aria-labelledby="tab-trips" tabindex="0">
-  <section class="stat-panel mb-3" aria-labelledby="trips-title">
-    <h2 class="h6 mb-3" id="trips-title"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Viagens</h2>
-    {{#if trips.length}}
-    <p class="small text-body-secondary mb-2">Montadas a partir das leituras enviadas pelo app ({{tripsTotal}} no total). Distância e combustível são estimados pela velocidade e pelo consumo instantâneo. As leituras completas ficam 90 dias; depois disso a viagem continua aqui com o resumo e o percurso simplificado (marcada como <span class="badge text-bg-secondary">Resumo</span>), sem simulação nem exportação.</p>
-    <div class="table-responsive">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-        <thead class="table-dark">
-          <tr><th scope="col">Início</th><th scope="col" class="text-end">Duração</th><th scope="col" class="text-end">Distância</th><th scope="col" class="text-end">Combustível</th><th scope="col" class="text-end">Custo</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">Vel. média</th><th scope="col" class="text-end">Vel. máx.</th><th scope="col" class="text-end">Temp. máx.</th><th scope="col" class="text-center">Ação</th></tr>
-        </thead>
-        <tbody>
-          {{#each trips}}
-          <tr><td data-label="Início"><span class="trip-start">{{#if thumb}}<svg class="trip-thumb" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{{#each thumb}}<polyline points="{{thumbPoints this}}"/>{{/each}}</svg>{{/if}}<a href="/dispositivos/{{@root.device.id}}/viagens/{{id}}">{{date start}}</a>{{#if stored}} <span class="badge text-bg-secondary">Resumo</span>{{/if}}</span></td><td data-label="Duração" class="text-end">{{minutes}} min</td><td data-label="Distância" class="text-end">{{num km 1}} km</td><td data-label="Combustível" class="text-end">{{num liters 2}} L</td><td data-label="Custo" class="text-end">{{#if cost}}{{brl cost}}{{else}}—{{/if}}</td><td data-label="km/l" class="text-end">{{num kmPerL 1}}</td><td data-label="Vel. média" class="text-end">{{#if avgSpeed}}{{num avgSpeed 0}} km/h{{else}}—{{/if}}</td><td data-label="Vel. máx." class="text-end">{{num maxSpeed 0}} km/h</td><td data-label="Temp. máx." class="text-end">{{num maxCoolant 0}} °C</td><td data-label="Ação" class="table-actions text-center"><a class="btn btn-outline-primary btn-sm" href="/dispositivos/{{@root.device.id}}/viagens/{{id}}" title="Abrir a viagem" aria-label="Abrir a viagem: resumo, mapa, falhas e arquivos"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></a> {{#if @root.locationAllowed}}<button class="btn btn-outline-primary btn-sm" type="button" data-show-trip="{{id}}" title="Ver no mapa" aria-label="Ver a viagem no mapa"><i class="fa-solid fa-route" aria-hidden="true"></i></button> {{/if}}{{#unless stored}}<a class="btn btn-outline-primary btn-sm" href="/painel-veiculo?dispositivo={{@root.device.id}}&amp;viagem={{id}}" title="Simular no painel" aria-label="Simular a viagem no painel"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></a>{{/unless}}</td></tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{> pagination pager=tripsPager label="Páginas de viagens"}}
-    {{else}}
-    {{> emptyState icon="fa-road" title="Nenhuma viagem ainda" text="Elas aparecem quando o app grava uma captura com a telemetria remota ligada."}}
-    {{/if}}
-  </section>
-  {{#if performance}}
-  <section class="stat-panel mb-3" id="desempenho" aria-labelledby="performance-title">
-    <h2 class="h6 mb-2" id="performance-title"><i class="fa-solid fa-stopwatch me-1" aria-hidden="true"></i>Desempenho</h2>
-    {{#if performance.any}}
-    <p class="small text-body-secondary">Arrancadas, retomadas e a frenagem de 100 a 0 km/h medidas sozinhas pelo app, em todas as viagens. Só valem corridas limpas (sem falha de leitura, sem troca de fonte da velocidade e em lugar quase plano). Na frenagem, a melhor é a de menor distância.</p>
-    <div class="table-responsive">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-        <thead class="table-dark"><tr><th scope="col">Faixa</th><th scope="col" class="text-end">Melhor</th><th scope="col" class="text-end">Último</th><th scope="col" class="text-end">Medições</th></tr></thead>
-        <tbody data-nums>
-          {{#each performance.rows}}
-          <tr><td data-label="Faixa">{{label}}</td><td data-label="Melhor" class="text-end">{{#if best}}{{num best.s 1}} s{{#if best.m}} · {{num best.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{best.tripId}}">{{best.date}}</a>{{else}}—{{/if}}</td><td data-label="Último" class="text-end">{{#if last}}{{num last.s 1}} s{{#if last.m}} · {{num last.m 0}} m{{/if}} <a class="small" href="/dispositivos/{{@root.device.id}}/viagens/{{last.tripId}}">{{last.date}}</a>{{else}}—{{/if}}</td><td data-label="Medições" class="text-end">{{count}}</td></tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{else}}
-    {{> emptyState icon="fa-stopwatch" title="Nenhuma corrida medida" text="O app mede sozinho 0 a 100 km/h, retomadas e a frenagem de 100 a 0 km/h durante a captura. Acelere e freie forte só onde for seguro e permitido."}}
-    {{/if}}
-  </section>
-  {{/if}}
+  </div>
   </div>
 
-  <div class="tab-pane fade" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">
-  {{#if resumo}}
-  <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
-    {{#each resumo.tiles}}
-    <div class="col"><div class="stat-card summary-tile"><span class="stat-label">{{label}}</span><span class="stat-line"><span class="stat-value">{{value}}</span>{{#if unit}}<span class="stat-unit">{{unit}}</span>{{/if}}</span><span class="small text-body-secondary">{{sub}}</span></div></div>
-    {{/each}}
-  </div>
-  {{!-- Duas linhas de pares: os cards lado a lado têm sempre a mesma altura (sem vão embaixo do mais curto) --}}
-  <div class="row g-3 mb-3">
-    <div class="col-12 col-lg-6 d-flex">
-      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-tank-title">
-        <h2 class="h6 mb-1 d-flex align-items-center gap-2" id="summary-tank-title"><i class="fa-solid fa-gas-pump" aria-hidden="true"></i>Tanque atual{{#if resumo.current}} <span class="badge text-bg-{{resumo.current.tone}}">{{resumo.current.fuel}}</span>{{/if}}</h2>
-        {{#if resumo.current}}
-        <p class="small text-body-secondary mb-2">{{resumo.current.since}}</p>
-        <div class="row row-cols-2 g-2 mb-2">
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Rodados</span>{{> telemetryValue v=resumo.current.km}}<span class="small text-body-secondary">{{resumo.current.kmSub}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo até agora</span>{{> telemetryValue v=resumo.current.kmPerL}}<span class="small text-body-secondary">{{resumo.current.liters}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto até agora</span>{{> telemetryValue v=resumo.current.cost}}<span class="small text-body-secondary">{{resumo.current.price}}</span></div></div>
-          <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Tanque inteiro daria</span>{{> telemetryValue v=resumo.current.fullTank}}<span class="small text-body-secondary">{{resumo.current.fullTankSub}}</span></div></div>
-        </div>
-        {{#if resumo.current.compare}}<p class="small mb-2">{{resumo.current.compare}}</p>{{/if}}
-        <p class="small text-body-secondary mb-0 stat-panel-foot">Litros estimados pelo app (motor, calibrado com os abastecimentos). O número fechado sai ao completar o tanque de novo.</p>
-        {{else}}
-        {{> emptyState icon="fa-gas-pump" title="Nenhum abastecimento ainda" text="Registre um abastecimento na aba Abastecer do app para acompanhar o tanque."}}
-        {{/if}}
-      </section>
+  <div class="tab-pane fade" id="pane-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0">
+  <section class="stat-panel mb-3" aria-labelledby="history-title">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="h6 mb-0 me-auto" id="history-title">Histórico</h2>
+      <label class="visually-hidden" for="chart-metric">Sinal</label>
+      <select id="chart-metric" class="form-select form-select-sm w-auto"></select>
+      <label class="visually-hidden" for="chart-compare">Comparar com</label>
+      <select id="chart-compare" class="form-select form-select-sm w-auto"><option value="">Comparar com…</option></select>
+      {{> periodo id="chart-range" rotulo="Período" opcoes="5:5 min,15:15 min*,60:1 h,360:6 h,1440:24 h,10080:7 d"}}
     </div>
-    <div class="col-12 col-lg-6 d-flex">
-      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-chart-title">
-        <h2 class="h6 mb-1" id="summary-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo de cada tanque</h2>
-        <p class="small text-body-secondary mb-3">km/l de cada tanque cheio, pelo combustível do tanque: gasolina em verde, etanol em amarelo.</p>
-        {{#if resumo.hasChart}}
-        <div class="report-chart"><canvas id="summary-chart" role="img" aria-label="Gráfico de km/l de cada tanque, por combustível"></canvas></div>
-        {{else}}
-        {{> emptyState icon="fa-chart-column" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
-        {{/if}}
-      </section>
-    </div>
-  </div>
-  <div class="row g-3 mb-3">
-    <div class="col-12">
-      <section class="stat-panel w-100" aria-labelledby="summary-fuel-title" id="summary-fuel" data-resumo="{{resumo.data}}">
-        <h2 class="h6 mb-1" id="summary-fuel-title"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>Comparativo de combustíveis</h2>
-        {{#if resumo.compare}}
-        <p class="small text-body-secondary mb-2">{{resumo.compare.basis}}</p>
-        <div class="row row-cols-1 row-cols-md-3 g-2 mb-2">
-          {{#each resumo.compare.rows}}
-          <div class="col d-flex"><div class="fuel-stat w-100"><span class="small text-body-secondary">{{name}}</span>{{> telemetryValue v=value}}<span class="small text-body-secondary">{{sub}}</span>
-            <label class="form-label small mt-2 mb-1" for="summary-price-{{type}}">{{name}} no posto (R$/L)</label><input class="form-control form-control-sm" id="summary-price-{{type}}" data-fuel="{{type}}" type="number" min="0" step="0.01" inputmode="decimal"{{#if priceValue}} value="{{priceValue}}"{{/if}}></div></div>
-          {{/each}}
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-          <button type="button" class="btn btn-sm btn-primary" id="summary-price-save"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Salvar preços</button>
-          <span class="small text-body-secondary" id="summary-price-source"></span>
-        </div>
-        <p class="small fw-semibold mb-1 mt-2">Custo por km nesses preços</p>
-        <div class="cost-bars mb-2" id="summary-cost-bars"></div>
-        <div class="small mb-2" id="summary-price-result" aria-live="polite"></div>
-        {{#each resumo.compare.notes}}<p class="small text-body-secondary mb-1">{{this}}</p>{{/each}}
-        <details class="mt-2">
-          <summary class="small">Tanques usados</summary>
-          <div class="table-responsive mt-2">
-            <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-              <thead class="table-dark"><tr><th scope="col">Período</th><th scope="col">Combustível</th><th scope="col">Resumo</th></tr></thead>
-              <tbody data-nums>
-                {{#each resumo.compare.tanks}}
-                <tr{{#unless used}} class="text-body-secondary"{{/unless}}><td data-label="Período">{{label}}</td><td data-label="Combustível" class="no-num">{{name}}{{#unless used}} (fora){{/unless}}</td><td data-label="Resumo"><div>{{#each parts}}<span class="me-3 d-inline-block">{{this}}</span>{{/each}}</div></td></tr>
-                {{/each}}
-              </tbody>
-            </table>
-          </div>
-        </details>
-        <p class="small text-body-secondary mb-0 mt-2">Consumo medido entre tanques cheios, pelo combustível do tanque (80% ou mais de etanol é etanol; no meio, troca de combustível). O uso de cada tanque sai das viagens gravadas: estrada quando 40% ou mais dos km foram a 60 km/h ou mais.</p>
-        {{else}}
-        {{> emptyState icon="fa-scale-balanced" title="Ainda sem tanques fechados" text="Aparece a partir de dois tanques cheios com hodômetro."}}
-        {{/if}}
-      </section>
-    </div>
-  </div>
-  <div class="row g-3 mb-3">
-    <div class="col-12 d-flex">
-      <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-usage-title">
-        <h2 class="h6 mb-3" id="summary-usage-title"><i class="fa-solid fa-road me-1" aria-hidden="true"></i>Uso</h2>
-        <div class="table-responsive stat-panel-grow">
-          <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-            <thead class="table-dark"><tr><th scope="col">Período</th><th scope="col">Resumo</th></tr></thead>
-            <tbody data-nums>
-              {{#each resumo.usage}}
-              <tr><td data-label="Período" class="no-num">{{label}}</td><td data-label="Resumo"><div>{{#each parts}}<span class="me-3 d-inline-block">{{this}}</span>{{/each}}{{#if note}}<div class="small text-body-secondary no-num">{{note}}</div>{{/if}}</div></td></tr>
-              {{/each}}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </div>
-  {{else}}
-  {{> emptyState icon="fa-chart-simple" title="Resumo indisponível" text="Não foi possível montar o resumo agora. Tente de novo em instantes."}}
-  {{/if}}
-  </div>
-
-  <div class="tab-pane fade" id="pane-reports" role="tabpanel" aria-labelledby="tab-reports" tabindex="0">
-  <section class="stat-panel mb-3" aria-labelledby="report-chart-title">
-    <h2 class="h6 mb-1" id="report-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo por tanque</h2>
-    <p class="small text-body-secondary mb-3">km/l real de cada tanque, entre dois abastecimentos de tanque cheio{{#if report.chart.avg}} · média {{num report.chart.avg 1}} km/l{{/if}}.</p>
-    {{#if report.hasChart}}
-    <div class="report-chart"><canvas id="report-chart" data-report="{{reportJson}}" role="img" aria-label="Gráfico de km/l por tanque"></canvas></div>
-    {{else}}
-    {{> emptyState icon="fa-chart-column" title="Ainda sem tanques fechados" text="O gráfico aparece a partir de dois abastecimentos de tanque cheio com hodômetro."}}
-    {{/if}}
-  </section>
-  <section class="stat-panel mb-3" aria-labelledby="report-month-title">
-    <h2 class="h6 mb-1" id="report-month-title"><i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>Resumo por mês</h2>
-    <p class="small text-body-secondary mb-3">km de todos os dias enviados pelo app (o resumo diário fica guardado mesmo depois da limpeza das amostras); viagens contadas entre as mais recentes; litros e gasto dos abastecimentos; km/l dos tanques fechados no mês.</p>
-    {{#if report.monthly.length}}
-    <div class="table-responsive">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-        <thead class="table-dark"><tr><th scope="col">Mês</th><th scope="col" class="text-end">Viagens</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">Gasto</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">R$/km</th></tr></thead>
-        <tbody>
-          {{#each report.monthly}}
-          <tr><td data-label="Mês">{{label}}</td><td data-label="Viagens" class="text-end">{{#if (eq trips null)}}—{{else}}{{trips}}{{/if}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 1}}</td><td data-label="Gasto" class="text-end">{{brl cost}}</td><td data-label="km/l" class="text-end">{{#if kmPerL}}{{num kmPerL 1}}{{else}}—{{/if}}</td><td data-label="R$/km" class="text-end">{{#if costPerKm}}{{brl costPerKm}}{{else}}—{{/if}}</td></tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{else}}
-    {{> emptyState icon="fa-calendar-days" title="Nada para resumir ainda" text="O resumo aparece com as primeiras viagens e abastecimentos."}}
-    {{/if}}
+    <div class="chart-box"><canvas id="history-chart" aria-label="Gráfico do sinal escolhido" role="img"></canvas></div>
   </section>
   </div>
 
   <div class="tab-pane fade" id="pane-maint" role="tabpanel" aria-labelledby="tab-maint" tabindex="0">
   {{#if maintenance.items.length}}
   <section class="stat-panel mb-3" aria-labelledby="maint-title">
-    <h2 class="h6 mb-1" id="maint-title"><i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>Manutenção</h2>
-    <p class="small text-body-secondary mb-3">Espelho da aba Manutenção do app (é lá que se registra e edita). A situação usa o hodômetro mais recente{{#if maintenance.odometerKm}}: {{num maintenance.odometerKm 0}} km{{/if}}.</p>
-    <dl class="row row-cols-2 row-cols-md-4 g-2 mb-0 maint-stats">
-      <div class="col"><dt class="small text-body-secondary">Vencidos</dt><dd class="h5 mb-0 font-telemetry {{#if maintenance.due}}text-danger{{/if}}">{{maintenance.due}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Perto de vencer</dt><dd class="h5 mb-0 font-telemetry">{{maintenance.soon}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Itens</dt><dd class="h5 mb-0 font-telemetry">{{maintenance.items.length}}</dd></div>
-      <div class="col"><dt class="small text-body-secondary">Gasto registrado</dt><dd class="h5 mb-0 font-telemetry">{{brl maintenance.totalCost}}</dd></div>
-    </dl>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <h2 class="h6 mb-0 me-auto" id="maint-title"><i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>Manutenção</h2>
+      {{> periodo id="maint-filtro" rotulo="Mostrar itens" opcoes=maintenance.filtros param=""}}
+    </div>
+    <p class="small text-body-secondary mb-0" data-nums>Espelho da aba Manutenção do app (é lá que se registra e edita). Situação pelo hodômetro mais recente{{#if maintenance.odometerKm}}: {{num maintenance.odometerKm 0}} km{{/if}} · gasto registrado {{brl maintenance.totalCost}}.</p>
   </section>
-  <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">
-    {{#each maintenance.items}}
-    <div class="col">
-      <section class="stat-panel h-100">
+  <p class="small text-body-secondary" id="maint-vazio" hidden>Nenhum item neste filtro.</p>
+  <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3" id="maint-lista">
+    {{#each maintenance.lista}}
+    <div class="col" data-mt-grupo="{{grupo}}">
+      <section class="stat-panel h-100 maint-item">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
           <h3 class="h6 mb-0 me-auto">{{name}}</h3>
           <span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</span>
         </div>
-        <p class="mb-1">{{when}}</p>
-        {{#if oil}}
-        <div class="maint-oil mb-2">
-          <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 small">
-            <span class="fw-semibold">Vida do óleo</span>
-            {{#if oil.hasLife}}<span class="h5 mb-0 font-telemetry">{{num oil.lifePct 0}}<small> %</small></span>{{else}}<span class="text-body-secondary">sem dados do motor nas viagens (conta pelo hodômetro)</span>{{/if}}
+        <p class="mb-1" data-nums>{{when}}</p>
+        <p class="small text-body-secondary mb-1" data-nums>{{#if last}}Última vez: {{last}}{{else}}Nunca registrado{{/if}}{{#if spent}} · gasto {{brl spent}}{{/if}}{{#if oil.hasLife}} · vida do óleo {{num oil.lifePct 0}} %{{/if}}</p>
+        {{#if oil}}{{#unless oil.specOk}}<div class="alert alert-warning small py-1 px-2 mb-1" role="status"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Óleo colocado fora do manual. {{oil.specText}}</div>{{/unless}}{{/if}}
+        {{#if temDetalhe}}
+        <details class="small maint-more">
+          <summary>Detalhes{{#if history.length}} · histórico ({{history.length}}){{/if}}</summary>
+          <div class="mt-2">
+          {{#if oil}}
+          <div class="maint-oil mb-2">
+            <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 small">
+              <span class="fw-semibold">Vida do óleo</span>
+              {{#if oil.hasLife}}<span class="h5 mb-0 font-telemetry">{{num oil.lifePct 0}}<small> %</small></span>{{else}}<span class="text-body-secondary">sem dados do motor nas viagens (conta pelo hodômetro)</span>{{/if}}
+            </div>
+            {{#if oil.hasLife}}
+            <div class="progress maint-oil-bar mt-1" role="progressbar" aria-label="Vida do óleo" aria-valuenow="{{oil.pct}}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar bg-{{oil.barTone}}" data-oil-pct="{{oil.pct}}"></div>
+            </div>
+            <p class="small mb-0 mt-1"><span class="font-telemetry">{{num oil.usedKm 0}}</span> km de uso em <span class="font-telemetry">{{num oil.realKm 0}}</span> km rodados · {{oil.factorLabel}} <span class="font-telemetry">{{num oil.factor 1}}×</span></p>
+            {{/if}}
+            {{#if oil.intervalKm}}<p class="small text-body-secondary mb-0">Intervalo: <span class="font-telemetry">{{num oil.intervalKm 0}}</span> km{{#if oil.intervalMonths}} ou <span class="font-telemetry">{{oil.intervalMonths}}</span> meses{{/if}} (o menor entre o manual e a base do óleo).</p>{{/if}}
+            {{#if oil.hasOil}}
+            <p class="small fw-semibold mt-2 mb-0">Óleo colocado</p>
+            <dl class="d-flex flex-wrap column-gap-4 row-gap-1 small mt-1 mb-0 maint-oil-info">
+              <div><dt class="text-body-secondary fw-normal">Viscosidade</dt><dd class="mb-0">{{#if oil.viscosity}}{{oil.viscosity}}{{else}}—{{/if}}</dd></div>
+              <div><dt class="text-body-secondary fw-normal">Base</dt><dd class="mb-0">{{#if oil.base}}{{oil.base}}{{else}}—{{/if}}</dd></div>
+              <div><dt class="text-body-secondary fw-normal">Classificação API</dt><dd class="mb-0">{{#if oil.api}}{{oil.api}}{{else}}—{{/if}}</dd></div>
+            </dl>
+            {{/if}}
           </div>
-          {{#if oil.hasLife}}
-          <div class="progress maint-oil-bar mt-1" role="progressbar" aria-label="Vida do óleo" aria-valuenow="{{oil.pct}}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar bg-{{oil.barTone}}" data-oil-pct="{{oil.pct}}"></div>
-          </div>
-          <p class="small mb-0 mt-1"><span class="font-telemetry">{{num oil.usedKm 0}}</span> km de uso em <span class="font-telemetry">{{num oil.realKm 0}}</span> km rodados · {{oil.factorLabel}} <span class="font-telemetry">{{num oil.factor 1}}×</span></p>
           {{/if}}
-          {{#if oil.intervalKm}}<p class="small text-body-secondary mb-0">Intervalo: <span class="font-telemetry">{{num oil.intervalKm 0}}</span> km{{#if oil.intervalMonths}} ou <span class="font-telemetry">{{oil.intervalMonths}}</span> meses{{/if}} (o menor entre o manual e a base do óleo).</p>{{/if}}
-          {{#if oil.hasOil}}
-          <p class="small fw-semibold mt-2 mb-0">Óleo colocado</p>
-          <dl class="d-flex flex-wrap column-gap-4 row-gap-1 small mt-1 mb-0 maint-oil-info">
-            <div><dt class="text-body-secondary fw-normal">Viscosidade</dt><dd class="mb-0">{{#if oil.viscosity}}{{oil.viscosity}}{{else}}—{{/if}}</dd></div>
-            <div><dt class="text-body-secondary fw-normal">Base</dt><dd class="mb-0">{{#if oil.base}}{{oil.base}}{{else}}—{{/if}}</dd></div>
-            <div><dt class="text-body-secondary fw-normal">Classificação API</dt><dd class="mb-0">{{#if oil.api}}{{oil.api}}{{else}}—{{/if}}</dd></div>
-          </dl>
-          {{/if}}
-          {{#unless oil.specOk}}<div class="alert alert-warning small py-1 px-2 mt-2 mb-0" role="status"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Óleo colocado fora do manual. {{oil.specText}}</div>{{/unless}}
-        </div>
-        {{/if}}
-        <p class="small text-body-secondary mb-1">{{#if last}}Última vez: {{last}}{{else}}Nunca registrado{{/if}}{{#if spent}} · gasto {{brl spent}}{{/if}}</p>
-        {{#if notes}}<p class="small text-body-secondary mb-1">{{notes}}</p>{{/if}}
-        {{#if history.length}}
-        <details class="small">
-          <summary>Histórico ({{history.length}})</summary>
-          <ul class="list-unstyled mb-0 mt-1">
-            {{#each history}}<li>{{dateText}} · {{#if odometerKm}}{{num odometerKm 0}} km{{else}}sem km{{/if}}{{#if cost}} · {{brl cost}}{{/if}}</li>{{/each}}
+          {{#if notes}}<p class="text-body-secondary mb-1">{{notes}}</p>{{/if}}
+          {{#if history.length}}
+          <p class="fw-semibold mb-0">Histórico</p>
+          <ul class="list-unstyled mb-0" data-nums>
+            {{#each historyHead}}<li>{{dateText}} · {{#if odometerKm}}{{num odometerKm 0}} km{{else}}sem km{{/if}}{{#if cost}} · {{brl cost}}{{/if}}</li>{{/each}}
           </ul>
+          {{#if historyRest.length}}
+          <details class="mt-1">
+            <summary>Ver todos ({{history.length}})</summary>
+            <ul class="list-unstyled mb-0" data-nums>
+              {{#each historyRest}}<li>{{dateText}} · {{#if odometerKm}}{{num odometerKm 0}} km{{else}}sem km{{/if}}{{#if cost}} · {{brl cost}}{{/if}}</li>{{/each}}
+            </ul>
+          </details>
+          {{/if}}
+          {{/if}}
+          </div>
         </details>
         {{/if}}
       </section>
@@ -443,11 +535,19 @@
   {{/if}}
   </div>
 
-  <div class="tab-pane fade" id="pane-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0">
+  <div class="tab-pane fade" id="pane-g-diag" role="tabpanel" aria-labelledby="tab-g-diag" tabindex="0">
+  <ul class="nav nav-pills device-subtabs mb-3" role="tablist" aria-label="Diagnóstico" data-tabs>
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-health" data-bs-toggle="tab" data-bs-target="#pane-health" data-hash="saude" type="button" role="tab" aria-controls="pane-health" aria-selected="true"><i class="fa-solid fa-heart-pulse me-1" aria-hidden="true"></i>Saúde</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-faults" data-bs-toggle="tab" data-bs-target="#pane-faults" data-hash="falhas" type="button" role="tab" aria-controls="pane-faults" aria-selected="false"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falhas{{#if faultsActive}} <span class="badge text-bg-danger">{{faultsActive}}</span>{{/if}}</button></li>
+    {{#if tires}}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-tires" data-bs-toggle="tab" data-bs-target="#pane-tires" data-hash="pneus" type="button" role="tab" aria-controls="pane-tires" aria-selected="false"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pneus{{#if (eq tires.worst "bad")}} <span class="badge text-bg-danger">{{tires.alerts}}</span>{{else if (eq tires.worst "warn")}} <span class="badge text-bg-warning">{{tires.alerts}}</span>{{/if}}</button></li>{{/if}}
+  </ul>
+  <div class="tab-content">
+  <div class="tab-pane fade show active" id="pane-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0">
   {{#if health.state}}
   <section class="stat-panel mb-3" aria-labelledby="app-health-title">
     <h2 class="h6 mb-1 d-flex flex-wrap align-items-center gap-2" id="app-health-title"><span><i class="fa-solid fa-stethoscope me-1" aria-hidden="true"></i>Pré-diagnóstico do app</span> <span class="badge health-badge health-{{health.state.tone}}"><i class="fa-solid {{health.state.icon}}" aria-hidden="true"></i> {{health.state.label}}</span></h2>
-    <p class="small text-body-secondary mb-2">Checagens feitas por viagem no celular e decididas aqui com as mesmas regras do app: um sinal só vira aviso depois de se repetir em 3 das últimas 5 viagens, comparado também com o normal deste carro (as viagens de antes delas). Última viagem recebida em {{date health.state.lastAt}}. Detalhes no app, em Manutenção → Saúde do carro.</p>
+    <p class="small text-body-secondary mb-0">Última viagem recebida em {{date health.state.lastAt}}. Detalhes no app, em Manutenção → Saúde do carro.</p>
+    {{#> ajuda classe="mb-2"}}Checagens feitas por viagem no celular e decididas aqui com as mesmas regras do app: um sinal só vira aviso depois de se repetir em 3 das últimas 5 viagens, comparado também com o normal deste carro (as viagens de antes delas).{{/ajuda}}
     <ul class="list-unstyled health-findings mb-0">
       {{#each health.state.subsystems}}
       <li class="health-finding"><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</span> <strong>{{name}}</strong>
@@ -462,7 +562,7 @@
   {{#if appHealth.length}}
   <section class="stat-panel mb-3" aria-labelledby="app-health-title">
     <h2 class="h6 mb-1" id="app-health-title"><i class="fa-solid fa-stethoscope me-1" aria-hidden="true"></i>Pré-diagnóstico do app</h2>
-    <p class="small text-body-secondary mb-2">Checagens feitas por viagem no celular (aquecimento, ventoinha, carga do alternador, vácuo em marcha lenta, oscilação da rotação). Um sinal só vira aviso depois de se repetir em 3 das últimas 5 viagens. Detalhes no app, em Manutenção → Saúde do carro.</p>
+    {{#> ajuda classe="mb-2"}}Checagens feitas por viagem no celular (aquecimento, ventoinha, carga do alternador, vácuo em marcha lenta, oscilação da rotação). Um sinal só vira aviso depois de se repetir em 3 das últimas 5 viagens. Detalhes no app, em Manutenção → Saúde do carro.{{/ajuda}}
     <ul class="list-unstyled health-findings mb-0">
       {{#each appHealth}}
       <li class="health-finding"><span class="badge health-badge health-{{level}}">{{#if (eq level "ok")}}<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Normal{{/if}}{{#if (eq level "warn")}}<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Atenção{{/if}}{{#if (eq level "bad")}}<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Verificar{{/if}}</span> <strong>{{topic}}</strong></li>
@@ -473,7 +573,8 @@
   {{#if health.days}}
   <section class="stat-panel mb-3" aria-labelledby="health-title">
     <h2 class="h6 mb-1" id="health-title"><i class="fa-solid fa-heart-pulse me-1" aria-hidden="true"></i>Como o carro está</h2>
-    <p class="small text-body-secondary mb-3">Últimos 14 dias com captura, comparados com os limites do pré-diagnóstico do app, e o desgaste lento (últimos 30 dias contra os de 60 a 180 dias atrás). São indícios para levar à oficina, não um diagnóstico. Resumo diário desde {{health.since}} ({{health.days}} dias); fica guardado mesmo depois que as leituras detalhadas são apagadas.</p>
+    <p class="small text-body-secondary mb-0">Resumo diário desde {{health.since}} (<span class="num">{{health.days}}</span> dias). São indícios para levar à oficina, não um diagnóstico.</p>
+    {{#> ajuda classe="mb-3"}}Últimos 14 dias com captura, comparados com os limites do pré-diagnóstico do app, e o desgaste lento (últimos 30 dias contra os de 60 a 180 dias atrás). O resumo diário fica guardado mesmo depois que as leituras detalhadas são apagadas.{{/ajuda}}
     {{#if health.findings.length}}
     <ul class="list-unstyled health-findings mb-0">
       {{#each health.findings}}
@@ -554,104 +655,6 @@
   {{/if}}
   </div>
 
-  {{#if tires}}
-  <div class="tab-pane fade" id="pane-tires" role="tabpanel" aria-labelledby="tab-tires" tabindex="0">
-  {{#if tires.hasSnapshot}}
-  <section class="stat-panel mb-3" aria-labelledby="tires-now-title">
-    <h2 class="h6 mb-1" id="tires-now-title"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pressão dos pneus</h2>
-    <p class="small text-body-secondary mb-3">Última leitura mandada pelo app, com a pressão corrigida para 20 °C (a frio), a mesma da tela Pneus. Calibragem recomendada: dianteira {{#if tires.target.front}}<span class="num">{{num tires.target.front tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}, traseira {{#if tires.target.rear}}<span class="num">{{num tires.target.rear tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}. Ao vivo, a tela Pneus fica no painel do veículo.</p>
-    <div class="row g-3">
-      {{#each tires.wheels}}
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="stat-card h-100 tire-card{{#if stale}} tire-stale{{/if}}">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-1"><span class="stat-label">{{name}}</span><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{text}}</span></div>
-          <span class="stat-line"><span class="stat-value">{{#if cold}}{{num cold ../tires.dec}}{{else}}--{{/if}}</span>{{#if cold}}<span class="stat-unit">{{../tires.unit}}</span>{{/if}}</span>
-          <ul class="list-unstyled small mb-0 text-body-secondary">
-            <li>Temperatura: {{#if tempC}}<span class="num">{{tempC}}</span> °C{{else}}--{{/if}}</li>
-            <li>Pilha: {{#if battPct}}<span class="num">{{battPct}}</span> %{{else if battV}}<span class="num">{{num battV 2}}</span> V{{else}}--{{/if}}</li>
-            {{#if lossDay}}<li>Perdendo <span class="num">{{num lossDay ../tires.dec}}</span> {{../tires.unit}}/dia</li>{{/if}}
-            {{#if lowDays}}<li>Baixa em <span class="num">{{lowDays}}</span> {{#if (eq lowDays 1)}}dia{{else}}dias{{/if}} do último mês</li>{{/if}}
-            {{#if calibrateNow}}<li>Para calibrar agora: <span class="num">{{num calibrateNow ../tires.dec}}</span> {{../tires.unit}}</li>{{/if}}
-            {{#if notes}}<li>{{notes}}</li>{{/if}}
-            {{#if age}}<li>Leitura {{age}}</li>{{/if}}
-          </ul>
-        </div>
-      </div>
-      {{/each}}
-    </div>
-    {{#if tires.cost}}<p class="small mb-0 mt-3"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>A pressão abaixo da recomendada gasta cerca de <span class="num">R$ {{num tires.cost 2}}</span> a mais de combustível por mês (estimativa: 0,2 % por psi, sobre os abastecimentos dos últimos 30 dias).</p>{{/if}}
-  </section>
-  {{/if}}
-  {{#if tires.days}}
-  <section class="stat-panel mb-3" aria-labelledby="tires-chart-title" data-tires="{{tiresJson}}">
-    <h2 class="h6 mb-1" id="tires-chart-title">Menor pressão a frio por dia ({{tires.unit}})</h2>
-    <p class="small text-body-secondary mb-2">Últimos 30 dias com leitura. A faixa é a calibragem boa (de 10 % abaixo a 20 % acima da recomendada); uma linha descendo dia a dia é vazamento lento, que o app também avisa.</p>
-    <div class="health-chart"><canvas id="tc-days" role="img" aria-label="Menor pressão a frio por dia e por pneu"></canvas></div>
-  </section>
-  <details class="stat-panel mb-3">
-    <summary class="h6 mb-0">Ver em tabela (menor e maior pressão a frio, {{tires.unit}})</summary>
-    <div class="table-responsive mt-3">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-        <thead class="table-dark"><tr><th scope="col">Dia</th>{{#each tires.headers}}<th scope="col" class="text-end">{{this}}</th>{{/each}}</tr></thead>
-        <tbody>
-          {{#each tires.table}}
-          <tr><td data-label="Dia">{{day}}</td>{{#each cells}}<td data-label="{{lookup ../../tires.headers @index}}" class="text-end">{{#if min}}{{num min ../../tires.dec}} – {{num max ../../tires.dec}}{{else}}--{{/if}}</td>{{/each}}</tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-  </details>
-  {{/if}}
-  </div>
-  {{/if}}
-  <div class="tab-pane fade" id="pane-fuel" role="tabpanel" aria-labelledby="tab-fuel" tabindex="0">
-  <section class="stat-panel mb-3" aria-labelledby="fuel-title">
-    <h2 class="h6 mb-3" id="fuel-title"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>Abastecimentos</h2>
-    {{#if fuel.items.length}}
-    <div class="row row-cols-1 row-cols-sm-3 g-2 mb-3">
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Consumo real</span><strong class="font-telemetry">{{#if fuel.summary.avgKmPerL}}{{num fuel.summary.avgKmPerL 1}} <small>km/l</small>{{else}}—{{/if}}</strong><span class="small text-body-secondary">entre tanques cheios</span></div></div>
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Custo por km</span><strong class="font-telemetry">{{brl fuel.summary.costPerKm}}</strong><span class="small text-body-secondary">{{brl fuel.summary.totalCost}} no total</span></div></div>
-      <div class="col"><div class="fuel-stat"><span class="small text-body-secondary">Gasto no mês</span><strong class="font-telemetry">{{#if fuel.month}}{{brl fuel.month.total}}{{else}}—{{/if}}</strong><span class="small text-body-secondary">{{fuel.month.label}}</span></div></div>
-    </div>
-    <p class="small text-body-secondary mb-2">Últimos abastecimentos registrados no app. Os apagados no app ficam aqui por {{fuel.removedDays}} dias, marcados, e não entram nas contas.</p>
-    <div class="table-responsive">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-2">
-        <thead class="table-dark">
-          <tr><th scope="col">Data</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">Valor</th><th scope="col" class="text-end">R$/L</th><th scope="col">Combustível</th><th scope="col">Tanque</th><th scope="col" class="text-end">Hodômetro</th></tr>
-        </thead>
-        <tbody>
-          {{#each fuel.recent}}
-          <tr{{#if removedAt}} class="fuel-removed"{{/if}}><td data-label="Data">{{date ts}}{{#if removedAt}} <span class="badge text-bg-secondary">Removido no app</span>{{/if}}</td><td data-label="Litros" class="text-end">{{num liters 3}}</td><td data-label="Valor" class="text-end">{{brl totalPrice}}</td><td data-label="R$/L" class="text-end">{{num pricePerLiter 3}}</td><td data-label="Combustível">{{fuelName fuelType}}{{#if ethanolPct}} ({{num ethanolPct 0}}% etanol){{/if}}</td><td data-label="Tanque">{{#if fullTank}}Cheio{{else}}Parcial{{/if}}</td><td data-label="Hodômetro" class="text-end">{{#if odometerKm}}{{num odometerKm 0}} km{{else}}—{{/if}}</td></tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{#if fuel.intervals.length}}
-    <h3 class="h6 mt-3">Consumo medido</h3>
-    <div class="table-responsive">
-      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
-        <thead class="table-dark">
-          <tr><th scope="col">Período</th><th scope="col" class="text-end">km/l</th><th scope="col" class="text-end">km</th><th scope="col" class="text-end">Litros</th><th scope="col" class="text-end">R$/km</th><th scope="col">Combustível</th>{{#if fuel.reference}}<th scope="col" class="text-end">Contra o Inmetro</th>{{/if}}</tr>
-        </thead>
-        <tbody>
-          {{#each fuel.intervals}}
-          <tr><td data-label="Período">{{date from}} → {{date to}}</td><td data-label="km/l" class="text-end">{{num kmPerL 1}}</td><td data-label="km" class="text-end">{{num km 0}}</td><td data-label="Litros" class="text-end">{{num liters 2}}</td><td data-label="R$/km" class="text-end">{{brl costPerKm}}</td><td data-label="Combustível">{{fuelName fuelType}}</td>{{#if ../fuel.reference}}<td data-label="Contra o Inmetro" class="text-end">{{signedPct vsRef}}</td>{{/if}}</tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{#if fuel.reference}}
-    <p class="small text-body-secondary mt-2 mb-0">Consumo oficial (PBE/Inmetro, perfil do carro):{{#if fuel.reference.gasoline}} gasolina {{num fuel.reference.gasoline.city 1}} cidade e {{num fuel.reference.gasoline.highway 1}} estrada{{/if}}{{#if fuel.reference.ethanol}}; etanol {{num fuel.reference.ethanol.city 1}} cidade e {{num fuel.reference.ethanol.highway 1}} estrada{{/if}} km/l.{{#if fuel.reference.gasoline.adjustPct}} A gasolina já está corrigida para a de hoje{{#if fuel.reference.gasoline.ethanolPct}} (E{{num fuel.reference.gasoline.ethanolPct 0}}){{/if}}: o Inmetro mediu com a E{{#if fuel.reference.gasoline.testEthanolPct}}{{num fuel.reference.gasoline.testEthanolPct 0}}{{else}}22{{/if}}, e a energia por litro muda {{signedPct fuel.reference.gasoline.adjustPct}}.{{/if}} Cada intervalo de um combustível só é comparado com a média combinada (55% cidade, 45% estrada).</p>
-    {{/if}}
-    {{else}}
-    <p class="small text-body-secondary mb-0">O consumo real aparece depois de dois tanques cheios com hodômetro.</p>
-    {{/if}}
-    {{else}}
-    {{> emptyState icon="fa-gas-pump" title="Nenhum abastecimento ainda" text="Os registrados no app chegam aqui com a telemetria remota ligada."}}
-    {{/if}}
-  </section>
-  </div>
-
   <div class="tab-pane fade" id="pane-faults" role="tabpanel" aria-labelledby="tab-faults" tabindex="0">
   <section class="stat-panel mb-3" aria-labelledby="faults-title">
     <h2 class="h6 mb-3" id="faults-title"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Falhas</h2>
@@ -692,5 +695,60 @@
     {{/if}}
   </section>
   </div>
+
+  {{#if tires}}
+  <div class="tab-pane fade" id="pane-tires" role="tabpanel" aria-labelledby="tab-tires" tabindex="0">
+  {{#if tires.hasSnapshot}}
+  <section class="stat-panel mb-3" aria-labelledby="tires-now-title">
+    <h2 class="h6 mb-1" id="tires-now-title"><i class="fa-solid fa-circle-dot me-1" aria-hidden="true"></i>Pressão dos pneus</h2>
+    <p class="small text-body-secondary mb-0">Calibragem recomendada: dianteira {{#if tires.target.front}}<span class="num">{{num tires.target.front tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}, traseira {{#if tires.target.rear}}<span class="num">{{num tires.target.rear tires.dec}}</span> {{tires.unit}}{{else}}--{{/if}}.</p>
+    {{#> ajuda classe="mb-3"}}Última leitura mandada pelo app, com a pressão corrigida para 20 °C (a frio), a mesma da tela Pneus. Ao vivo, a tela Pneus fica no painel do veículo.{{/ajuda}}
+    <div class="row g-3">
+      {{#each tires.wheels}}
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card h-100 tire-card{{#if stale}} tire-stale{{/if}}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1"><span class="stat-label">{{name}}</span><span class="badge health-badge health-{{tone}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{text}}</span></div>
+          <span class="stat-line"><span class="stat-value">{{#if cold}}{{num cold ../tires.dec}}{{else}}--{{/if}}</span>{{#if cold}}<span class="stat-unit">{{../tires.unit}}</span>{{/if}}</span>
+          <ul class="list-unstyled small mb-0 text-body-secondary">
+            <li>Temperatura: {{#if tempC}}<span class="num">{{tempC}}</span> °C{{else}}--{{/if}}</li>
+            <li>Pilha: {{#if battPct}}<span class="num">{{battPct}}</span> %{{else if battV}}<span class="num">{{num battV 2}}</span> V{{else}}--{{/if}}</li>
+            {{#if lossDay}}<li>Perdendo <span class="num">{{num lossDay ../tires.dec}}</span> {{../tires.unit}}/dia</li>{{/if}}
+            {{#if lowDays}}<li>Baixa em <span class="num">{{lowDays}}</span> {{#if (eq lowDays 1)}}dia{{else}}dias{{/if}} do último mês</li>{{/if}}
+            {{#if calibrateNow}}<li>Para calibrar agora: <span class="num">{{num calibrateNow ../tires.dec}}</span> {{../tires.unit}}</li>{{/if}}
+            {{#if notes}}<li>{{notes}}</li>{{/if}}
+            {{#if age}}<li>Leitura {{age}}</li>{{/if}}
+          </ul>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{#if tires.cost}}<p class="small mb-0 mt-3"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i>A pressão abaixo da recomendada gasta cerca de <span class="num">R$ {{num tires.cost 2}}</span> a mais de combustível por mês (estimativa: 0,2 % por psi, sobre os abastecimentos dos últimos 30 dias).</p>{{/if}}
+  </section>
+  {{/if}}
+  {{#if tires.days}}
+  <section class="stat-panel mb-3" aria-labelledby="tires-chart-title" data-tires="{{tiresJson}}">
+    <h2 class="h6 mb-1" id="tires-chart-title">Menor pressão a frio por dia ({{tires.unit}})</h2>
+    {{#> ajuda classe="mb-2"}}Últimos 30 dias com leitura. A faixa é a calibragem boa (de 10 % abaixo a 20 % acima da recomendada); uma linha descendo dia a dia é vazamento lento, que o app também avisa.{{/ajuda}}
+    <div class="health-chart"><canvas id="tc-days" role="img" aria-label="Menor pressão a frio por dia e por pneu"></canvas></div>
+  </section>
+  <details class="stat-panel mb-3">
+    <summary class="h6 mb-0">Ver em tabela (menor e maior pressão a frio, {{tires.unit}})</summary>
+    <div class="table-responsive mt-3">
+      <table class="table table-sm table-striped table-hover table-stack align-middle mb-0">
+        <thead class="table-dark"><tr><th scope="col">Dia</th>{{#each tires.headers}}<th scope="col" class="text-end">{{this}}</th>{{/each}}</tr></thead>
+        <tbody>
+          {{#each tires.table}}
+          <tr><td data-label="Dia">{{day}}</td>{{#each cells}}<td data-label="{{lookup ../../tires.headers @index}}" class="text-end">{{#if min}}{{num min ../../tires.dec}} – {{num max ../../tires.dec}}{{else}}--{{/if}}</td>{{/each}}</tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {{/if}}
+  </div>
+  {{/if}}
+  </div>
+  </div>
+
   </div>
 </div>

@@ -1,5 +1,29 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Visual mais enxuto no app e no painel (25ª busca)",
+      "text": "componentes únicos com os mesmos nomes nos dois: escolha múltipla compacta com chips removíveis, escolha segmentada, seções recolhíveis com resumo (\"Saiba mais\", \"Como é calculado\", \"Avançado\"), menu de ações ⋯ numa folha inferior (app) ou por linha (painel), barra de período única e \"Ir para…\" também no app."
+     },
+     {
+      "title": "App",
+      "text": "foco visível em todos os controles e toque de 44 px nos botões pequenos; o Voltar fora do Painel leva ao Painel; Histórico com viagens recolhíveis e exportar, IA e apagar no ⋯; Abastecer com Cheio | Parcial e o combustível em botões, nomes únicos (Gasolina comum, Gasolina aditivada, Etanol, Mistura) e calibração do consumo num card só; Resumo com um seletor de período e o comparativo mais curto (\"Editar preços\"); Saúde do carro recolhida (abrem só Atenção e Verificar); Manutenção com filtro Vencidos/Perto/Todos, lista mais curta e formulários que abrem sob demanda; Ajustes com \"Avançado\" recolhido, Conexões dividida em \"Conexões\" e \"Painel web e privacidade\" e os dispositivos-gatilho numa escolha múltipla; botão \"Visual\" nos mostradores (temas, Dia/Auto/Noite, cor, telas automáticas e foco, também no celular em pé); avisos numa faixa de uma linha; Detalhes, Sensores e Falhas juntos na aba \"Diagnóstico\"."
+     },
+     {
+      "title": "Painel",
+      "text": "a página do veículo passa de 11 para 6 abas com sub-abas (os endereços antigos continuam valendo); a aba Relatórios entrou no Resumo; períodos dos gráficos e do percurso no mesmo controle; viagens com detalhes por linha e menu de ações; usuários, dispositivos e perfis com menu ⋯; mecânicos com escolha múltipla e \"Editar acesso\"; Conta em abas (Perfil, Avisos, Privacidade e dados, Segurança com as sessões); Backup com \"Fazer backup agora\" no cabeçalho e configuração recolhida; Notas com filtro e busca nas pendências; Ctrl+K com ações das páginas, tema e sair."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.146",
   "date": "2026-12-30",
   "sections": [

@@ -20,3 +20,9 @@ summary > .badge { font-family: var(--app-font-num); font-weight: 500; font-vari
 .notas-version > summary { cursor: pointer; }
 .notas-changes { margin: 0 0 0.25rem; padding-left: 1.2rem; font-size: 0.9rem; }
 .notas-changes li { margin-bottom: 0.2rem; }
+
+/* Pendente: filtro com contagem e busca na mesma linha (quebra no celular) */
+.notas-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.notas-filtro[hidden] { display: none; }
+.notas-busca { flex: 1 1 12rem; max-width: 22rem; }
+.notas-conta { margin-left: 0.25rem; opacity: 0.75; font-family: var(--app-font-num); font-variant-numeric: tabular-nums; }

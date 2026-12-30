@@ -19,6 +19,7 @@
 .role-superadmin { color: var(--bs-danger-text-emphasis); background: var(--bs-danger-bg-subtle); }
 .role-admin { color: var(--bs-primary-text-emphasis); background: var(--bs-primary-bg-subtle); }
 .role-user { color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+.role-mechanic { color: var(--bs-warning-text-emphasis); background: var(--bs-warning-bg-subtle); }
 .audit-action { display: inline-flex; align-items: center; gap: .35rem; font-weight: 500; }
 
 /* ---------- Página Mapas ---------- */
@@ -47,3 +48,12 @@
 .backup-etapas .is-pendente, .backup-etapas .is-pulada { color: var(--bs-secondary-color); }
 .backup-etapas .is-pulada .backup-etapa-nome { text-decoration: line-through; }
 .backup-giro { width: .75rem; height: .75rem; border-width: .15em; vertical-align: -.1em; }
+
+/* Configuração do backup em seções recolhidas: título e o resumo do que está salvo */
+.backup-secao { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.backup-resumo { font-size: .8125rem; color: var(--bs-secondary-color); overflow-wrap: anywhere; }
+.backup-config-secoes .accordion-body { padding: 1rem; }
+
+/* Regras do painel (Configurações) como interruptores */
+.admin-regra .form-switch { min-height: 2rem; display: flex; align-items: center; gap: .5rem; padding-left: 0; }
+.admin-regra .form-switch .form-check-input { flex: none; float: none; width: 2.5em; height: 1.35em; margin: 0; }

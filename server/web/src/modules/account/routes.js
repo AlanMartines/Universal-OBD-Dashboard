@@ -5,6 +5,19 @@ import { ApiError, message } from '../../shared/errors.js';
 import { safePath } from '../../shared/protection.js';
 import { requireUuid } from '../devices/routes.js';
 
+/**
+ * Aba de Meus Dados que abre quando a página volta com erro de um formulário (o endereço do POST não tem #âncora):
+ * Perfil | Avisos | Privacidade e dados | Segurança.
+ */
+export function abaDaConta(url, extra = {}, user = {}) {
+  const path = String(url ?? '').split('?')[0];
+  if (extra.mfaOpen || extra.mfaSwapOpen || user?.mfaSetupRequired) return 'seguranca';
+  if (/^\/meus-dados\/(avisos-do-carro|areas-de-aviso|horario-de-aviso)/.test(path)) return 'avisos';
+  if (/^\/meus-dados\/(zona-de-privacidade|baixar|excluir)/.test(path)) return 'privacidade';
+  if (/^\/meus-dados\/(2fa|passkeys|sessoes)/.test(path)) return 'seguranca';
+  return 'perfil';
+}
+
 export default function accountRoutes(app, {
   api, apiBinary, config, cookieName, cookieOptions, clearSession, requireUser, context, pwnedPassword,
 }) {
@@ -71,8 +84,13 @@ export default function accountRoutes(app, {
     account.alertAreasFull = (account.alertAreas ?? []).length >= 5;
     const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     account.alertQuietText = account.alertQuiet ? { from: hm(account.alertQuiet.from), to: hm(account.alertQuiet.to) } : null;
+    // Sessões ativas na aba Segurança (a página /meus-dados/sessoes continua existindo)
+    const sessions = await api(request, 'GET', '/internal/account/sessions')
+      .then((r) => (r.sessions ?? []).map((sess) => ({ ...sess, device: describeAgent(sess.user_agent), activeAgo: ago(sess.last_seen_at) })))
+      .catch((error) => { if (error instanceof ApiError && error.status < 500) return null; throw error; });
     return reply.code(status).view('modules/account/views/account.hbs', context(request, {
-      title: 'Meus Dados', account, passkeys, pageCss: ['/modules/account/account.css'], pageScripts: ['/modules/account/account.js', '/static/js/passkey.js'], ...extra,
+      title: 'Meus Dados', account, passkeys, sessions, hasOthers: (sessions ?? []).some((x) => !x.current), sessoesVolta: 'conta',
+      abaInicial: abaDaConta(request.url, extra, request.user), pageCss: ['/modules/account/account.css'], pageScripts: ['/static/js/tabs.js', '/modules/account/account.js', '/static/js/passkey.js'], ...extra,
     }));
   };
   const clientError = (error) => error instanceof ApiError && error.status < 500 && error.status !== 401
@@ -413,11 +431,13 @@ export default function accountRoutes(app, {
 
   app.post('/meus-dados/sessoes/encerrar-outras', { preHandler: requireUser }, async (request, reply) => {
     await api(request, 'POST', '/internal/account/sessions/revoke-others');
+    if (request.body?.volta === 'conta') return reply.redirect('/meus-dados?ok=sessions_revoked#sessoes', 303);
     return reply.redirect('/meus-dados/sessoes?ok=sessions_revoked', 303);
   });
 
   app.post('/meus-dados/sessoes/:id/encerrar', { preHandler: requireUser }, async (request, reply) => {
     await api(request, 'POST', `/internal/account/sessions/${requireUuid(request)}/revoke`);
+    if (request.body?.volta === 'conta') return reply.redirect('/meus-dados?ok=session_revoked#sessoes', 303);
     return reply.redirect('/meus-dados/sessoes?ok=session_revoked', 303);
   });
 

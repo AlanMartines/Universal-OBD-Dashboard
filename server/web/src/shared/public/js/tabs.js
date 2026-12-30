@@ -1,26 +1,74 @@
-/* Abas com endereço: #historico, #percurso… abre direto na aba e o voltar do navegador funciona. */
+/* Abas com endereço: #historico, #percurso… abre direto na aba e o voltar do navegador funciona.
+   Sub-abas: uma lista data-tabs dentro do painel de outra aba (ex.: Consumo → Resumo | Abastecimentos). O endereço
+   é sempre o da sub-aba aberta; ao abrir uma sub-aba pelo endereço, a aba de fora abre junto. data-hash-alias
+   (separados por espaço) mantém endereços antigos: #relatorios leva ao Resumo. */
 (function () {
   'use strict';
 
-  document.querySelectorAll('[data-tabs]').forEach(function (list) {
-    var buttons = list.querySelectorAll('[data-bs-toggle="tab"][data-hash]');
-    function byHash(hash) {
-      for (var i = 0; i < buttons.length; i += 1) if (buttons[i].dataset.hash === hash) return buttons[i];
-      return null;
+  function botoes() { return document.querySelectorAll('[data-tabs] [data-bs-toggle="tab"][data-hash]'); }
+  function porHash(hash) {
+    if (!hash) return null;
+    var lista = botoes();
+    for (var i = 0; i < lista.length; i += 1) {
+      var b = lista[i];
+      if (b.dataset.hash === hash || (b.dataset.hashAlias || '').split(/\s+/).indexOf(hash) >= 0) return b;
     }
-    function fromLocation() {
-      var b = byHash(window.location.hash.slice(1));
-      if (b && window.bootstrap) window.bootstrap.Tab.getOrCreateInstance(b).show();
-    }
-    buttons.forEach(function (b) {
-      b.addEventListener('shown.bs.tab', function () {
-        var hash = '#' + b.dataset.hash;
-        if (window.location.hash !== hash) history.replaceState(null, '', hash);
-      });
+    return null;
+  }
+  /** A aba de fora: a que abre o painel onde a sub-aba está. */
+  function pai(b) {
+    var pane = b.parentElement && b.parentElement.closest('.tab-pane');
+    if (!pane || !pane.id) return null;
+    return document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + pane.id + '"]');
+  }
+  function painel(b) {
+    var alvo = b.getAttribute('data-bs-target');
+    return alvo ? document.querySelector(alvo) : null;
+  }
+  /** Sub-abas abertas dentro do painel da aba (só o primeiro nível). */
+  function subAtivas(b) {
+    var p = painel(b);
+    if (!p) return [];
+    return Array.prototype.filter.call(p.querySelectorAll('[data-tabs] [data-bs-toggle="tab"].active'), function (s) {
+      return pai(s) === b;
     });
-    window.addEventListener('hashchange', fromLocation);
-    fromLocation();
+  }
+  /** Endereço de uma aba: o da sub-aba aberta dentro dela, se houver. */
+  function hashDe(b) {
+    var sub = subAtivas(b).filter(function (s) { return s.dataset.hash; })[0];
+    return sub ? hashDe(sub) : b.dataset.hash;
+  }
+  function visivel(b) {
+    for (var x = pai(b); x; x = pai(x)) if (!x.classList.contains('active')) return false;
+    return true;
+  }
+  /** Abre a aba e, se ela for uma sub-aba, as de fora (de dentro para fora: o endereço termina no lugar certo). */
+  function mostrar(b) {
+    if (!b || !window.bootstrap) return;
+    for (var x = b; x; x = pai(x)) window.bootstrap.Tab.getOrCreateInstance(x).show();
+  }
+
+  botoes().forEach(function (b) {
+    b.addEventListener('shown.bs.tab', function () {
+      if (!visivel(b)) return;
+      var hash = '#' + hashDe(b);
+      if (window.location.hash !== hash) history.replaceState(null, '', hash);
+      // As sub-abas já abertas aparecem agora: avisa os gráficos e mapas delas (eles só têm tamanho quando aparecem)
+      subAtivas(b).forEach(function (s) { s.dispatchEvent(new CustomEvent('shown.bs.tab', { bubbles: true, detail: { reaberta: true } })); });
+    });
   });
+  function fromLocation() {
+    var hash = window.location.hash.slice(1);
+    var b = porHash(hash);
+    mostrar(b);
+    // Endereço antigo de um cartão (ex.: /meus-dados#mfa): a aba abre e a página rola até o cartão
+    if (b && b.dataset.hash !== hash) {
+      var alvo = document.getElementById(hash);
+      if (alvo && !alvo.classList.contains('tab-pane')) setTimeout(function () { alvo.scrollIntoView({ block: 'start' }); }, 200);
+    }
+  }
+  window.addEventListener('hashchange', fromLocation);
+  fromLocation();
 
   /*
    * "Mais": as abas que não cabem na largura (celular, ou tela estreita com o menu aberto) vão para um menu.
@@ -74,22 +122,25 @@
       mais.hidden = true;
       if (!cabe()) {
         mais.hidden = false;
-        for (var i = itens.length - 1; i > 0 && !cabe(); i -= 1) itens[i].classList.add('tab-extra');
+        var i = itens.length - 1;
+        for (; i > 0 && !cabe(); i -= 1) itens[i].classList.add('tab-extra');
+        montarMenu();
+        // O "Mais" pode ter ganhado o nome da aba aberta (mais largo que "Mais"): manda mais uma para o menu
+        for (; i > 0 && !cabe(); i -= 1) { itens[i].classList.add('tab-extra'); montarMenu(); }
       }
       montarMenu();
     }
 
     var espera = 0;
     window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(arrumar, 120); });
-    list.addEventListener('shown.bs.tab', montarMenu);
+    list.addEventListener('shown.bs.tab', arrumar);
     // As fontes mudam a largura dos rótulos: arruma de novo quando terminam de carregar
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(arrumar);
     arrumar();
   });
 
   /** Mostra uma aba pelo endereço (ex.: 'historico'), para atalhos de outras partes da página. */
-  window.showTab = function (hash) {
-    var b = document.querySelector('[data-bs-toggle="tab"][data-hash="' + hash + '"]');
-    if (b && window.bootstrap) window.bootstrap.Tab.getOrCreateInstance(b).show();
-  };
+  window.showTab = function (hash) { mostrar(porHash(hash)); };
+  /** Mostra um botão de aba (com as abas de fora, se for sub-aba); usado pela paleta "Ir para…". */
+  window.showTabButton = mostrar;
 }());

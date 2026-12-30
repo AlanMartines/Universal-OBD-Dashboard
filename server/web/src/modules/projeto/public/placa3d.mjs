@@ -2197,9 +2197,17 @@ function iniciar() {
     if (grupo) grupo.hidden = false;
   }
   const caixaCamadas = document.getElementById('camadas');
+  // Resumo do botão "Mostrar (N/M)": quantas partes estão à vista
+  const resumoCamadas = document.getElementById('camadas-resumo');
+  const contarCamadas = () => {
+    if (!resumoCamadas) return;
+    const todas = caixaCamadas.querySelectorAll('input[type="checkbox"]');
+    const marcadas = caixaCamadas.querySelectorAll('input[type="checkbox"]:checked');
+    resumoCamadas.textContent = `Mostrar (${marcadas.length}/${todas.length})`;
+  };
   for (const [key, label] of D.layers) {
     const wrap = document.createElement('div');
-    wrap.className = 'form-check form-check-inline camada';
+    wrap.className = 'form-check camada';
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.className = 'form-check-input';
@@ -2208,6 +2216,7 @@ function iniciar() {
     input.addEventListener('change', () => {
       camadas[key].visible = input.checked;
       if (key === 'acessorios') vista(vistaAtual);
+      contarCamadas();
       pedir();
     });
     const lab = document.createElement('label');
@@ -2217,6 +2226,7 @@ function iniciar() {
     wrap.append(input, lab);
     caixaCamadas.append(wrap);
   }
+  contarCamadas();
   const cores = document.getElementById('cores-ligacoes');
   if (cores) {
     cores.addEventListener('change', () => {

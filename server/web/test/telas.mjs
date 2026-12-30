@@ -380,7 +380,7 @@ for (const escuro of [false, true]) {
       if (v.etiqueta !== '2 em teste' || v.monitores !== 5) throw new Error(`monitores: ${r}`);
     });
   }
-  // Aba Manutenção: a vida do óleo (barra com a largura do %), o óleo colocado e o aviso; nada rola para o lado
+  // Aba Manutenção: a vida do óleo (barra com a largura do %), o óleo colocado e o aviso (à vista no item); nada rola para o lado
   for (const [nome, largura] of [['manutencao-celular', 390], ['manutencao-tablet', 840], ['manutencao-computador', 1280], ['manutencao-largo', 1920]]) {
     await conferir(`${tema}-${nome}`, async () => {
       await aba.ir(u(`/dispositivos/${painel.dev.id}#manutencao`), { escuro, largura, altura: 900, ...dono });
@@ -388,13 +388,15 @@ for (const escuro of [false, true]) {
       const r = await aba.avaliar(`(() => {
         const oil = document.querySelector('#pane-maint .maint-oil');
         if (!oil) return JSON.stringify({ falta: true });
+        // O óleo fica no "Detalhes" recolhido do item (proposta 19): abre antes de medir
+        const det = oil.closest('details'); if (det) det.open = true;
         oil.scrollIntoView({ block: 'center' });
         const bar = oil.querySelector('[data-oil-pct]');
         const caixa = oil.getBoundingClientRect();
         const fora = [...oil.querySelectorAll('*')].some((e) => e.getBoundingClientRect().right > caixa.right + 1);
         return JSON.stringify({
           fora, rola: document.documentElement.scrollWidth > innerWidth, largura: bar ? bar.style.width : null, pct: bar?.dataset.oilPct,
-          aviso: /O manual pede 5W-30 API SL ou superior/.test(oil.innerText), oleo: /Mineral/.test(oil.innerText) && /Classificação API/.test(oil.innerText),
+          aviso: /O manual pede 5W-30 API SL ou superior/.test((oil.closest('.maint-item') || oil).innerText), oleo: /Mineral/.test(oil.innerText) && /Classificação API/.test(oil.innerText),
         });
       })()`);
       await esperar(200);
@@ -539,9 +541,10 @@ for (const escuro of [false, true]) {
       return { cortada, maisVisivel: !mais.hidden, itens: itens.length, nome, ativo: document.querySelector('.tab-pane.active')?.id, rotulo: mais.querySelector('[data-tabs-mais-rotulo]').textContent.trim() };
     })()`);
     await esperar(400);
-    const depois = await aba.avaliar(`({ ativo: document.querySelector('.tab-pane.active.show')?.id, rotulo: document.querySelector('[data-tabs-mais-rotulo]').textContent.trim(), hash: location.hash })`);
+    // Aba de fora aberta (as sub-abas têm painéis .active.show também); Diagnóstico abre na sub-aba Saúde
+    const depois = await aba.avaliar(`({ ativo: [...document.querySelector('.device-tabs ~ .tab-content').children].find((p) => p.classList.contains('active') && p.classList.contains('show'))?.id, rotulo: document.querySelector('[data-tabs-mais-rotulo]').textContent.trim(), hash: location.hash })`);
     if (r.cortada || !r.maisVisivel || r.itens < 1) throw new Error(`abas no celular: ${JSON.stringify(r)}`);
-    if (depois.rotulo !== r.nome || depois.ativo !== 'pane-faults' || depois.hash !== '#falhas') throw new Error(`o "Mais" não abriu a aba: ${JSON.stringify({ r, depois })}`);
+    if (depois.rotulo !== r.nome || depois.ativo !== 'pane-g-diag' || depois.hash !== '#saude') throw new Error(`o "Mais" não abriu a aba: ${JSON.stringify({ r, depois })}`);
   });
   for (const look of LOOKS) {
     await conferir(`${tema}-veiculo-${look}`, async () => {

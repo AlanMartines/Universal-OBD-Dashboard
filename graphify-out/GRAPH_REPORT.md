@@ -1,18 +1,18 @@
 # Graph Report - Universal-OBD-Dashboard  (2026-12-30)
 
 ## Corpus Check
-- 572 files · ~998,749 words
+- 576 files · ~1,012,244 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 250 file(s) not represented in the graph (top: .kicad_mod 50, .hbs 39, .step 27)
-- WARNING: 250 of 922 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 255 file(s) not represented in the graph (top: .kicad_mod 50, .hbs 44, .step 27)
+- WARNING: 255 of 931 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 8059 nodes · 17903 edges · 446 communities (292 shown, 154 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 608 edges (avg confidence: 0.85)
+- 8175 nodes · 18140 edges · 455 communities (297 shown, 158 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 624 edges (avg confidence: 0.85)
 - Token cost: 861,089 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fca4b7b2`
+- Built from commit: `74693da9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - Mostradores no painel web
 - Mostradores do app
 - Dependências do painel
-- HealthHistory
+- HealthMonitor
 - compile_formula
 - assertequals
 - AiClient
@@ -60,7 +60,7 @@
 - Visor 3D da placa
 - deploy
 - Tela de Manutenção
-- routes/security.js
+- src/security.js
 - mapas/src/server.js
 - TelemetryLogEntity
 - app-roteiro.js
@@ -80,7 +80,7 @@
 - AiBridge
 - ProfileParser.kt
 - package.json
-- VehiclesTest.kt
+- AppSettings.kt
 - oil-life.js
 - BluetoothSerialManager
 - docker-compose.yml
@@ -89,7 +89,7 @@
 - esquema.svg
 - app-assistente.js
 - app-painel.js
-- VariableResolver
+- FuelReservePanelAlertTest
 - Recorder
 - README.md (2)
 - README.md (3)
@@ -100,8 +100,8 @@
 - CrossSourcesTest
 - route.js
 - vehicle.js
-- parse_lines
-- VeLearner
+- main
+- FuelLog
 - perfis/generic_obd2.json
 - AlertLevel
 - .restore
@@ -117,6 +117,7 @@
 - ImuMotion.kt
 - Test
 - dbc.test.js
+- log
 - dependabot.yml
 - novo-veiculo.yml
 - docker-compose.yml (2)
@@ -130,7 +131,7 @@
 - ci.yml
 - docker-compose.yml (3)
 - pinagem-obd2.svg
-- Esp32Info
+- HealthHistory
 - CompassTest
 - inventario.py
 - AppDatabase
@@ -150,7 +151,7 @@
 - docker-compose.yml (5)
 - docker-compose.yml (6)
 - docker-compose.yml (7)
-- EscutaVelocidade
+- OtaMemory
 - index.html (2)
 - AiClientTest
 - trabalhos.js
@@ -169,7 +170,7 @@
 - perfis/fiat_uno_vivace_7gf.json
 - docker-compose.yml (10)
 - ligacao-arduino-can.svg
-- app-dispositivo.js
+- .live
 - DrivingStyleTest
 - CapturePolicyTest
 - comparativo.js
@@ -179,7 +180,7 @@
 - dtc_descriptions
 - homologacao.sh
 - BleSerialManager
-- AiAnswerEntity.kt
+- TpmsHealthTest
 - CanDbcTest
 - OFL-BarlowSemiCondensed.txt
 - README.md (5)
@@ -195,7 +196,7 @@
 - harness.html
 - CanBitsTest
 - AlertVoice
-- placa-kicad.mjs
+- HealthRulesTest
 - BridgeContractTest.kt
 - BleUartPickerTest.kt
 - CHANGELOG.md (5)
@@ -203,18 +204,18 @@
 - osrm-vigia.sh
 - setup
 - FirmwareUpdate.kt
-- app-firmware.js
+- app-dispositivo.js
 - app-console.js
 - app-falhas.js
 - os
-- DtcKind
+- app-ui.js
 - CHANGELOG.md (7)
 - CHANGELOG.md (8)
 - CHANGELOG.md (9)
 - CHANGELOG.md (10)
 - ErrorKind
 - ci.yml (5)
-- placa3d.mjs
+- TpmsHealth.kt
 - shell.js
 - Sinais por ID
 - index.html (3)
@@ -234,8 +235,8 @@
 - CHANGELOG.md (11)
 - devices.js
 - src/security.js
-- FuelComparisonTest
-- EscutaSenhaTest
+- AmbientFilter
+- app-goto.js
 - app-historico.js
 - app-remoto.js
 - dtc-sae.js
@@ -244,9 +245,9 @@
 - ScreenBrightnessTest.kt
 - CHANGELOG.md (12)
 - monitor-servidor.sh
-- health.js (2)
+- ScanCallback
 - dtc-sae.js (2)
-- Source
+- .drainVehicle
 - app-core.js (2)
 - CHANGELOG.md (13)
 - ObdAdapters
@@ -281,7 +282,6 @@
 - AmbientLight
 - .get
 - environment
-- .build
 - DtcPrompt
 - Vehicle profile creation guide
 - BluetoothOtaLink
@@ -289,7 +289,7 @@
 - esp32
 - UtteranceProgressListener
 - .write
-- adapter-status.js
+- .drain
 - DiagnosticFiles
 - esp32
 - gerar_pcb.py
@@ -303,7 +303,7 @@
 - TripExporter
 - Calibration
 - Maintenance
-- ConsumptionReportTest
+- EthanolHint
 - OilAndChargeLightAlertTest
 - backup/package.json
 - .compile
@@ -320,16 +320,17 @@
 - RELEASE_MANAGEMENT.md
 - web/comparativo-texto.js
 - vrml_glb.py
-- FakeRecorder
+- .require
 - proteger-auditoria.sh script
 - public/backup.js
+- TripDao.kt
 - CanDbc
 - env
 - api/src/server.js
-- GpsSourcePolicy
+- GpsSourcePolicyTest
 - .parse
 - attributes
-- roteiro.py
+- ElmErrorKind
 - EscutaSenha
 - roles
 - devices/health.js
@@ -356,17 +357,17 @@
 - CaptureBridge.kt
 - lanes
 - power_management
-- gerar_kicad.py
+- gerar_kicad_ilhada.py
 - empacotar.sh
 - mapas.js
-- gerar-ufs.mjs
+- .run
 - reference_consumption
 - reference_consumption
 - dashboard
 - shift_indicator
 - dashboard
 - shift_indicator
-- DashboardOverrideTest
+- devices/resumo.js
 - gasoline_a
 - thermal
 - gasoline_a
@@ -376,34 +377,43 @@
 - pids
 - CaptureScript
 - Source
-- app-velocidade.js
+- FormulaEvaluator
+- data-export.js
 - PhoneCompassSensor
 - VehiclesTest.kt
 - Compass.kt
 - BatteryCalibration
+- TripImuSummaryTest.kt
 - ElmStreamSessionTest
 - share-card.js
-- .compare
+- BleScanner.kt
 - veiculos/routes.js
 - FuelSample
-- DiagnosticRecorder
+- Test
 - ds_cabo
 - IntentGuard.kt
 - on
-- app-senha.js
+- periodo.js
+- cyl
 - DiagnosticRecordingTest
+- BatteryWeakAlertTest
+- DtcScanTest
+- FuelCalculatorTest.kt
+- multi-escolha.js
+- TripGroupingTest
 - .exportCandump
 - 023_health_trips.sql
 - public/tires.js
-- .load
+- Svg
 - VehicleYearsTest.kt
-- .text
-- EcuFreezeFrameTest
+- notas.js
+- TripDigest
+- conf-mapa.js
+- CommandQueue.kt
 - ProfileSchemaTest
 - devices/driving.js
-- BackupTest.kt
+- ioexception
 - CanSignals.kt
-- DtcTableTest.kt
 
 ## God Nodes (most connected - your core abstractions)
 1. `AppSettings` - 123 edges
@@ -459,23 +469,19 @@
 - **Escuta CAN listen-only garantida por hardware** — veiculos_readme_so_escuta_can, veiculos_fiat_uno_vivace_2012_ligacao_can_tx_preso_trava_fisica, veiculos_fiat_uno_vivace_2012_ligacao_can_tja1050, veiculos_fiat_uno_vivace_2012_ligacao_can_sn65hvd230, veiculos_fiat_uno_vivace_2012_ligacao_can_so_can_l_canh_3v3 [INFERRED 0.85]
 - **Hardware-guaranteed listen-only CAN sniffing** — docs_can_escuta_listen_only, firmware_arduino_can_listen_readme_mcp2515_listen_only, firmware_esp32_can_listen_readme_twai_listen_only, readme_network_console_can_listen [INFERRED 0.85]
 
-## Communities (446 total, 154 thin omitted)
+## Communities (455 total, 158 thin omitted)
 
 ### Community 0 - "Configurações do app"
 Cohesion: 0.07
 Nodes (5): AppSettings, FuelCorrection, OdometerRef, getSensorCalibration(), getSettings()
 
 ### Community 1 - "TpmsConfig"
-Cohesion: 0.05
-Nodes (19): OtaMemory, OtaOffer, TiresSnapshot, TireWheel, TpmsConfig, TpmsPairing, Candidate, TpmsSample (+11 more)
+Cohesion: 0.06
+Nodes (17): TiresSnapshot, TireWheel, TpmsConfig, TpmsPairing, Candidate, TpmsReadings, TpmsSample, TpmsSensor (+9 more)
 
 ### Community 3 - "001_init.sql"
 Cohesion: 0.22
 Nodes (11): audit_at_idx, audit_log, devices_user_idx, sessions, sessions_expires_idx, sessions_user_idx, settings, telemetry_device_ts_idx (+3 more)
-
-### Community 4 - "TripDao"
-Cohesion: 0.08
-Nodes (4): SpeedSample, Totals, TripDao, UseSample
 
 ### Community 5 - "ObdForegroundService"
 Cohesion: 0.06
@@ -483,46 +489,46 @@ Nodes (5): LoadedProfile, ObdForegroundService, ActiveAlert, DashboardState, Der
 
 ### Community 6 - "Mostradores no painel web"
 Cohesion: 0.06
-Nodes (63): act(), animate(), applyLook(), applyPage(), applyPrefs(), applyScheme(), applyTint(), arcD() (+55 more)
+Nodes (66): act(), animate(), applyLook(), applyPage(), applyPrefs(), applyScheme(), applyTint(), arcD() (+58 more)
 
 ### Community 7 - "Mostradores do app"
 Cohesion: 0.06
-Nodes (61): act(), animate(), applyLook(), applyPage(), applyPrefs(), applyScheme(), applyTint(), arcD() (+53 more)
+Nodes (64): act(), animate(), applyLook(), applyPage(), applyPrefs(), applyScheme(), applyTint(), arcD() (+56 more)
 
 ### Community 8 - "Dependências do painel"
 Cohesion: 0.05
 Nodes (52): bootstrap, chart.js, @fastify/cookie, @fastify/formbody, @fastify/helmet, @fastify/multipart, @fastify/static, @fastify/view (+44 more)
 
-### Community 9 - "HealthHistory"
-Cohesion: 0.05
-Nodes (24): EthanolHint, Result, HealthHistory, BaselineRule, Central, CheckState, Drift, DriftRule (+16 more)
+### Community 9 - "HealthMonitor"
+Cohesion: 0.16
+Nodes (5): HealthMonitor, Input, Observation, Thermal, HealthMonitorTest
 
 ### Community 10 - "compile_formula"
-Cohesion: 0.15
-Nodes (19): ev(), FormulaTest, _b(), _bitwise(), f(), compile_formula(), expect(), is_op() (+11 more)
+Cohesion: 0.18
+Nodes (15): ev(), FormulaTest, compile_formula(), expect(), is_op(), level(), peek(), primary() (+7 more)
 
 ### Community 12 - "AiClient"
 Cohesion: 0.19
 Nodes (9): AiClient, AiException, HttpResponse, HttpTransport, Message, TokenParam, MAX_COMPLETION_TOKENS, MAX_TOKENS (+1 more)
 
 ### Community 13 - "gerar_kicad.py"
-Cohesion: 0.16
-Nodes (23): box3(), courtyard_rows(), Fp, fp_buck(), fp_cap(), fp_diodo(), fp_esp(), fp_fuse() (+15 more)
+Cohesion: 0.17
+Nodes (22): box3(), centro_modelo(), courtyard_rows(), Fp, fp_buck(), fp_cap(), fp_diodo(), fp_esp() (+14 more)
 
 ### Community 14 - "SlopeCheck.kt"
-Cohesion: 0.43
+Cohesion: 0.31
 Nodes (5): deg(), fitSlope(), restart(), SlopeCheck, update()
 
 ### Community 15 - "gerar_3d.py"
-Cohesion: 0.08
-Nodes (36): _aabb(), _aabb_caixa(), ball(), bmp_cable(), bmp_mod_pin(), box(), cabo_por_baixo(), can_fio() (+28 more)
+Cohesion: 0.09
+Nodes (30): _aabb(), _aabb_caixa(), bmp_cable(), bmp_mod_pin(), cabo_por_baixo(), can_fio(), conferir_caixa(), ds_fio() (+22 more)
 
 ### Community 16 - "DiagnosticRecorder"
 Cohesion: 0.14
 Nodes (9): CommandQueueSimulatorTest, Recorder, Running, Elm327Simulator, Protocol, CAN_11BIT_500K, CAN_29BIT_500K, ISO_9141_2 (+1 more)
 
 ### Community 17 - "CompanionLink.kt"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (4): CompanionLink, Callback, Callback, CompanionLinkTest
 
 ### Community 18 - "Servidor e backup do banco"
@@ -530,43 +536,47 @@ Cohesion: 0.09
 Nodes (23): Remote telemetry, api service, Argon2id passwords, Board 3D viewer, Database backup, db service PostgreSQL, Device API, Device pairing (+15 more)
 
 ### Community 20 - "descobrir_sinais.py"
-Cohesion: 0.07
-Nodes (19): candidates(), dbc(), dbc_start(), discover(), fit(), is_counter(), load(), main() (+11 more)
+Cohesion: 0.08
+Nodes (18): candidates(), dbc(), dbc_start(), discover(), fit(), is_counter(), load(), main() (+10 more)
 
 ### Community 21 - "LocationSource.kt"
-Cohesion: 0.14
-Nodes (3): LocationSource, LocationCallback, MslAltitude
+Cohesion: 0.11
+Nodes (7): GpsSourcePolicy, Source, GOOGLE, NATIVE, LocationSource, LocationCallback, MslAltitude
 
 ### Community 22 - "Painel ao vivo"
-Cohesion: 0.11
-Nodes (41): addOption(), ago(), appendToChart(), buildHighlights(), dark(), dataset(), display(), drawSpark() (+33 more)
+Cohesion: 0.12
+Nodes (39): addOption(), ago(), appendToChart(), buildHighlights(), dark(), dataset(), display(), drawSpark() (+31 more)
 
 ### Community 23 - "Documentação geral"
 Cohesion: 0.06
 Nodes (48): Profile formulas, Profile roles, Adapter identification, AdapterIdentify, AI assistant, AiClient, Android Auto, AppBridge (+40 more)
 
 ### Community 24 - "Núcleo da interface do app"
-Cohesion: 0.05
-Nodes (7): bridgePending, EMPTY_ICON, meta, moreMenu, NATIVE_BRIDGES, navMore, TOAST_ICON
+Cohesion: 0.04
+Nodes (8): bridgePending, DIAG_TABS, EMPTY_ICON, meta, moreMenu, NATIVE_BRIDGES, navMore, TOAST_ICON
+
+### Community 25 - "json"
+Cohesion: 0.09
+Nodes (3): orNull(), TripImuSummary, FuelParityTest
 
 ### Community 26 - "RemoteTest"
-Cohesion: 0.06
-Nodes (15): RemotePayload, LiveAlert, RemoteUploader, Outcome, IDLE, RETRY, REVOKED, SENT (+7 more)
+Cohesion: 0.13
+Nodes (3): RemoteUploader, RemoteTest, FakeSource
 
 ### Community 27 - "MaintenanceBridge.kt"
-Cohesion: 0.13
-Nodes (9): MaintenanceStore, ItemView, OilLife, Base, Life, Usage, OilStatus, status() (+1 more)
+Cohesion: 0.16
+Nodes (6): OilLife, Base, Life, Usage, status(), OilLifeTest
 
 ### Community 28 - "gerar_placa.py"
 Cohesion: 0.09
 Nodes (27): bmp_header(), board(), buck_art(), capacitor(), diode(), ds_header(), esp32_art(), expand() (+19 more)
 
 ### Community 29 - "FuelUpEntity"
-Cohesion: 0.07
-Nodes (15): FuelUpDao, FuelUpEntity, FuelComparison, AcNote, Comparison, FuelStats, Tank, TripUse (+7 more)
+Cohesion: 0.08
+Nodes (9): FuelUpDao, FuelUpEntity, FuelComparison, AcNote, Comparison, FuelStats, Tank, TripUse (+1 more)
 
 ### Community 30 - "Leg"
-Cohesion: 0.13
+Cohesion: 0.15
 Nodes (8): Leg, TripComputer, TripMark, TripComputerStore, Base, Period, Snapshot, TripComputerTest
 
 ### Community 31 - "with"
@@ -575,7 +585,7 @@ Nodes (38): permissions, runs-on, steps, strategy, timeout-minutes, concurrency,
 
 ### Community 32 - "api.test.js"
 Cohesion: 0.09
-Nodes (35): purgeExpired(), stepAt(), makeAttendant(), CHAVE, ADMIN, ADMIN_NEW_PASSWORD, adminLogin(), adminRecovery (+27 more)
+Nodes (36): purgeExpired(), codeForStep(), stepAt(), makeAttendant(), CHAVE, ADMIN, ADMIN_NEW_PASSWORD, adminLogin() (+28 more)
 
 ### Community 33 - "caixa.py"
 Cohesion: 0.12
@@ -586,48 +596,48 @@ Cohesion: 0.07
 Nodes (30): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, runs-on, steps (+22 more)
 
 ### Community 35 - "re"
-Cohesion: 0.14
-Nodes (6): atributos(), conector(), rotulos(), svg(), esc(), build()
+Cohesion: 0.11
+Nodes (7): atributos(), conector(), rotulos(), svg(), esc(), TempoDoFirmware, fmt_msg()
 
 ### Community 36 - "Roteiro CAN em Python"
-Cohesion: 0.14
-Nodes (3): main(), Session, unique_path()
+Cohesion: 0.10
+Nodes (5): classify_voltages(), main(), parse_volts(), Session, unique_path()
 
 ### Community 37 - ".parse"
-Cohesion: 0.08
-Nodes (20): CommandResult, Dtcs, Failure, NoData, Values, interpret(), DtcDecoder, ElmErrorKind (+12 more)
+Cohesion: 0.11
+Nodes (5): EcuNotRespondingException, DtcDecoder, ElmResponseParser, Messages, ObdCoreTest
 
 ### Community 38 - "Tela de Ajustes"
-Cohesion: 0.10
-Nodes (36): appInfo, batOrigem(), dashboardChanged(), dashOptions(), dashRange(), degSigned(), diagFiles, dpsSigned() (+28 more)
+Cohesion: 0.09
+Nodes (39): appInfo, batOrigem(), dashboardChanged(), dashOptions(), dashRange(), degSigned(), diagFiles, dpsSigned() (+31 more)
 
 ### Community 39 - "web/src/app.js"
-Cohesion: 0.11
-Nodes (23): activePageOf(), ASSET_VERSION, buildApp(), renderError(), createHandlebars(), dateFormat, MODULES_WITH_ASSETS, ROOT (+15 more)
+Cohesion: 0.10
+Nodes (24): activePageOf(), ASSET_VERSION, buildApp(), api(), apiBinary(), renderError(), createHandlebars(), dateFormat (+16 more)
 
 ### Community 40 - "Visor 3D da placa"
-Cohesion: 0.12
-Nodes (21): iniciar(), acenderLeds(), animarQuadro(), barraMacho(), caixa(), caminho(), cilindro(), ledAceso() (+13 more)
+Cohesion: 0.07
+Nodes (34): ambiente(), aviso, canvas, dica, iniciar(), acenderLeds(), animarQuadro(), barraMacho() (+26 more)
 
 ### Community 41 - "deploy"
 Cohesion: 0.06
 Nodes (35): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, environment, needs (+27 more)
 
 ### Community 42 - "Tela de Manutenção"
-Cohesion: 0.06
-Nodes (66): addMonthsMs(), dateInput(), dateOnly(), docFillSelect(), docOpenRenew(), docPresets, doneDateInput(), fromDateInput() (+58 more)
+Cohesion: 0.05
+Nodes (83): addMonthsMs(), dateInput(), dateOnly(), docFillSelect(), docOpenEdit(), docOpenNew(), docOpenRenew(), docPresets (+75 more)
 
-### Community 43 - "routes/security.js"
-Cohesion: 0.24
-Nodes (16): RFC-6238, securityRoutes(), consumeTotp(), useRecoveryCode(), normalizeEmail(), base32Decode(), base32Encode(), codeForStep() (+8 more)
+### Community 43 - "src/security.js"
+Cohesion: 0.07
+Nodes (53): RFC-6238, askHidden(), main(), MESSAGES, resetPassword(), alertIfNewNetwork(), ALERTS, alertUser() (+45 more)
 
 ### Community 44 - "mapas/src/server.js"
 Cohesion: 0.12
-Nodes (32): discoEstimadoEncaixe(), memoriaEstimada(), normalizarIndice(), medirSePreciso(), areaPorId(), carregarCatalogo(), conferirMedicao(), lerCorpo() (+24 more)
+Nodes (30): INDICE_URL, medirSePreciso(), areaPorId(), carregarCatalogo(), conferirMedicao(), lerCorpo(), PORTA, preferidas() (+22 more)
 
 ### Community 45 - "TelemetryLogEntity"
-Cohesion: 0.08
-Nodes (4): DiagnosticTroubleCodeEntity, TelemetryLogEntity, TripEntity, TripStats
+Cohesion: 0.07
+Nodes (7): HistoryContext, Turn, DiagnosticTroubleCodeEntity, TelemetryLogEntity, TripEntity, TripStats, TripAndHistoryPromptTest
 
 ### Community 46 - "app-roteiro.js"
 Cohesion: 0.14
@@ -638,28 +648,24 @@ Cohesion: 0.16
 Nodes (9): AdapterIdentify, Result, Verdict, CLONE, PROBABLY_GENUINE, STN, UNKNOWN, AdapterIdentifyTest (+1 more)
 
 ### Community 48 - "ProfileParser.kt"
-Cohesion: 0.10
-Nodes (16): Expr, Binary, Call, Const, Ternary, Unary, Var, FormulaEvaluator (+8 more)
-
-### Community 49 - "RemoteSettings"
-Cohesion: 0.15
-Nodes (7): RemoteSettings, RemoteSync, FuelSync, OFFLINE, REFUSED, SENT, UNCHANGED
+Cohesion: 0.13
+Nodes (10): Expr, Binary, Call, Const, Ternary, Unary, Var, Parser (+2 more)
 
 ### Community 50 - "can_capture.py"
-Cohesion: 0.13
-Nodes (15): around_marks(), byte_values(), cmd_comparar(), cmd_gravar(), cmd_leituras(), cmd_marcas(), cmd_resumo(), compare() (+7 more)
+Cohesion: 0.08
+Nodes (24): around_marks(), around_readings(), byte_values(), Capture, cmd_comparar(), cmd_gravar(), cmd_leituras(), cmd_marcas() (+16 more)
 
 ### Community 51 - "perfis.test.js"
 Cohesion: 0.13
 Nodes (23): here, LUZES, montarGaleria(), PASTA_COPIAS, pastaDoVeiculo(), protocolo(), PROTOCOLOS, resumir() (+15 more)
 
 ### Community 52 - "device.js"
-Cohesion: 0.16
-Nodes (17): dashLimitsFrom(), RANGES, COMPUTER_KEYS, deviceRoutes(), normalizePairingCode(), coldKpa(), freshWheels(), saveTires() (+9 more)
+Cohesion: 0.13
+Nodes (20): dashLimitsFrom(), RANGES, COMPUTER_KEYS, deviceRoutes(), FUTURE_TOLERANCE_MS, MAX_AGE_MS, sampleSchema, normalizePairingCode() (+12 more)
 
 ### Community 53 - "roteiro_app.py"
-Cohesion: 0.08
-Nodes (19): IdStats, _lines(), scan(), analyze_events(), analyze_pattern(), analyze_phases(), bit_majority(), fmt_bit() (+11 more)
+Cohesion: 0.10
+Nodes (16): analyze_events(), analyze_pattern(), analyze_phases(), bit_majority(), fmt_bit(), frames_between(), load(), main() (+8 more)
 
 ### Community 54 - "profiles/generic_obd2.json"
 Cohesion: 0.04
@@ -671,11 +677,11 @@ Nodes (26): ConnectionStatus, CONNECTING, ERROR, IDLE, INITIALIZING, RECONNECTIN
 
 ### Community 56 - "trip_report.py"
 Cohesion: 0.05
-Nodes (35): DecodeTest, EthanolTest, FuelCsvTest, FuelParityTest, TripGroupingTest, WindowTest, blend(), build_meta() (+27 more)
+Nodes (35): DecodeTest, EthanolTest, FuelCsvTest, FuelParityTest, WindowTest, _b(), _bitwise(), f() (+27 more)
 
 ### Community 58 - "test_roteiro.py"
-Cohesion: 0.15
-Nodes (7): ActionsTest, FakeClock, notes(), OdometerTest, ReceptionTest, session(), VoltageTest
+Cohesion: 0.10
+Nodes (8): ActionsTest, FakeClock, FakeRecorder, notes(), OdometerTest, ReceptionTest, session(), VoltageTest
 
 ### Community 59 - "CanListener"
 Cohesion: 0.18
@@ -683,23 +689,23 @@ Nodes (12): CanListener, Baud, K100, K125, K250, K33, K50, K500 (+4 more)
 
 ### Community 61 - "ProfileParser.kt"
 Cohesion: 0.15
-Nodes (20): AdapterSettings, AlertRule, CompiledAlert, CompiledCommand, DashboardSettings, FuelSettings, FuelType, IdleRpmSettings (+12 more)
+Nodes (19): AdapterSettings, AlertRule, CompiledAlert, DashboardSettings, FuelSettings, FuelType, IdleRpmSettings, LaneSettings (+11 more)
 
 ### Community 62 - "package.json"
 Cohesion: 0.10
 Nodes (25): argon2, nodemailer, pg, sharp, @simplewebauthn/server, dependencies, argon2@^0.45.3, fastify@^5.12.9 (+17 more)
 
-### Community 63 - "VehiclesTest.kt"
-Cohesion: 0.14
-Nodes (5): TimedRunRecord, setDashPrefs(), DashboardOverride, DashPrefs, TimedRun
+### Community 63 - "AppSettings.kt"
+Cohesion: 0.11
+Nodes (6): TimedRunRecord, DashboardOverride, UserAlarm, Central, Saved, DashboardOverrideTest
 
 ### Community 64 - "oil-life.js"
 Cohesion: 0.16
 Nodes (22): addMonths(), LEVELS, maintenanceOverview(), maintenanceStatus(), ORDER, SOON_DAYS, soonKm(), apiRank() (+14 more)
 
 ### Community 65 - "BluetoothSerialManager"
-Cohesion: 0.08
-Nodes (9): BluetoothSerialManager, BondedDevice, LinkState, Connected, Connecting, Disconnected, Lost, ElmTimeoutException (+1 more)
+Cohesion: 0.14
+Nodes (7): BluetoothSerialManager, BondedDevice, LinkState, Connected, Connecting, Disconnected, Lost
 
 ### Community 66 - "docker-compose.yml"
 Cohesion: 0.10
@@ -722,15 +728,11 @@ Cohesion: 0.16
 Nodes (17): ai, AI_SUGGESTIONS, aiChat, aiConsented(), aiDispatch(), aiFormat(), aiHint(), aiHtml() (+9 more)
 
 ### Community 71 - "app-painel.js"
-Cohesion: 0.11
-Nodes (29): APP_EXIT, ARC, arcPath(), BOOT_REASON, buildSensorGrid(), CAN_PILL, chip(), crossRows (+21 more)
-
-### Community 72 - "VariableResolver"
-Cohesion: 0.17
-Nodes (4): VariableResolver, BatteryWeakAlertTest, FuelCalculatorTest, FuelReservePanelAlertTest
+Cohesion: 0.09
+Nodes (35): ALERT_RANK, APP_EXIT, applySensFilter(), ARC, arcPath(), BOOT_REASON, buildSensorGrid(), CAN_PILL (+27 more)
 
 ### Community 73 - "Recorder"
-Cohesion: 0.12
+Cohesion: 0.15
 Nodes (3): write_serial_lines(), Recorder, SerialLinesTest
 
 ### Community 74 - "README.md (2)"
@@ -747,7 +749,7 @@ Nodes (4): KeptHistoryDao, SpeedKeptEntity, TripArchiveEntity, TripUsageRow
 
 ### Community 77 - "CommandQueue"
 Cohesion: 0.08
-Nodes (11): Outcome, ScanException, AdapterInfo, CommandQueue, DtcScan, EcuFreezeFrame, Listener, Slot (+3 more)
+Nodes (17): AdapterInfo, CommandQueue, DtcScan, EcuFreezeFrame, Listener, Slot, EcuSilentException, DtcKind (+9 more)
 
 ### Community 78 - "ConnectRetryPolicy.kt"
 Cohesion: 0.15
@@ -769,36 +771,36 @@ Nodes (26): addRouteLayers(), baseStyle(), bearingOf(), card, carElement(), colo
 Cohesion: 0.18
 Nodes (21): apply(), appPrefsChanged(), following(), forDash(), isFresh(), metaFrom(), num(), push() (+13 more)
 
-### Community 83 - "parse_lines"
-Cohesion: 0.13
-Nodes (9): around_readings(), Capture, Frame, Mark, parse_lines(), parse_slcan(), readings(), ParseTest (+1 more)
+### Community 83 - "main"
+Cohesion: 0.11
+Nodes (18): build_board(), cli(), exportar(), exportar_3d(), fnt(), g(), main(), sym_body() (+10 more)
 
-### Community 84 - "VeLearner"
-Cohesion: 0.09
-Nodes (6): AmbientFilter, VeLearner, TripImuSummary, AmbientFilterTest, VeLearnerTest, TripImuSummaryTest
+### Community 84 - "FuelLog"
+Cohesion: 0.05
+Nodes (19): ConsumptionReport, ChartPoint, CurrentTank, FuelStats, Report, TripLite, Usage, Fuel (+11 more)
 
 ### Community 85 - "perfis/generic_obd2.json"
 Cohesion: 0.04
 Nodes (47): adapter, append_response_count, query_supported_pids, response_timeout_ms, search_timeout_ms, alerts, _comment, dashboard (+39 more)
 
 ### Community 86 - "AlertLevel"
-Cohesion: 0.07
-Nodes (18): AlertLevel, CRITICAL, INFO, WARNING, AlertSpeech, SpokenUnit, daysBelow(), flush() (+10 more)
+Cohesion: 0.18
+Nodes (7): AlertLevel, CRITICAL, INFO, WARNING, AlertSpeech, SpokenUnit, AlertSpeechTest
 
 ### Community 87 - ".restore"
-Cohesion: 0.10
+Cohesion: 0.07
 Nodes (15): BackupArchive, BackupException, Contents, Manifest, PrefValue, B, F, I (+7 more)
 
 ### Community 88 - "admin/routes.js"
 Cohesion: 0.11
-Nodes (31): api(), apiBinary(), accountRoutes(), passkeyOptions(), ago(), BROWSERS, describeAgent(), SYSTEMS (+23 more)
+Nodes (31): abaDaConta(), accountRoutes(), passkeyOptions(), ago(), BROWSERS, describeAgent(), SYSTEMS, backupRoutes() (+23 more)
 
 ### Community 89 - "backup/src/server.js"
 Cohesion: 0.06
 Nodes (88): auditar(), avisarSuperAdmins(), ping(), cifrarTexto(), diarioMaisNovo(), dumpCifrado(), fazerBackup(), listarLocais() (+80 more)
 
 ### Community 90 - "VoiceChoice"
-Cohesion: 0.25
+Cohesion: 0.20
 Nodes (3): VoiceChoice, VoiceInfo, VoiceChoiceTest
 
 ### Community 91 - "Config"
@@ -854,8 +856,8 @@ Cohesion: 0.14
 Nodes (15): Abas de fixação (furo 4,5 mm M4, fenda 5,4 × 2,2 mm para abraçadeira; 112 mm com as abas), Abertura USB (13 × 9,3 mm, centro a 25 mm do lado do ESP32), Base, vista de cima, BMP180 (apoio interno, fita dupla-face), Caixa do ESP32 (desenho mecânico, por dentro 71 × 82,5 × 25,5 mm, por fora 75 × 86,5 × 29,5 mm), caixa.py (gerador do desenho), ESP32, Furo do cabo OBD (5 mm, centro a 80 mm, 14,8 mm do fundo) (+7 more)
 
 ### Community 106 - "app-abastecimentos.js"
-Cohesion: 0.16
-Nodes (20): brl(), currentOdometerKm(), editFuelUp(), FU_TRIO, fuCal, fuCalcula(), fuDigitados, FUEL_NAMES (+12 more)
+Cohesion: 0.13
+Nodes (23): brl(), currentOdometerKm(), editFuelUp(), FU_TRIO, fuCal, fuCalcula(), fuDigitados, FUEL_NAMES (+15 more)
 
 ### Community 107 - "Lista de compras do adaptador com ESP32"
 Cohesion: 0.12
@@ -881,21 +883,29 @@ Nodes (18): condition, api, build, cap_drop, command, container_name, depends_on
 Cohesion: 0.29
 Nodes (16): Pinagem da tomada OBD2 (diagrama), ISO 15765 (CAN), ISO 9141 / 14230 (linha K, inclui KWP), Pino 10 J1850 BUS-, Pino 14 CAN-L (ISO 15765), Pino 15 Linha L (opcional), Pino 16 +12 V da bateria, Pino 2 J1850 BUS+ (+8 more)
 
-### Community 115 - "Esp32Info"
-Cohesion: 0.15
-Nodes (3): Esp32Fault, Esp32Info, DeviceStatusTest
+### Community 115 - "HealthHistory"
+Cohesion: 0.14
+Nodes (13): HealthHistory, BaselineRule, CheckState, Drift, DriftRule, Entry, Level, ALERT (+5 more)
 
 ### Community 117 - "inventario.py"
-Cohesion: 0.11
-Nodes (10): bits_text(), inventory(), main(), report(), gravacao(), TempoDoFirmware, bit(), frame() (+2 more)
+Cohesion: 0.12
+Nodes (13): bits_text(), IdStats, inventory(), _lines(), main(), parse_frame(), recordings(), report() (+5 more)
 
 ### Community 118 - "AppDatabase"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (4): AppDatabase, HistoryKeeper, Summary, HistoryKeeperTest
+
+### Community 119 - "AiAnswerEntity.kt"
+Cohesion: 0.11
+Nodes (4): AiAnswerDao, AiAnswerEntity, FuelTallyDao, FuelTallyEntity
 
 ### Community 120 - "PrivacyZone"
 Cohesion: 0.18
 Nodes (3): PrivacyZone, PrivacyZones, PrivacyZonesTest
+
+### Community 121 - "DeviceStatus"
+Cohesion: 0.15
+Nodes (3): Esp32Fault, DeviceStatus, DeviceStatusTest
 
 ### Community 122 - "mapas/package.json"
 Cohesion: 0.25
@@ -931,7 +941,7 @@ Nodes (16): A calibrar com dados reais, Arrefecimento (pág. 4, 55–56), Calibr
 
 ### Community 130 - "Vehicles"
 Cohesion: 0.17
-Nodes (4): addVehicle(), Vehicle, Vehicles, VehiclesTest
+Nodes (3): addVehicle(), Vehicle, Vehicles
 
 ### Community 131 - "Placa ilhada 5×7 da escuta CAN"
 Cohesion: 0.10
@@ -949,9 +959,9 @@ Nodes (16): logging, logging, logging, driver, options, logging, logging, max-fi
 Cohesion: 0.14
 Nodes (14): DATABASE_URL, PURGE_INTERVAL_MINUTES, RETENTION_DAYS, SMTP_FROM, SMTP_FROM_NAME, SMTP_HOST, SMTP_PASSWORD, SMTP_PORT (+6 more)
 
-### Community 135 - "EscutaVelocidade"
-Cohesion: 0.16
-Nodes (6): EscutaVelocidade, Resposta, Automatica, Erro, Fixa, EscutaVelocidadeTest
+### Community 135 - "OtaMemory"
+Cohesion: 0.08
+Nodes (11): EscutaVelocidade, Resposta, Automatica, Erro, Fixa, FirmwareVersion, OtaMemory, OtaOffer (+3 more)
 
 ### Community 136 - "index.html (2)"
 Cohesion: 0.17
@@ -959,15 +969,15 @@ Nodes (9): Diálogo Escuta CAN não conectou, Computador de bordo, Saúde do car
 
 ### Community 138 - "trabalhos.js"
 Cohesion: 0.12
-Nodes (35): bboxDoPoly(), enderecoPermitido(), estadosDoBrasil(), geojsonDoRecorte(), HOSTS, INDICE_URL, NOMES, PLANETA (+27 more)
+Nodes (37): bboxDoPoly(), discoEstimadoEncaixe(), enderecoPermitido(), estadosDoBrasil(), geojsonDoRecorte(), HOSTS, memoriaEstimada(), NOMES (+29 more)
 
 ### Community 139 - "profiles/fiat_uno_vivace_7gf.json"
 Cohesion: 0.06
 Nodes (30): alerts, can_listen, bitrate_kbps, signals, _comment_can, _comment_dtc, _comment_fuel, _comment_idle (+22 more)
 
 ### Community 140 - "FuelCalibration"
-Cohesion: 0.24
-Nodes (5): FuelCalibration, Check, Combined, Result, FuelCalibrationTest
+Cohesion: 0.23
+Nodes (6): FuelCalibration, Check, Combined, Corrections, Result, FuelCalibrationTest
 
 ### Community 141 - "2. Paleta"
 Cohesion: 0.40
@@ -994,8 +1004,8 @@ Cohesion: 0.23
 Nodes (3): TravelReadiness, Item, TravelReadinessTest
 
 ### Community 148 - "ObdForegroundService.kt"
-Cohesion: 0.06
-Nodes (8): DiagnosticScan, FaultScan, LoggingTransport, ElmMonitorTransport, ElmTransport, ObdLink, DtcScanTest, Fake
+Cohesion: 0.07
+Nodes (5): DiagnosticScan, LoggingTransport, ElmMonitorTransport, ElmTransport, ObdLink
 
 ### Community 149 - "CHANGELOG.md"
 Cohesion: 0.20
@@ -1017,13 +1027,13 @@ Nodes (13): worker, build, cap_drop, command, container_name, hostname, mem_limi
 Cohesion: 0.24
 Nodes (11): Arduino Uno, SPI MCP2515-Arduino (CS D10, SI D11, SO D12, SCK D13), Conector OBD (do carro), Ligação do Arduino com MCP2515 ao conector OBD, Escuta CAN só pelo CAN-L (listen-only), Jumper de terminação 120 Ω (retirar), Módulo MCP2515 (cristal de 8 MHz), Notebook (USB) (+3 more)
 
-### Community 154 - "app-dispositivo.js"
-Cohesion: 0.28
-Nodes (14): bleFound, bonded, csvList(), isBle(), linkCompanion(), loadBluetooth(), loadCanCard(), READY_ACTIONS (+6 more)
+### Community 154 - ".live"
+Cohesion: 0.14
+Nodes (5): RemotePayload, LiveAlert, FuelSource, Pick, FuelSourceTest
 
 ### Community 155 - "DrivingStyleTest"
 Cohesion: 0.07
-Nodes (9): EstimatedLoad, PerformanceTimers, Band, Brake, SpeedCalibration, Sample, Suggestion, DrivingInsightsTest (+1 more)
+Nodes (10): EstimatedLoad, PerformanceTimers, Band, Brake, SpeedCalibration, Sample, Suggestion, TimedRun (+2 more)
 
 ### Community 157 - "comparativo.js"
 Cohesion: 0.09
@@ -1093,10 +1103,6 @@ Nodes (6): emptyState(), esc(), html(), htmlPart(), mark(), SafeHtml
 Cohesion: 0.25
 Nodes (8): Aba Painel (dash-host), Dash API (mount, setMeta, update, setLook, setMode), Painel preview harness, ObdSim simulator (start, scenario, meta), sync (estado dos botões), Pré-visualização do painel, Cenários simulados (percurso, esportivo, superaquecimento, luz de injeção), Temas Minimal, Cápsula, HUD
 
-### Community 180 - "placa-kicad.mjs"
-Cohesion: 0.25
-Nodes (9): aviso, canvas, estado, iniciar(), ajusta(), desenha(), posiciona(), vista() (+1 more)
-
 ### Community 182 - "BleUartPickerTest.kt"
 Cohesion: 0.18
 Nodes (6): BleUartPicker, Characteristic, Known, Pick, Service, BleUartPickerTest
@@ -1117,9 +1123,9 @@ Nodes (3): alvo(), parar(), osrm-vigia.sh script
 Cohesion: 0.25
 Nodes (4): FirmwareUpdate, Progress, Result, Stop
 
-### Community 188 - "app-firmware.js"
-Cohesion: 0.32
-Nodes (15): fwAskSame(), fwCanAskNow(), fwCompare(), fwLoadStatus(), fwMaybeAsk(), fwOnState(), fwSameText(), fwShowProgress() (+7 more)
+### Community 188 - "app-dispositivo.js"
+Cohesion: 0.09
+Nodes (39): addOtherTriggers(), bleFound, bonded, csvList(), isBle(), linkCompanion(), loadBluetooth(), loadCanCard() (+31 more)
 
 ### Community 189 - "app-console.js"
 Cohesion: 0.38
@@ -1130,12 +1136,12 @@ Cohesion: 0.48
 Nodes (6): faultItem(), renderFaultsNow(), renderScan(), SCAN_WAIT, scanLine(), updateScanButton()
 
 ### Community 191 - "os"
-Cohesion: 0.11
+Cohesion: 0.09
 Nodes (12): br_date(), carros(), cobre(), gerar(), ler(), main(), markdown(), montar() (+4 more)
 
-### Community 192 - "DtcKind"
-Cohesion: 0.33
-Nodes (4): DtcKind, CONFIRMED, PENDING, PERMANENT
+### Community 192 - "app-ui.js"
+Cohesion: 0.18
+Nodes (10): actionMenu(), closeSheet(), closeSheetWith(), HELP_ABBR, moreButton(), multiPicks, openSheet(), sheetFinish() (+2 more)
 
 ### Community 193 - "CHANGELOG.md (7)"
 Cohesion: 0.29
@@ -1161,9 +1167,9 @@ Nodes (9): ErrorKind, BAD_REQUEST, EMPTY, INVALID_KEY, NETWORK, NOT_FOUND, RATE_
 Cohesion: 0.29
 Nodes (7): POSTGRES_DB, POSTGRES_PASSWORD, env, image, options, ports, postgres
 
-### Community 199 - "placa3d.mjs"
-Cohesion: 0.33
-Nodes (4): ambiente(), aviso, canvas, dica
+### Community 199 - "TpmsHealth.kt"
+Cohesion: 0.20
+Nodes (10): daysBelow(), flush(), history(), onDaily(), Point, retain(), spark(), startCapture() (+2 more)
 
 ### Community 200 - "shell.js"
 Cohesion: 0.38
@@ -1226,12 +1232,16 @@ Cohesion: 0.60
 Nodes (3): poll(), step(), stop()
 
 ### Community 220 - "src/security.js"
-Cohesion: 0.06
-Nodes (73): askHidden(), main(), MESSAGES, resetPassword(), alertIfNewNetwork(), ALERTS, alertUser(), quando() (+65 more)
+Cohesion: 0.08
+Nodes (48): buildApp(), CODIGOS, createBackupClient(), audit(), fail(), HttpError, createMapsClient(), TIPOS (+40 more)
+
+### Community 222 - "app-goto.js"
+Cohesion: 0.29
+Nodes (12): gotoChoose(), gotoCollect(), gotoDriveBlocked(), gotoIcon(), gotoItems, gotoMark(), gotoNorm(), gotoOpen() (+4 more)
 
 ### Community 223 - "app-historico.js"
-Cohesion: 0.38
-Nodes (6): dt(), KEPT_COUNT, KEPT_PARTS, loadHistory(), loadKept(), REASONS
+Cohesion: 0.26
+Nodes (12): deleteTripAsk(), dt(), exportTripAs(), historyTrips, KEPT_COUNT, KEPT_PARTS, loadHistory(), loadKept() (+4 more)
 
 ### Community 226 - "tema.js"
 Cohesion: 0.33
@@ -1245,9 +1255,9 @@ Nodes (4): Caixa da placa impressa 3D, PCB de duas faces, Placa 3D no painel, Pl
 Cohesion: 0.70
 Nodes (4): hc_ping(), log(), PROBLEMAS, monitor-servidor.sh script
 
-### Community 234 - "health.js (2)"
-Cohesion: 0.83
-Nodes (3): css(), draw(), line()
+### Community 236 - ".drainVehicle"
+Cohesion: 0.16
+Nodes (7): RemoteSync, Source, FuelSync, OFFLINE, REFUSED, SENT, UNCHANGED
 
 ### Community 240 - "ObdAdapters"
 Cohesion: 0.33
@@ -1258,8 +1268,8 @@ Cohesion: 0.70
 Nodes (4): apply(), area(), css(), rgba()
 
 ### Community 244 - "tabs.js"
-Cohesion: 0.48
-Nodes (6): arrumar(), botaoDe(), byHash(), cabe(), fromLocation(), montarMenu()
+Cohesion: 0.26
+Nodes (13): arrumar(), botaoDe(), botoes(), cabe(), fromLocation(), hashDe(), montarMenu(), mostrar() (+5 more)
 
 ### Community 245 - "modelo3d.html"
 Cohesion: 0.67
@@ -1282,16 +1292,16 @@ Cohesion: 0.21
 Nodes (16): createPool(), button(), C, escapeHtml(), lineHtml(), LOGO, LOGO_CID, paragraphHtml() (+8 more)
 
 ### Community 280 - "app-resumo.js"
-Cohesion: 0.27
-Nodes (13): loadSummary(), RS_FUEL, RS_TYPES, rsCompare(), rsCostBars(), rsDay(), rsFillPrices(), rsHours() (+5 more)
+Cohesion: 0.20
+Nodes (18): loadSummary(), RS_FUEL, RS_PERIODS, RS_SHORT, RS_TYPES, rsCompare(), rsCostBars(), rsDay() (+10 more)
 
 ### Community 284 - "OtaProtocol"
 Cohesion: 0.06
 Nodes (18): FirmwarePackage, InvalidPackage, Loaded, Manifest, OtaException, OtaLink, OtaProtocol, Step (+10 more)
 
 ### Community 285 - "public/resumo.js"
-Cohesion: 0.39
-Nodes (7): check(), css(), draw(), drawBars(), fill(), saved(), typed()
+Cohesion: 0.23
+Nodes (11): css(), draw(), line(), check(), css(), draw(), drawBars(), drawLine() (+3 more)
 
 ### Community 286 - "AmbientLight"
 Cohesion: 0.15
@@ -1300,10 +1310,6 @@ Nodes (3): AmbientLight, LightHysteresis, LightHysteresisTest
 ### Community 288 - "environment"
 Cohesion: 0.20
 Nodes (11): environment, environment, APP_DB_PASSWORD, APP_DB_USER, BACKUP_API_KEY, DB_NAME, DB_OWNER, PGHOST (+3 more)
-
-### Community 289 - ".build"
-Cohesion: 0.23
-Nodes (11): ConsumptionReport, ChartPoint, CurrentTank, FuelStats, Report, TripLite, Usage, Corrections (+3 more)
 
 ### Community 291 - "Vehicle profile creation guide"
 Cohesion: 0.09
@@ -1321,9 +1327,9 @@ Nodes (8): default_profile, fqbn, notes, platforms, platform, platform_index_url
 Cohesion: 0.21
 Nodes (7): TripExportFiles, ExportException, Format, CSV, GPX, KML, VBO
 
-### Community 300 - "adapter-status.js"
-Cohesion: 0.20
-Nodes (11): APP_EXIT, BOOT_ABNORMAL, BOOT_REASON, buildAdapterStatus(), duration(), READY, READY_OPTIONAL, SENSOR (+3 more)
+### Community 300 - ".drain"
+Cohesion: 0.18
+Nodes (7): Outcome, IDLE, RETRY, REVOKED, SENT, Result, Source
 
 ### Community 301 - "DiagnosticFiles"
 Cohesion: 0.30
@@ -1338,47 +1344,51 @@ Cohesion: 0.19
 Nodes (10): board(), bottom(), check(), draw_pads(), legend(), main(), mm(), Svg (+2 more)
 
 ### Community 304 - "schematic"
-Cohesion: 0.17
-Nodes (9): battery_divider_schematic(), ds18b20_schematic(), schematic(), dot(), line(), sn65_schematic(), Svg, tja_schematic() (+1 more)
+Cohesion: 0.25
+Nodes (8): battery_divider_schematic(), ds18b20_schematic(), schematic(), dot(), line(), sn65_schematic(), tja_schematic(), tvs_schematic()
 
 ### Community 305 - "AppBridge.kt"
-Cohesion: 0.08
-Nodes (25): applyBatteryFactor(), calibrateBattery(), clearBatteryCalibration(), forgetSensorCalibration(), getDashboardSettings(), getPermissions(), getProfileMeta(), getState() (+17 more)
+Cohesion: 0.07
+Nodes (27): applyBatteryFactor(), calibrateBattery(), clearBatteryCalibration(), forgetSensorCalibration(), getDashboardSettings(), getPermissions(), getProfileMeta(), getState() (+19 more)
 
 ### Community 306 - "veiculos.mjs"
 Cohesion: 0.21
 Nodes (11): arquivosAtuais(), carros(), conferir(), here, imagensDe(), montarVeiculos(), PASTA_CARROS, PASTA_IMAGENS (+3 more)
 
 ### Community 307 - "web.test.js"
-Cohesion: 0.06
-Nodes (57): RFC-4180, b64(), fakeAuthenticator(), appHealth(), stateSummary(), COMPRESSION, CONTINUOUS, decodeReadiness() (+49 more)
+Cohesion: 0.05
+Nodes (60): RFC-4180, b64(), fakeAuthenticator(), APP_EXIT, BOOT_ABNORMAL, BOOT_REASON, buildAdapterStatus(), duration() (+52 more)
 
 ### Community 308 - "routes/account.js"
-Cohesion: 0.06
-Nodes (53): AREA_MARGIN_M, areaExits(), areaSchema, areasSchema, hhmm(), inQuiet(), localMinute(), MAX_AREA_M (+45 more)
+Cohesion: 0.10
+Nodes (35): AREA_MARGIN_M, areaExits(), areaSchema, areasSchema, hhmm(), inQuiet(), localMinute(), MAX_AREA_M (+27 more)
 
 ### Community 310 - "routes/devices.js"
 Cohesion: 0.06
-Nodes (56): bestRuns(), better(), BRAKE_BAND, devicePerformance(), EVENT_TYPES, IMPACT_EVENT, marksFrom(), num() (+48 more)
+Nodes (51): HEALTH_TZ, bestRuns(), better(), BRAKE_BAND, devicePerformance(), EVENT_TYPES, IMPACT_EVENT, marksFrom() (+43 more)
 
 ### Community 311 - "TripExporter"
 Cohesion: 0.15
 Nodes (3): TripExporter, VboChannel, TripExporterTest
 
 ### Community 313 - "Maintenance"
-Cohesion: 0.22
-Nodes (8): Maintenance, Level, DUE, OK, SOON, UNKNOWN, Preset, Status
+Cohesion: 0.18
+Nodes (11): Maintenance, Level, DUE, OK, SOON, UNKNOWN, Preset, Status (+3 more)
+
+### Community 314 - "EthanolHint"
+Cohesion: 0.32
+Nodes (3): EthanolHint, Result, EthanolHintTest
 
 ### Community 316 - "backup/package.json"
 Cohesion: 0.25
 Nodes (7): description, name, private, scripts, start, test, type
 
 ### Community 317 - ".compile"
-Cohesion: 0.18
-Nodes (7): CommandVariant, CompiledOutput, DecoderType, DTC, ELM_VOLTAGE, FORMULA, ProfileException
+Cohesion: 0.23
+Nodes (3): CompiledOutput, ProfileException, UserAlarmEngineTest
 
 ### Community 318 - "LinkMeter"
-Cohesion: 0.26
+Cohesion: 0.23
 Nodes (3): LinkMeter, Window, LinkMeterTest
 
 ### Community 319 - "Fiat Uno Vivace 2012/2013: ligação da escuta CAN"
@@ -1390,8 +1400,8 @@ Cohesion: 0.24
 Nodes (9): users, users_account_idx, mfa_challenges, password_resets, recovery_codes, recovery_codes_user_idx, passkeys, passkeys_user (+1 more)
 
 ### Community 321 - "palette.js"
-Cohesion: 0.40
-Nodes (10): build(), choose(), collect(), add(), iconOf(), labelOf(), mark(), norm() (+2 more)
+Cohesion: 0.38
+Nodes (12): build(), choose(), collect(), add(), fixed(), fixedIcon(), iconOf(), labelOf() (+4 more)
 
 ### Community 323 - "pages-placa.mjs"
 Cohesion: 0.10
@@ -1406,8 +1416,8 @@ Cohesion: 0.40
 Nodes (12): loadTpmsCard(), pairTpms(), renderTpmsList(), renderTpmsPair(), stopTpmsPair(), TPMS_POS, TPMS_UNIT, tpmsAge() (+4 more)
 
 ### Community 327 - "TelemetryEngine"
-Cohesion: 0.15
-Nodes (4): UserAlarm, TelemetryEngine, FuelReserveAlertTest, UserAlarmEngineTest
+Cohesion: 0.24
+Nodes (3): RefuelRelearn, TelemetryEngine, FuelReserveAlertTest
 
 ### Community 328 - "RELEASE_MANAGEMENT.md"
 Cohesion: 0.08
@@ -1422,7 +1432,7 @@ Cohesion: 0.15
 Nodes (8): converter(), escrever_glb(), _Leitor, ler_vrml(), visita(), _mat_transform(), _rot(), _tokens()
 
 ### Community 333 - "public/backup.js"
-Cohesion: 0.54
+Cohesion: 0.44
 Nodes (7): agora(), atualizar(), duracao(), etapas(), mb(), mostrar(), segundos()
 
 ### Community 336 - "CanDbc"
@@ -1437,17 +1447,21 @@ Nodes (39): env, ARDUINO_CLI_SHA256, ARDUINO_CLI_VERSAO, CERT_VAR, FIRMWARE_SIGN
 Cohesion: 0.33
 Nodes (7): integer(), loadConfig(), required(), secret(), serviceUrl(), config, pool
 
-### Community 339 - "GpsSourcePolicy"
-Cohesion: 0.27
-Nodes (5): GpsSourcePolicy, Source, GOOGLE, NATIVE, GpsSourcePolicyTest
+### Community 340 - ".parse"
+Cohesion: 0.21
+Nodes (3): CaptureMarks, CaptureScriptMeasureTest, CaptureScriptTest
 
 ### Community 342 - "attributes"
 Cohesion: 0.11
 Nodes (18): description, label, options, placeholder, render, value, body, attributes (+10 more)
 
+### Community 343 - "ElmErrorKind"
+Cohesion: 0.20
+Nodes (10): ElmErrorKind, BUFFER_FULL, BUS_ERROR, GARBAGE, STOPPED, UNABLE_TO_CONNECT, UNKNOWN_COMMAND, ElmResult (+2 more)
+
 ### Community 344 - "EscutaSenha"
-Cohesion: 0.18
-Nodes (9): EscutaSenha, Resposta, Errada, Erro, Espera, Ok, Pedida, Trocada (+1 more)
+Cohesion: 0.10
+Nodes (11): EscutaSenha, Resposta, Errada, Erro, Espera, Ok, Pedida, Trocada (+3 more)
 
 ### Community 345 - "roles"
 Cohesion: 0.11
@@ -1481,10 +1495,6 @@ Nodes (3): email_changes, mail_outbox, mail_outbox_next_idx
 Cohesion: 0.28
 Nodes (13): brl(), cap(), costBars(), lastPrice(), notes(), num(), pct(), pickPrices() (+5 more)
 
-### Community 362 - "TpmsScanner"
-Cohesion: 0.09
-Nodes (5): BleScanner, Found, ScanCallback, TpmsScanner, ScanCallback
-
 ### Community 363 - "DeadReckoning.kt"
 Cohesion: 0.25
 Nodes (12): close(), coherent(), Correction, Estimate, Knot, metersBetween(), onGps(), showing() (+4 more)
@@ -1498,8 +1508,8 @@ Cohesion: 0.17
 Nodes (12): adapter, append_response_count, at_timeout_ms, device_names, dtc_timeout_ms, max_consecutive_no_data, max_consecutive_timeouts, min_command_gap_ms (+4 more)
 
 ### Community 369 - "ref_node_url"
-Cohesion: 0.28
-Nodes (6): here, md, out, parseChangelog(), plain(), SECTION
+Cohesion: 0.14
+Nodes (12): arred(), destino, estados, REGIAO, retangulo(), saida, here, md (+4 more)
 
 ### Community 370 - "lanes"
 Cohesion: 0.18
@@ -1517,17 +1527,17 @@ Nodes (11): interval_ms, priority, throttle_when_idle, interval_ms, priority, la
 Cohesion: 0.18
 Nodes (11): power_management, ecu_silence_timeout_s, gps_idle_speed_kmh, idle_confirm_timeout_s, idle_poll_multiplier, idle_timeout_s, ignition_wait_s, initial_connect_attempts (+3 more)
 
-### Community 376 - "gerar_kicad.py"
-Cohesion: 0.06
-Nodes (32): build_board(), cli(), erc_drc(), exportar(), exportar_3d(), fnt(), g(), build_board() (+24 more)
+### Community 376 - "gerar_kicad_ilhada.py"
+Cohesion: 0.09
+Nodes (16): erc_drc(), build_board(), texto(), camada_fio(), excecoes(), exportar(), faixa(), furos_dos_pinos() (+8 more)
 
 ### Community 378 - "mapas.js"
 Cohesion: 0.42
 Nodes (7): areaEscolhida(), consultar(), escolher(), mostrarTamanho(), nivel(), nome(), opcao()
 
-### Community 380 - "gerar-ufs.mjs"
+### Community 380 - ".run"
 Cohesion: 0.29
-Nodes (6): arred(), destino, estados, REGIAO, retangulo(), saida
+Nodes (3): FaultScan, Outcome, ScanException
 
 ### Community 381 - "reference_consumption"
 Cohesion: 0.29
@@ -1553,6 +1563,10 @@ Nodes (6): dashboard, rpm_max, rpm_redline, speed_max, voltage_max, voltage_min
 Cohesion: 0.33
 Nodes (6): shift_indicator, gear_kmh_per_1000rpm, gear_match_tolerance, max_tps_for_hint_pct, upshift_rpm_hint, upshift_speeds_kmh
 
+### Community 387 - "devices/resumo.js"
+Cohesion: 0.29
+Nodes (9): brl(), buildResumo(), DAY, FUEL, FUEL_TYPE, hours(), num(), SHORT (+1 more)
+
 ### Community 388 - "gasoline_a"
 Cohesion: 0.40
 Nodes (5): gasoline_a, afr, density_g_per_l, lhv_mj_per_kg, name
@@ -1574,8 +1588,8 @@ Cohesion: 0.50
 Nodes (4): pids, diagnostics, high_frequency, medium_frequency
 
 ### Community 394 - "app-direcao.js"
-Cohesion: 0.31
-Nodes (5): applyDriveLock(), DRIVE_FREE_TABS, driveLockEnabled(), driveSpeedKmh(), updateDriveState()
+Cohesion: 0.29
+Nodes (7): applyDriveLock(), DRIVE_FREE_TABS, driveLockEnabled(), driveSpeedKmh(), renderVoiceMore(), saveVoiceOptions(), updateDriveState()
 
 ### Community 395 - "pids"
 Cohesion: 0.50
@@ -1585,9 +1599,13 @@ Nodes (4): pids, diagnostics, high_frequency, medium_frequency
 Cohesion: 0.31
 Nodes (8): CaptureScript, Choices, Group, Pattern, Phase, ScriptException, Step, Zone
 
-### Community 403 - "app-velocidade.js"
-Cohesion: 0.83
-Nodes (3): renderVelocidadeCard(), velocidadeOnState(), velSituacao()
+### Community 403 - "FormulaEvaluator"
+Cohesion: 0.33
+Nodes (7): FormulaEvaluator, Function, Tok, End, Id, Num, Op
+
+### Community 404 - "data-export.js"
+Cohesion: 0.28
+Nodes (7): ABOUT, array(), batches(), EXPORT_FORMAT, EXPORT_VERSION, exportUserData(), perDevice()
 
 ### Community 409 - "Compass.kt"
 Cohesion: 0.18
@@ -1605,9 +1623,17 @@ Nodes (25): arquivo(), BADGE, CARROS, cartao(), lerJson(), lerTexto(), LETRA, lo
 Cohesion: 0.50
 Nodes (4): on, pull_request, push, branches
 
-### Community 423 - "app-senha.js"
-Cohesion: 0.53
-Nodes (4): renderSenhaCard(), senhaOnState(), senhaSituacao(), senhaTextoComMarca()
+### Community 421 - "periodo.js"
+Cohesion: 0.57
+Nodes (6): aplicar(), definir(), guardar(), radios(), tem(), valor()
+
+### Community 423 - "cyl"
+Cohesion: 0.38
+Nodes (6): ball(), box(), cyl(), encaixe(), r3(), tube()
+
+### Community 428 - "multi-escolha.js"
+Cohesion: 0.80
+Nodes (4): atualizar(), caixas(), marcar(), rotuloDe()
 
 ### Community 435 - "023_health_trips.sql"
 Cohesion: 0.67
@@ -1617,9 +1643,13 @@ Nodes (3): health_resets, health_trips, health_trips_device_check_at_idx
 Cohesion: 0.83
 Nodes (3): css(), draw(), fmt()
 
-### Community 443 - ".text"
-Cohesion: 0.16
-Nodes (6): HistoryContext, Turn, TripDigest, Digest, Segment, TripAndHistoryPromptTest
+### Community 443 - "TripDigest"
+Cohesion: 0.40
+Nodes (3): TripDigest, Digest, Segment
+
+### Community 445 - "CommandQueue.kt"
+Cohesion: 0.15
+Nodes (9): CommandResult, Dtcs, Failure, NoData, Values, dtcFromBytes(), interpret(), EcuFreezeFrameTest (+1 more)
 
 ### Community 452 - "devices/driving.js"
 Cohesion: 0.27
@@ -1630,24 +1660,24 @@ Cohesion: 0.87
 Nodes (3): CanListenSettings, CanMultiplex, CanSignalDefinition
 
 ## Knowledge Gaps
-- **296 isolated node(s):** `Automatica`, `Erro`, `Fixa`, `End`, `NoData` (+291 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2180 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **154 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **296 isolated node(s):** `Automatica`, `Erro`, `Fixa`, `NotPaired`, `Base` (+291 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2212 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **158 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Passive CAN listening guide` connect `Vehicle profile creation guide` to `CONTRIBUTING.md`, `README.md (2)`, `can_capture.py`, `Documentação geral`, `roteiro_app.py`, `roteiro.py`?**
-  _High betweenness centrality (0.191) - this node is a cross-community bridge._
+- **Why does `Passive CAN listening guide` connect `Vehicle profile creation guide` to `CONTRIBUTING.md`, `Roteiro CAN em Python`, `README.md (2)`, `can_capture.py`, `roteiro_app.py`, `Documentação geral`?**
+  _High betweenness centrality (0.215) - this node is a cross-community bridge._
 - **What connects `Automatica`, `Erro`, `Fixa` to the rest of the system?**
   _296 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Configurações do app` be split into smaller, more focused modules?**
-  _Cohesion score 0.07001493651979089 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0729955348476024 - nodes in this community are weakly interconnected._
 - **Why does `Universal-OBD-Dashboard README` connect `Documentação geral` to `CONTRIBUTING.md`, `Vehicle profile creation guide`, `RELEASE_MANAGEMENT.md`, `harness.html`, `Servidor e backup do banco`?**
-  _High betweenness centrality (0.187) - this node is a cross-community bridge._
+  _High betweenness centrality (0.210) - this node is a cross-community bridge._
 - **Should `TpmsConfig` be split into smaller, more focused modules?**
-  _Cohesion score 0.05198358413132695 - nodes in this community are weakly interconnected._
-- **Why does `ObdForegroundService` connect `ObdForegroundService` to `Configurações do app`, `assertequals`, `ObdForegroundService.kt`, `LocationSource.kt`, `PhoneCompassSensor`, `json`, `.get`, `DiagnosticRecorder`, `BleSerialManager`, `DiagnosticFiles`, `AppBridge.kt`, `BleUartPickerTest.kt`, `BluetoothSerialManager`, `BackupTest.kt`, `TelemetryEngine`, `CommandQueue`, `PhoneMotionSensor.kt`, `CanListenLink`, `TelemetryScreen.kt`, `TpmsScanner`, `CaptureBridge.kt`, `MainActivity.kt`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+  _Cohesion score 0.0629399585921325 - nodes in this community are weakly interconnected._
+- **Why does `MainActivity` connect `MainActivity.kt` to `DiagnosticsBridge`, `ObdForegroundService`, `FuelBridge`, `RemoteClient`, `AppBridge.kt`, `CompanionLink.kt`, `DtcKind`, `CaptureBridge.kt`, `Leg`, `AutoDisconnectReceiver.kt`, `.restore`, `CanListenLink`, `json`, `ObdForegroundService.kt`, `AiBridge`, `AmbientLight`, `.get`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `TripDao` be split into smaller, more focused modules?**
-  _Cohesion score 0.08067375886524823 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1036036036036036 - nodes in this community are weakly interconnected._

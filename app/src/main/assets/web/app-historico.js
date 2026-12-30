@@ -10,6 +10,77 @@ const REASONS = {
 const dt = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 let historySeq = 0;
+/** Viagens da lista, por id (para o menu ⋯ de cada uma). */
+let historyTrips = {};
+
+/** Formatos de exportação de uma viagem (menu ⋯): extensão e para que serve. */
+const TRIP_EXPORTS = [
+  ['csv', 'Planilha com toda a telemetria'],
+  ['gpx', 'Percurso para mapas e Strava'],
+  ['vbo', 'Racelogic e Circuit Tools'],
+  ['kml', 'Google Earth'],
+];
+
+/**
+ * Uma viagem recolhida: no resumo a data, os km, os minutos e os litros, com Resumo e ⋯ à vista;
+ * abrindo, os máximos e o motivo do fim. Montada com createElement (nada de HTML por texto).
+ */
+function tripItem(t) {
+  const mins = t.endTime ? Math.round((t.endTime - t.startTime) / 60000) : null;
+  const el = document.createElement('details');
+  el.className = 'item trip';
+  const sum = document.createElement('summary');
+  const main = document.createElement('span');
+  main.className = 'trip-main';
+  const b = document.createElement('b');
+  b.textContent = dt(t.startTime);
+  const sub = document.createElement('span');
+  sub.className = 'trip-sub';
+  sub.textContent = `${fmt(t.distanceKm, 1)} km · ${mins != null ? `${mins} min` : 'em andamento'} · ${fmt(t.fuelUsedL, 2)} L`;
+  main.append(b, sub);
+  const acts = document.createElement('span');
+  acts.className = 'trip-acts';
+  const res = document.createElement('button');
+  res.type = 'button';
+  res.className = 'btn btn-small';
+  res.dataset.summary = t.id;
+  res.textContent = 'Resumo';
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'btn btn-small btn-kebab';
+  more.dataset.tripMore = t.id;
+  more.textContent = '⋯';
+  more.setAttribute('aria-label', `Mais ações da viagem de ${dt(t.startTime)}`);
+  more.setAttribute('aria-haspopup', 'dialog');
+  acts.append(res, more);
+  sum.append(main, acts);
+  const kv = document.createElement('div');
+  kv.className = 'kv';
+  [`Vmáx ${fmt(t.maxSpeedKmh)} km/h`, `RPM máx ${fmt(t.maxRpm)}`, `Temp máx ${fmt(t.maxCoolantC)} °C`,
+    `Tensão mín ${fmt(t.minVoltage, 1)} V`, REASONS[t.endReason] || t.endReason || '']
+    .filter(Boolean).forEach((x) => { const sp = document.createElement('span'); sp.textContent = x; kv.appendChild(sp); });
+  el.append(sum, kv);
+  return el;
+}
+
+/** Menu ⋯ de uma viagem: exportar em cada formato, analisar com IA e apagar (separado, em vermelho). */
+function tripMenu(t) {
+  actionMenu(`Viagem de ${dt(t.startTime)}`, [
+    ...TRIP_EXPORTS.map(([f, hint]) => ({ label: `Exportar (.${f})`, hint, action: () => exportTripAs(t.id, f) })),
+    aiReady() && t.distanceKm >= 0.5 && { label: 'Analisar com IA', action: () => analyzeTrip(t) },
+    { label: 'Apagar', hint: 'Com a telemetria e as falhas registradas nela', danger: true, action: () => deleteTripAsk(t.id) },
+  ]);
+}
+async function exportTripAs(tripId, format) {
+  const res = await nativeAsync((id) => bridge.exportTrip(id, Number(tripId), format)).catch((err) => err.message);
+  if (res !== 'ok') alert(res);
+}
+async function deleteTripAsk(tripId) {
+  if (!confirm('Apagar esta viagem, com a telemetria e as falhas registradas nela?')) return;
+  const res = await nativeAsync((id) => bridge.deleteTrip(id, Number(tripId))).catch((err) => err.message);
+  if (res !== 'ok') alert(res);
+  loadHistory();
+}
 
 /* Totais guardados das viagens apagadas, por parte, cada uma com o seu Zerar (o mesmo desenho do selo) */
 const KEPT_PARTS = [
@@ -79,32 +150,13 @@ async function loadHistory() {
   const trips = parse(tripsJson, []);
   const box = $('trips');
   box.innerHTML = html`${trips.length ? '' : emptyState('route', 'Nenhuma viagem ainda', 'Cada captura vira uma viagem aqui, com distância, consumo e percurso. Toque em Iniciar ou ligue o carro com o gatilho do Bluetooth.')}`;
-  trips.forEach((t) => {
-    const mins = t.endTime ? Math.round((t.endTime - t.startTime) / 60000) : null;
-    const el = document.createElement('div');
-    el.className = 'item';
-    el.innerHTML = html`<b>${dt(t.startTime)}</b> · ${fmt(t.distanceKm, 1)} km${mins != null ? ` · ${mins} min` : ' · em andamento'}
-      <div class="kv"><span>Vmáx ${fmt(t.maxSpeedKmh)} km/h</span><span>RPM máx ${fmt(t.maxRpm)}</span>
-      <span>Temp máx ${fmt(t.maxCoolantC)} °C</span><span>Tensão mín ${fmt(t.minVoltage, 1)} V</span>
-      <span>${fmt(t.fuelUsedL, 2)} L</span><span>${REASONS[t.endReason] || t.endReason || ''}</span></div>
-      <div class="actions"><button class="btn btn-small" data-summary="${t.id}">Resumo</button>
-      <button class="btn btn-small" data-export="csv" data-trip="${t.id}">Exportar (.csv)</button>
-      <button class="btn btn-small" data-export="gpx" data-trip="${t.id}">Exportar (.gpx)</button>
-      <button class="btn btn-small" data-export="vbo" data-trip="${t.id}">Exportar (.vbo)</button>
-      <button class="btn btn-small" data-export="kml" data-trip="${t.id}">Exportar (.kml)</button>
-      <button class="btn btn-small btn-danger-outline" data-delete-trip="${t.id}">Apagar</button></div>`;
-    if (aiReady() && t.distanceKm >= 0.5) {
-      const b = document.createElement('button');
-      b.className = 'btn btn-small';
-      b.textContent = 'Analisar com IA';
-      b.addEventListener('click', () => analyzeTrip(t));
-      el.querySelector('.actions').prepend(b);
-    }
-    box.appendChild(el);
-  });
+  historyTrips = Object.fromEntries(trips.map((t) => [String(t.id), t]));
+  trips.forEach((t) => box.appendChild(tripItem(t)));
 
   const dtcs = parse(dtcsJson, []);
   const dbox = $('dtc-history');
+  $('dtc-history-n').hidden = !dtcs.length;
+  $('dtc-history-n').textContent = String(dtcs.length);
   dbox.innerHTML = html`${dtcs.length ? '' : emptyState('check', 'Nenhuma falha registrada', 'Os códigos que a central informar durante as capturas ficam guardados aqui, com data e hora.')}`;
   dtcs.forEach((d) => {
     const el = document.createElement('div');

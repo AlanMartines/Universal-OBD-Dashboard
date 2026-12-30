@@ -17,7 +17,7 @@
 @font-face { font-family: "Orbitron"; font-weight: 400 900; font-display: swap; src: url("fonts/Orbitron.ttf") format("truetype"); }
 
 /* ---------- Tokens ---------- */
-.cluster[data-scheme="night"] {
+.cluster[data-scheme="night"], .cl-visual[data-scheme="night"] {
   --c-bg: #000000; --c-line: #1c2127; --c-text: #f2f5f8; --c-muted: #7a8693;
   --c-accent: #6fd3ff; --c-seg-off: #14181d; --c-ok: #33d17a; --c-warn: #ffb21e; --c-bad: #ff3b3b; --c-heat: #ffaa00; --c-fan: #33cc33; --c-cool: #6fd3ff;
   --c-ring: #1d2126; --c-fill-a: #f4f6f8; --c-fill-b: #737b85; --c-glow: rgba(88, 214, 255, .55);
@@ -25,7 +25,7 @@
 /* À noite, mostradores mais escuros (Ajustes → Painel e alertas → Aparência): só o brilho, as cores ficam as mesmas. A faixa
    de alerta fica fora, no brilho normal, para não perder o destaque. */
 .cluster.night-dim > :not(.cl-alert) { filter: brightness(var(--night-dim, 1)); }
-.cluster[data-scheme="day"] {
+.cluster[data-scheme="day"], .cl-visual[data-scheme="day"] {
   --c-bg: #f3f5f7; --c-line: #d2d8df; --c-text: #090c0f; --c-muted: #56616d;
   --c-accent: #0072ad; --c-seg-off: #dce1e7; --c-ok: #11854a; --c-warn: #a96400; --c-bad: #cf1515; --c-heat: #b36a00; --c-fan: #1a8a2e; --c-cool: #0072ad;
   --c-ring: #d3d8de; --c-fill-a: #20252b; --c-fill-b: #6c737c; --c-glow: transparent;
@@ -106,7 +106,55 @@
 .cl-chip { border: 1px solid var(--c-line); }
 .cl-chip[aria-pressed="true"] { color: var(--c-accent); border-color: var(--c-accent); }
 .cl-tab:focus-visible, .cl-chip:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
-@container dash (max-width: 560px) { .cl-rec, #dash-autopage { display: none; } }
+/* Área de toque de 44 px sem mudar o desenho: o ::after cresce para cima e para baixo (e para os lados no "Visual") */
+.cl-tab, .cl-chip { position: relative; }
+.cl-tab::after, .cl-chip::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.cl-visual-btn { display: inline-flex; align-items: center; gap: .4em; flex: none; }
+.cl-visual-btn::after { left: -6px; right: -6px; }
+.cl-visual-btn svg { width: 1.3em; height: 1.3em; flex: none; }
+@container dash (max-width: 560px) { .cl-rec { display: none; } }
+@container dash (max-width: 420px) { .cl-visual-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* Folha "Visual" (dash.js): tema em miniatura, luz, cor da Cápsula, telas auto e foco. Fica fora do .cluster
+   (no <body>), com as cores do esquema do painel copiadas em data-scheme. Alvos de 44 px. */
+.cl-visual {
+  --f-num: "Chakra Petch", "Barlow Semi Condensed", sans-serif;
+  --f-label: "Barlow Semi Condensed", "Roboto Condensed", sans-serif;
+  box-sizing: border-box; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; margin: auto auto 0; overflow-y: auto;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); border: 1px solid var(--c-line); border-bottom: 0;
+  border-radius: 16px 16px 0 0; background: var(--c-bg); color: var(--c-text); font-family: var(--f-label); font-size: 15px;
+  overscroll-behavior: contain;
+}
+.cl-visual::backdrop { background: rgba(0, 0, 0, .55); }
+.cl-visual[open] { animation: clv-in 220ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes clv-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .cl-visual[open] { animation: none; } }
+.cl-visual *, .cl-visual *::before, .cl-visual *::after { box-sizing: border-box; }
+.cl-visual [hidden] { display: none !important; }
+.clv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.clv-head h3 { margin: 0; font-family: "Orbitron", var(--f-label); font-size: 1rem; font-weight: 600; letter-spacing: .04em; color: var(--c-text); }
+.clv-sec { margin: 10px 0 0; }
+.clv-h { margin: 0 0 6px; font-family: "Orbitron", var(--f-label); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+.cl-visual button {
+  font: inherit; color: var(--c-text); background: none; border: 1px solid var(--c-line); border-radius: 10px; cursor: pointer;
+  min-height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.cl-visual button:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.cl-visual button[aria-pressed="true"] { border-color: var(--c-accent); color: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent); }
+.clv-close { min-width: 44px; border-color: transparent !important; font-size: 1.1rem; }
+.clv-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 480px) { .clv-looks { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.clv-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; min-width: 0; }
+.clv-look span { font-size: .8rem; letter-spacing: .04em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clv-thumb { width: 100%; max-width: 72px; height: auto; aspect-ratio: 64 / 40; color: var(--c-muted); }
+.clv-look[aria-pressed="true"] .clv-thumb { color: var(--c-accent); }
+.clv-seg { display: flex; gap: 6px; }
+.clv-opt { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-weight: 600; letter-spacing: .04em; }
+.clv-rows { display: flex; flex-direction: column; gap: 8px; }
+.clv-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; padding: 8px 12px; text-align: left; font-weight: 600; }
+.clv-row small { font-weight: 400; font-size: .8rem; color: var(--c-muted); }
+.clv-auto::before { content: "Desligado"; order: 2; font-size: .75rem; font-weight: 600; color: var(--c-muted); }
+.clv-auto[aria-pressed="true"]::before { content: "Ligado"; color: var(--c-accent); }
 /* Viagem e tempo dentro do tema (Minimal e Pista) */
 .in-trip { font-size: clamp(10px, 2.8cqmin, 18px); color: var(--c-muted); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
 .in-trip b { color: var(--c-text); font-family: var(--f-num); margin-left: .3em; }

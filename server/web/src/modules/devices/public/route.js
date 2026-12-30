@@ -10,8 +10,12 @@ if (card) {
   const mapVersion = /^\d+$/.test(card.dataset.mapVersion || '') ? `?v=${card.dataset.mapVersion}` : '';
   // Página da viagem: o cartão já vem preso numa viagem (sem período, sem escolha de viagem e sem ao vivo).
   const fixedTrip = /^\d{1,15}$/.test(card.dataset.trip || '') ? card.dataset.trip : null;
-  const range = document.getElementById('route-range');
-  const tripSelect = document.getElementById('route-trip');
+  // Um select só, "Período ou viagem" (sem select de viagem escondido que zerava ao trocar o período): as opções do
+  // grupo Período são minutos; as do grupo Viagens são "v" + id. Na página da viagem ele não existe.
+  const pick = document.getElementById('route-pick');
+  const tripGroup = document.getElementById('route-pick-trips');
+  const PERIODS = ['60', '1440', '10080'];
+  const pickedTrip = () => (pick && pick.value.startsWith('v') ? pick.value.slice(1) : '');
   const summary = document.getElementById('route-summary');
   const notice = document.getElementById('route-notice');
   const box = document.getElementById('route-map');
@@ -37,6 +41,12 @@ if (card) {
   const EMPTY = { type: 'FeatureCollection', features: [] };
   let map = null;
   let minutes = 1440;
+  // O período acompanha o do Histórico (?periodo=, barra {{> periodo}}) quando é um dos três do Percurso
+  try {
+    const p = new URLSearchParams(window.location.search).get('periodo');
+    if (PERIODS.includes(p)) minutes = Number(p);
+  } catch { /* endereço sem suporte: 24 h */ }
+  if (pick) pick.value = String(minutes);
   let shownOnce = false;
   let lastBounds = null;
   let pendingTrip = null;
@@ -64,13 +74,13 @@ if (card) {
   let snapped = null;
   let snappedUntil = 0;
   let resnapTimer = null;
+  const hasTrip = (id) => Boolean(tripGroup) && [...tripGroup.children].some((o) => o.value === `v${id}`);
   // A lista de viagens com GPS chega com o primeiro carregamento; a escolha espera por ela.
   function selectPendingTrip() {
     if (!pendingTrip || !started) return;
-    const option = [...tripSelect.options].find((o) => o.value === pendingTrip);
-    if (!option) return;
+    if (!hasTrip(pendingTrip)) return;
+    pick.value = `v${pendingTrip}`;
     pendingTrip = null;
-    tripSelect.value = option.value;
     load();
   }
 
@@ -240,7 +250,7 @@ if (card) {
   async function load(keepView = false) {
     if (!shownOnce && loading) loading.hidden = false;
     const query = new URLSearchParams({ minutes: String(minutes), ruas: snapOn ? '1' : '0' });
-    const trip = fixedTrip || tripSelect.value;
+    const trip = fixedTrip || pickedTrip();
     if (trip) query.set('viagem', trip);
     let data;
     try {
@@ -256,24 +266,31 @@ if (card) {
     // Eventos de direção da viagem (só na página da viagem, que tem a legenda deles)
     eventsData = eventFeatures(fixedTrip && eventsLegend ? data.events : []);
     if (eventsLegend) eventsLegend.hidden = !eventsData.features.length;
-    if (!fixedTrip) {
-      const selected = tripSelect.value;
-      tripSelect.replaceChildren(new Option('Todas as viagens do período', ''));
-      data.trips.forEach((t) => {
+    if (!fixedTrip && pick && tripGroup) {
+      // Viagem escolhida que saiu do período continua na lista (a escolha não some sozinha)
+      const selected = pick.value;
+      const options = data.trips.map((t) => {
         const start = new Date(t.start).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-        tripSelect.add(new Option(`Viagem ${t.id} · ${start}`, String(t.id)));
+        return new Option(`Viagem ${t.id} · ${start}`, `v${t.id}`);
       });
-      tripSelect.value = selected;
+      if (selected.startsWith('v') && !options.some((o) => o.value === selected)) {
+        const keep = [...tripGroup.children].find((o) => o.value === selected);
+        if (keep) options.unshift(new Option(keep.textContent, selected));
+      }
+      tripGroup.replaceChildren(...options);
+      tripGroup.hidden = !options.length;
+      pick.value = selected;
+      if (pick.value !== selected) pick.value = String(minutes);
     }
     if (pendingTrip) {
-      if ([...tripSelect.options].some((o) => o.value === pendingTrip)) {
+      if (hasTrip(pendingTrip)) {
         selectPendingTrip();
         return;
       }
       if (minutes < 10080) {
         // A viagem é mais antiga que o período: amplia para 7 dias e procura de novo.
         minutes = 10080;
-        range.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.minutes === '10080'));
+        if (pick) pick.value = '10080';
         load();
         return;
       }
@@ -487,7 +504,7 @@ if (card) {
 
   /* ---------------------------------------------------------------- Ao vivo */
   /** Ao vivo só no período até agora; uma viagem escolhida é histórico. */
-  const isLive = () => !fixedTrip && !tripSelect.value;
+  const isLive = () => !fixedTrip && !pickedTrip();
 
   function carElement() {
     const el = document.createElement('div');
@@ -634,15 +651,25 @@ if (card) {
     liveTick();
   });
 
-  range.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-minutes]');
-    if (!button) return;
-    range.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === button));
-    minutes = Number(button.dataset.minutes);
-    tripSelect.value = '';
-    load();
-  });
-  tripSelect.addEventListener('change', () => load());
+  if (pick) {
+    pick.addEventListener('change', () => {
+      if (PERIODS.includes(pick.value)) {
+        minutes = Number(pick.value);
+        // O mesmo período no Histórico e no endereço (a barra do Histórico tem as três opções)
+        const chartRange = document.getElementById('chart-range');
+        if (chartRange && window.periodo) window.periodo.definir(chartRange, pick.value);
+      }
+      load();
+    });
+    // Período trocado no Histórico: o Percurso acompanha, se estiver num período (uma viagem escolhida fica)
+    document.addEventListener('periodo', (event) => {
+      const v = String(event.detail?.valor ?? '');
+      if (event.target?.id !== 'chart-range' || !PERIODS.includes(v) || pickedTrip() || Number(v) === minutes) return;
+      minutes = Number(v);
+      pick.value = v;
+      if (started) load();
+    });
+  }
   if (colorSelect) {
     colorSelect.value = colorMode;
     drawLegend();

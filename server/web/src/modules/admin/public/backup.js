@@ -23,6 +23,25 @@
   var s3 = document.getElementById('backup-s3');
   if (tipo && s3) tipo.addEventListener('change', function () { s3.hidden = tipo.value !== 's3'; });
 
+  // ---------- Configuração em seções recolhidas: campo inválido abre a seção dele ----------
+  var config = document.getElementById('backup-config');
+  if (config && window.bootstrap) {
+    config.addEventListener('invalid', function (e) {
+      var secao = e.target.closest && e.target.closest('.accordion-collapse');
+      if (secao && !secao.classList.contains('show')) window.bootstrap.Collapse.getOrCreateInstance(secao, { toggle: false }).show();
+    }, true);
+  }
+
+  // ---------- Restaurar: da lista ou enviando um arquivo (um formulário por vez) ----------
+  var origem = document.getElementById('restaurar-origem');
+  function mostrarOrigem(valor) {
+    document.querySelectorAll('[data-origem]').forEach(function (el) { el.hidden = el.getAttribute('data-origem') !== valor; });
+  }
+  if (origem) {
+    origem.addEventListener('periodo', function (e) { mostrarOrigem(e.detail.valor); });
+    if (window.periodo) mostrarOrigem(window.periodo.valor(origem));
+  }
+
   // ---------- Lista do cofre ----------
   var carregar = document.getElementById('backup-carregar-cofre');
   var remotos = document.getElementById('backup-remotos');

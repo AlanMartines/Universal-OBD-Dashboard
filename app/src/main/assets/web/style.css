@@ -33,7 +33,6 @@
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, .45);
   --glass: rgba(20, 27, 35, .72);
   --toast-bg: rgba(20, 27, 35, .94);
-  --focus: 0 0 0 3px rgba(61, 220, 132, .35);
   --btn-ring: inset 0 0 0 1px rgba(255, 255, 255, .06);
   /* Profundidade no escuro: o cartão ganha um filete de luz em cima em vez de sombra preta (que não aparece) */
   --card-hi: inset 0 1px 0 rgba(255, 255, 255, .045);
@@ -83,7 +82,6 @@
   --shadow-lg: 0 10px 30px rgba(15, 23, 32, .18);
   --glass: rgba(255, 255, 255, .78);
   --toast-bg: rgba(255, 255, 255, .95);
-  --focus: 0 0 0 3px rgba(15, 122, 64, .3);
   --btn-ring: inset 0 0 0 1px rgba(15, 23, 32, .14);
   --card-hi: inset 0 0 0 0 transparent;
 }
@@ -153,7 +151,7 @@ h2 { font-family: var(--f-label); font-size: 0.82rem; margin: 18px 0 8px; color:
   transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur);
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
-.btn:focus-visible, .tab:focus-visible { outline: none; box-shadow: var(--focus); }
+/* Foco: a regra global (C0, perto do fim) desenha o contorno em todos os controles */
 @media (hover: hover) { .btn:hover:not(:disabled) { filter: brightness(1.08); } }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary, .btn-danger { box-shadow: none; }
@@ -193,7 +191,6 @@ h2 { font-family: var(--f-label); font-size: 0.82rem; margin: 18px 0 8px; color:
 .tab svg, .nav-more svg { width: 26px; height: 26px; padding: 2px 6px; box-sizing: content-box; border-radius: 999px; transition: background-color var(--dur) var(--ease); }
 .tab.active, .nav-more.active { color: var(--accent); }
 .tab.active svg, .nav-more.active svg { background: var(--accent-soft); }
-.nav-more:focus-visible { outline: none; box-shadow: var(--focus); }
 .more-menu {
   position: absolute; right: 8px; bottom: calc(100% + 8px); min-width: 210px; padding: 6px;
   display: flex; flex-direction: column; gap: 2px; background: var(--card); border: 1px solid var(--line);
@@ -231,7 +228,7 @@ h2 { font-family: var(--f-label); font-size: 0.82rem; margin: 18px 0 8px; color:
   cursor: pointer; touch-action: manipulation;
 }
 .settings-item:first-child { border-top: 0; }
-.settings-item:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 8px; }
+.settings-item:focus-visible { border-radius: 8px; outline-offset: -2px; }
 .settings-item:active { background: var(--card-2); }
 .settings-item .si-icon { width: 26px; height: 26px; flex: none; color: var(--accent); }
 .settings-item .si-go { width: 18px; height: 18px; flex: none; color: var(--muted); }
@@ -246,12 +243,6 @@ h2 { font-family: var(--f-label); font-size: 0.82rem; margin: 18px 0 8px; color:
   cursor: pointer; touch-action: manipulation;
 }
 .sub-back svg { width: 20px; height: 20px; }
-.sub-back:focus-visible { outline: none; box-shadow: var(--focus); }
-.chip {
-  min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2);
-  color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; touch-action: manipulation;
-}
-.chip:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* Ação que apaga: só o contorno vermelho, sem chamar mais atenção que a ação principal */
 .btn-danger-outline { background: transparent; color: var(--red); box-shadow: inset 0 0 0 1px var(--red-line); }
@@ -413,6 +404,21 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .hl-zero { cursor: pointer; font: inherit; font-size: 0.75rem; line-height: inherit; }
 .health-sub ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.85rem; color: var(--muted); }
 .health-sub li.flag { color: var(--text); }
+/* Saúde do carro: cada parte recolhida (nome e selo à vista); Atenção e Verificar abrem sozinhas */
+details.health-sub { padding: 0 10px; }
+details.health-sub > summary { min-height: var(--touch); list-style: none; cursor: pointer; touch-action: manipulation; }
+details.health-sub > summary::-webkit-details-marker { display: none; }
+details.health-sub > summary > b { display: flex; align-items: center; gap: 8px; }
+details.health-sub > summary > b::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform var(--dur) var(--ease);
+}
+details.health-sub[open] > summary > b::before { transform: rotate(45deg); }
+details.health-sub[open] { padding-bottom: 10px; }
+details.health-sub[data-level="WATCH"] { border-color: var(--yellow); }
+details.health-sub[data-level="ALERT"] { border-color: var(--red); }
+details.health-sub > .hl-zero { margin-top: 8px; }
+#hl-card .esp-head .btn-kebab { margin-left: 2px; }
 /* Cartõezinhos no fim de uma coluna: no celular em pé a coluna seguinte vem logo abaixo e precisa do mesmo respiro dos cards. */
 .col > .tiles:last-child { margin-bottom: 12px; }
 
@@ -444,17 +450,6 @@ a:not(.btn) { color: var(--accent); text-underline-offset: 2px; }
 .btn-small { min-height: 34px; padding: 6px 12px; font-size: 0.8rem; }
 .form label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--text); }
 .form label.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
-.trigger-list { display: flex; flex-direction: column; margin: 6px 0 10px; }
-.trigger-list:empty::before { color: var(--muted); font-size: 0.8rem; }
-.trigger-list:empty::before { content: "Nenhum outro dispositivo pareado."; }
-.trigger-list label.check { margin-bottom: 6px; }
-/* Vários itens: no Android vira a lista de escolha do sistema; no navegador, uma lista curta com rolagem */
-select.mt-multi { min-height: var(--touch); padding: 6px 8px; }
-select.mt-multi option { padding: 6px 4px; }
-select.mt-multi option:disabled { color: var(--muted); }
-.mt-sel-resumo:empty { display: none; }
-.mt-sel-resumo { margin: -4px 0 10px; }
-.trigger-list .mac { color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }
 .companion-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
 .companion-list:empty::before { content: "Escolha antes o adaptador, a escuta ou um gatilho em Bluetooth, acima."; color: var(--muted); font-size: 0.8rem; }
 .companion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -473,7 +468,7 @@ input[type=search], input[type=date], input[type=time], input[type=datetime-loca
   padding: 10px 12px; font-size: 0.95rem; width: 100%; font-family: inherit; min-height: var(--touch);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
 textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; }
 
@@ -573,8 +568,6 @@ input[readonly] { opacity: .7; }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-.fu-fill { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
-.fu-fill legend { padding: 0 4px; font-size: 14px; }
 .fu-sync { gap: 8px; margin: 4px 0 8px; flex-wrap: wrap; }
 
 /* ---------------------------------------------------------------- Roteiro de captura */
@@ -733,3 +726,251 @@ body.drive-locked .tab-page.active { display: none; }
 
 /* Pareamento dos pneus: o sensor de sinal bem mais forte vem destacado */
 #tpms-pair .companion-row.tpms-suggest { background: var(--accent-soft); border-radius: 8px; padding: 4px 6px; }
+
+/* ================================================================================================
+   Componentes comuns (C0 a C5). Mesmos nomes no painel web; os helpers em JS ficam em app-ui.js.
+   ================================================================================================ */
+
+/* C0. Foco: um contorno só, na cor de destaque (3:1 ou mais nos dois temas), em qualquer controle */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 1px; }
+.tab:focus-visible, .nav-more:focus-visible { outline-offset: -2px; }
+
+/* C0. Botão pequeno: o desenho continua com 34 px, mas o toque vale 44 px (5 px a mais em cada lado) */
+.btn-small { position: relative; }
+.btn-small::after { content: ""; position: absolute; inset: -5px; }
+
+/* C0. Chip: botão redondo com estado (aria-pressed ou caixa/rádio marcado dentro); toque de 44 px */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.chips:empty { display: none; }
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 100%; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+  font: inherit; font-size: 0.82rem; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.chip::after { content: ""; position: absolute; inset: -4px -2px; }
+.chip > .chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip[aria-pressed="true"], .chip:has(> input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.chip:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip:disabled, .chip:has(> input:disabled) { opacity: .5; cursor: default; }
+/* Contador do chip (C5) e o ✕ do chip removível (C1) */
+.chip-n { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-weight: 600; opacity: .85; }
+.chip-del .chip-x { flex: none; font-size: 0.9rem; line-height: 1; color: var(--muted); }
+.chip-del:active { border-color: var(--red-line); }
+
+/* C1. Escolha múltipla: select nativo (lista de escolha do Android) e os escolhidos em chips com ✕ logo abaixo */
+select.mt-multi { min-height: var(--touch); padding: 6px 8px; }
+select.mt-multi option { padding: 6px 4px; }
+select.mt-multi option:disabled { color: var(--muted); }
+select.mt-multi + .chips, label:has(> select.mt-multi) + .chips { margin-top: -4px; }
+
+/* C2. Escolha única segmentada: rádios nativos num fieldset com legenda (setas do teclado e leitor de tela) */
+.seg { display: flex; gap: 6px; min-width: 0; margin: 0 0 10px; padding: 0; border: 0; }
+.seg.seg-wrap { flex-wrap: wrap; }
+.seg > legend { padding: 0; margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
+.seg > label, .form .seg > label { position: relative; display: block; flex: 1 1 0; min-width: 0; margin: 0; }
+.seg.seg-wrap > label { flex: 1 1 auto; }
+.seg > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg > label > span {
+  display: flex; align-items: center; justify-content: center; min-height: var(--touch); padding: 6px 10px;
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm); background: var(--card-2); color: var(--text);
+  font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-align: center;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.seg > label > input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.seg > label > input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg > label > input:disabled + span { opacity: .5; }
+
+/* C0/C4. Folha presa embaixo (<dialog> com showModal): uma só por vez; fecha pelo Voltar, pelo ✕ e tocando fora */
+.app-dialog.sheet {
+  width: 100%; max-width: 640px; margin: auto auto 0; padding: 6px 16px calc(16px + env(safe-area-inset-bottom));
+  border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  max-height: 50vh; max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+.app-dialog.sheet.sheet-tall { max-height: 90vh; max-height: 90dvh; }
+.app-dialog.sheet[open] { animation: sheet-in 240ms var(--ease) both; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .app-dialog.sheet[open] { animation: none; } }
+.sheet-grip { width: 40px; height: 4px; margin: 4px auto 8px; border-radius: 2px; background: var(--line); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.app-dialog .sheet-head h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-close { flex: none; min-width: var(--touch); padding: 0; font-size: 1.1rem; }
+.sheet-actions { display: flex; flex-direction: column; gap: 2px; }
+.sheet-action {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 12px;
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--text);
+  font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.sheet-action small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.sheet-action:active:not(:disabled) { background: var(--card-2); }
+@media (hover: hover) { .sheet-action:hover:not(:disabled) { background: var(--card-2); } }
+.sheet-action:disabled { opacity: .5; cursor: default; }
+.sheet-action.danger { color: var(--red); }
+.sheet-sep { height: 1px; margin: 6px 0; border: 0; background: var(--line); }
+
+/* C4. Botão "Mais ações" (⋯) */
+.btn-kebab { min-width: var(--touch); padding-left: 8px; padding-right: 8px; font-size: 1.15rem; line-height: 1; letter-spacing: 0; }
+
+/* C3. Seção recolhível: <details class="more"><summary>Rótulo <span class="more-state">estado</span></summary>…</details> */
+details.more { margin: 2px 0 10px; }
+details.more > summary {
+  display: flex; align-items: center; gap: 8px; min-height: var(--touch); cursor: pointer; list-style: none;
+  font-family: var(--f-label); font-size: 0.78rem; font-weight: 600; letter-spacing: .01em; color: var(--accent); touch-action: manipulation;
+}
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--dur) var(--ease);
+}
+details.more[open] > summary::before { transform: rotate(45deg); }
+details.more > summary .more-state {
+  flex: 1 1 auto; min-width: 0; margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--f-text); font-size: 0.8rem; font-weight: 400; letter-spacing: 0; color: var(--muted);
+}
+details.more.more-alert > summary .more-state { color: var(--yellow); }
+
+/* C5. Barra de período ou filtro: chips com contador; a escolha fica salva (localStorage, entra no backup) */
+.period-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+
+/* Histórico: cada viagem recolhida (data, km, min e L no resumo, com Resumo e ⋯ à vista); abrindo, os máximos */
+.list details.item.trip > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; touch-action: manipulation; }
+.list details.item.trip > summary::-webkit-details-marker { display: none; }
+.list details.item.trip > summary::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px 0 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform var(--dur) var(--ease);
+}
+.list details.item.trip[open] > summary::before { transform: rotate(45deg); }
+.trip-main { flex: 1 1 auto; min-width: 0; }
+.trip-acts { flex: none; display: flex; gap: 6px; }
+.history-actions .btn-kebab { min-width: var(--touch); }
+
+/* Resumo: Uso com um período só e a faixa de números (cinco blocos que se ajeitam na largura) */
+.rs-usage-card > .row-between { flex-wrap: wrap; margin-bottom: 8px; }
+.rs-usage-card .period-bar { margin: 0; }
+.rs-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
+
+/* Comparativo: os preços como leitura numa linha; editar fica em "Editar preços" (recolhido) */
+.rs-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; }
+.rs-price-line { margin: 0; font-size: 0.88rem; }
+.rs-price-line .num { font-weight: 600; }
+#rs-cmp-notes p { margin: 0 0 6px; }
+
+/* Abastecer: combustível em 2 × 2; calibração (gasolina | etanol) e pista do etanol no mesmo card */
+.fu-type.seg-wrap > label { flex: 1 1 calc(50% - 6px); }
+.fu-hint { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+#fu-cal-more { margin: 0; }
+#fu-cal-card .seg { margin-top: 4px; }
+.fu-import .btn { align-self: flex-start; }
+.trip-main > b, .trip-sub { display: block; }
+.trip-sub { color: var(--muted); }
+@media (max-width: 599px) { .rs-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Manutenção: hodômetro e filtro em cima; lista compacta por urgência (Feito e ⋯ à vista, detalhe recolhido) */
+.mt-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.mt-top .mt-odo { margin: 0; }
+.mt-top .mt-odo b { color: var(--text); font-size: 0.95rem; }
+.mt-top .period-bar { margin: 0; }
+.mt-head { display: flex; align-items: flex-start; gap: 8px; }
+.mt-main { flex: 1 1 auto; min-width: 0; }
+.mt-main .small { margin-top: 2px; }
+.mt-acts { flex: none; display: flex; gap: 6px; }
+.list .item details.mt-detail { margin: 4px 0 0; }
+details.more.mt-detail > summary { min-height: 36px; }
+.mt-rec { align-items: center; }
+.mt-rec .btn { margin-left: auto; }
+.mt-hist { margin-top: 4px; }
+.mt-hist-all { margin-top: 6px; }
+.mt-filter-empty { margin: 4px 0 12px; }
+/* Formulários da Manutenção na folha: sem a moldura do card */
+#app-sheet-body > .card.form { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+#app-sheet-body > .card.form > b:first-of-type { display: block; margin-bottom: 10px; font-size: 1rem; }
+.mt-next-result { margin: -2px 0 2px; }
+.mt-next-result .num { font-weight: 600; color: var(--text); }
+.mt-oil-set { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; margin: 8px 0 12px; min-width: 0; }
+.mt-oil-set > legend { padding: 0 4px; font-size: 0.85rem; color: var(--muted); }
+.mt-oil-set details.more { margin-bottom: 0; }
+@media (max-width: 420px) { .mt-acts .btn-primary { padding-left: 10px; padding-right: 10px; } }
+#mt-next-wrap > .label.sub { display: block; margin: 8px 0 6px; }
+
+/* Ajustes enxutos (propostas 7, 8, 9 e 24): ajuda longa em "Saiba mais", "Avançado" recolhido nos cartões */
+.help-split { margin: 0.8em 0; }
+.help-split > p { margin: 0; }
+details.more.more-help { margin: 0; }
+details.more.more-help > summary { min-height: 36px; font-size: 0.74rem; }
+details.more.more-help > p { margin: 2px 0 4px; }
+.card-foot.help-split { margin-top: auto; margin-bottom: 0; }
+.card.form details.more:not(.more-help) { margin-top: 8px; }
+#alarm-form > .row:last-of-type, #vehicle-new-form > .row:last-of-type { margin-top: 4px; }
+
+/* Só para leitor de tela (legenda de rádios cujo rótulo já está à vista) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* "Ir para…" (app-goto.js): lupa na barra do alto e a paleta num <dialog> */
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.topbar-search { min-width: var(--touch); min-height: var(--touch); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.topbar-search svg { width: 20px; height: 20px; }
+.app-dialog.goto { width: min(calc(100vw - 24px), 560px); max-height: 80vh; max-height: 80dvh; margin: 8vh auto auto; padding: 8px; display: flex; flex-direction: column; overflow: hidden; }
+.app-dialog.goto:not([open]) { display: none; }
+.goto-top { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; border-bottom: 1px solid var(--line); }
+.goto-top > svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.goto-input { flex: 1; min-width: 0; min-height: var(--touch); margin: 0 !important; border: 0 !important; background: none !important; font-size: 1rem; }
+.goto-input:focus-visible { outline: none; }
+.goto-lock { margin: 6px 6px 0; }
+.goto-list { list-style: none; margin: 0; padding: 4px 0 0; overflow-y: auto; overscroll-behavior: contain; }
+.goto-group { padding: 10px 10px 4px; font-family: var(--f-label); font-size: 0.68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.goto-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text); font-size: 0.95rem; }
+.goto-item svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+.goto-item small { margin-left: auto; padding-left: 8px; color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.goto-item.active { background: var(--accent-soft); }
+.goto-empty { padding: 16px 10px; color: var(--muted); }
+
+/* Diagnóstico: Detalhes | Sensores | Falhas como abas internas (os botões seguem .tab; app-core.js) */
+.diag-bar { display: flex; gap: 6px; margin: 0 auto 12px; max-width: 1280px; }
+.diag-bar .tab {
+  flex: 1 1 0; flex-direction: row; min-height: var(--touch); padding: 6px 10px; border: 1px solid var(--input-border);
+  background: var(--card-2); color: var(--text); font-size: 0.9rem;
+}
+.diag-bar .tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+body.drive-locked .diag-bar { margin-top: 12px; }
+/* Item do "Mais" que abre um grupo (Diagnóstico): mesmo desenho das abas do menu */
+.nav-group {
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: var(--touch);
+  padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted);
+  font-family: var(--f-text); font-size: 0.95rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; touch-action: manipulation;
+}
+.nav-group svg { width: 22px; height: 22px; flex: none; }
+.nav-group.active { color: var(--accent); background: var(--accent-soft); }
+
+/* Avisos (#notices) numa faixa de 1 linha; tocar abre a lista (app-painel.js) */
+.notices-strip {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--touch); margin: 0 0 8px; padding: 6px 12px;
+  border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: var(--radius-sm); background: var(--yellow-soft);
+  color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.notices-strip[data-level="bad"] { border-left-color: var(--red); background: var(--red-soft); }
+.notices-n { flex: none; font-family: var(--f-label); font-size: 0.75rem; font-weight: 600; letter-spacing: .02em; }
+.notices-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.notices-go { flex: none; font-size: 1.2rem; line-height: 1; color: var(--muted); transition: transform var(--dur) var(--ease); }
+.notices-strip[aria-expanded="true"] .notices-go { transform: rotate(90deg); }
+
+/* Alertas de Detalhes: só o mais grave e "+N" para os outros */
+.alerts .alert-row { display: flex; align-items: stretch; gap: 8px; }
+.alerts .alert-row > .alert { flex: 1; min-width: 0; }
+.alert-more { flex: none; align-self: flex-start; min-width: var(--touch); min-height: var(--touch); margin-bottom: 8px; }
+.alerts .alert-rest[hidden] { display: none; }
+
+/* Sensores: filtro por fonte e "Só com leitura" (C5) */
+.sens-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.sens-filters .period-bar { margin: 0; }
+.sensor-grid .sensor[hidden] { display: none; }
+#sens-state > .card { margin-top: 8px; }
+
+/* Falhas: lista única com as seções Agora e Registradas */
+.fault-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Console: Escuta | Histórico */
+.console-view { margin: 0; padding: 0 16px 8px; max-width: 420px; }
+.console-view > label > span { min-height: 40px; background: var(--card-2); color: var(--text); }

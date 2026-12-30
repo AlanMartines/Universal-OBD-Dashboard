@@ -8,19 +8,22 @@
 
 <div class="card">
   <div class="card-body p-2 p-sm-3">
+    {{!-- Modelo (C2 compacto): as 5 variantes num menu só. São links comuns, então funcionam sem script e no site
+         estático (pages-placa.mjs troca cada endereço pela página da variante). --}}
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-      {{#unless kicad}}
-      <span class="small text-body-secondary">Versão:</span>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Versão da placa">
-        <a class="btn btn-outline-primary{{#unless sn65}} active{{/unless}}" href="/projeto/placa{{#if pcb}}?placa=pcb{{/if}}"{{#unless sn65}} aria-current="page"{{/unless}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>TJA1050 (principal)</a>
-        <a class="btn btn-outline-primary{{#if sn65}} active{{/if}}" href="/projeto/placa?versao=sn65{{#if pcb}}&amp;placa=pcb{{/if}}"{{#if sn65}} aria-current="page"{{/if}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>SN65HVD230 (alternativa)</a>
-      </div>
-      {{/unless}}
-      <span class="small text-body-secondary ms-md-2">Placa:</span>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de placa">
-        <a class="btn btn-outline-primary{{#unless pcb}}{{#unless kicad}} active{{/unless}}{{/unless}}" href="/projeto/placa{{#if sn65}}?versao=sn65{{/if}}"{{#unless pcb}}{{#unless kicad}} aria-current="page"{{/unless}}{{/unless}}><i class="fa-solid fa-border-all me-1" aria-hidden="true"></i>Ilhada (perfurada)</a>
-        <a class="btn btn-outline-primary{{#if kicad}} active{{/if}}" href="/projeto/placa?placa=kicad"{{#if kicad}} aria-current="page"{{/if}}><i class="fa-solid fa-crosshairs me-1" aria-hidden="true"></i>Ilhada no KiCad (fiel)</a>
-        <a class="btn btn-outline-primary{{#if pcb}} active{{/if}}" href="/projeto/placa?placa=pcb{{#if sn65}}&amp;versao=sn65{{/if}}"{{#if pcb}} aria-current="page"{{/if}}><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>PCB de fábrica</a>
+      <span class="small text-body-secondary" id="modelo-rotulo">Modelo:</span>
+      <div class="dropdown placa-modelo">
+        <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-describedby="modelo-rotulo"><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>{{#if kicad}}Ilhada no KiCad (fiel){{else}}{{#if pcb}}PCB de fábrica{{else}}Ilhada (perfurada){{/if}} · {{#if sn65}}SN65HVD230{{else}}TJA1050{{/if}}{{/if}}</button>
+        <ul class="dropdown-menu">
+          <li><h2 class="dropdown-header">Placa ilhada (perfurada)</h2></li>
+          <li><a class="dropdown-item{{#unless pcb}}{{#unless kicad}}{{#unless sn65}} active{{/unless}}{{/unless}}{{/unless}}" href="/projeto/placa"{{#unless pcb}}{{#unless kicad}}{{#unless sn65}} aria-current="page"{{/unless}}{{/unless}}{{/unless}}>TJA1050 (principal)</a></li>
+          <li><a class="dropdown-item{{#unless pcb}}{{#if sn65}} active{{/if}}{{/unless}}" href="/projeto/placa?versao=sn65"{{#unless pcb}}{{#if sn65}} aria-current="page"{{/if}}{{/unless}}>SN65HVD230 (alternativa)</a></li>
+          <li><a class="dropdown-item{{#if kicad}} active{{/if}}" href="/projeto/placa?placa=kicad"{{#if kicad}} aria-current="page"{{/if}}>No KiCad (fiel, TJA1050)</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><h2 class="dropdown-header">PCB de fábrica</h2></li>
+          <li><a class="dropdown-item{{#if pcb}}{{#unless sn65}} active{{/unless}}{{/if}}" href="/projeto/placa?placa=pcb"{{#if pcb}}{{#unless sn65}} aria-current="page"{{/unless}}{{/if}}>TJA1050 (principal)</a></li>
+          <li><a class="dropdown-item{{#if pcb}}{{#if sn65}} active{{/if}}{{/if}}" href="/projeto/placa?placa=pcb&amp;versao=sn65"{{#if pcb}}{{#if sn65}} aria-current="page"{{/if}}{{/if}}>SN65HVD230 (alternativa)</a></li>
+        </ul>
       </div>
     </div>
     {{#if kicad}}
@@ -70,18 +73,28 @@
         <button type="button" class="btn btn-outline-secondary" data-caixa="dentro" aria-pressed="false"><i class="fa-solid fa-box me-1" aria-hidden="true"></i>Dentro da caixa</button>
         <button type="button" class="btn btn-outline-secondary" data-caixa="fora" aria-pressed="false"><i class="fa-solid fa-box-open me-1" aria-hidden="true"></i>Fora da caixa</button>
       </div>
-      <div id="camadas" class="d-flex flex-wrap gap-1 small" aria-label="Partes visíveis"></div>
-      <div class="form-check form-switch small mb-0">
-        <input class="form-check-input" type="checkbox" role="switch" id="girar3d">
-        <label class="form-check-label" for="girar3d">Girar sozinho</label>
-      </div>
-      <div class="form-check form-switch small mb-0">
-        <input class="form-check-input" type="checkbox" role="switch" id="sinais3d">
-        <label class="form-check-label" for="sinais3d">Sinais nos fios</label>
-      </div>
-      <div class="form-check form-switch small mb-0">
-        <input class="form-check-input" type="checkbox" role="switch" id="cores-ligacoes">
-        <label class="form-check-label" for="cores-ligacoes">Colorir as trilhas por ligação</label>
+      {{!-- "Mostrar (N/M)": as partes do modelo (montadas pelo placa3d.mjs em #camadas) e as opções da vista num menu. --}}
+      <div class="dropdown placa-mostrar">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="fa-solid fa-layer-group me-1" aria-hidden="true"></i><span id="camadas-resumo">Mostrar</span></button>
+        <div class="dropdown-menu placa-mostrar-menu">
+          <fieldset>
+            <legend class="dropdown-header px-0">Partes visíveis</legend>
+            <div id="camadas" class="placa-camadas small" aria-label="Partes visíveis"></div>
+          </fieldset>
+          <hr class="dropdown-divider">
+          <div class="form-check form-switch small">
+            <input class="form-check-input" type="checkbox" role="switch" id="girar3d">
+            <label class="form-check-label" for="girar3d">Girar sozinho</label>
+          </div>
+          <div class="form-check form-switch small">
+            <input class="form-check-input" type="checkbox" role="switch" id="sinais3d">
+            <label class="form-check-label" for="sinais3d">Sinais nos fios</label>
+          </div>
+          <div class="form-check form-switch small mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="cores-ligacoes">
+            <label class="form-check-label" for="cores-ligacoes">Colorir as trilhas por ligação</label>
+          </div>
+        </div>
       </div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">

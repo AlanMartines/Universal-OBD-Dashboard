@@ -13,10 +13,16 @@
   </p>
 </section>
 
-<ul class="nav nav-tabs mb-3 veiculo-abas" role="tablist">
+{{!-- data-tabs + data-hash (tabs.js): cada aba tem endereço (#mapa, #ligacao...), o que não cabe vai para o "Mais"
+     e a paleta "Ir para…" lista as abas. --}}
+<ul class="nav nav-tabs mb-3 veiculo-abas" role="tablist" data-tabs>
   {{#each abas}}
-  <li class="nav-item" role="presentation"><button class="nav-link{{#if @first}} active{{/if}}" id="aba-{{id}}" data-bs-toggle="tab" data-bs-target="#painel-{{id}}" type="button" role="tab" aria-controls="painel-{{id}}" aria-selected="{{#if @first}}true{{else}}false{{/if}}"><i class="fa-solid {{icone}} me-1" aria-hidden="true"></i>{{rotulo}}</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{{#if @first}} active{{/if}}" id="aba-{{id}}" data-bs-toggle="tab" data-bs-target="#painel-{{id}}" data-hash="{{id}}" type="button" role="tab" aria-controls="painel-{{id}}" aria-selected="{{#if @first}}true{{else}}false{{/if}}"><i class="fa-solid {{icone}} me-1" aria-hidden="true"></i>{{rotulo}}</button></li>
   {{/each}}
+  <li class="nav-item dropdown" role="presentation" data-tabs-mais hidden>
+    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"><span data-tabs-mais-rotulo>Mais</span></button>
+    <ul class="dropdown-menu dropdown-menu-end" data-tabs-menu></ul>
+  </li>
 </ul>
 
 <div class="tab-content">
@@ -121,12 +127,23 @@
       </div>
     </div>
 
+    {{!-- Cada quadro recolhido (acordeão de <details>): o resumo mostra o ID, o nome e quantos sinais há.
+         "Ir para o quadro" (conf-mapa.js) abre e rola até o escolhido; o endereço #id-281 também abre. --}}
+    <div class="conf-ir mb-3">
+      <label class="form-label small fw-semibold mb-0" for="conf-ir">Ir para o quadro</label>
+      <select class="form-select form-select-sm font-telemetry" id="conf-ir">
+        <option value="">Escolha…</option>
+        {{#each mapa.ids}}<option value="id-{{id}}">0x{{id}} · {{nome}}</option>{{/each}}
+      </select>
+      <button class="btn btn-outline-secondary btn-sm" type="button" data-conf-todos="abrir">Abrir todos</button>
+      <button class="btn btn-outline-secondary btn-sm" type="button" data-conf-todos="fechar">Fechar todos</button>
+    </div>
     {{#each mapa.ids}}
-    <section class="card mb-3 conf-id" id="id-{{id}}">
-      <div class="card-header d-flex flex-wrap align-items-baseline gap-2">
+    <details class="card mb-3 conf-id" id="id-{{id}}">
+      <summary class="card-header conf-id-resumo">
         <h2 class="h6 fw-semibold mb-0"><span class="font-telemetry">0x{{id}}</span> · {{nome}}</h2>
-        <span class="small text-body-secondary"><span class="font-telemetry">{{tamanho}}</span> bytes{{#if hz}}, <span class="font-telemetry">~{{hz}}</span> por segundo{{/if}}, em <span class="font-telemetry">{{gravacoes}}</span> gravações</span>
-      </div>
+        <span class="small text-body-secondary"><span class="font-telemetry">{{tamanho}}</span> bytes{{#if hz}}, <span class="font-telemetry">~{{hz}}</span> por segundo{{/if}}, em <span class="font-telemetry">{{gravacoes}}</span> gravações{{#if sinais.length}} · <span class="font-telemetry">{{sinais.length}}</span> sinais{{/if}}{{#if abertos.length}} · <span class="badge text-bg-danger">Não verificado</span>{{/if}}</span>
+      </summary>
       <div class="card-body">
         {{#if nota}}<p class="small mb-2">{{nota}}</p>{{/if}}
         <div class="conf-grade" aria-label="Grade de bits do 0x{{id}}">
@@ -153,7 +170,7 @@
         <p class="small mt-3 mb-0"><span class="badge text-bg-danger me-1">Não verificado</span>{{#each abertos}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.</p>
         {{/if}}
       </div>
-    </section>
+    </details>
     {{/each}}
 
     <div class="row row-cols-1 row-cols-lg-2 g-3 mb-3">

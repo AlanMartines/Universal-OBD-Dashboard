@@ -6,6 +6,46 @@ const RS_FUEL = { gasoline: 'Gasolina', ethanol: 'Etanol' };
 let rsSeq = 0;
 let rsData = null;
 
+/* Uso: um período só (7 dias | Mês | Tudo), guardado no localStorage ('periodo-resumo', entra no backup) */
+const RS_PERIODS = [{ value: 'week', label: '7 dias' }, { value: 'month', label: 'Mês' }, { value: 'total', label: 'Tudo' }];
+const rsPeriod = periodBar($('rs-period'), { key: 'resumo', options: RS_PERIODS, value: 'month', label: 'Período do uso', onChange: () => rsUsage() });
+
+/** Faixa de números do período escolhido: rodados, dirigindo, consumo, abastecidos e média por dia. */
+function rsUsage() {
+  const r = rsData;
+  const box = $('rs-usage');
+  if (!r) { box.replaceChildren(); return; }
+  const per = rsPeriod.value();
+  const u = r[per] || r.month;
+  const kmPerL = u.km > 0 && u.litersEst > 0.5 ? u.km / u.litersEst : null;
+  const now = new Date();
+  // Média por dia: 7 dias corridos, os dias do mês até hoje, ou a dos últimos 30 dias (Tudo)
+  const perDay = per === 'week' ? [u.km / 7, 'média dos 7 dias']
+    : per === 'month' ? [u.km / now.getDate(), 'média do mês']
+      : [r.kmPerDay30, 'média de 30 dias'];
+  const cells = [
+    ['Rodados', `${fmt(u.km, 0)} km`, `${u.trips} ${u.trips === 1 ? 'viagem' : 'viagens'}`],
+    ['Dirigindo', rsHours(u.drivingS), null],
+    ['Consumo', kmPerL != null ? `${fmt(kmPerL, 1)} km/l` : null, `${fmt(u.litersEst, 1)} L estimados`, 'poucos km'],
+    ['Abastecidos', u.spent > 0 ? brl(u.spent) : null, null, 'nenhum'],
+    ['Por dia', perDay[0] != null ? `${fmt(perDay[0], 0)} km` : null, perDay[1]],
+  ];
+  box.replaceChildren(...cells.map(([label, value, sub, missing]) => {
+    const cell = document.createElement('div');
+    cell.className = 'pc-cell';
+    const l = document.createElement('span');
+    l.className = 'label';
+    l.textContent = label;
+    const b = document.createElement('b');
+    setNum(b, value != null ? value : (missing || '--'));
+    b.classList.toggle('missing', value == null);
+    const sm = document.createElement('small');
+    sm.textContent = sub || '\u00a0';
+    cell.append(l, b, sm);
+    return cell;
+  }));
+}
+
 function rsDay(ms) { return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); }
 function rsHours(s) {
   const m = Math.round((s || 0) / 60);
@@ -19,6 +59,8 @@ function rsText(id, text, missing) {
 
 async function loadSummary() {
   const seq = ++rsSeq;
+  // Desempenho (arrancadas, retomadas e frenagem) mora no Resumo; os tempos vêm da ponte, sem esperar o relatório
+  if (typeof loadTimers === 'function') loadTimers();
   const odo = currentOdometerKm();
   const json = await nativeAsync((id) => bridge.getConsumptionReport(id, odo != null ? odo : -1)).catch(() => null);
   if (seq !== rsSeq) return;
@@ -26,33 +68,7 @@ async function loadSummary() {
   rsData = r;
   if (!r) { rsText('rs-cur-since', 'Resumo indisponível.'); return; }
 
-  // Uso
-  rsText('rs-week-km', `${fmt(r.week.km)} km`);
-  $('rs-week-sub').textContent = `${r.week.trips} ${r.week.trips === 1 ? 'viagem' : 'viagens'}`;
-  rsText('rs-month-km', `${fmt(r.month.km)} km`);
-  $('rs-month-sub').textContent = r.month.spent > 0 ? `${brl(r.month.spent)} abastecidos` : 'nenhum abastecimento';
-  rsText('rs-day-km', r.kmPerDay30 != null ? `${fmt(r.kmPerDay30)} km` : null);
-  const usage = $('rs-usage');
-  usage.replaceChildren();
-  [['Últimos 7 dias', r.week], ['No mês', r.month], ['Tudo', r.total]].forEach(([label, u]) => {
-    const el = document.createElement('div');
-    el.className = 'item';
-    const b = document.createElement('b');
-    b.className = 'no-num'; // rótulo ("Últimos 7 dias"), não valor
-    b.textContent = label;
-    const kv = document.createElement('div');
-    kv.className = 'kv';
-    [
-      `${fmt(u.km, 0)} km`,
-      `${u.trips} ${u.trips === 1 ? 'viagem' : 'viagens'}`,
-      `dirigindo ${rsHours(u.drivingS)}`,
-      `${fmt(u.litersEst, 1)} L estimados`,
-      u.km > 0 && u.litersEst > 0.5 ? `${fmt(u.km / u.litersEst, 1)} km/l` : null,
-      u.spent > 0 ? `${brl(u.spent)} abastecidos` : null,
-    ].filter(Boolean).forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; kv.appendChild(sp); });
-    el.append(b, kv);
-    usage.appendChild(el);
-  });
+  rsUsage();
 
   // Tanque atual
   const c = r.current;
@@ -120,13 +136,15 @@ const RS_TYPES = ['ethanol', 'gasoline', 'gasoline_premium'];
 function rsCompare(c) {
   const T = window.FuelCompareText;
   $('rs-cmp-basis').textContent = c ? T.basis(c) : '';
-  if (!c) return;
+  if (!c) { rsPriceLine(); return; }
   T.rows(c).forEach((row) => {
     rsText(`rs-cmp-${row.type}`, row.kmPerL, row.missing);
     $(`rs-cmp-${row.type}-sub`).textContent = row.sub || '\u00a0';
   });
   rsFillPrices(c);
-  rsLines('rs-cmp-notes', T.notes(c));
+  const notes = T.notes(c);
+  rsLines('rs-cmp-notes', notes);
+  setMore($('rs-cmp-how'), notes.length ? `${notes.length} ${notes.length === 1 ? 'aviso' : 'avisos'}` : '');
   const list = $('rs-cmp-tanks');
   list.replaceChildren();
   T.tanks(c).forEach((t) => {
@@ -170,6 +188,32 @@ function rsFillPrices(c) {
     RS_TYPES.forEach((t) => { $(`rs-price-${t}`).value = picked[t].price != null ? picked[t].price.toFixed(2) : ''; });
   }
   $('rs-price-source').textContent = window.FuelCompareText.priceSource(picked);
+  const src = RS_TYPES.map((t) => picked[t].source);
+  setMore($('rs-price-edit'), rsPriceDirty ? 'não salvos'
+    : src.includes('saved') && src.includes('refuel') ? 'salvos e do abastecimento'
+      : src.includes('saved') ? 'salvos por você' : src.includes('refuel') ? 'do último abastecimento' : 'sem preços', rsPriceDirty);
+}
+
+/** Rótulos curtos da linha de preços (leitura em uma linha; editar fica em "Editar preços"). */
+const RS_SHORT = { ethanol: 'Etanol', gasoline: 'Comum', gasoline_premium: 'Aditivada' };
+/** Preços da tela numa linha: "Etanol R$ 4,19 · Comum R$ 6,29 · Aditivada R$ 6,55". */
+function rsPriceLine() {
+  const box = $('rs-price-line');
+  const prices = rsTypedPrices();
+  const parts = RS_TYPES.filter((t) => prices[t] > 0);
+  if (!parts.length) { box.textContent = 'Sem preços: toque em Editar preços.'; box.classList.add('muted'); return; }
+  box.classList.remove('muted');
+  const out = [];
+  parts.forEach((t, i) => {
+    if (i) out.push(' · ');
+    const name = document.createElement('span');
+    name.textContent = RS_SHORT[t] + ' ';
+    const v = document.createElement('span');
+    v.className = 'num';
+    v.textContent = brl(prices[t]);
+    out.push(name, v);
+  });
+  box.replaceChildren(...out);
 }
 
 function rsTypedPrices() {
@@ -203,12 +247,17 @@ function rsCostBars(c, prices) {
 /** Preços do posto: qual sai mais barato por km com o consumo medido (texto e barras). */
 function rsPriceCheck() {
   const c = rsData && rsData.comparison;
-  if (!c) { $('rs-cmp-result').replaceChildren(); $('rs-cmp-bars').replaceChildren(); return; }
+  if (!c) { $('rs-cmp-result').replaceChildren(); $('rs-cmp-bars').replaceChildren(); rsPriceLine(); return; }
   const prices = rsTypedPrices();
+  rsPriceLine();
   rsLines('rs-cmp-result', window.FuelCompareText.simulate(c, prices));
   rsCostBars(c, prices);
 }
-RS_TYPES.forEach((t) => $(`rs-price-${t}`).addEventListener('input', () => { rsPriceDirty = true; rsPriceCheck(); }));
+RS_TYPES.forEach((t) => $(`rs-price-${t}`).addEventListener('input', () => {
+  rsPriceDirty = true;
+  setMore($('rs-price-edit'), 'não salvos', true);
+  rsPriceCheck();
+}));
 $('rs-price-save').addEventListener('click', () => {
   const c = rsData && rsData.comparison;
   if (!c) { toast('O comparativo ainda não tem dados.', true); return; }

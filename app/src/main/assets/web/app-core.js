@@ -307,9 +307,24 @@ navMore.addEventListener('click', (e) => { e.stopPropagation(); setMoreOpen(more
 document.addEventListener('click', (e) => { if (!moreMenu.hidden && !moreMenu.contains(e.target)) setMoreOpen(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreMenu.hidden) { setMoreOpen(false); navMore.focus(); } });
 
+// Diagnóstico: Detalhes, Sensores e Falhas são abas internas (#diag-bar, ainda .tab com o mesmo data-tab); o "Mais"
+// tem um item só, que reabre a última delas (guardada no localStorage, que vai no backup).
+const DIAG_TABS = ['panel', 'sensors', 'faults'];
+const DIAG_KEY = 'diag-aba';
+const diagLast = () => { try { const v = localStorage.getItem(DIAG_KEY); return DIAG_TABS.includes(v) ? v : 'panel'; } catch (e) { return 'panel'; } };
+$('nav-diag').addEventListener('click', () => {
+  const b = document.querySelector(`.diag-tab[data-tab="${diagLast()}"]`);
+  if (b) b.click();
+});
+
 document.querySelectorAll('.tab').forEach((btn) => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
-  navMore.classList.toggle('active', moreMenu.contains(btn));
+  const inDiag = DIAG_TABS.includes(btn.dataset.tab);
+  navMore.classList.toggle('active', moreMenu.contains(btn) || inDiag);
+  $('nav-diag').classList.toggle('active', inDiag);
+  $('diag-bar').hidden = !inDiag;
+  document.querySelectorAll('.diag-tab').forEach((b) => { if (b === btn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (inDiag) { try { localStorage.setItem(DIAG_KEY, btn.dataset.tab); } catch (e) { /* sem armazenamento */ } }
   setMoreOpen(false);
   document.querySelectorAll('.tab-page').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
   if (btn.dataset.tab === 'history' || btn.dataset.tab === 'faults') loadHistory();

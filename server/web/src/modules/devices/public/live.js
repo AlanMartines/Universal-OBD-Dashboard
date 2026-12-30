@@ -181,7 +181,8 @@
   var known = {};
   var sparkData = {};
   var chart = null;
-  var minutes = 15;
+  // Período do gráfico: a barra {{> periodo}} (C5); ao abrir, vem do endereço (?periodo=)
+  var minutes = (window.periodo && Number(window.periodo.valor(rangeBox))) || 15;
   var lastTs = 0;
   var chartRequest = 0;
 
@@ -657,11 +658,10 @@
 
   select.addEventListener('change', loadChart);
   compare.addEventListener('change', loadChart);
-  rangeBox.addEventListener('click', function (event) {
-    var button = event.target.closest('button[data-minutes]');
-    if (!button) return;
-    rangeBox.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === button); });
-    minutes = Number(button.dataset.minutes);
+  rangeBox.addEventListener('periodo', function (event) {
+    var v = Number(event.detail && event.detail.valor);
+    if (!v || v === minutes) return;
+    minutes = v;
     loadChart();
   });
 

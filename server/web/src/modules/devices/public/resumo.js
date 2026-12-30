@@ -1,8 +1,19 @@
-/* Aba Resumo: preços do posto no comparativo de combustíveis (qual sai mais barato por km) e gráfico de km/l de cada
-   tanque. Os dados vêm no atributo data-resumo (sem script embutido); as frases vêm de comparativo-texto.js, o mesmo
-   arquivo do app. */
+/* Aba Resumo (em Consumo): faixa de uso por período, preços do posto no comparativo de combustíveis (qual sai mais
+   barato por km) e gráfico de km/l de cada tanque com a média de cada combustível (saiu a aba Relatórios, que
+   repetia o gráfico). Os dados vêm no atributo data-resumo (sem script embutido); as frases vêm de
+   comparativo-texto.js, o mesmo arquivo do app. */
 (function () {
   'use strict';
+
+  // Uso: um seletor de período ({{> periodo}}) troca a faixa de números mostrada (7 dias, Mês ou Tudo)
+  var range = document.getElementById('summary-range');
+  function showPeriod(v) {
+    document.querySelectorAll('[data-resumo-periodo]').forEach(function (strip) { strip.hidden = strip.dataset.resumoPeriodo !== v; });
+  }
+  if (range && window.periodo) {
+    showPeriod(window.periodo.valor(range));
+    range.addEventListener('periodo', function (e) { showPeriod(e.detail.valor); });
+  }
 
   var box = document.getElementById('summary-fuel');
   if (!box) return;
@@ -16,6 +27,27 @@
   var bars = document.getElementById('summary-cost-bars');
   var source = document.getElementById('summary-price-source');
   var save = document.getElementById('summary-price-save');
+  var line = document.getElementById('summary-price-line');
+  var edit = document.getElementById('summary-price-edit');
+
+  /** Linha de leitura dos preços: "Etanol R$ 4,19 · Comum — · Aditivada R$ 6,55" (números na fonte de telemetria). */
+  function drawLine() {
+    if (!line) return;
+    var parts = [];
+    inputs.forEach(function (i, n) {
+      if (n) parts.push(document.createTextNode(' · '));
+      // Cada combustível numa peça só (não quebra entre o nome, o R$ e o número)
+      var item = document.createElement('span');
+      item.className = 'text-nowrap';
+      var v = parseFloat(i.value);
+      var b = document.createElement('span');
+      b.className = 'num';
+      b.textContent = v > 0 ? 'R$\u00a0' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+      item.append((i.dataset.short || i.dataset.fuel) + '\u00a0', b);
+      parts.push(item);
+    });
+    line.replaceChildren.apply(line, parts);
+  }
 
   function typed() {
     var prices = {};
@@ -30,6 +62,7 @@
     var picked = T.pickPrices(data.comparison, saved());
     inputs.forEach(function (i) { var p = picked[i.dataset.fuel]; i.value = p && p.price != null ? p.price.toFixed(2) : ''; });
     if (source) source.textContent = T.priceSource(picked);
+    drawLine();
   }
   function drawBars(prices) {
     if (!bars) return;
@@ -62,9 +95,12 @@
       return p;
     }));
     drawBars(prices);
+    drawLine();
   }
   if (data.comparison && T) {
     fill();
+    // Sem preço nenhum: "Editar preços" já abre, para digitar
+    if (edit && !inputs.some(function (i) { return parseFloat(i.value) > 0; })) edit.open = true;
     inputs.forEach(function (i) { i.addEventListener('input', check); });
     if (save) {
       save.addEventListener('click', function () {
@@ -98,7 +134,18 @@
           backgroundColor: data.chart.map(function (p) { return p.fuel === 'ethanol' ? ethanol : brand; }),
           borderRadius: 6,
           maxBarThickness: 48,
-        }],
+        }].concat(['gasoline', 'ethanol'].filter(function (f) { return data.avg && data.avg[f]; }).map(function (f) {
+          // Média de cada combustível (a mesma do texto acima do gráfico)
+          return {
+            type: 'line',
+            label: f === 'ethanol' ? 'Média etanol' : 'Média gasolina',
+            data: data.chart.map(function () { return data.avg[f]; }),
+            borderColor: f === 'ethanol' ? ethanol : (muted || brand),
+            borderDash: [6, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+          };
+        })),
       },
       options: {
         responsive: true,
@@ -106,7 +153,10 @@
         animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: function (c) { return (data.chart[c.dataIndex].fuel === 'ethanol' ? 'Etanol' : 'Gasolina') + ': ' + c.parsed.y.toLocaleString('pt-BR') + ' km/l'; } } },
+          tooltip: { callbacks: { label: function (c) {
+            var name = c.dataset.type === 'line' ? c.dataset.label : (data.chart[c.dataIndex].fuel === 'ethanol' ? 'Etanol' : 'Gasolina');
+            return name + ': ' + c.parsed.y.toLocaleString('pt-BR') + ' km/l';
+          } } },
         },
         scales: {
           x: { ticks: { color: muted }, grid: { display: false } },
@@ -118,6 +168,6 @@
   // O gráfico só tem tamanho quando a aba aparece; e acompanha o tema.
   var tab = document.querySelector('[data-bs-target="#pane-summary"]');
   if (tab) tab.addEventListener('shown.bs.tab', draw);
-  if (document.getElementById('pane-summary').classList.contains('active')) draw();
+  if (canvas.offsetParent !== null) draw();
   document.addEventListener('app-theme', function () { if (chart) draw(); });
 })();

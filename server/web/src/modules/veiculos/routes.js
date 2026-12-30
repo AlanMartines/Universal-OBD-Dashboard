@@ -157,7 +157,7 @@ export default function veiculosRoutes(app) {
     if (!x) return reply.code(404).view('modules/veiculos/views/veiculos.hbs', { ...INDICE, naoAchado: true });
     return reply.view('modules/veiculos/views/carro.hbs', {
       ...PAGE, ...x, title: x.v.carro, mapaUrl: mapaUrl(x.v.slug),
-      pastaUrl: `${REPO_URL}/tree/master/veiculos/${x.v.slug}`, pageScripts: ['/modules/veiculos/veiculo.js'],
+      pastaUrl: `${REPO_URL}/tree/master/veiculos/${x.v.slug}`, pageScripts: ['/static/js/tabs.js', '/modules/veiculos/conf-mapa.js'],
     });
   });
 
