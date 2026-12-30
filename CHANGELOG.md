@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.147] - 2026-12-30
+
 ### Alterado
 - **Visual mais enxuto no app e no painel (25ª busca):** componentes únicos com os mesmos nomes nos dois: escolha múltipla compacta com chips removíveis, escolha segmentada, seções recolhíveis com resumo ("Saiba mais", "Como é calculado", "Avançado"), menu de ações ⋯ numa folha inferior (app) ou por linha (painel), barra de período única e "Ir para…" também no app.
 - **App:** foco visível em todos os controles e toque de 44 px nos botões pequenos; o Voltar fora do Painel leva ao Painel; Histórico com viagens recolhíveis e exportar, IA e apagar no ⋯; Abastecer com Cheio | Parcial e o combustível em botões, nomes únicos (Gasolina comum, Gasolina aditivada, Etanol, Mistura) e calibração do consumo num card só; Resumo com um seletor de período e o comparativo mais curto ("Editar preços"); Saúde do carro recolhida (abrem só Atenção e Verificar); Manutenção com filtro Vencidos/Perto/Todos, lista mais curta e formulários que abrem sob demanda; Ajustes com "Avançado" recolhido, Conexões dividida em "Conexões" e "Painel web e privacidade" e os dispositivos-gatilho numa escolha múltipla; botão "Visual" nos mostradores (temas, Dia/Auto/Noite, cor, telas automáticas e foco, também no celular em pé); avisos numa faixa de uma linha; Detalhes, Sensores e Falhas juntos na aba "Diagnóstico".
