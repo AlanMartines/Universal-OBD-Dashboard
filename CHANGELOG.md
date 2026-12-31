@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.148] - 2026-12-30
+
 ### Adicionado
 - **Roteiro "Na estrada (passageiro)":** grupo novo no roteiro de captura, para viagens, feito pelo passageiro com o carro andando: velocímetro (ponteiro em 60, 80, 100 e 110), hodômetro (cada km que vira), velocidade constante, ar-condicionado ligado e desligado em cruzeiro, carga elétrica (ventilação e desembaçador), subida longa e descida engrenada. Cada toque marca a hora na gravação, para comparar o painel com o GPS e a rede do carro e medir o ar, a carga e o corte de combustível na estrada.
 
