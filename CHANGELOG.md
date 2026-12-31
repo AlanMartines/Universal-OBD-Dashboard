@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.151] - 2026-12-31
+
 ### Corrigido
 - **Distância depois de um buraco no GPS:** num túnel ou garagem, o trecho contado pela velocidade do carro entrava de novo pela reta do GPS quando o sinal voltava, e a média da viagem subia. Agora entra uma vez só.
 - **Calibração do consumo com km sem captura:** os km do hodômetro rodados sem gravar ganham os litros da média gravada, como no "desde o abastecimento"; antes, o estimado ficava baixo e o fator sugerido subia.
