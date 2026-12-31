@@ -200,7 +200,7 @@ describe('resumo do dispositivo', () => {
       ethanol: { tanks: 0, km: 163, liters: 22.7, kmPerL: 163 / 22.7, costPerKm: 0.58, lastPricePerL: 4.15, estimated: true },
       ratio: 0.74, ratioEstimated: true, ethanolMaxPrice: 4.85, cheaper: 'ethanol', savingPct: 0.15,
       week: u, month: u, total: u, kmPerDay30: 34, capacityL: 48, retentionDays: 90,
-      chart: [{ from: Date.parse('2026-11-05T12:00:00Z'), to: Date.parse('2026-11-16T12:00:00Z'), kmPerL: 9.95, fuel: 'gasoline' }],
+      chart: [{ from: Date.parse('2026-11-05T21:00:00Z'), to: Date.parse('2026-11-16T21:00:00Z'), kmPerL: 9.95, fuel: 'gasoline' }],
       comparison: {
         basis: 'city', excludedMix: 1, excludedUse: 2, acNote: { fuel: 'ethanol', other: 'gasoline_premium', points: 16.2 },
         ethanolRatio: { gasoline: 0.75, gasoline_premium: 0.75 },
@@ -245,7 +245,8 @@ describe('resumo do dispositivo', () => {
     assert.deepEqual(r.periodos.map((p) => [p.valor, p.rotulo, p.padrao]), [['semana', '7 dias', true], ['mes', 'Mês', false], ['tudo', 'Tudo', false]]);
     assert.deepEqual(r.periodos[0].tiles.map((t) => t.label), ['Distância', 'Viagens', 'Dirigindo', 'Combustível', 'Abastecido', 'Por dia']);
     assert.deepEqual(r.compare.rows.map((x) => x.short), ['Etanol', 'Comum', 'Aditivada']);
-    assert.deepEqual(JSON.parse(r.data).chart, [{ label: '05/11–16/11', kmPerL: 10, fuel: 'gasoline' }]);
+    // A cor da barra vem do tipo do tanque no comparativo (aditivada), não só do combustível
+    assert.deepEqual(JSON.parse(r.data).chart, [{ label: '05/11–16/11', kmPerL: 10, fuel: 'gasoline', type: 'gasoline_premium' }]);
     assert.deepEqual(JSON.parse(r.data).avg, { gasoline: 10 });
     assert.deepEqual(r.avg.map((a) => [a.name, a.text]), [['gasolina', '10,0']]);
     assert.equal(buildResumo(null), null);

@@ -240,11 +240,11 @@ td .route-event { margin-left: 0; }
 .cost-bars { display: grid; gap: 6px; max-width: 720px; }
 .cost-bar-row { display: grid; grid-template-columns: 10.5em 1fr 7em; align-items: center; gap: 8px; }
 .cost-bar-track { background: var(--bs-tertiary-bg); border-radius: 6px; height: 12px; overflow: hidden; }
-.cost-bar { display: block; height: 100%; border-radius: 6px; background: var(--app-brand); }
-.cost-ethanol { background: var(--bs-warning); }
-.cost-gasoline_premium { opacity: 0.7; }
+.cost-bar { display: block; height: 100%; border-radius: 6px; background: var(--fuel-gasoline); }
+.cost-ethanol { background: var(--fuel-ethanol); }
+.cost-gasoline_premium { background: var(--fuel-gasoline-premium); }
 .cost-bar-row b { text-align: right; white-space: nowrap; font-family: var(--app-font-num); font-variant-numeric: tabular-nums; }
-.cost-bar-row.best b { color: var(--bs-success); }
+.cost-bar-row.best b::before { content: "✓ "; }
 .cost-bars:empty { display: none; }
 @media (max-width: 575.98px) { .cost-bar-row { grid-template-columns: minmax(0, 8em) 1fr auto; } }
 .fuel-removed td { opacity: .6; text-decoration: line-through; }

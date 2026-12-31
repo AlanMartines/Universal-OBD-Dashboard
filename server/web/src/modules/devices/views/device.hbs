@@ -180,7 +180,7 @@
       <section class="stat-panel stat-panel-fill w-100" aria-labelledby="summary-chart-title">
         <h2 class="h6 mb-1" id="summary-chart-title"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i>Consumo de cada tanque</h2>
         {{#if resumo.avg.length}}<p class="small mb-1" data-nums>Média: {{#each resumo.avg}}{{#unless @first}} · {{/unless}}{{name}} {{text}} km/l{{/each}}</p>{{/if}}
-        {{#> ajuda classe="mb-2"}}km/l real de cada tanque cheio, entre dois abastecimentos de tanque cheio com hodômetro, pelo combustível do tanque: gasolina em verde, etanol em amarelo. A linha tracejada é a média de cada combustível nos tanques do gráfico.{{/ajuda}}
+        {{#> ajuda classe="mb-2"}}km/l real de cada tanque cheio, entre dois abastecimentos de tanque cheio com hodômetro, pelo combustível do tanque: gasolina comum em azul, gasolina aditivada em verde e etanol em âmbar. A linha tracejada é a média de cada combustível nos tanques do gráfico.{{/ajuda}}
         {{#if resumo.hasChart}}
         <div class="report-chart"><canvas id="summary-chart" role="img" aria-label="Gráfico de km/l de cada tanque, por combustível, com a média"></canvas></div>
         {{else}}

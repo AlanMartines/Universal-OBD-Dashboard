@@ -73,7 +73,12 @@ export function buildResumo(r) {
     tanks: T.tanks(cmp, TZ),
   } : null;
 
-  const chart = r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel }));
+  // Cor de cada tanque: o tipo no comparativo (comum, aditivada ou etanol); mistura ou fora dele, pelo combustível
+  const tankType = (p) => {
+    const t = cmp?.tanks?.find((k) => k.from === p.from);
+    return t && ['gasoline', 'gasoline_premium', 'ethanol'].includes(t.type) ? t.type : p.fuel;
+  };
+  const chart = r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel, type: tankType(p) }));
   const avg = ['gasoline', 'ethanol'].map((fuel) => {
     const v = chart.filter((p) => (p.fuel === 'ethanol') === (fuel === 'ethanol')).map((p) => p.kmPerL);
     return v.length ? { fuel, name: FUEL[fuel].toLowerCase(), kmPerL: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 } : null;

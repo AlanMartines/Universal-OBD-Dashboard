@@ -121,7 +121,7 @@ async function loadSummary() {
     const track = document.createElement('span');
     track.className = 'rs-bar-track';
     const bar = document.createElement('span');
-    bar.className = 'rs-bar rs-' + p.fuel;
+    bar.className = 'rs-bar rs-' + rsTankType(p, r.comparison);
     bar.style.width = `${Math.round((p.kmPerL / max) * 100)}%`;
     track.appendChild(bar);
     const val = document.createElement('b');
@@ -220,6 +220,12 @@ function rsTypedPrices() {
   const prices = {};
   RS_TYPES.forEach((t) => { prices[t] = parseFloat($(`rs-price-${t}`).value); });
   return prices;
+}
+
+/** Cor da barra de cada tanque: o tipo do tanque no comparativo (comum, aditivada ou etanol); mistura ou tanque fora do comparativo fica pelo combustível. */
+function rsTankType(p, c) {
+  const t = c && c.tanks ? c.tanks.find((k) => k.from === p.from) : null;
+  return t && RS_TYPES.includes(t.type) ? t.type : p.fuel;
 }
 
 /** Barras do custo por km nos preços da tela. */

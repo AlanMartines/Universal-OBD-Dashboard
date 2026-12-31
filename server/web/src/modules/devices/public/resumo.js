@@ -115,14 +115,20 @@
     check();
   }
 
+  var TANK_NAMES = { gasoline: 'Gasolina comum', gasoline_premium: 'Gasolina aditivada', ethanol: 'Etanol' };
   var canvas = document.getElementById('summary-chart');
   if (!canvas || !window.Chart || !data.chart.length) return;
   var chart = null;
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function draw() {
     if (chart) chart.destroy();
-    var brand = css('--app-brand') || '#0f7a40';
-    var ethanol = css('--bs-warning') || '#ffc107';
+    var colors = {
+      gasoline: css('--fuel-gasoline') || '#2a78d6',
+      gasoline_premium: css('--fuel-gasoline-premium') || '#0f7a40',
+      ethanol: css('--fuel-ethanol') || '#ffc107',
+    };
+    var ethanol = colors.ethanol;
+    var brand = colors.gasoline;
     var muted = css('--bs-secondary-color') || '#6c757d';
     chart = new window.Chart(canvas, {
       type: 'bar',
@@ -131,7 +137,7 @@
         datasets: [{
           label: 'km/l',
           data: data.chart.map(function (p) { return p.kmPerL; }),
-          backgroundColor: data.chart.map(function (p) { return p.fuel === 'ethanol' ? ethanol : brand; }),
+          backgroundColor: data.chart.map(function (p) { return colors[p.type] || colors[p.fuel] || brand; }),
           borderRadius: 6,
           maxBarThickness: 48,
         }].concat(['gasoline', 'ethanol'].filter(function (f) { return data.avg && data.avg[f]; }).map(function (f) {
@@ -154,7 +160,7 @@
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: { label: function (c) {
-            var name = c.dataset.type === 'line' ? c.dataset.label : (data.chart[c.dataIndex].fuel === 'ethanol' ? 'Etanol' : 'Gasolina');
+            var name = c.dataset.type === 'line' ? c.dataset.label : (TANK_NAMES[data.chart[c.dataIndex].type] || 'Gasolina');
             return name + ': ' + c.parsed.y.toLocaleString('pt-BR') + ' km/l';
           } } },
         },

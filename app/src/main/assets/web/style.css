@@ -17,6 +17,10 @@
   --ok: #3ddc84;
   --blue: #4aa3ff;
   --yellow: #ffc940;
+  /* combustíveis (as mesmas do painel): comum azul, aditivada verde fechado, etanol âmbar */
+  --fuel-gasoline: #3987e5;
+  --fuel-gasoline-premium: #25ad63;
+  --fuel-ethanol: var(--yellow);
   --red: #ff4d4f;
   --danger: var(--red);
   --accent-soft: rgba(61, 220, 132, .14);
@@ -67,6 +71,9 @@
   --ok: #0f7a40;
   --blue: #1f6fd1;
   --yellow: #9a6200;
+  --fuel-gasoline: #2a78d6;
+  --fuel-gasoline-premium: #0f7a40;
+  --fuel-ethanol: var(--yellow);
   --red: #d42a2d;
   --accent-soft: rgba(15, 122, 64, .11);
   --accent-line: rgba(15, 122, 64, .45);
@@ -676,12 +683,12 @@ input[readonly] { opacity: .7; }
 .rs-bar-track { background: var(--card-2); border-radius: 6px; height: 12px; overflow: hidden; }
 .rs-bar { display: block; height: 100%; border-radius: 6px; }
 .rs-bar-row b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rs-gasoline { background: var(--accent); }
-.rs-ethanol { background: var(--yellow); }
-.rs-gasoline_premium { background: var(--accent); opacity: 0.7; }
+.rs-gasoline { background: var(--fuel-gasoline); }
+.rs-ethanol { background: var(--fuel-ethanol); }
+.rs-gasoline_premium { background: var(--fuel-gasoline-premium); }
 .rs-cost-bars { display: grid; gap: 6px; margin: 6px 0 10px; }
 .rs-cost-bars .rs-bar-row { grid-template-columns: 10.5em 1fr 6.5em; }
-.rs-cost-bars .rs-bar-row.best b { color: var(--ok); }
+.rs-cost-bars .rs-bar-row.best b::before { content: "✓ "; }
 .rs-cost-bars:empty { display: none; }
 .rs-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin: 0 2px 0 8px; }
 .rs-dot:first-child { margin-left: 0; }
