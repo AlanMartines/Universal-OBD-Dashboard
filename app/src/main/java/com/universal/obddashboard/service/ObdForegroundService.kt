@@ -310,7 +310,11 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 )
             }.getOrNull(),
         ).also { e ->
-            e.rangeKmPerL = runCatching { FuelLog.summary(AppDatabase.get(this).fuelUpDao().all(vehicleId)).avgKmPerL }.getOrNull()
+            // Autonomia dos avisos pelo km/l do combustível que está no tanque (o do último abastecimento)
+            e.rangeKmPerL = runCatching {
+                val ups = AppDatabase.get(this).fuelUpDao().all(vehicleId)
+                FuelLog.summary(ups).kmPerLFor(ups.maxByOrNull { it.timestamp }?.fuelType)
+            }.getOrNull()
         }
         sampleMarks = com.universal.obddashboard.telemetry.SampleMarks()
         // Viagem retomada: o computador de bordo continua de onde parou, refeito pelas amostras gravadas.

@@ -19,6 +19,10 @@ const HIGH_RPM = Number(OIL_RULES.highRpm);
 export const TRIP_AGGREGATE = (scope) => `
   WITH s AS (
     SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
+           -- Distância: a velocidade do carro na fonte que o app usa (escuta CAN, senão a central) vezes o fator que o
+           -- app aprendeu pelo GPS para ela; crua, fica ~4 % abaixo da real e o km/l sai baixo (31/12: 370,9 × 388 km)
+           coalesce((metrics->>'can_speed')::float, (metrics->>'speed')::float)
+             * coalesce((metrics->>'derived.speedFactor')::float, 1) AS dist_speed,
            (metrics->>'coolant_temp')::float AS coolant,
            coalesce((metrics->>'rpm')::float, (metrics->>'can_rpm')::float) AS rpm,
            coalesce((metrics->>'coolant_temp')::float, (metrics->>'can_coolant_temp')::float) AS water,
@@ -27,7 +31,7 @@ export const TRIP_AGGREGATE = (scope) => `
   e AS (SELECT *, dt <= 30 AND rpm > ${ON_RPM} AS on_ FROM s)
   SELECT trip_id, min(ts) AS started, max(ts) AS ended, max(speed) AS max_speed, max(coolant) AS max_coolant,
          count(*)::int AS samples,
-         sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END) AS km,
+         sum(CASE WHEN dt <= 30 THEN coalesce(dist_speed, 0) * dt / 3600 END) AS km,
          sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END) AS liters,
          -- Vida do óleo (src/oil-life.js): segundos com o motor ligado, em marcha lenta, frio e em rotação alta.
          -- Sem rotação nas amostras, NULL: a viagem conta só pelos km.

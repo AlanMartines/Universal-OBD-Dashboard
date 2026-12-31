@@ -50,7 +50,8 @@ export function buildResumo(r) {
       tone: c.fuel === 'ethanol' ? 'warning' : 'success',
       since: `Desde o abastecimento de ${WHEN.format(new Date(c.since))} (${FUEL_TYPE[c.fuelType] ?? c.fuelType}).`,
       km: med(c.km, 'km'),
-      kmSub: c.kmSource === 'odometer' ? 'pelo hodômetro' : 'pelas viagens enviadas',
+      kmSub: (c.kmSource === 'odometer' ? 'pelo hodômetro' : 'pelas viagens enviadas')
+        + (c.uncoveredKm > 0 ? ` · ${num(c.uncoveredKm)} km sem captura (litros estimados)` : ''),
       kmPerL: c.kmPerL != null ? med(c.kmPerL, 'km/l', 1) : txt('poucos km ainda'),
       liters: `${num(c.litersEst, 1)} L estimados`,
       cost: c.costEst != null ? med(brl(c.costEst)) : txt('sem o preço'),

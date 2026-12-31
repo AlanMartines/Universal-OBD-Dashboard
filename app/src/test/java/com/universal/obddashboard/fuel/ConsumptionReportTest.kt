@@ -33,20 +33,34 @@ class ConsumptionReportTest {
         TripLite(4, at(1, 4), at(1, 4) + 1_200_000, 20.0, 3.0),
     )
 
-    private fun report(odo: Double? = 1943.0, liters: Double = 22.6, now: Long = at(3, 4)) =
+    private fun report(odo: Double? = 1943.0, liters: Double = 22.6, now: Long = at(3, 4), trips: List<TripLite> = this.trips) =
         ConsumptionReport.build(ups, trips, odo, liters, 48.0, now, zone)
+
+    /** Viagens cobrindo os 163 km do hodômetro (sem trecho sem captura). */
+    private val fullTrips = trips.map { if (it.id == 4L) it.copy(km = 43.0) else it }
 
     @Test fun currentTankUsesOdometerAndEstimatedLiters() {
         val c = report().current!!
         assertEquals(Fuel.ETHANOL, c.fuel)
         assertEquals(163.0, c.km, 1e-9)
         assertEquals("odometer", c.kmSource)
-        assertEquals(163.0 / 22.6, c.kmPerL!!, 1e-9)
-        assertEquals(4.15 * 22.6, c.costEst!!, 1e-9)
-        assertEquals(163.0 / 22.6 * 48, c.fullTankKm!!, 1e-9)
+        // 23 km do hodômetro sem captura ganham os litros da média gravada (140 km com 22,6 L)
+        assertEquals(23.0, c.uncoveredKm, 1e-9)
+        val liters = 22.6 + 23.0 / (140.0 / 22.6)
+        assertEquals(liters, c.litersEst, 1e-9)
+        assertEquals(163.0 / liters, c.kmPerL!!, 1e-9)
+        assertEquals(4.15 * liters, c.costEst!!, 1e-9)
+        assertEquals(163.0 / liters * 48, c.fullTankKm!!, 1e-9)
         // Gasolina: 780 km com 80 L = 9,75 km/l
         assertEquals(9.75, c.otherKmPerL!!, 1e-9)
-        assertEquals(163.0 / 22.6 / 9.75, c.ratioToOther!!, 1e-9)
+        assertEquals(163.0 / liters / 9.75, c.ratioToOther!!, 1e-9)
+    }
+
+    @Test fun smallGapBetweenOdometerAndTripsIsNotUncovered() {
+        val c = report(odo = 1923.0).current!!
+        assertEquals(143.0, c.km, 1e-9)
+        assertEquals(0.0, c.uncoveredKm, 1e-9)
+        assertEquals(22.6, c.litersEst, 1e-9)
     }
 
     @Test fun withoutOdometerTheTripsSinceTheFuelUpCount() {
@@ -56,7 +70,7 @@ class ConsumptionReportTest {
     }
 
     @Test fun ethanolWithoutClosedTankIsEstimatedFromTheCurrentOne() {
-        val r = report()
+        val r = report(trips = fullTrips)
         assertEquals(2, r.gasoline.tanks)
         assertFalse(r.gasoline.estimated)
         assertEquals(6.5, r.gasoline.lastPricePerL!!, 1e-9)

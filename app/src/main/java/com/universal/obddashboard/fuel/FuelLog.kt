@@ -50,7 +50,21 @@ object FuelLog {
          * (km/l etanol ÷ km/l gasolina medidos neste carro). null sem intervalos dos dois tipos.
          */
         val ethanolBreakEven: Double?,
-    )
+        /** km/l medido nos tanques só de gasolina (comum ou aditivada) e só de etanol; null sem tanque fechado dele. */
+        val gasolineKmPerL: Double? = null,
+        val ethanolKmPerL: Double? = null,
+    ) {
+        /**
+         * km/l para a autonomia do tanque de agora ([fuelType] do último abastecimento): o medido com o mesmo
+         * combustível; a média de todos misturava etanol e gasolina (com gasolina no tanque, autonomia 10–25 % baixa).
+         * Mistura ou sem tanque fechado do mesmo tipo: a média geral.
+         */
+        fun kmPerLFor(fuelType: String?): Double? = when {
+            fuelType == ETHANOL -> ethanolKmPerL
+            fuelType != null && isGasoline(fuelType) -> gasolineKmPerL
+            else -> null
+        } ?: avgKmPerL
+    }
 
     private fun isGasoline(t: String) = t == GASOLINE || t == GASOLINE_PREMIUM
 
@@ -159,6 +173,8 @@ object FuelLog {
             costPerKm = if (priced.isNotEmpty()) priced.sumOf { it.cost!! } / priced.sumOf { it.distanceKm } else null,
             costByMonth = byMonth,
             ethanolBreakEven = if (g != null && e != null) e / g else null,
+            gasolineKmPerL = g,
+            ethanolKmPerL = e,
         )
     }
 

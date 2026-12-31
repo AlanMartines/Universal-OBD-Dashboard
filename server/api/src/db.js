@@ -123,6 +123,8 @@ async function rollupHealthBlock(pool, today, from, to) {
     `WITH s AS (
        SELECT device_id, (ts AT TIME ZONE '${HEALTH_TZ}')::date AS day, ts, trip_id,
               (metrics->>'rpm')::float AS rpm, (metrics->>'speed')::float AS speed,
+              coalesce((metrics->>'can_speed')::float, (metrics->>'speed')::float)
+                * coalesce((metrics->>'derived.speedFactor')::float, 1) AS dist_speed,
               (metrics->>'coolant_temp')::float AS coolant, (metrics->>'stft_b1')::float AS stft,
               (metrics->>'battery_volts')::float AS volts, (metrics->>'lambda_b1s2_v')::float AS lambda,
               (metrics->>'derived.fuelLph')::float AS lph, (metrics->>'odometer_km')::float AS odo,
@@ -136,8 +138,8 @@ async function rollupHealthBlock(pool, today, from, to) {
             stft_idle_avg, idle_rpm_avg, volts_off_avg, volts_off_min, volts_running_avg, lambda_post_avg, lambda_post_sd,
             mil_on, dtc_max, updated_at)
      SELECT device_id, day, count(*)::int,
-            -- km pelo hodômetro do painel quando há; senão, velocidade somada no tempo
-            coalesce(nullif(max(odo) - min(odo), 0), sum(CASE WHEN dt <= 30 THEN coalesce(speed, 0) * dt / 3600 END)),
+            -- km pelo hodômetro do painel quando há; senão, velocidade (com o fator do GPS) somada no tempo
+            coalesce(nullif(max(odo) - min(odo), 0), sum(CASE WHEN dt <= 30 THEN coalesce(dist_speed, 0) * dt / 3600 END)),
             sum(CASE WHEN dt <= 30 THEN coalesce(lph, 0) * dt / 3600 END),
             avg(coolant) FILTER (WHERE coolant >= 80), max(coolant),
             avg(stft) FILTER (WHERE coolant >= 80 AND rpm > 400),

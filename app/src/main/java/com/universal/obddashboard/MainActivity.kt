@@ -298,7 +298,11 @@ class MainActivity : ComponentActivity() {
             val vehicleId = Vehicles.selectedId(this)
             if (ref != null) ref.km + HistoryKeeper.distanceSinceKm(db, ref.since, vehicleId) else HistoryKeeper.totalDistanceKm(db, vehicleId)
         }.getOrNull()
-        realKmPerL = runCatching { FuelLog.summary(db.fuelUpDao().all(Vehicles.selectedId(this))).avgKmPerL }.getOrNull()
+        // Média real do combustível que está no tanque (o do último abastecimento), para a autonomia
+        realKmPerL = runCatching {
+            val ups = db.fuelUpDao().all(Vehicles.selectedId(this))
+            FuelLog.summary(ups).kmPerLFor(ups.maxByOrNull { it.timestamp }?.fuelType)
+        }.getOrNull()
         computerBase = runCatching {
             val current = TelemetryHub.state.value.tripId?.takeIf { ObdForegroundService.isRunning }
             TripComputerStore.load(this, db, Vehicles.selectedId(this), current, currentProfile().profile.fuel, currentProfile().profile.roles.odometer)
@@ -334,6 +338,7 @@ class MainActivity : ComponentActivity() {
             .put("pricePerL", c.pricePerL.orNull())
             .put("trip", leg(c.trip, cost = c.tripCost))
             .put("sinceFuelUp", leg(c.sinceFuelUp, c.fuelUpSince))
+            .put("fuelUpUncoveredKm", c.fuelUpUncoveredKm.orNull())
             .put("tripA", leg(c.tripA, c.tripASince))
             .put("recent", leg(c.recent))
             .put("rangeKmPerL", c.rangeKmPerL.orNull())

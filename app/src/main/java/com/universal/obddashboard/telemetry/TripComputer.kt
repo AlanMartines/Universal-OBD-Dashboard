@@ -89,15 +89,30 @@ object TripComputer {
      * litros = consumo minuto a minuto desde a marca nas viagens já fechadas ([litersClosed], com o guardado das
      * apagadas) + o resto da viagem em andamento. Não depende do resumo das viagens: apagar o histórico ou zerar
      * as viagens guardadas não muda a conta. null sem os dois hodômetros (aí vale a soma das viagens).
+     *
+     * Km rodados sem captura (o hodômetro andou mais que as viagens gravadas, [captured]) não têm litros: sem conta,
+     * a média sai otimista (31/12: ~52 km sem o ELM327, 13,3 km/l no lugar de 12,6). Esses km ganham os litros pela
+     * média do que foi gravado e ficam em [SinceFuelUp.uncoveredKm], para a tela avisar.
      */
     fun sinceFuelUpByOdometer(
         mark: TripMark, fuelUpOdometerKm: Double?, odometerNowKm: Double?, litersClosed: Double,
-        current: Leg?, currentTripId: Long?, currentStartedAt: Long?,
-    ): Leg? {
+        current: Leg?, currentTripId: Long?, currentStartedAt: Long?, captured: Leg? = null,
+    ): SinceFuelUp? {
         if (fuelUpOdometerKm == null || odometerNowKm == null || odometerNowKm < fuelUpOdometerKm) return null
         val liters = sinceMark(mark, Leg(0.0, litersClosed), null, current, currentTripId, currentStartedAt).liters
-        return Leg(odometerNowKm - fuelUpOdometerKm, liters)
+        val odoKm = odometerNowKm - fuelUpOdometerKm
+        val gapKm = captured?.let { odoKm - it.km } ?: 0.0
+        val capturedKmPerL = captured?.kmPerL
+        // O hodômetro lê uns 2 % abaixo do GPS: só conta como buraco o que passa de 5 km e de 5 % do total
+        if (capturedKmPerL == null || gapKm < GAP_MIN_KM || gapKm < odoKm * GAP_MIN_SHARE) return SinceFuelUp(Leg(odoKm, liters), 0.0)
+        return SinceFuelUp(Leg(odoKm, liters + gapKm / capturedKmPerL), gapKm)
     }
+
+    /** Desde o abastecimento e os km dele sem captura (com litros estimados pela média do resto). */
+    data class SinceFuelUp(val leg: Leg, val uncoveredKm: Double)
+
+    const val GAP_MIN_KM = 5.0
+    const val GAP_MIN_SHARE = 0.05
 
     /** R$/km a partir do preço por litro e do km/l. */
     fun costPerKm(pricePerL: Double?, kmPerL: Double?): Double? =

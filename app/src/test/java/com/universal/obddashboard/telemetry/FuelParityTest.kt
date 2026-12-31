@@ -37,7 +37,7 @@ class FuelParityTest {
         listOf(5500.0, 95.0, 40.0, -5.5, 85.0, 140.0, 0.0),    // carga alta
         listOf(3000.0, 60.0, 35.0, 0.0, 22.0, 100.0, 100.0),   // etanol
         listOf(3000.0, 60.0, 35.0, 0.0, 22.0, 100.0, 27.0),    // mistura
-        listOf(2500.0, 25.0, 30.0, 0.0, 0.0, 80.0, 0.0),       // corte em desaceleração (rpm > 1500 && map < 30)
+        listOf(2500.0, 20.0, 30.0, 0.0, 0.0, 80.0, 0.0),       // corte em desaceleração (rpm > 1500 && map < 22)
         listOf(2000.0, 50.0, 30.0, 45.0, 10.0, 50.0, 0.0),     // trim limitado a +30%
         listOf(200.0, 90.0, 30.0, 0.0, 0.0, 0.0, 0.0),         // motor parando
     )

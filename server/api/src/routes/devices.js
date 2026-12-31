@@ -547,8 +547,11 @@ export default function devicesRoutes(app, { config, pool, live, limit, maps, re
       // motor ligado, as mesmas regras do app (FuelComparison.useFromSamples).
       pool.query(
         `WITH s AS (
-           SELECT trip_id, ts, (metrics->>'speed')::float AS speed, (metrics->>'derived.fuelLph')::float AS lph,
-                  (metrics->>'rpm')::float AS rpm, (metrics->>'can_ac')::float AS ac,
+           SELECT trip_id, ts, (metrics->>'derived.fuelLph')::float AS lph,
+                  -- Velocidade do carro (escuta CAN, senão a central) vezes o fator do GPS, como na aba Viagens
+                  coalesce((metrics->>'can_speed')::float, (metrics->>'speed')::float)
+                    * coalesce((metrics->>'derived.speedFactor')::float, 1) AS speed,
+                  coalesce((metrics->>'rpm')::float, (metrics->>'can_rpm')::float) AS rpm, (metrics->>'can_ac')::float AS ac,
                   extract(epoch FROM ts - lag(ts) OVER (PARTITION BY trip_id ORDER BY ts)) AS dt,
                   extract(epoch FROM lead(ts) OVER (PARTITION BY trip_id ORDER BY ts) - ts) AS dn
              FROM telemetry_samples WHERE device_id = $1 AND trip_id IS NOT NULL)

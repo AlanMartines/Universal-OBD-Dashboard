@@ -85,6 +85,8 @@ object TripComputerStore {
         val trip: Leg?,
         val tripCost: Double?,
         val sinceFuelUp: Leg?,
+        /** Km do "desde o abastecimento" rodados sem captura, com litros estimados; null sem buraco. */
+        val fuelUpUncoveredKm: Double? = null,
         val fuelUpSince: Long?,
         val tripA: Leg?,
         val tripASince: Long?,
@@ -114,6 +116,7 @@ object TripComputerStore {
             "pc.fuelUpKm" to sinceFuelUp?.km,
             "pc.fuelUpL" to sinceFuelUp?.liters,
             "pc.fuelUpKmPerL" to sinceFuelUp?.kmPerL,
+            "pc.fuelUpUncoveredKm" to fuelUpUncoveredKm,
             "pc.tripAKm" to tripA?.km,
             "pc.tripAL" to tripA?.liters,
             "pc.tripAKmPerL" to tripA?.kmPerL,
@@ -141,9 +144,11 @@ object TripComputerStore {
         fun since(p: Period?) = p?.let { TripComputer.sinceMark(it.mark, it.closedAfter, it.markTripFinal, current, s.tripId, s.tripStartedAt) }
         // Desde o abastecimento: pelo hodômetro do painel quando há os dois; senão, pela soma das viagens
         val odoNow = base?.odometerId?.let { id -> s.readings[id]?.value?.takeIf { running } } ?: base?.lastOdometerKm
-        val sinceFuel = base?.fuelUp?.let { p ->
-            TripComputer.sinceFuelUpByOdometer(p.mark, base.fuelUpOdometerKm, odoNow, base.fuelUpLitersClosed, current, s.tripId, s.tripStartedAt)
-        } ?: since(base?.fuelUp)
+        val byTrips = since(base?.fuelUp)
+        val byOdometer = base?.fuelUp?.let { p ->
+            TripComputer.sinceFuelUpByOdometer(p.mark, base.fuelUpOdometerKm, odoNow, base.fuelUpLitersClosed, current, s.tripId, s.tripStartedAt, byTrips)
+        }
+        val sinceFuel = byOdometer?.leg ?: byTrips
         val recent = TripComputer.recent(current ?: Leg.ZERO, base?.previous.orEmpty())
         val rangeKmPerL = TripComputer.rangeKmPerL(sinceFuel, realKmPerL, recent)
         val (toReserve, toEmpty) = TripComputer.range(fuelL, rangeKmPerL, base?.reserveL ?: 0.0)
@@ -157,6 +162,7 @@ object TripComputerStore {
             trip = current,
             tripCost = d.tripCost,
             sinceFuelUp = sinceFuel,
+            fuelUpUncoveredKm = byOdometer?.uncoveredKm?.takeIf { it > 0 },
             fuelUpSince = base?.fuelUp?.mark?.since,
             tripA = since(base?.tripA),
             tripASince = base?.tripA?.mark?.since,

@@ -77,7 +77,7 @@ class FuelBridge(private val activity: MainActivity) {
                         .put("pricePerL", c.pricePerL.orNull()).put("km", c.km).put("kmSource", c.kmSource)
                         .put("litersEst", c.litersEst).put("kmPerL", c.kmPerL.orNull()).put("costEst", c.costEst.orNull())
                         .put("fullTankKm", c.fullTankKm.orNull()).put("otherKmPerL", c.otherKmPerL.orNull())
-                        .put("ratioToOther", c.ratioToOther.orNull())
+                        .put("ratioToOther", c.ratioToOther.orNull()).put("uncoveredKm", c.uncoveredKm)
                 } ?: JSONObject.NULL,
             )
             .put("gasoline", stats(r.gasoline))

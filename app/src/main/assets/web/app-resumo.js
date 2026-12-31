@@ -84,7 +84,8 @@ async function loadSummary() {
     pill.className = 'pill ' + (c.fuel === 'ethanol' ? 'pill-warn' : 'pill-ok');
     $('rs-cur-since').textContent = `Desde o abastecimento de ${new Date(c.since).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} (${FUEL_NAMES[c.fuelType] || c.fuelType}).`;
     rsText('rs-cur-km', `${fmt(c.km, 0)} km`);
-    $('rs-cur-km-sub').textContent = c.kmSource === 'odometer' ? 'pelo hodômetro' : 'pelas viagens gravadas';
+    $('rs-cur-km-sub').textContent = (c.kmSource === 'odometer' ? 'pelo hodômetro' : 'pelas viagens gravadas')
+      + (c.uncoveredKm > 0 ? ` · ${fmt(c.uncoveredKm, 0)} km sem captura (litros estimados)` : '');
     rsText('rs-cur-kml', c.kmPerL != null ? `${fmt(c.kmPerL, 1)} km/l` : null, 'poucos km ainda');
     $('rs-cur-l').textContent = `${fmt(c.litersEst, 1)} L estimados`;
     rsText('rs-cur-cost', c.costEst != null ? brl(c.costEst) : null, 'sem o preço');

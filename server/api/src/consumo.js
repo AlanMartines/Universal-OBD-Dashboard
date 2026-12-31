@@ -93,19 +93,25 @@ export function consumptionReport(items, usage, odometerNowKm, litersSinceFuelUp
     const fuel = fuelOf(tankPct[sorted.length - 1]);
     const odoKm = odometerNowKm != null && last.odometerKm != null && odometerNowKm > last.odometerKm ? odometerNowKm - last.odometerKm : null;
     const km = odoKm ?? usage.kmSinceFuelUpTrips ?? 0;
-    const kmPerL = km >= 1 && litersSinceFuelUp > 0.2 ? km / litersSinceFuelUp : null;
+    // Km do hodômetro rodados sem captura não têm litros: ganham os da média do que foi gravado (como o app,
+    // TripComputer.sinceFuelUpByOdometer); o hodômetro lê ~2 % abaixo do GPS, então só passa de 5 km e de 5 %
+    const tripsKm = usage.kmSinceFuelUpTrips;
+    const gapKm = odoKm != null && tripsKm > 0 ? odoKm - tripsKm : 0;
+    const uncoveredKm = gapKm >= 5 && gapKm >= odoKm * 0.05 && litersSinceFuelUp > 0.2 ? gapKm : 0;
+    const litersEst = uncoveredKm ? litersSinceFuelUp + uncoveredKm / (tripsKm / litersSinceFuelUp) : litersSinceFuelUp;
+    const kmPerL = km >= 1 && litersEst > 0.2 ? km / litersEst : null;
     const price = pricePerL(last);
     const other = (fuel === 'ethanol' ? gasoline : ethanol).kmPerL;
     current = {
-      since: last.ts, fuel, fuelType: last.fuelType, pricePerL: price, km, kmSource: odoKm != null ? 'odometer' : 'trips',
-      litersEst: litersSinceFuelUp, kmPerL, costEst: price != null ? price * litersSinceFuelUp : null,
+      since: last.ts, fuel, fuelType: last.fuelType, pricePerL: price, km, kmSource: odoKm != null ? 'odometer' : 'trips', uncoveredKm,
+      litersEst, kmPerL, costEst: price != null ? price * litersEst : null,
       fullTankKm: kmPerL != null ? kmPerL * capacityL : null, otherKmPerL: other,
       ratioToOther: kmPerL != null && other != null && km >= MIN_CURRENT_KM ? kmPerL / other : null,
     };
     // Sem tanque fechado deste combustível: o tanque atual vale como estimativa
     if (kmPerL != null && km >= MIN_CURRENT_KM) {
       const est = (s) => (s.kmPerL != null ? s : {
-        ...s, km, liters: litersSinceFuelUp, kmPerL, costPerKm: price != null ? price / kmPerL : null, estimated: true,
+        ...s, km, liters: litersEst, kmPerL, costPerKm: price != null ? price / kmPerL : null, estimated: true,
       });
       if (fuel === 'gasoline') gasoline = est(gasoline); else ethanol = est(ethanol);
     }

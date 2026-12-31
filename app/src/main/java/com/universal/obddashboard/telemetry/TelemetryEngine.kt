@@ -167,8 +167,9 @@ class TelemetryEngine(
     private val ecoMid = profile.profile.fuel?.ecoMidLPer100km ?: TripStats.DEFAULT_ECO_MID
     /** Computador de bordo da viagem; numa viagem retomada, refeito pelas amostras gravadas ([restoreStats]). */
     var stats = TripStats(ecoMid); private set
+    private val instant = InstantConsumption()
+    /** L/h suavizado para a tela (parado, o computador de bordo mostra L/h). */
     private val smoothLph = Smoothed()
-    private val smoothSpeed = Smoothed()
 
     fun restoreStats(logs: List<com.universal.obddashboard.db.TelemetryLogEntity>) {
         stats = TripStats.fromLogs(logs, ecoMid)
@@ -220,7 +221,12 @@ class TelemetryEngine(
 
         val baseVars = VariableResolver { name -> state.value(name, now) ?: Double.NaN }
 
-        // Consumo pelo MAP com a VE do perfil e sem a correção dos abastecimentos (é o que a tabela de VE compara)
+        // A injeção manda o próprio consumo pela rede CAN (degraus de 0,66 L/h): é a fonte; o MAP dá a resolução dentro
+        // do degrau e fica de reserva. A tabela de VE aprende o MAP contra ela, para a reserva ficar certa.
+        val canLph = state.value(CAN_FUEL_LPH, now, CAN_FUEL_FRESH_MS)
+        // Consumo pelo MAP com a VE do perfil e sem a correção dos abastecimentos (é o que a tabela de VE compara).
+        // Com a CAN, o corte de injeção vem dela: pelo MAP, a condição do perfil zerava trechos com injeção (31/12:
+        // verdadeira em 8–9 % do tempo, com a injeção zerada em só 16–19 % desses momentos).
         val mapKpa = v(roles.map)
         val mapLphProfile = fuelCalc?.litersPerHour(
             rpm = rpm,
@@ -231,10 +237,8 @@ class TelemetryEngine(
             ltftPct = v(roles.ltft),
             ethanolPct = ethanolPercent,
             vars = baseVars,
+            applyDecelCut = canLph == null,
         )
-        // A injeção manda o próprio consumo pela rede CAN (degraus de 0,66 L/h): é a fonte; o MAP dá a resolução dentro
-        // do degrau e fica de reserva. A tabela de VE aprende o MAP contra ela, para a reserva ficar certa.
-        val canLph = state.value(CAN_FUEL_LPH, now, CAN_FUEL_FRESH_MS)
         val ve = veLearner
         // Depois de abastecer, a central reaprende a mistura (3,8 km ou 1,2 L): a tabela de VE espera
         relearn?.update(trip?.distanceKm ?: 0.0, trip?.fuelUsedL ?: 0.0)
@@ -275,15 +279,13 @@ class TelemetryEngine(
             acOn = state.value(CAN_AC, now)?.let { it >= 0.5 },
         )
 
-        stats.add(dtS, speed, rpm, lph)
+        // Velocidade de verdade (com o fator aprendido pelo GPS, ~4 % acima da do carro); sem a do carro, a do GPS.
+        // Vale para o instantâneo, a faixa do econômetro e os km em movimento; a tela continua com a do OBD ([speed]).
+        val realSpeed = carSpeed?.times(prevFactor) ?: state.gps?.takeIf { now - it.timestamp < 5000 }?.speedKmh
+        stats.add(dtS, realSpeed, rpm, lph)
+        val instantKmL = instant.update(dtS, realSpeed, lph)
         val sLph = smoothLph.update(lph, dtS)
-        val sSpeed = smoothSpeed.update(speed, dtS)
-        val instantKmL = if (sLph != null && sLph > TripStats.CUT_LPH && sSpeed != null && sSpeed > 5) sSpeed / sLph else null
-        val ecoBand = if (sLph != null && sLph > TripStats.CUT_LPH && sSpeed != null && sSpeed >= TripStats.ECO_MIN_KMH) {
-            TripStats.band(sLph / sSpeed * 100.0, ecoMid)
-        } else {
-            null
-        }
+        val ecoBand = instantKmL?.takeIf { (realSpeed ?: 0.0) >= TripStats.ECO_MIN_KMH }?.let { TripStats.band(100.0 / it, ecoMid) }
         val tripKmL = trip?.let { if (it.fuelUsedL > 0.05) it.distanceKm / it.fuelUsedL else null }
         val advice = shiftAdvisor?.advise(speed, rpm, tps)
         // Segunda marcha em diante (relação rotação/velocidade): é para a frente; a relação da ré é parecida com a da primeira
@@ -668,10 +670,12 @@ class FuelCalculator(private val s: FuelSettings, gasolineEthanolPct: Double? = 
         ltftPct: Double?,
         ethanolPct: Double,
         vars: VariableResolver,
+        /** false com o consumo da rede CAN chegando: o corte vem dela (b4 = 0), não da condição do perfil. */
+        applyDecelCut: Boolean = true,
     ): Double? {
         if (rpm == null) return null
         if (rpm < 300) return 0.0                                    // motor desligado
-        if (decelCut != null && FormulaEvaluator.truthy(decelCut.eval(vars))) return 0.0
+        if (applyDecelCut && decelCut != null && FormulaEvaluator.truthy(decelCut.eval(vars))) return 0.0
 
         val airGs = when {
             s.method == "maf" && mafGs != null -> mafGs
@@ -868,7 +872,9 @@ class TripAccumulator(
             if (coolant != null && coolant < OilLife.COLD_BELOW_C) coldS += dtS
             if (rpm >= OilLife.HIGH_RPM) highRpmS += dtS
             acOn?.let { acKnown = true; if (it) acS += dtS }
-            if (speed != null && speed >= FuelComparison.FAST_KMH) fastKm += speed * dtS / 3600.0
+            // Km rápidos pela velocidade de verdade (a do carro com o fator), como a distância; sem ela, a do GPS
+            val real = distanceSpeed?.times(obdSpeedFactor) ?: gpsSpeed
+            if (real != null && real >= FuelComparison.FAST_KMH) fastKm += real * dtS / 3600.0
         }
     }
 

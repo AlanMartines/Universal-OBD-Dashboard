@@ -354,7 +354,10 @@
           var metrics = s.metrics || {};
           // Distância e combustível da viagem somados no tempo, como na aba Viagens
           if (prev && ms - prev.ms <= GAP_MS) {
-            if (typeof prev.metrics.speed === 'number') km += prev.metrics.speed * (ms - prev.ms) / 3600000;
+            // Velocidade do carro (escuta CAN, senão a central) vezes o fator do GPS, como na aba Viagens
+            var v = typeof prev.metrics.can_speed === 'number' ? prev.metrics.can_speed : prev.metrics.speed;
+            var f = typeof prev.metrics['derived.speedFactor'] === 'number' ? prev.metrics['derived.speedFactor'] : 1;
+            if (typeof v === 'number') km += v * f * (ms - prev.ms) / 3600000;
             if (typeof prev.metrics['derived.fuelLph'] === 'number') liters += prev.metrics['derived.fuelLph'] * (ms - prev.ms) / 3600000;
           }
           prev = { ms: ms, metrics: metrics, dtcs: s.dtcs, gps: s.gps, km: km, liters: liters };

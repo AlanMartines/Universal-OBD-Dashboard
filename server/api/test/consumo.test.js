@@ -27,11 +27,22 @@ test('tanque atual pelo hodômetro e pelos litros estimados', () => {
   assert.equal(c.fuel, 'ethanol');
   assert.equal(c.km, 163);
   assert.equal(c.kmSource, 'odometer');
-  near(c.kmPerL, 163 / 22.6);
-  near(c.costEst, 4.15 * 22.6);
-  near(c.fullTankKm, (163 / 22.6) * 48);
+  // 23 km do hodômetro sem captura ganham os litros da média gravada (140 km com 22,6 L)
+  assert.equal(c.uncoveredKm, 23);
+  const liters = 22.6 + 23 / (140 / 22.6);
+  near(c.litersEst, liters);
+  near(c.kmPerL, 163 / liters);
+  near(c.costEst, 4.15 * liters);
+  near(c.fullTankKm, (163 / liters) * 48);
   near(c.otherKmPerL, 9.75);
-  near(c.ratioToOther, 163 / 22.6 / 9.75);
+  near(c.ratioToOther, 163 / liters / 9.75);
+});
+
+test('diferença pequena entre o hodômetro e as viagens não conta como trecho sem captura', () => {
+  const c = consumptionReport(ups, usage, 1923, 22.6, 48, now).current;
+  assert.equal(c.km, 143);
+  assert.equal(c.uncoveredKm, 0);
+  near(c.litersEst, 22.6);
 });
 
 test('sem hodômetro, valem os km das viagens desde o abastecimento', () => {
@@ -41,7 +52,7 @@ test('sem hodômetro, valem os km das viagens desde o abastecimento', () => {
 });
 
 test('etanol sem tanque fechado: estimado pelo tanque atual', () => {
-  const r = consumptionReport(ups, usage, 1943, 22.6, 48, now);
+  const r = consumptionReport(ups, { ...usage, kmSinceFuelUpTrips: 163 }, 1943, 22.6, 48, now);
   assert.equal(r.gasoline.tanks, 2);
   assert.equal(r.gasoline.estimated, false);
   near(r.gasoline.lastPricePerL, 6.5);

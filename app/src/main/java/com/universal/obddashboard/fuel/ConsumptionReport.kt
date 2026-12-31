@@ -52,6 +52,8 @@ object ConsumptionReport {
         /** km/l do outro combustível (tanques fechados) e quanto este rende em relação a ele. */
         val otherKmPerL: Double?,
         val ratioToOther: Double?,
+        /** km do hodômetro rodados sem captura: os litros deles vêm da média do que foi gravado. */
+        val uncoveredKm: Double = 0.0,
     )
 
     data class Usage(val km: Double, val trips: Int, val drivingS: Double, val litersEst: Double, val spent: Double)
@@ -131,15 +133,22 @@ object ConsumptionReport {
             val odoKm = if (odometerNowKm != null && f.odometerKm != null && odometerNowKm > f.odometerKm) odometerNowKm - f.odometerKm else null
             val tripKm = trips.filter { it.start >= f.timestamp }.sumOf { it.km }
             val km = odoKm ?: tripKm
-            val kml = if (km >= 1 && litersSinceFuelUp > 0.2) km / litersSinceFuelUp else null
+            // Km do hodômetro rodados sem captura não têm litros: ganham os da média do que foi gravado (como o
+            // computador de bordo, TripComputer.sinceFuelUpByOdometer); só passa de 5 km e de 5 % (o hodômetro lê
+            // ~2 % abaixo do GPS). Antes, a média do tanque subia com esses km "de graça".
+            val gapKm = if (odoKm != null && tripKm > 0) odoKm - tripKm else 0.0
+            val uncovered = if (gapKm >= 5 && gapKm >= odoKm!! * 0.05 && litersSinceFuelUp > 0.2) gapKm else 0.0
+            val liters = if (uncovered > 0) litersSinceFuelUp + uncovered / (tripKm / litersSinceFuelUp) else litersSinceFuelUp
+            val kml = if (km >= 1 && liters > 0.2) km / liters else null
             val price = pricePerL(f)
             val other = (if (fuel == Fuel.ETHANOL) gas else eth).kmPerL
             CurrentTank(
                 since = f.timestamp, fuel = fuel, fuelType = f.fuelType, pricePerL = price,
                 km = km, kmSource = if (odoKm != null) "odometer" else "trips",
-                litersEst = litersSinceFuelUp, kmPerL = kml, costEst = price?.times(litersSinceFuelUp),
+                litersEst = liters, kmPerL = kml, costEst = price?.times(liters),
                 fullTankKm = kml?.times(capacityL), otherKmPerL = other,
                 ratioToOther = if (kml != null && other != null && km >= MIN_CURRENT_KM) kml / other else null,
+                uncoveredKm = uncovered,
             )
         }
         // Sem tanque fechado deste combustível: o tanque atual vale como estimativa

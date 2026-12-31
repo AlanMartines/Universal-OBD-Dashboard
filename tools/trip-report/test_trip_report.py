@@ -61,7 +61,7 @@ class DecodeTest(unittest.TestCase):
         base = tr.liters_per_hour(self.p, vals, 0.0)
         self.assertGreater(base, 0)
         self.assertAlmostEqual(base * 0.7, tr.liters_per_hour(self.p, {**vals, 'stft_b1': -100.0}, 0.0))
-        self.assertEqual(0.0, tr.liters_per_hour(self.p, {'rpm': 2500.0, 'map': 25.0}, 0.0))   # corte de injeção
+        self.assertEqual(0.0, tr.liters_per_hour(self.p, {'rpm': 2500.0, 'map': 20.0}, 0.0))   # corte de injeção
 
     def test_gear_from_measured_ratios(self):
         self.assertEqual(5, tr.shift_advice(self.p, 88.0, 3000.0, 30.0)[1])   # 29,3 km/h por 1000 rpm

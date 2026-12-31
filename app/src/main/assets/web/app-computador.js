@@ -39,6 +39,8 @@ function renderComputer(s) {
   pcLeg('pc-a', c.tripA);
   pcLeg('pc-recent', c.recent);
   if (!c.sinceFuelUp) $('pc-fuel-sub').textContent = 'registre um abastecimento';
+  // Km rodados sem captura: os litros deles são estimados pela média do resto
+  else if (c.fuelUpUncoveredKm) $('pc-fuel-sub').textContent += ` · ${fmt(c.fuelUpUncoveredKm)} km sem captura (litros estimados)`;
   if (!c.tripA) $('pc-a-sub').textContent = 'toque em Zerar para começar';
 
   setNum($('pc-to-reserve'), c.rangeToReserveKm != null ? `${fmt(c.rangeToReserveKm)} km` : '--');

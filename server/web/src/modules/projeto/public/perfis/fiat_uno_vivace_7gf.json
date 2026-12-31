@@ -231,7 +231,7 @@
     "method": "speed_density",
     "displacement_l": 0.999,
     "volumetric_efficiency": 0.984,
-    "decel_fuel_cut_condition": "rpm > 1500 && map < 30",
+    "decel_fuel_cut_condition": "rpm > 1500 && map < 22",
     "gasoline": { "name": "Gasolina C (E32)", "afr": 12.73, "density_g_per_l": 756 },
     "ethanol":  { "name": "Etanol hidratado (EHC)", "afr": 8.4, "density_g_per_l": 809 },
     "default_ethanol_pct": 0,

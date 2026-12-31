@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **Consumo instantâneo:** passa a ser a distância somada dividida pelos litros somados nos últimos ~400 m, com a velocidade real (a do carro corrigida pelo fator aprendido com o GPS); antes, a velocidade crua do carro, ~4,5 % abaixo da real, deixava o número pessimista. Abaixo de 10 km/h e no corte de combustível não mostra km/l.
+- **Distância das viagens no painel:** pela velocidade corrigida pelo fator aprendido com o GPS, como no app (antes, a crua, ~4 % menor, o que baixava o km/l das viagens no painel).
+- **Desde o abastecimento sem captura:** os km do hodômetro rodados sem gravar ganham os litros da média do que foi gravado e a tela avisa quantos foram; antes, esses km entravam sem combustível e a média subia.
+- **Autonomia pelo combustível do tanque:** os avisos da reserva e o computador de bordo usam o km/l medido com o mesmo combustível do último abastecimento; antes, a média de todos os tanques misturava etanol e gasolina.
+- **Corte de combustível:** com o consumo da rede CAN chegando, o corte vem dela; a condição pelo MAP do perfil do Uno ficou mais justa (abaixo de 22 kPa), porque zerava trechos em que a injeção seguia injetando.
+
 ## [0.9.149] - 2026-12-31
 
 ### Alterado

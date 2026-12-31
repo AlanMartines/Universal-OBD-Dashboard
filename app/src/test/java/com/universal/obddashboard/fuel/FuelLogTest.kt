@@ -60,6 +60,16 @@ class FuelLogTest {
         assertEquals(0.70, FuelLog.summary(log, ms).ethanolBreakEven!!, 1e-9)
     }
 
+    @Test fun rangeUsesTheKmPerLiterOfTheFuelInTheTank() {
+        val base = list[0]
+        fun f(h: Long, odo: Double, l: Double, type: String) = base.copy(timestamp = base.timestamp + h * 3_600_000, odometerKm = odo, liters = l, fuelType = type)
+        val s = FuelLog.summary(listOf(f(0, 1000.0, 40.0, FuelLog.GASOLINE), f(10, 1500.0, 40.0, FuelLog.ETHANOL), f(20, 1850.0, 40.0, FuelLog.GASOLINE)), ms)
+        assertEquals(12.5, s.kmPerLFor(FuelLog.GASOLINE_PREMIUM)!!, 1e-9)   // aditivada conta como gasolina
+        assertEquals(8.75, s.kmPerLFor(FuelLog.ETHANOL)!!, 1e-9)
+        assertEquals(850.0 / 80.0, s.kmPerLFor("mix")!!, 1e-9)                // mistura ou desconhecido: a média geral
+        assertEquals(850.0 / 80.0, s.kmPerLFor(null)!!, 1e-9)
+    }
+
     @Test fun tankAfterFullAndPartialFillUps() {
         val gas = list[1]                                                   // 32,203 L de gasolina, tanque cheio
         assertEquals(FuelLog.TankAfter(48.0, 0.0), FuelLog.tankAfter(gas, 48.0, 10.0, 0.0))
