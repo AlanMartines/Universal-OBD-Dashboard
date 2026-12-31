@@ -142,6 +142,6 @@ export function consumptionReport(items, usage, odometerNowKm, litersSinceFuelUp
     total: { ...usage.total, spent: spentSince(-Infinity) },
     kmPerDay30: days30 !== null ? usage.km30 / days30 : null,
     capacityL,
-    chart: intervals.map((i) => ({ from: i.from, to: i.to, kmPerL: i.kmPerL, fuel: i.fuel })),
+    chart: intervals.map((i) => ({ from: i.from, to: i.to, kmPerL: i.kmPerL, fuel: i.fuel, km: i.km, liters: i.liters })),
   };
 }

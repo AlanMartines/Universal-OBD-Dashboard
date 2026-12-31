@@ -1,5 +1,33 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "fixed",
+    "title": "Corrigido",
+    "items": [
+     {
+      "title": "Distância depois de um buraco no GPS",
+      "text": "num túnel ou garagem, o trecho contado pela velocidade do carro entrava de novo pela reta do GPS quando o sinal voltava, e a média da viagem subia. Agora entra uma vez só."
+     },
+     {
+      "title": "Calibração do consumo com km sem captura",
+      "text": "os km do hodômetro rodados sem gravar ganham os litros da média gravada, como no \"desde o abastecimento\"; antes, o estimado ficava baixo e o fator sugerido subia."
+     },
+     {
+      "title": "Fator de velocidade em todas as contas",
+      "text": "a viagem retomada, o resumo da viagem no histórico e a análise pela IA usam a velocidade corrigida pelo fator aprendido com o GPS, como ao vivo (antes, os km em movimento e no corte saíam ~4 % baixos)."
+     },
+     {
+      "title": "Média dos tanques no gráfico do Resumo do painel",
+      "text": "pelos km somados ÷ litros somados, como no quadro; antes, a média simples dos km/l dava o mesmo peso a um tanque curto e a um longo."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.150",
   "date": "2026-12-31",
   "sections": [

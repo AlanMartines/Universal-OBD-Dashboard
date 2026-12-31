@@ -119,6 +119,9 @@ class SpeedCalibrator(saved: State? = null) {
     }
 
     companion object {
+        /** Fator da velocidade do OBD para refazer contas fora da captura: o aprendido salvo, senão o do perfil. */
+        fun obdFactor(saved: State?, profileFactor: Double): Double = SpeedCalibrator(saved).factorFor(false) ?: profileFactor
+
         const val MIN_KMH = 30.0
         const val MAX_ACCURACY_M = 10f
         const val MAX_SPEED_ACCURACY_MPS = 1.0f

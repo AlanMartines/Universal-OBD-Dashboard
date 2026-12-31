@@ -33,6 +33,9 @@ interface TripDao {
     suspend fun distanceSinceKm(since: Long, vehicleId: String): Double
 
     /** Litros estimados pelo app nas viagens iniciadas no período (comparação com abastecimentos reais). */
+    @Query("SELECT COALESCE(SUM(distance_km), 0) FROM trips WHERE start_time >= :from AND start_time < :to AND vehicle_id = :vehicleId")
+    suspend fun distanceBetweenKm(from: Long, to: Long, vehicleId: String): Double
+
     @Query("SELECT COALESCE(SUM(fuel_used_l), 0) FROM trips WHERE start_time >= :from AND start_time < :to AND vehicle_id = :vehicleId")
     suspend fun fuelUsedBetween(from: Long, to: Long, vehicleId: String): Double
 

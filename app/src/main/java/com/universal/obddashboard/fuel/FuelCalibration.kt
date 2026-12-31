@@ -54,6 +54,22 @@ object FuelCalibration {
 
     private const val MINUTE_MS = 60_000L
 
+    /** Trecho sem captura só conta acima disso (km e fração do intervalo): o hodômetro lê ~2 % abaixo do GPS. */
+    const val UNCOVERED_MIN_KM = 5.0
+    const val UNCOVERED_MIN_SHARE = 0.05
+
+    /**
+     * Litros estimados de um intervalo entre tanques cheios com os km rodados sem captura: os km do hodômetro além dos
+     * gravados ([capturedKm], das viagens) ganham os litros da média gravada, como no "desde o abastecimento". Sem isso,
+     * o estimado ficava baixo e o fator sugerido subia (31/12: ~52 km sem o app num tanque).
+     * Com viagens apagadas no intervalo ([hasDeletedTrips]), os km delas não são conhecidos: fica como está.
+     */
+    fun withUncovered(estimatedL: Double, odometerKm: Double, capturedKm: Double, hasDeletedTrips: Boolean): Double {
+        if (hasDeletedTrips || capturedKm <= 0 || estimatedL <= 0) return estimatedL
+        val gap = odometerKm - capturedKm
+        return if (gap >= UNCOVERED_MIN_KM && gap >= odometerKm * UNCOVERED_MIN_SHARE) estimatedL + gap * estimatedL / capturedKm else estimatedL
+    }
+
     data class Check(val from: Long, val to: Long, val realL: Double, val estimatedL: Double) {
         val deviation: Double get() = estimatedL / realL - 1
     }

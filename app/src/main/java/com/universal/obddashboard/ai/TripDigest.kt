@@ -53,8 +53,15 @@ object TripDigest {
     private fun bandLabel(b: Pair<Double, Double>, unit: String) =
         if (b.second == Double.MAX_VALUE) "acima de ${b.first.toInt()} $unit" else "${b.first.toInt()}–${b.second.toInt()} $unit"
 
-    fun compute(trip: TripEntity, samples: List<TelemetryLogEntity>, profile: VehicleProfile, dtcCodes: List<String> = emptyList()): Digest {
-        val factor = profile.obdSpeedFactor
+    /** [speedFactor]: o da velocidade do OBD aprendido com o GPS (ver SpeedCalibrator.obdFactor); sem ele, o do perfil. */
+    fun compute(
+        trip: TripEntity,
+        samples: List<TelemetryLogEntity>,
+        profile: VehicleProfile,
+        dtcCodes: List<String> = emptyList(),
+        speedFactor: Double = profile.obdSpeedFactor,
+    ): Digest {
+        val factor = speedFactor
         val ratios = profile.shiftIndicator?.gearKmhPer1000Rpm.orEmpty()
         val tolerance = profile.shiftIndicator?.gearMatchTolerance ?: 0.12
         fun speedOf(s: TelemetryLogEntity) = s.speedObdKmh?.times(factor) ?: s.speedGpsKmh

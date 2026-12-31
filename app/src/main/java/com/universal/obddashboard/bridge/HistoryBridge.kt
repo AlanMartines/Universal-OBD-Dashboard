@@ -12,6 +12,7 @@ import com.universal.obddashboard.orNull
 import com.universal.obddashboard.service.ObdForegroundService
 import com.universal.obddashboard.telemetry.Leg
 import com.universal.obddashboard.telemetry.SpeedCalibration
+import com.universal.obddashboard.telemetry.SpeedCalibrator
 import com.universal.obddashboard.telemetry.TripComputer
 import com.universal.obddashboard.telemetry.TripDriving
 import com.universal.obddashboard.telemetry.TripImuSummary
@@ -56,7 +57,8 @@ class HistoryBridge(private val activity: MainActivity) {
         val trip = db.tripDao().getTrip(tripId) ?: return@answerAsync JSONObject().put("ok", false).put("error", "Viagem não encontrada.").toString()
         val logs = db.tripDao().telemetryForTrip(tripId)
         val ecoMid = activity.currentProfile().profile.fuel?.ecoMidLPer100km ?: TripStats.DEFAULT_ECO_MID
-        val st = TripStats.fromLogs(logs, ecoMid)
+        val speedFactor = SpeedCalibrator.obdFactor(AppSettings.speedCalibration(activity, trip.vehicleId), activity.currentProfile().profile.obdSpeedFactor)
+        val st = TripStats.fromLogs(logs, ecoMid, speedFactor)
         val price = db.fuelUpDao().all(trip.vehicleId).filter { it.timestamp <= (trip.endTime ?: Long.MAX_VALUE) }.maxByOrNull { it.timestamp }
             ?.let { f -> f.pricePerLiter ?: f.totalPrice?.takeIf { f.liters > 0 }?.div(f.liters) }
         val leg = Leg(trip.distanceKm, trip.fuelUsedL)

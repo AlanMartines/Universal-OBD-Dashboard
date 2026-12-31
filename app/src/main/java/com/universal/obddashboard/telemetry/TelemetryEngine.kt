@@ -172,8 +172,10 @@ class TelemetryEngine(
     private val smoothLph = Smoothed()
 
     fun restoreStats(logs: List<com.universal.obddashboard.db.TelemetryLogEntity>) {
-        stats = TripStats.fromLogs(logs, ecoMid)
-        driveScore = DriveScore.fromLogs(logs, medianKmPerL, highRpm)
+        // Mesma velocidade de ao vivo (a do carro com o fator aprendido)
+        val factor = speedCalibrator.factorFor(false) ?: profileSpeedFactor
+        stats = TripStats.fromLogs(logs, ecoMid, factor)
+        driveScore = DriveScore.fromLogs(logs, medianKmPerL, highRpm, factor)
     }
 
     class Result(
@@ -788,6 +790,12 @@ class TripAccumulator(
     /** Ver VehicleProfile.obdSpeedFactor: só afeta a distância integrada pela velocidade da ECU. Trocado pelo aprendido. */
     obdSpeedFactor: Double = 1.0,
     val vehicleId: String = "v1",
+    /** Distância em metros entre dois fixes (trocável nos testes, onde o Location do Android não calcula). */
+    private val distanceM: (GpsFix, GpsFix) -> Double = { a, b ->
+        val out = FloatArray(1)
+        Location.distanceBetween(a.latitude, a.longitude, b.latitude, b.longitude, out)
+        out[0].toDouble()
+    },
 ) {
 
     @Volatile var obdSpeedFactor: Double = obdSpeedFactor
@@ -836,11 +844,10 @@ class TripAccumulator(
         lastFix = fix
         lastGoodFixAt = fix.timestamp
         if (prev == null || (fix.speedKmh ?: 0.0) < 2.0) return
-        val out = FloatArray(1)
-        Location.distanceBetween(prev.latitude, prev.longitude, fix.latitude, fix.longitude, out)
+        val m = distanceM(prev, fix)
         val dtS = (fix.timestamp - prev.timestamp) / 1000.0
         // Descarta saltos impossíveis (> 250 km/h entre dois fixes).
-        if (dtS > 0 && out[0] / dtS < 70) distanceKm += out[0] / 1000.0
+        if (dtS > 0 && m / dtS < 70) distanceKm += m / 1000.0
     }
 
     @Synchronized
@@ -858,8 +865,13 @@ class TripAccumulator(
         /** Ar-condicionado ligado (rede CAN do painel); null = sem a leitura. */
         acOn: Boolean? = null,
     ) {
-        // Sem GPS confiável recente, integra a velocidade do carro.
-        if (now - lastGoodFixAt > 5000 && distanceSpeed != null) distanceKm += distanceSpeed * obdSpeedFactor * dtS / 3600.0
+        // Sem GPS confiável recente, integra a velocidade do carro. O último fix sai de cena: quando o GPS voltar, a reta
+        // dele até o novo fix não entra de novo (o trecho já foi contado pela velocidade; antes, depois de um túnel ou
+        // garagem, ele entrava duas vezes). Sem a velocidade do carro, a reta continua sendo a única medida do buraco.
+        if (now - lastGoodFixAt > 5000 && distanceSpeed != null) {
+            distanceKm += distanceSpeed * obdSpeedFactor * dtS / 3600.0
+            lastFix = null
+        }
         (obdSpeed ?: gpsSpeed)?.let { if (it > maxSpeedKmh) maxSpeedKmh = it }
         rpm?.let { if (it > maxRpm) maxRpm = it }
         coolant?.let { c -> if (maxCoolantC == null || c > maxCoolantC!!) maxCoolantC = c }

@@ -59,11 +59,14 @@ class TripStats(private val ecoMidLPer100km: Double = DEFAULT_ECO_MID) {
             else -> 2
         }
 
-        /** Refaz as contas de uma viagem a partir das amostras gravadas (a cada ~2 s). */
-        fun fromLogs(logs: List<TelemetryLogEntity>, ecoMid: Double = DEFAULT_ECO_MID): TripStats {
+        /**
+         * Refaz as contas de uma viagem a partir das amostras gravadas (a cada ~2 s). [speedFactor]: o da velocidade do
+         * OBD (aprendido com o GPS, senão o do perfil), como ao vivo; sem ele, km em movimento e no corte saíam ~4 % baixos.
+         */
+        fun fromLogs(logs: List<TelemetryLogEntity>, ecoMid: Double = DEFAULT_ECO_MID, speedFactor: Double = 1.0): TripStats {
             val s = TripStats(ecoMid)
             logs.zipWithNext().forEach { (a, b) ->
-                s.add((b.timestamp - a.timestamp) / 1000.0, a.speedObdKmh ?: a.speedGpsKmh, a.rpm, a.fuelLph)
+                s.add((b.timestamp - a.timestamp) / 1000.0, a.speedObdKmh?.times(speedFactor) ?: a.speedGpsKmh, a.rpm, a.fuelLph)
             }
             return s
         }

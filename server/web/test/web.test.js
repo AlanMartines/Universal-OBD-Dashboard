@@ -252,6 +252,19 @@ describe('resumo do dispositivo', () => {
     assert.equal(buildResumo(null), null);
   });
 
+  test('média dos tanques no gráfico: km somados ÷ litros somados, não a média dos km/l', async () => {
+    const { buildResumo } = await import('../src/modules/devices/resumo.js');
+    const u = { km: 0, trips: 0, drivingS: 0, litersEst: 0, spent: 0 };
+    const d = Date.parse('2026-11-05T21:00:00Z');
+    const r = buildResumo({
+      current: null, gasoline: { tanks: 2 }, ethanol: { tanks: 0 }, week: u, month: u, total: u, capacityL: 48, retentionDays: 90,
+      // Um tanque curto (100 km com 12,5 L = 8 km/l) e um longo (480 km com 40 L = 12 km/l): 580 ÷ 52,5 = 11,05; a média simples daria 10
+      chart: [{ from: d, to: d + 864e5, kmPerL: 8, fuel: 'gasoline', km: 100, liters: 12.5 },
+        { from: d + 864e5, to: d + 20 * 864e5, kmPerL: 12, fuel: 'gasoline', km: 480, liters: 40 }],
+    });
+    assert.deepEqual(r.avg.map((a) => [a.name, a.text]), [['gasolina', '11,0']]);
+  });
+
   test('textos do comparativo iguais no app e no painel', async () => {
     const { readFile } = await import('node:fs/promises');
     const app = await readFile(new URL('../../../app/src/main/assets/web/comparativo-texto.js', import.meta.url), 'utf8');

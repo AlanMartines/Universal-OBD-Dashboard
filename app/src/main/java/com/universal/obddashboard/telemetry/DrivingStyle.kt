@@ -293,13 +293,13 @@ class DriveScore(private val medianKmPerL: Double?, private val highRpm: Double)
         private fun round(v: Double, d: Int): Double { val k = Math.pow(10.0, d.toDouble()); return Math.round(v * k) / k }
 
         /** Viagem retomada: refeita pelas amostras gravadas (velocidade, rotação e os eventos marcados nelas). */
-        fun fromLogs(logs: List<TelemetryLogEntity>, medianKmPerL: Double?, highRpm: Double): DriveScore {
+        fun fromLogs(logs: List<TelemetryLogEntity>, medianKmPerL: Double?, highRpm: Double, speedFactor: Double = 1.0): DriveScore {
             val s = DriveScore(medianKmPerL, highRpm)
             var prev: Long? = null
             for (l in logs) {
                 val dt = prev?.let { (l.timestamp - it) / 1000.0 } ?: 0.0
                 prev = l.timestamp
-                s.add(l.timestamp, dt, l.speedObdKmh ?: l.speedGpsKmh, l.rpm, null)
+                s.add(l.timestamp, dt, l.speedObdKmh?.times(speedFactor) ?: l.speedGpsKmh, l.rpm, null)
                 if (l.extraJson?.contains("\"$EVENT_TYPE\"") == true) s.onEvent()
             }
             return s

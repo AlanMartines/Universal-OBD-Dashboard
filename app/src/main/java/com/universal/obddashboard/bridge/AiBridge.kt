@@ -14,6 +14,7 @@ import com.universal.obddashboard.ai.TripDigest
 import com.universal.obddashboard.db.AiAnswerEntity
 import com.universal.obddashboard.db.AppDatabase
 import com.universal.obddashboard.obd.VehicleProfile
+import com.universal.obddashboard.telemetry.SpeedCalibrator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -174,7 +175,8 @@ class AiBridge(private val activity: MainActivity) {
         val dao = AppDatabase.get(activity).tripDao()
         val trip = dao.getTrip(tripId) ?: throw IllegalArgumentException("Viagem não encontrada")
         val p = aiProfile()
-        val digest = TripDigest.compute(trip, dao.telemetryForTrip(tripId), p, dao.dtcsForTrip(tripId).map { it.code })
+        val speedFactor = SpeedCalibrator.obdFactor(AppSettings.speedCalibration(activity, trip.vehicleId), p.obdSpeedFactor)
+        val digest = TripDigest.compute(trip, dao.telemetryForTrip(tripId), p, dao.dtcsForTrip(tripId).map { it.code }, speedFactor)
         if (digest.distanceKm < 0.5) throw IllegalArgumentException("Viagem curta demais para analisar")
         return TripDigest.messages(digest, p, ethanolNow(p))
     }

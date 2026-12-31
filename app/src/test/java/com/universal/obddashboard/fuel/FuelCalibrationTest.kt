@@ -130,4 +130,12 @@ class FuelCalibrationTest {
         val hist = FuelCalibration.combine(checks.take(3).map { it.copy(estimatedL = it.estimatedL * 0.95) }, 1.0) { 0.95 }
         assertEquals(1.0, hist.factor, 0.003)
     }
+
+    @Test fun kmWithoutCaptureGetTheRecordedAverage() {
+        // 449 km no hodômetro, 397 gravados com 31,4 L: os 52 km sem captura ganham 52 × 31,4 / 397
+        assertEquals(31.4 + 52 * 31.4 / 397, FuelCalibration.withUncovered(31.4, 449.0, 397.0, false), 1e-9)
+        assertEquals(31.4, FuelCalibration.withUncovered(31.4, 405.0, 397.0, false), 1e-9)   // 8 km < 5 %: não conta
+        assertEquals(31.4, FuelCalibration.withUncovered(31.4, 449.0, 397.0, true), 1e-9)    // viagens apagadas: fica
+        assertEquals(0.0, FuelCalibration.withUncovered(0.0, 449.0, 0.0, false), 1e-9)       // nada gravado
+    }
 }

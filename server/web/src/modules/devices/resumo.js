@@ -79,10 +79,16 @@ export function buildResumo(r) {
     const t = cmp?.tanks?.find((k) => k.from === p.from);
     return t && ['gasoline', 'gasoline_premium', 'ethanol'].includes(t.type) ? t.type : p.fuel;
   };
-  const chart = r.chart.slice(-12).map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel, type: tankType(p) }));
+  const last = r.chart.slice(-12);
+  const chart = last.map((p) => ({ label: `${DAY.format(new Date(p.from))}–${DAY.format(new Date(p.to))}`, kmPerL: Math.round(p.kmPerL * 10) / 10, fuel: p.fuel, type: tankType(p) }));
+  // Média de cada combustível pelos km somados ÷ litros somados dos tanques do gráfico (como o quadro e o app), não
+  // a média simples dos km/l já arredondados: um tanque curto pesava igual a um longo
   const avg = ['gasoline', 'ethanol'].map((fuel) => {
-    const v = chart.filter((p) => (p.fuel === 'ethanol') === (fuel === 'ethanol')).map((p) => p.kmPerL);
-    return v.length ? { fuel, name: FUEL[fuel].toLowerCase(), kmPerL: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 } : null;
+    const v = last.filter((p) => (p.fuel === 'ethanol') === (fuel === 'ethanol'));
+    const km = v.reduce((a, p) => a + (p.km ?? 0), 0);
+    const liters = v.reduce((a, p) => a + (p.liters ?? 0), 0);
+    const kmPerL = liters > 0 ? km / liters : (v.length ? v.reduce((a, p) => a + p.kmPerL, 0) / v.length : null);
+    return kmPerL != null ? { fuel, name: FUEL[fuel].toLowerCase(), kmPerL: Math.round(kmPerL * 10) / 10 } : null;
   }).filter(Boolean).map((a) => ({ ...a, text: num(a.kmPerL, 1) }));
 
   return {

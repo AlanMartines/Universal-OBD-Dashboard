@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **Distância depois de um buraco no GPS:** num túnel ou garagem, o trecho contado pela velocidade do carro entrava de novo pela reta do GPS quando o sinal voltava, e a média da viagem subia. Agora entra uma vez só.
+- **Calibração do consumo com km sem captura:** os km do hodômetro rodados sem gravar ganham os litros da média gravada, como no "desde o abastecimento"; antes, o estimado ficava baixo e o fator sugerido subia.
+- **Fator de velocidade em todas as contas:** a viagem retomada, o resumo da viagem no histórico e a análise pela IA usam a velocidade corrigida pelo fator aprendido com o GPS, como ao vivo (antes, os km em movimento e no corte saíam ~4 % baixos).
+- **Média dos tanques no gráfico do Resumo do painel:** pelos km somados ÷ litros somados, como no quadro; antes, a média simples dos km/l dava o mesmo peso a um tanque curto e a um longo.
+
 ## [0.9.150] - 2026-12-31
 
 ### Corrigido
