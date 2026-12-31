@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.150] - 2026-12-31
+
 ### Corrigido
 - **Consumo instantâneo:** passa a ser a distância somada dividida pelos litros somados nos últimos ~400 m, com a velocidade real (a do carro corrigida pelo fator aprendido com o GPS); antes, a velocidade crua do carro, ~4,5 % abaixo da real, deixava o número pessimista. Abaixo de 10 km/h e no corte de combustível não mostra km/l.
 - **Distância das viagens no painel:** pela velocidade corrigida pelo fator aprendido com o GPS, como no app (antes, a crua, ~4 % menor, o que baixava o km/l das viagens no painel).
