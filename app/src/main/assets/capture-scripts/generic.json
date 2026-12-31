@@ -206,6 +206,40 @@
             { "label": "Verde", "color": "green", "options": ["Baixo", "Médio", "Alto"] }
           ] }
       ]
+    },
+    {
+      "id": "road",
+      "title": "Na estrada (passageiro)",
+      "place": "moving",
+      "note": "Para viagens: o passageiro marca os trechos e o motorista só dirige, sem acelerar nem frear fora do normal. Faça só quando for seguro e permitido; pule o que não couber no trecho.",
+      "steps": [
+        { "id": "road_speedo", "title": "Velocímetro (passageiro)", "passenger": true, "engine": "on",
+          "before": "Toque no botão quando o ponteiro do velocímetro estiver parado exatamente na marca. Compara o painel com o GPS e a rede do carro.",
+          "max_s": 1800,
+          "events": ["Ponteiro em 60", "Ponteiro em 80", "Ponteiro em 100", "Ponteiro em 110"] },
+        { "id": "road_odometer", "title": "Hodômetro (passageiro)", "passenger": true, "engine": "on",
+          "before": "Olhe o hodômetro parcial e toque cada vez que o km inteiro virar, por 10 km ou mais. Compara a distância do painel com a do app.",
+          "max_s": 3600,
+          "events": ["Virou o km"] },
+        { "id": "road_cruise", "title": "Velocidade constante (passageiro)", "passenger": true, "engine": "on",
+          "before": "Toque quando o motorista firmar a velocidade num trecho plano e quando ela mudar. Mede o consumo e a carga do motor em cruzeiro.",
+          "max_s": 3600,
+          "events": ["Constante em 80", "Constante em 100", "Constante em 110", "Saiu da constante"] },
+        { "id": "road_ac", "title": "Ar-condicionado na estrada (passageiro)", "passenger": true, "engine": "on",
+          "before": "Num trecho plano e de velocidade constante. O passageiro liga e desliga o ar quando o app pedir. Mede quanto o ar gasta na estrada.",
+          "pattern": { "on": "Ligue o ar-condicionado", "off": "Desligue o ar-condicionado", "on_s": 180, "off_s": 180, "repeat": 2 } },
+        { "id": "road_loads", "title": "Carga elétrica na estrada (passageiro)", "passenger": true, "engine": "on",
+          "before": "Em velocidade constante. O passageiro liga a ventilação no máximo e o desembaçador traseiro quando o app pedir. Mostra o alternador com consumo alto.",
+          "pattern": { "on": "Ventilação no máximo e desembaçador traseiro ligados", "off": "Ventilação e desembaçador desligados", "on_s": 60, "off_s": 60, "repeat": 2 } },
+        { "id": "road_climb", "title": "Subida longa (passageiro)", "passenger": true, "engine": "on",
+          "before": "Toque no começo e no fim de uma subida longa. Mostra a carga do motor e a temperatura no esforço.",
+          "max_s": 1800,
+          "events": ["Começou a subida", "Fim da subida"] },
+        { "id": "road_descent", "title": "Descida engrenada (passageiro)", "passenger": true, "engine": "on",
+          "before": "Toque quando o motorista descer engrenado sem acelerar e quando voltar a acelerar. Mostra o corte de combustível e a mistura.",
+          "max_s": 1800,
+          "events": ["Descendo sem acelerar", "Acelerou de novo"] }
+      ]
     }
   ]
 }

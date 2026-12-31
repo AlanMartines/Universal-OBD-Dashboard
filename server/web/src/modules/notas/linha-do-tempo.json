@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "changed",
+    "title": "Alterado",
+    "items": [
+     {
+      "title": "Cores dos combustíveis",
+      "text": "gasolina comum em azul, gasolina aditivada em verde fechado e etanol em âmbar, as mesmas no app e no painel, nas barras do custo por km e no gráfico do consumo de cada tanque (cada tanque na cor do seu tipo, com legenda das três). O mais barato por km ganha um ✓ no lugar do texto verde."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.147",
   "date": "2026-12-30",
   "sections": [

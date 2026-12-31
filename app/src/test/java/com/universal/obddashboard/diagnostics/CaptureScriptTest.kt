@@ -35,6 +35,14 @@ class CaptureScriptTest {
         assertTrue("indicador de economia com o passageiro", gauge.passenger)
         assertEquals(listOf("red", "neutral", "green"), gauge.zones!!.map { it.color })
         assertEquals(listOf("Alto", "Médio", "Baixo"), gauge.zones!!.first().options)
+        // Na estrada: só o passageiro, em movimento, com os trechos para conferir velocidade, distância, ar e carga
+        val road = s.groups.first { it.id == "road" }
+        assertEquals("moving", road.place)
+        assertEquals(
+            listOf("road_speedo", "road_odometer", "road_cruise", "road_ac", "road_loads", "road_climb", "road_descent"),
+            road.steps.map { it.id },
+        )
+        assertTrue("na estrada, só o passageiro", road.steps.all { it.passenger })
         // O roteiro volta à tela pelo encode; precisa sair igual
         assertEquals(s, CaptureScript.parse(CaptureScript.encode(s)))
     }

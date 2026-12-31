@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+- **Roteiro "Na estrada (passageiro)":** grupo novo no roteiro de captura, para viagens, feito pelo passageiro com o carro andando: velocímetro (ponteiro em 60, 80, 100 e 110), hodômetro (cada km que vira), velocidade constante, ar-condicionado ligado e desligado em cruzeiro, carga elétrica (ventilação e desembaçador), subida longa e descida engrenada. Cada toque marca a hora na gravação, para comparar o painel com o GPS e a rede do carro e medir o ar, a carga e o corte de combustível na estrada.
+
+### Alterado
+- **Cores dos combustíveis:** gasolina comum em azul, gasolina aditivada em verde fechado e etanol em âmbar, as mesmas no app e no painel, nas barras do custo por km e no gráfico do consumo de cada tanque (cada tanque na cor do seu tipo, com legenda das três). O mais barato por km ganha um ✓ no lugar do texto verde.
+
 ## [0.9.147] - 2026-12-30
 
 ### Alterado
