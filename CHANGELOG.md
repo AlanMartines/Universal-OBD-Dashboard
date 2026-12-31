@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.149] - 2026-12-31
+
 ### Alterado
 - **Conexões mais claras:** o gatilho (a multimídia, que só avisa que o carro ligou) fica em cima, num cartão próprio, e os adaptadores de onde vêm os dados (ELM327 e escuta CAN do ESP32) ficam juntos embaixo. Cada aparelho tem uma função só: o que é gatilho não aparece nas listas de adaptador, e o adaptador não aparece entre os gatilhos. Os aparelhos que o Android identifica como áudio (multimídia, rádio, fone) ficam num grupo à parte, e escolher um deles como adaptador pede confirmação.
 
