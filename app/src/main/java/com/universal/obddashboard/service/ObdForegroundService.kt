@@ -351,16 +351,23 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
     /** Conecta, inicializa e executa a fila; reconecta em quedas. Retorna o motivo de encerramento. */
     private suspend fun connectionLoop(loaded: LoadedProfile): String {
         val policy = ConnectRetryPolicy(loaded.profile.powerManagement) { SystemClock.elapsedRealtime() }
+        // O adaptador é lido uma vez por captura: trocar em Ajustes vale na próxima, e as reconexões
+        // continuam no mesmo aparelho (em 31/12 uma troca no meio da viagem levou a reconexão para a multimídia).
+        val names = AppSettings.adapterNames(this, loaded.profile.adapter.deviceNames)
+        obdMissing = false
 
         while (true) {
             var decision: ConnectRetryPolicy.Decision? = null
             if (!serial.hasConnectPermission()) return REASON_BT_PERMISSION
-            val names = AppSettings.adapterNames(this, loaded.profile.adapter.deviceNames)
             val choice = ObdAdapters.choose(serial, names)
-            if (choice is ObdAdapters.Choice.NotPaired) return REASON_NOT_PAIRED
+            if (choice is ObdAdapters.Choice.NotPaired) {
+                continueWithoutObd(loaded, REASON_NOT_PAIRED)?.let { return it }
+                continue
+            }
 
             try {
-                setStatus(if (policy.everStreamed) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING, "Conectando a ${ObdAdapters.displayName(names)}…")
+                // Só com a escuta, a nova tentativa do ELM327 não tira a captura do ar
+                if (!obdMissing) setStatus(if (policy.everStreamed) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING, "Conectando a ${ObdAdapters.displayName(names)}…")
                 val link: ObdLink
                 val address: String
                 when (choice) {
@@ -368,7 +375,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                     is ObdAdapters.Choice.Classic -> { serial.connect(choice.device); link = serial; address = choice.device.address }
                     ObdAdapters.Choice.NotPaired -> return REASON_NOT_PAIRED
                 }
-                setStatus(ConnectionStatus.INITIALIZING, "Inicializando ELM327 (${loaded.profile.protocol})…")
+                if (!obdMissing) setStatus(ConnectionStatus.INITIALIZING, "Inicializando ELM327 (${loaded.profile.protocol})…")
 
                 val rec = recorder
                 val transport: ElmTransport = rec?.let { LoggingTransport(link, it) } ?: link
@@ -391,9 +398,14 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 }
                 if (rec != null && !scanDone) {
                     scanDone = true
-                    setStatus(ConnectionStatus.INITIALIZING, "Varredura de diagnóstico da ECU…")
+                    if (!obdMissing) setStatus(ConnectionStatus.INITIALIZING, "Varredura de diagnóstico da ECU…")
                     DiagnosticScan.run(transport, info.supportedPids, loaded.profile.adapter, rec)
                     AppSettings.setLastScanAt(this, loaded.id, System.currentTimeMillis())
+                }
+                if (obdMissing) {
+                    obdMissing = false
+                    obdMissingSince = null
+                    recorder?.event("obd_back") { put("device", address) }
                 }
                 setStatus(ConnectionStatus.STREAMING, "Capturando • ${loaded.profile.ecuModel}")
                 policy.onStreaming()
@@ -426,11 +438,20 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 closeObdLinks()
             }
 
+            // Já só com a escuta: o ELM327 segue sendo tentado de tempos em tempos, sem contar tentativas
+            if (obdMissing) {
+                continueWithoutObd(loaded, REASON_ADAPTER_UNREACHABLE)?.let { return it }
+                continue
+            }
             when (val d = decision ?: policy.onLinkFailure()) { // run() só termina por exceção
-                is ConnectRetryPolicy.Decision.GiveUp -> return when (d.reason) {
-                    ConnectRetryPolicy.GiveUpReason.ADAPTER_UNREACHABLE -> REASON_ADAPTER_UNREACHABLE
-                    ConnectRetryPolicy.GiveUpReason.LINK_LOST -> REASON_BT_DISCONNECTED
-                    ConnectRetryPolicy.GiveUpReason.IGNITION_NOT_DETECTED -> REASON_IGNITION_NOT_DETECTED
+                is ConnectRetryPolicy.Decision.GiveUp -> {
+                    val reason = when (d.reason) {
+                        ConnectRetryPolicy.GiveUpReason.ADAPTER_UNREACHABLE -> REASON_ADAPTER_UNREACHABLE
+                        ConnectRetryPolicy.GiveUpReason.LINK_LOST -> REASON_BT_DISCONNECTED
+                        ConnectRetryPolicy.GiveUpReason.IGNITION_NOT_DETECTED -> REASON_IGNITION_NOT_DETECTED
+                    }
+                    // Sem o ELM327, a captura segue com a escuta CAN (se ela estiver recebendo a rede do carro)
+                    continueWithoutObd(loaded, reason)?.let { return it }
                 }
                 is ConnectRetryPolicy.Decision.Retry -> {
                     setStatus(
@@ -441,6 +462,50 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
                 }
             }
         }
+    }
+
+
+    /** ELM327 fora e a captura seguindo só com a escuta CAN (e o GPS). */
+    @Volatile private var obdMissing = false
+    @Volatile private var obdMissingSince: Long? = null
+
+    /**
+     * O ELM327 não conectou ou caiu de vez ([obdReason]). Se a escuta CAN estiver recebendo a rede do carro, a captura
+     * segue só com ela: avisa uma vez que parte da telemetria fica de fora, espera [OBD_RETRY_MS] e devolve null para o
+     * laço tentar o ELM327 de novo. Devolve o motivo de encerramento quando não há escuta, quando ela não recebe nada
+     * (ou para de receber: ignição desligada) ou sem a permissão do Bluetooth.
+     */
+    private suspend fun continueWithoutObd(loaded: LoadedProfile, obdReason: String): String? {
+        if (loaded.canSignals.isEmpty() || AppSettings.canAdapterNames(this).isEmpty()) return obdReason
+        while (true) {
+            // A escuta pode ainda estar conectando (ela começa junto com o ELM327)
+            val waitUntil = SystemClock.elapsedRealtime() + if (obdMissing) CAN_SILENT_STOP_MS else CAN_START_GRACE_MS
+            while (!canBusAlive()) {
+                if (SystemClock.elapsedRealtime() >= waitUntil) return if (obdMissing) REASON_CAN_SILENT else obdReason
+                delay(CAN_POLL_MS)
+            }
+            if (!obdMissing) {
+                obdMissing = true
+                obdMissingSince = System.currentTimeMillis()
+                recorder?.event("obd_missing") { put("reason", obdReason) }
+                setStatus(ConnectionStatus.STREAMING, OBD_MISSING_STATUS)
+                obdMissingAlert()?.let { notifyAlert(it) }
+            }
+            // Espera a próxima tentativa do ELM327; se a rede do carro silenciar nesse tempo, volta à espera acima
+            val retryAt = SystemClock.elapsedRealtime() + OBD_RETRY_MS
+            var silent = false
+            while (SystemClock.elapsedRealtime() < retryAt) {
+                if (!serial.hasConnectPermission()) return REASON_BT_PERMISSION
+                if (!canBusAlive()) { silent = true; break }
+                delay(CAN_POLL_MS)
+            }
+            if (!silent) return null
+        }
+    }
+
+    /** Aviso fixo enquanto a captura segue sem o ELM327. */
+    private fun obdMissingAlert(): ActiveAlert? = obdMissingSince?.takeIf { obdMissing }?.let { since ->
+        ActiveAlert(ALERT_OBD_MISSING, AlertLevel.WARNING, OBD_MISSING_ALERT, since, notify = true)
     }
 
     // ---------------- CommandQueue.Listener ----------------
@@ -610,7 +675,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             val gpsAlert = gpsLostAlert(loaded, state, now, mono)
             val (tireAlerts, tireRaised) = tpmsAlerts(now, state.value(loaded.profile.roles.speed, now, maxAgeMs = 5000) ?: state.gps?.speedKmh)
             TelemetryHub.update {
-                it.copy(derived = result.derived, alerts = result.alerts + listOfNotNull(gpsAlert) + tireAlerts, tripDistanceKm = trip?.distanceKm ?: 0.0)
+                it.copy(derived = result.derived, alerts = result.alerts + listOfNotNull(gpsAlert, obdMissingAlert()) + tireAlerts, tripDistanceKm = trip?.distanceKm ?: 0.0)
             }
             (result.newlyRaised + tireRaised).forEach { a ->
                 recorder?.event("alert") {
@@ -1152,7 +1217,9 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
 
     private fun powerTick(loaded: LoadedProfile, state: DashboardState, now: Long) {
         val pm = loaded.profile.powerManagement
+        // Sem o ELM327, a velocidade da escuta CAN também diz se o carro anda
         val obdSpeed = state.value(loaded.profile.roles.speed, now, maxAgeMs = 3000)
+            ?: state.value(loaded.profile.roles.canSpeed, now, maxAgeMs = 3000)
         val gpsSpeed = state.gps?.takeIf { now - it.timestamp < 5000 }?.speedKmh
         val moving = (obdSpeed ?: 0.0) > pm.obdIdleSpeedKmh || (gpsSpeed ?: 0.0) > pm.gpsIdleSpeedKmh
 
@@ -1616,11 +1683,12 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         if (s.connection != ConnectionStatus.STREAMING) return s.statusMessage
         val parts = listOfNotNull(
             s.value(r.rpm)?.let { "%.0f RPM".format(it) },
-            s.value(r.speed)?.let { "%.0f km/h".format(it) },
+            (s.value(r.speed) ?: s.value(r.canSpeed))?.let { "%.0f km/h".format(it) },
             s.value(r.coolantTemp)?.let { "%.0f °C".format(it) },
             s.value(r.batteryVolts)?.let { "%.1f V".format(it) },
             "%.1f km".format(s.tripDistanceKm),
             "CAN sem conexão".takeIf { s.canLink == CanListenLink.LINK_LOST },
+            "sem o ELM327".takeIf { obdMissing },
         )
         return parts.joinToString(" • ")
     }
@@ -1796,6 +1864,18 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
         const val REASON_BT_PERMISSION = "bluetooth_permission_missing"
         const val REASON_PROFILE_ERROR = "profile_error"
         const val REASON_IGNITION_NOT_DETECTED = "ignition_not_detected"
+        /** Captura só com a escuta CAN e a rede do carro silenciou (ignição desligada). */
+        const val REASON_CAN_SILENT = "can_silent"
+        private const val ALERT_OBD_MISSING = "obd_missing"
+        private const val OBD_MISSING_STATUS = "Capturando só pela escuta CAN • sem o ELM327"
+        private const val OBD_MISSING_ALERT =
+            "Sem o adaptador OBD (ELM327): a captura segue só com a escuta CAN e o GPS. Ficam de fora as leituras da central (sonda, ajustes de combustível, códigos de falha). O app tenta o ELM327 de novo a cada 30 s."
+        /** Sem o ELM327: espera a escuta começar a receber antes de desistir da captura. */
+        private const val CAN_START_GRACE_MS = 20_000L
+        /** Só com a escuta: rede do carro em silêncio por esse tempo encerra a captura. */
+        private const val CAN_SILENT_STOP_MS = 60_000L
+        private const val OBD_RETRY_MS = 30_000L
+        private const val CAN_POLL_MS = 1_000L
 
         private const val DERIVED_TICK_MS = 200L
         /** Viagens recentes para a mediana do km/l (nota de direção econômica). */
@@ -1899,6 +1979,7 @@ class ObdForegroundService : Service(), CommandQueue.Listener {
             REASON_BT_PERMISSION -> "Permissão de Bluetooth não concedida"
             REASON_PROFILE_ERROR -> "Erro no perfil do veículo"
             REASON_IGNITION_NOT_DETECTED -> "Ignição não detectada (ECU sem resposta)"
+            REASON_CAN_SILENT -> "Rede do carro em silêncio (ignição desligada)"
             else -> reason
         }
 

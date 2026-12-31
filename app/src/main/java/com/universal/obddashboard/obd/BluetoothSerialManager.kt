@@ -2,6 +2,7 @@ package com.universal.obddashboard.obd
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
@@ -69,7 +70,8 @@ class BluetoothSerialManager(private val context: Context) : ObdLink {
     /** Bluetooth do celular ligado (false sem Bluetooth no aparelho). */
     fun isBluetoothOn(): Boolean = adapter?.isEnabled == true
 
-    data class BondedDevice(val name: String?, val address: String)
+    /** [audio]: o Android o classifica como áudio (multimídia, rádio, fone, viva-voz); não é adaptador OBD. */
+    data class BondedDevice(val name: String?, val address: String, val audio: Boolean = false)
 
     /** Dispositivos pareados no celular, por nome; null sem permissão BLUETOOTH_CONNECT ou sem Bluetooth. */
     @SuppressLint("MissingPermission")
@@ -78,7 +80,7 @@ class BluetoothSerialManager(private val context: Context) : ObdLink {
         val bt = adapter ?: return null
         return try {
             bt.bondedDevices.orEmpty()
-                .map { BondedDevice(it.name, it.address) }
+                .map { BondedDevice(it.name, it.address, it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO) }
                 .sortedBy { (it.name ?: it.address).lowercase() }
         } catch (e: SecurityException) {
             null

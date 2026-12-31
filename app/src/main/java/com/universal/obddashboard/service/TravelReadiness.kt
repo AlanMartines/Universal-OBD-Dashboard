@@ -35,7 +35,7 @@ object TravelReadiness {
         val adapterFound = ObdAdapters.bleAddress(names) != null || (bluetooth && BluetoothSerialManager(c).findBondedDevice(names) != null)
         val list = mutableListOf(
             Item("bluetooth", "Permissão de Bluetooth", bluetooth, "Necessária para falar com o adaptador OBD."),
-            Item("adapter", "Adaptador OBD pareado e escolhido", adapterFound, "Pareie o adaptador no Android (ou, se for BLE, procure-o em Conexões) e escolha-o em Bluetooth, abaixo."),
+            Item("adapter", "Adaptador OBD pareado e escolhido", adapterFound, "Pareie o adaptador no Android (ou, se for BLE, procure-o em Conexões) e escolha-o em Adaptadores OBD, abaixo."),
             Item("notifications", "Notificações", notificationsEnabled(c), "Mostram que a captura está rodando e os alertas do motor."),
             Item("location", "Localização (GPS)", granted(Manifest.permission.ACCESS_FINE_LOCATION), "Trajeto, distância e velocidade pelo GPS."),
             Item(
@@ -54,7 +54,7 @@ object TravelReadiness {
                 "Opcional: deixa a captura começar sozinha em segundo plano quando o carro conecta. Vincule o adaptador ou a multimídia em Conexões.",
             )
         }
-        list += Item("trigger", "Início automático pelo carro", AppSettings.extraTriggerDevices(c).isNotEmpty(), "Opcional: marque a multimídia do carro como gatilho em Bluetooth, abaixo.")
+        list += Item("trigger", "Início automático pelo carro", AppSettings.extraTriggerDevices(c).isNotEmpty(), "Opcional: marque a multimídia do carro em Gatilho, acima.")
         return list
     }
 

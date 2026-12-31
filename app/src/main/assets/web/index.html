@@ -750,17 +750,12 @@
         </div>
         <div class="sub-body split">
           <div class="col">
+            <!-- Gatilho em cima e adaptadores embaixo, cada um com o seu nome: em 31/12 a multimídia foi escolhida como adaptador OBD por engano -->
             <div class="card form">
-              <span class="label">Bluetooth: adaptador e gatilhos</span>
-              <label>Adaptador OBD
-                <select id="adapter-select"></select>
-              </label>
-              <!-- O campo do nome/MAC só aparece com "Outro (nome ou MAC)…" escolhido na lista (valor __manual) -->
-              <label id="adapter-names-box" hidden>Nome ou MAC do adaptador (vários separados por vírgula)
-                <input id="adapter-names" type="text" placeholder="OBDII" autocomplete="off" autocapitalize="off" spellcheck="false">
-              </label>
+              <span class="label">Gatilho: inicia a captura</span>
+              <p class="muted small">Aparelho que liga junto com o carro, como a multimídia ou o rádio: quando ele conecta no celular, a captura começa sozinha. Não é o adaptador OBD; ele não manda dados.</p>
               <!-- Gatilhos numa escolha múltipla (C1); o que se salva continua sendo o texto separado por vírgula de #extra-triggers -->
-              <label><span>Dispositivos-gatilho: ao conectar, iniciam a captura (ex.: multimídia do carro)</span>
+              <label><span>Dispositivos-gatilho</span>
                 <select id="trigger-list" class="mt-multi" multiple size="4"></select>
               </label>
               <div class="chips" id="trigger-list-chips" aria-live="polite"></div>
@@ -772,7 +767,24 @@
               </div>
               <input id="extra-triggers" type="hidden">
               <div class="row">
-                <button id="save-bt" class="btn btn-primary">Salvar Bluetooth</button>
+                <button id="save-triggers" class="btn btn-primary" type="button">Salvar gatilho</button>
+              </div>
+            </div>
+            <div class="card form">
+              <span class="label">Adaptadores OBD: de onde vêm os dados</span>
+              <p class="muted small">Os aparelhos ligados ao carro. Cada um tem uma função só: o que é gatilho não aparece aqui. Com um dos dois, a captura já funciona; com os dois, ela fica completa.</p>
+              <label>ELM327 (central do motor, pela tomada OBD)
+                <select id="adapter-select"></select>
+              </label>
+              <!-- O campo do nome/MAC só aparece com "Outro (nome ou MAC)…" escolhido na lista (valor __manual) -->
+              <label id="adapter-names-box" hidden>Nome ou MAC do adaptador (vários separados por vírgula)
+                <input id="adapter-names" type="text" placeholder="OBDII" autocomplete="off" autocapitalize="off" spellcheck="false">
+              </label>
+              <label id="can-adapter-box" hidden>Escuta CAN (ESP32, rede do painel)
+                <select id="can-adapter"></select>
+              </label>
+              <div class="row">
+                <button id="save-bt" class="btn btn-primary">Salvar adaptadores</button>
                 <button id="refresh-bt" class="btn">Atualizar lista</button>
                 <button id="scan-ble" class="btn">Procurar adaptador BLE</button>
               </div>
@@ -837,13 +849,9 @@
               <p id="tpms-unknown" class="muted small" hidden></p>
             </div>
             <div class="card form" id="can-card" hidden>
-              <span class="label">Escuta CAN (ESP32) deste veículo</span>
-              <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta a rede do carro: ao adaptador, o app manda só a senha do Bluetooth (firmware 2.7 ou mais novo). Os sinais vêm do perfil do veículo.</p>
-              <label>Adaptador de escuta
-                <select id="can-adapter"></select>
-              </label>
+              <span class="label">Escuta CAN (ESP32): teste, firmware e senha</span>
+              <p class="muted small">Lê do painel do carro o nível do tanque, o hodômetro e a velocidade, ao lado do ELM327. Só escuta a rede do carro: ao adaptador, o app manda só a senha do Bluetooth (firmware 2.7 ou mais novo). Os sinais vêm do perfil do veículo; o aparelho da escuta se escolhe em Adaptadores OBD.</p>
               <div class="row">
-                <button id="can-save" class="btn btn-primary">Salvar</button>
                 <button id="can-test" class="btn">Testar (15 s)</button>
               </div>
               <div id="can-result" class="list small"></div>
@@ -1481,7 +1489,7 @@
     </section>
     <section class="welcome-step" hidden>
       <h3>Pronto para começar a captura</h3>
-      <p>Com o carro ligado, toque em <b>Iniciar</b> no alto da tela. A captura também pode começar sozinha ao conectar a multimídia do carro (Ajustes → Conexões → Dispositivos-gatilho).</p>
+      <p>Com o carro ligado, toque em <b>Iniciar</b> no alto da tela. A captura também pode começar sozinha ao conectar a multimídia do carro (Ajustes → Conexões → Gatilho).</p>
       <p class="muted small">Este roteiro pode ser revisto em Ajustes → Pronto para viajar.</p>
     </section>
     <div class="dialog-actions">

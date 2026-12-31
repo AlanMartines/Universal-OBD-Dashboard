@@ -69,8 +69,9 @@ const bridge = NATIVE_BRIDGES.length ? new Proxy({}, {
     { id: 'bgLocation', label: 'Localização "o tempo todo"', ok: false, hint: 'Mantém o GPS quando a captura começa sozinha.' }]),
   getDiagnostics: () => '{"enabled":false,"files":[]}', setDiagnosticRecording() {},
   getBondedDevices: () => JSON.stringify({ permission: true, devices: [
-    { name: 'OBDII', address: 'AA:BB:CC:DD:EE:01' }, { name: 'Multimídia do carro', address: 'A4:5E:60:11:22:33' },
-    { name: 'Fone Bluetooth', address: '5C:F3:70:AA:BB:CC' }] }),
+    { name: 'OBDII', address: 'AA:BB:CC:DD:EE:01' }, { name: 'ESP32-CAN', address: 'AA:BB:CC:DD:EE:02' },
+    { name: 'Multimídia do carro', address: 'A4:5E:60:11:22:33', audio: true },
+    { name: 'Fone Bluetooth', address: '5C:F3:70:AA:BB:CC', audio: true }] }),
   exportDiagnostic: () => 'Exportação disponível só no app', deleteDiagnostic: () => 'ok', deleteAllDiagnostics: () => '{"deleted":0,"bytes":0,"kept":0}',
   consoleStart: () => 'Console disponível só no app', consoleIdentify: () => 'Console disponível só no app', consoleStop() {},
   getAiSettings: () => JSON.stringify({ enabled: false, provider: 'OPENAI', baseUrl: 'https://api.openai.com/v1/', model: '', consents: [], ready: false, keyMasked: null, online: true,

@@ -66,6 +66,40 @@ let bonded = [];
 let bleFound = [];
 const BLE_PREFIX = 'ble:';
 const isBle = (v) => String(v || '').toLowerCase().startsWith(BLE_PREFIX);
+/** Gatilhos salvos na tela (multimídia etc.): não entram nas listas de adaptador. */
+const isTrigger = (d) => csvList($('extra-triggers').value).some((e) => sameDevice(e, d));
+const deviceText = (d) => `${d.name || 'Sem nome'} — ${d.address}`;
+
+/**
+ * Pareados numa lista de adaptador: os prováveis primeiro e os de áudio (multimídia, fones) num grupo à parte.
+ * Os gatilhos ficam de fora, menos o que já estiver escolhido ([keep]), para a tela mostrar o que está salvo.
+ */
+function addAdapterOptions(sel, keep) {
+  const list = bonded.filter((d) => d.address === keep || !isTrigger(d));
+  const group = (label, items) => {
+    if (!items.length) return;
+    const g = document.createElement('optgroup');
+    g.label = label;
+    items.forEach((d) => {
+      const o = document.createElement('option');
+      o.value = d.address;
+      o.textContent = deviceText(d);
+      g.appendChild(o);
+    });
+    sel.appendChild(g);
+  };
+  group('Pareados', list.filter((d) => !d.audio));
+  group('Áudio (multimídia, fones): não são adaptador', list.filter((d) => d.audio));
+}
+
+/** Escolheu um aparelho de áudio como adaptador: confirma, porque quase sempre é engano. */
+function confirmAudioAdapter(sel, previous) {
+  const d = bonded.find((x) => x.address === sel.value);
+  if (!d || !d.audio) return true;
+  if (confirm(`${d.name || d.address} parece ser um aparelho de áudio (multimídia, rádio ou fone), não um adaptador OBD. Para a multimídia iniciar a captura, use Gatilho. Usar mesmo assim como adaptador?`)) return true;
+  sel.value = previous;
+  return false;
+}
 
 function loadBluetooth(s) {
   const data = parse(bridge.getBondedDevices(), { permission: false, devices: [] });
@@ -76,20 +110,15 @@ function loadBluetooth(s) {
   auto.value = '';
   auto.textContent = `Automático (${(s && s.profileAdapterNames) || 'nomes do perfil'})`;
   sel.appendChild(auto);
-  bonded.forEach((d) => {
-    const o = document.createElement('option');
-    o.value = d.address;
-    o.textContent = `${d.name || 'Sem nome'} — ${d.address}`;
-    sel.appendChild(o);
-  });
+  const current = csvList($('adapter-names').value);
+  const match = current.length === 1 ? bonded.find((d) => sameDevice(current[0], d)) : null;
+  addAdapterOptions(sel, match && match.address);
   bleFound.forEach((d) => {
     const o = document.createElement('option');
     o.value = BLE_PREFIX + d.address;
     o.textContent = `${d.name} — ${d.address} (BLE)`;
     sel.appendChild(o);
   });
-  const current = csvList($('adapter-names').value);
-  const match = current.length === 1 ? bonded.find((d) => sameDevice(current[0], d)) : null;
   const bleCurrent = current.length === 1 && isBle(current[0]) ? current[0] : null;
   if (match) sel.value = match.address;
   else if (bleCurrent) {
@@ -109,6 +138,7 @@ function loadBluetooth(s) {
   manual.textContent = typed ? `Digitado: ${current.join(', ')}` : 'Outro (nome ou MAC)…';
   sel.appendChild(manual);
   if (typed) sel.value = '__manual';
+  sel.dataset.prev = sel.value;
   sel.disabled = !data.permission;
   if (!data.permission) {
     auto.textContent = 'Permita o Bluetooth em Permissões para listar os pareados';
@@ -129,8 +159,11 @@ const TRIGGER_OTHER = '__other';
 function renderTriggers() {
   const sel = $('trigger-list');
   const adapter = $('adapter-select').value;
+  const escuta = $('can-adapter-box').hidden ? '' : $('can-adapter').value;
   const entries = csvList($('extra-triggers').value);
-  const paired = bonded.filter((d) => d.address !== adapter);
+  // Os adaptadores (ELM327 e escuta) não são gatilho; os de áudio (multimídia) vêm primeiro
+  const paired = bonded.filter((d) => d.address !== adapter && d.address !== escuta)
+    .sort((a, b) => (b.audio ? 1 : 0) - (a.audio ? 1 : 0));
   sel.replaceChildren();
   const group = (label) => { const g = document.createElement('optgroup'); g.label = label; sel.appendChild(g); return g; };
   const add = (g, value, text, selected) => {
@@ -142,7 +175,7 @@ function renderTriggers() {
   };
   if (paired.length) {
     const g = group('Pareados');
-    paired.forEach((d) => add(g, d.address, `${d.name || 'Sem nome'} — ${d.address}`, entries.some((e) => sameDevice(e, d))));
+    paired.forEach((d) => add(g, d.address, deviceText(d) + (d.audio ? ' (áudio)' : ''), entries.some((e) => sameDevice(e, d))));
   }
   // Digitados que não são um pareado da lista (o adaptador fica de fora, guardado como estava)
   const adapterDev = bonded.find((d) => d.address === adapter);
@@ -209,13 +242,15 @@ $('adapter-select').addEventListener('change', (e) => {
   const manual = v === '__manual';
   $('adapter-names-box').hidden = !manual && !e.target.disabled;
   if (manual) { $('adapter-names').focus(); return; }
+  if (!confirmAudioAdapter(e.target, e.target.dataset.prev || '')) return;
+  e.target.dataset.prev = e.target.value;
   $('adapter-names').value = v; // vazio = automático
   // O adaptador não pode ser também gatilho de si mesmo na lista
   const d = bonded.find((x) => x.address === v);
   if (d) toggleTrigger(d, false);
   renderTriggers();
 });
-$('refresh-bt').addEventListener('click', () => loadBluetooth(parse(bridge.getSettings(), {})));
+$('refresh-bt').addEventListener('click', () => { const s = parse(bridge.getSettings(), {}); loadBluetooth(s); loadCanCard(s); });
 $('scan-ble').addEventListener('click', async () => {
   const btn = $('scan-ble');
   btn.disabled = true;
@@ -233,13 +268,22 @@ $('scan-ble').addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
-$('save-bt').addEventListener('click', () => {
+/** Gatilho e adaptadores salvos juntos (os dois botões), para um não ficar pela metade. */
+function saveConnections() {
+  const escuta = $('can-adapter-box').hidden ? null : $('can-adapter').value;
+  if (escuta && escuta === $('adapter-select').value) {
+    toast('A escuta CAN não pode ser o mesmo aparelho do ELM327.', true);
+    return;
+  }
   bridge.setAdapterNames($('adapter-names').value);
   bridge.setExtraTriggers($('extra-triggers').value);
+  if (escuta !== null && bridge.setCanAdapter(escuta) !== 'ok') { toast('Não deu para salvar a escuta CAN.', true); return; }
   renderCompanion();
   $('bt-result').textContent = 'Salvo. Vale a partir da próxima captura.';
-  toast('Bluetooth salvo. Vale a partir da próxima captura.');
-});
+  toast('Conexões salvas. Valem a partir da próxima captura.');
+}
+$('save-bt').addEventListener('click', saveConnections);
+$('save-triggers').addEventListener('click', saveConnections);
 
 /* ---------------------------------------------------------------- Vínculo com o Android (CompanionDeviceManager) */
 /** Aparelhos escolhidos (adaptador, escuta, gatilhos) e se cada um já está vinculado ao app no Android. */
@@ -298,7 +342,8 @@ function unlinkCompanion(d) {
 /* ---------------------------------------------------------------- Escuta CAN (ESP32) */
 function loadCanCard(s) {
   $('can-card').hidden = !(s && s.canSignals > 0);
-  if ($('can-card').hidden) return;
+  $('can-adapter-box').hidden = $('can-card').hidden;
+  if ($('can-card').hidden) { renderTriggers(); return; }
   const sel = $('can-adapter');
   const current = s.canAdapterNames || '';
   sel.replaceChildren();
@@ -306,13 +351,8 @@ function loadCanCard(s) {
   none.value = '';
   none.textContent = 'Sem escuta CAN';
   sel.appendChild(none);
-  bonded.forEach((d) => {
-    const o = document.createElement('option');
-    o.value = d.address;
-    o.textContent = `${d.name || 'Sem nome'} — ${d.address}`;
-    sel.appendChild(o);
-  });
   const match = bonded.find((d) => sameDevice(current, d));
+  addAdapterOptions(sel, match && match.address);
   if (match) sel.value = match.address;
   else if (current) {
     const o = document.createElement('option');
@@ -321,6 +361,8 @@ function loadCanCard(s) {
     sel.appendChild(o);
     sel.value = current;
   }
+  sel.dataset.prev = sel.value;
+  renderTriggers();
   if (lastState && lastState.running && lastState.canStatus) $('can-result').textContent = 'Nesta captura: ' + lastState.canStatus + '.';
   // Firmware do ESP32 (app-firmware.js, carregado depois deste arquivo)
   if (typeof renderFirmwareCard === 'function') renderFirmwareCard();
@@ -359,13 +401,14 @@ function renderCanMore() {
   setMore(d, parts.length ? parts.join(' · ') : 'firmware, senha e velocidade', alert);
 }
 
-$('can-save').addEventListener('click', () => {
-  if ($('can-adapter').value === $('adapter-select').value && $('can-adapter').value) {
-    toast('O adaptador de escuta não pode ser o mesmo do ELM327.', true);
-    return;
-  }
-  okOrToast(bridge.setCanAdapter($('can-adapter').value), $('can-adapter').value ? 'Escuta CAN salva. Vale a partir da próxima captura.' : 'Escuta CAN desligada.');
-  renderCompanion();
+// A escuta escolhida sai da lista de gatilhos; aparelho de áudio pede confirmação
+$('can-adapter').addEventListener('change', (e) => {
+  if (!confirmAudioAdapter(e.target, e.target.dataset.prev || '')) return;
+  e.target.dataset.prev = e.target.value;
+  const d = bonded.find((x) => x.address === e.target.value);
+  if (d) toggleTrigger(d, false);
+  renderTriggers();
+  $('bt-result').textContent = 'Toque em Salvar adaptadores para aplicar.';
 });
 
 $('can-test').addEventListener('click', async () => {

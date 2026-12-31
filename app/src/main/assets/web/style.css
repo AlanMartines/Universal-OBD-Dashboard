@@ -458,7 +458,7 @@ details.health-sub > .hl-zero { margin-top: 8px; }
 .form label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--text); }
 .form label.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .companion-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
-.companion-list:empty::before { content: "Escolha antes o adaptador, a escuta ou um gatilho em Bluetooth, acima."; color: var(--muted); font-size: 0.8rem; }
+.companion-list:empty::before { content: "Escolha antes um gatilho ou um adaptador, acima."; color: var(--muted); font-size: 0.8rem; }
 .companion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .companion-row .companion-name { flex: 1 1 12rem; min-width: 0; }
 .companion-row .mac { display: block; color: var(--muted); font-size: 0.75rem; font-family: ui-monospace, monospace; }

@@ -4,7 +4,7 @@
 const REASONS = {
   user_stop: 'encerrada pelo usuário', bluetooth_disconnected: 'Bluetooth desconectado', ignition_off: 'ignição desligada',
   idle_timeout: 'inatividade', idle_confirmed: 'inatividade (confirmada)', adapter_unreachable: 'adaptador inacessível',
-  ignition_not_detected: 'ignição não detectada',
+  ignition_not_detected: 'ignição não detectada', can_silent: 'rede do carro em silêncio',
   interrupted: 'interrompida',
 };
 const dt = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });

@@ -504,7 +504,7 @@ class AppBridge(private val activity: MainActivity) {
             .put(
                 "devices",
                 JSONArray().apply {
-                    devices.orEmpty().forEach { put(JSONObject().put("name", it.name ?: JSONObject.NULL).put("address", it.address)) }
+                    devices.orEmpty().forEach { put(JSONObject().put("name", it.name ?: JSONObject.NULL).put("address", it.address).put("audio", it.audio)) }
                 },
             )
             .toString()

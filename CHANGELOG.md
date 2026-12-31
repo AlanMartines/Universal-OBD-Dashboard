@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+- **Conexões mais claras:** o gatilho (a multimídia, que só avisa que o carro ligou) fica em cima, num cartão próprio, e os adaptadores de onde vêm os dados (ELM327 e escuta CAN do ESP32) ficam juntos embaixo. Cada aparelho tem uma função só: o que é gatilho não aparece nas listas de adaptador, e o adaptador não aparece entre os gatilhos. Os aparelhos que o Android identifica como áudio (multimídia, rádio, fone) ficam num grupo à parte, e escolher um deles como adaptador pede confirmação.
+
+### Corrigido
+- **Captura só com a escuta CAN:** sem o ELM327 (não pareado, fora de alcance ou caído de vez), a captura não encerra mais se a escuta CAN estiver recebendo a rede do carro: segue com ela e o GPS, avisa que ficam de fora as leituras da central (sonda, ajustes de combustível, códigos de falha) e tenta o ELM327 de novo a cada 30 s. Com a rede do carro em silêncio por 1 minuto (ignição desligada), encerra.
+- **Adaptador fixo durante a captura:** trocar o adaptador em Ajustes vale a partir da próxima captura, como a tela diz; as reconexões no meio da viagem continuam no mesmo aparelho.
+
 ## [0.9.148] - 2026-12-30
 
 ### Adicionado
