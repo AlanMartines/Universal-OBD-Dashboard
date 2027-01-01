@@ -1097,6 +1097,13 @@
                     <option value="none">Nenhum</option>
                   </select>
                 </label>
+                <label>Saída da voz
+                  <select id="alert-voice-output">
+                    <option value="auto">Automática (como um navegador)</option>
+                    <option value="call">Como chamada (canal de chamada do Bluetooth)</option>
+                  </select>
+                </label>
+                <p class="muted small">Use "Como chamada" se a voz sai só no celular: algumas centrais só tocam o que vem pelo canal de chamada, como a opção "Reproduzir voz por Bluetooth" do Google Maps. A central interrompe o rádio como numa ligação e o som tem qualidade de telefone.</p>
                 <div class="row"><button id="alert-voice-install" class="btn">Baixar vozes</button></div>
                 <p id="alert-voice-status" class="muted small"></p>
                 <p class="muted small">A lista mostra só as vozes em português do Brasil já instaladas que falam sem internet; em "Baixar vozes", instale a de qualidade alta. Outro motor de voz (por exemplo, um com voz neural) aparece em Motor de voz depois de instalado. O som antes do aviso evita que o começo da fala seja cortado pelo Bluetooth do carro.</p>

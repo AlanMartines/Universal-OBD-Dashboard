@@ -1,5 +1,21 @@
 [
  {
+  "version": "próxima",
+  "date": null,
+  "sections": [
+   {
+    "kind": "added",
+    "title": "Adicionado",
+    "items": [
+     {
+      "title": "Saída da voz como chamada",
+      "text": "em Ajustes → Painel e alertas → Ao dirigir → Avançado, a opção \"Saída da voz\" ganhou \"Como chamada (canal de chamada do Bluetooth)\", para as centrais que só tocam o que vem pelo canal de chamada (como a opção \"Reproduzir voz por Bluetooth\" do Google Maps). Antes de falar, o app abre esse canal, espera conectar, fala (avisos, roteiro e teste da voz) e fecha pouco depois; sem aparelho de chamada ligado, numa ligação ou se o canal não abrir, fala pelo caminho comum. A escolha vai no backup."
+     }
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.9.151",
   "date": "2026-12-31",
   "sections": [

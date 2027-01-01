@@ -3,10 +3,12 @@ package com.universal.obddashboard.service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,6 +26,11 @@ import java.util.Locale
  * Usa o motor de voz e a voz escolhidos em Ajustes (ou a melhor voz em português do Brasil instalada, sem internet),
  * com a velocidade escolhida e um som curto antes da fala ([VoiceChoice.leadPcm]).
  * Um só motor de voz no app; a captura o libera ao encerrar ([release]).
+ *
+ * Saída "como chamada" ([VoiceChoice.OUTPUT_CALL]): para centrais que só tocam o que vem pelo canal de chamada do
+ * Bluetooth (HFP), como a opção "Reproduzir voz por Bluetooth" do Google Maps. Antes de falar, abre esse canal
+ * (modo de comunicação com o aparelho SCO), espera conectar, fala e fecha pouco depois. Sem aparelho de chamada
+ * ligado, numa ligação de verdade ou se o canal não abrir a tempo, fala pelo caminho comum.
  */
 object AlertVoice {
 
@@ -45,13 +52,31 @@ object AlertVoice {
 
     private data class Utterance(val text: String, val critical: Boolean, val flush: Boolean)
 
-    private val attributes: AudioAttributes = AudioAttributes.Builder()
+    private val navAttributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
-    private val focus: AudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-        .setAudioAttributes(attributes)
+    private val callAttributes: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
+    private val navFocus: AudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(navAttributes)
+        .build()
+    private val callFocus: AudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(callAttributes)
+        .build()
+    /** Atributos e foco da fala em andamento (o caminho comum, ou o canal de chamada quando ele abriu). */
+    private var attributes: AudioAttributes = navAttributes
+    private var focus: AudioFocusRequest = navFocus
+
+    /** Canal de chamada aberto pelo app, esperando abrir, e as falas que chegaram nesse meio-tempo. */
+    private var callOpen = false
+    private var callOpening = false
+    private val afterCall = ArrayList<Utterance>()
+    private var callSince = 0L
+    /** Última vez que o canal não abriu: por um tempo, fala direto pelo caminho comum (sem tentar a cada frase). */
+    private var callFailedAt = 0L
 
     /**
      * Põe o texto na fila (um aviso não corta o outro). [critical] muda o bipe; [flush] corta o que estiver
@@ -144,6 +169,9 @@ object AlertVoice {
         pending.clear()
         if (speaking > 0) audio?.abandonAudioFocusRequest(focus)
         speaking = 0
+        afterCall.clear()
+        callOpening = false
+        closeCall()
     }
 
     private fun start(ctx: Context) {
@@ -207,8 +235,20 @@ object AlertVoice {
             engine.stop() // onStop baixa o contador das falas cortadas
         }
         if (leading != null) { afterLead += u; return }
+        if (callOpening) {
+            if (u.flush) afterCall.clear()
+            afterCall += u
+            return
+        }
         val starting = speaking == 0
+        if (starting && !callOpen && ctx != null && AppSettings.alertVoiceOutput(ctx) == VoiceChoice.OUTPUT_CALL && openCall()) {
+            afterCall += u
+            return
+        }
         if (starting) {
+            attributes = if (callOpen) callAttributes else navAttributes
+            focus = if (callOpen) callFocus else navFocus
+            engine.setAudioAttributes(attributes)
             val granted = audio?.requestAudioFocus(focus)
             if (granted != null && granted != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) Log.w(TAG, "foco de áudio negado ($granted)")
         }
@@ -259,10 +299,105 @@ object AlertVoice {
         lastAudioAt = SystemClock.elapsedRealtime()
         if (speaking == 0) return
         speaking--
-        if (speaking == 0) audio?.abandonAudioFocusRequest(focus)
+        if (speaking == 0) {
+            audio?.abandonAudioFocusRequest(focus)
+            // Segura o canal um pouco: avisos em sequência não abrem e fecham a "ligação" a cada frase
+            if (callOpen) {
+                main.postDelayed({
+                    val quiet = SystemClock.elapsedRealtime() - lastAudioAt >= CALL_HOLD_MS - 50
+                    if (speaking == 0 && leading == null && !callOpening && quiet) closeCall()
+                }, CALL_HOLD_MS)
+            }
+        }
+    }
+
+    /** Aparelho de chamada (SCO) do Bluetooth ligado agora, ou null. */
+    private fun scoDevice(a: AudioManager): AudioDeviceInfo? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            a.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+        } else {
+            a.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+        }
+
+    /**
+     * Pede o canal de chamada e espera ele abrir ([waitCall]); as falas ficam em [afterCall]. false = fala pelo
+     * caminho comum (sem aparelho de chamada, numa ligação ou outro app em chamada).
+     */
+    private fun openCall(): Boolean = runCatching {
+        val a = audio ?: return false
+        if (callFailedAt > 0 && SystemClock.elapsedRealtime() - callFailedAt < CALL_RETRY_MS) return false
+        if (a.mode == AudioManager.MODE_IN_CALL || a.mode == AudioManager.MODE_IN_COMMUNICATION) return false
+        val dev = scoDevice(a) ?: return false
+        a.mode = AudioManager.MODE_IN_COMMUNICATION
+        val asked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            a.setCommunicationDevice(dev)
+        } else {
+            @Suppress("DEPRECATION")
+            a.startBluetoothSco()
+            @Suppress("DEPRECATION")
+            a.isBluetoothScoOn = true
+            true
+        }
+        if (!asked) { a.mode = AudioManager.MODE_NORMAL; return false }
+        callOpening = true
+        callSince = SystemClock.elapsedRealtime()
+        main.postDelayed({ waitCall() }, CALL_POLL_MS)
+        true
+    }.getOrElse { Log.w(TAG, "canal de chamada não abriu", it); runCatching { audio?.mode = AudioManager.MODE_NORMAL }; false }
+
+    /** Confere se o canal abriu; abriu (ou o tempo acabou, aí pelo caminho comum), solta as falas guardadas. */
+    @Suppress("DEPRECATION")
+    private fun waitCall() {
+        if (!callOpening) return
+        val a = audio
+        val waited = SystemClock.elapsedRealtime() - callSince
+        val up = a != null && if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            a.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        } else {
+            a.isBluetoothScoOn && waited >= CALL_LEGACY_WAIT_MS
+        }
+        if (!up && waited < CALL_TIMEOUT_MS) { main.postDelayed({ waitCall() }, CALL_POLL_MS); return }
+        if (!up) {
+            Log.w(TAG, "canal de chamada não abriu em ${waited} ms; fala pelo caminho comum")
+            callFailedAt = SystemClock.elapsedRealtime()
+            closeCall()
+        }
+        // O aparelho aparece como escolhido um pouco antes de o som passar de verdade
+        main.postDelayed({
+            if (!callOpening) return@postDelayed
+            callOpening = false
+            callOpen = up
+            val queued = afterCall.toList()
+            afterCall.clear()
+            queued.forEach { say(it) }
+        }, if (up) CALL_SETTLE_MS else 0L)
+    }
+
+    /** Fecha o canal de chamada aberto pelo app e volta o som ao normal. */
+    @Suppress("DEPRECATION")
+    private fun closeCall() {
+        val a = audio ?: return
+        if (!callOpen && !callOpening) return   // só fecha o que o app abriu (não mexe na ligação de outro app)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                a.clearCommunicationDevice()
+            } else {
+                a.isBluetoothScoOn = false
+                a.stopBluetoothSco()
+            }
+            if (a.mode == AudioManager.MODE_IN_COMMUNICATION) a.mode = AudioManager.MODE_NORMAL
+        }.onFailure { Log.w(TAG, "falha ao fechar o canal de chamada", it) }
+        callOpen = false
     }
 
     private const val MAX_PENDING = 5
     /** O Bluetooth do carro dorme uns 3 s depois do último som; antes disso não precisa do som de abertura. */
     private const val LEAD_AFTER_IDLE_MS = 2500L
+    /** Canal de chamada: conferir a cada tanto, desistir depois de tanto, folga depois de abrir e quanto segurar aberto. */
+    private const val CALL_POLL_MS = 100L
+    private const val CALL_TIMEOUT_MS = 4000L
+    private const val CALL_SETTLE_MS = 400L
+    private const val CALL_LEGACY_WAIT_MS = 1500L
+    private const val CALL_HOLD_MS = 2500L
+    private const val CALL_RETRY_MS = 60_000L
 }

@@ -29,6 +29,12 @@ object VoiceChoice {
     const val RATE_MAX = 1.2
     const val RATE_DEFAULT = 1.0
 
+    /** Saída da voz: o caminho comum (como um navegador) ou o canal de chamada do Bluetooth (ver AlertVoice). */
+    const val OUTPUT_AUTO = "auto"
+    const val OUTPUT_CALL = "call"
+
+    fun normalizeOutput(value: String?): String = if (value == OUTPUT_CALL) OUTPUT_CALL else OUTPUT_AUTO
+
     fun normalizeLead(value: String?): String = when (value) {
         LEAD_BEEP, LEAD_QUIET, LEAD_NONE -> value
         else -> LEAD_BEEP

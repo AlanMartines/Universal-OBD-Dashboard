@@ -44,6 +44,7 @@ private const val KEY_ALERT_VOICE_ENGINE = "alert_voice_engine"
 private const val KEY_ALERT_VOICE_NAME = "alert_voice_name"
 private const val KEY_ALERT_VOICE_RATE = "alert_voice_rate"
 private const val KEY_ALERT_VOICE_LEAD = "alert_voice_lead"
+private const val KEY_ALERT_VOICE_OUTPUT = "alert_voice_output"
     private const val KEY_RESUME_WINDOW_MIN = "resume_window_min"
     private const val KEY_LAST_SCAN_PREFIX = "last_scan_at_"
     private const val KEY_DIAG_TRIP_ID = "diag_trip_id"
@@ -443,8 +444,13 @@ private const val KEY_ALERT_VOICE_LEAD = "alert_voice_lead"
     fun alertVoiceLead(context: Context): String =
         com.universal.obddashboard.service.VoiceChoice.normalizeLead(prefs(context).getString(KEY_ALERT_VOICE_LEAD, null))
 
-    /** Grava motor, voz, velocidade e som antes do aviso; motor ou voz vazios voltam ao automático. */
-    fun setAlertVoiceOptions(context: Context, engine: String?, voice: String?, rate: Double, lead: String) = prefs(context).edit {
+    /** Saída da voz: automática (padrão) ou como chamada, pelo canal de chamada do Bluetooth. Vai no backup. */
+    fun alertVoiceOutput(context: Context): String =
+        com.universal.obddashboard.service.VoiceChoice.normalizeOutput(prefs(context).getString(KEY_ALERT_VOICE_OUTPUT, null))
+
+    /** Grava motor, voz, velocidade, som antes do aviso e saída; motor ou voz vazios voltam ao automático. */
+    fun setAlertVoiceOptions(context: Context, engine: String?, voice: String?, rate: Double, lead: String, output: String) = prefs(context).edit {
+        putString(KEY_ALERT_VOICE_OUTPUT, com.universal.obddashboard.service.VoiceChoice.normalizeOutput(output))
         putString(KEY_ALERT_VOICE_ENGINE, engine?.trim().orEmpty())
         putString(KEY_ALERT_VOICE_NAME, voice?.trim().orEmpty())
         putFloat(KEY_ALERT_VOICE_RATE, com.universal.obddashboard.service.VoiceChoice.normalizeRate(rate).toFloat())

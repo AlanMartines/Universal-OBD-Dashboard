@@ -39,6 +39,9 @@ class VoiceChoiceTest {
         assertEquals(1.0, VoiceChoice.normalizeRate(Double.NaN), 0.0)
         assertEquals(VoiceChoice.LEAD_BEEP, VoiceChoice.normalizeLead("qualquer"))
         assertEquals(VoiceChoice.LEAD_NONE, VoiceChoice.normalizeLead("none"))
+        assertEquals(VoiceChoice.OUTPUT_CALL, VoiceChoice.normalizeOutput("call"))
+        assertEquals(VoiceChoice.OUTPUT_AUTO, VoiceChoice.normalizeOutput(null))
+        assertEquals(VoiceChoice.OUTPUT_AUTO, VoiceChoice.normalizeOutput("qualquer"))
     }
 
     @Test fun leadSoundsHaveTheExpectedShape() {

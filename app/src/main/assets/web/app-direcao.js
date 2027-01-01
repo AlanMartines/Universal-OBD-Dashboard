@@ -124,6 +124,7 @@ window.loadVoiceOptions = function loadVoiceOptions(retry) {
   const s = parse(bridge.getSettings(), {});
   $('alert-voice-rate').value = String(s.alertVoiceRate != null ? s.alertVoiceRate : 1);
   $('alert-voice-lead').value = s.alertVoiceLead || 'beep';
+  $('alert-voice-output').value = s.alertVoiceOutput || 'auto';
   $('alert-voice-status').textContent = voiceStatus(o);
   renderVoiceMore(o);
   if (o.loading && voiceTries++ < 8) voiceTimer = setTimeout(() => window.loadVoiceOptions(true), 700);
@@ -137,14 +138,15 @@ function renderVoiceMore(o = voiceLast) {
   if (o) voiceLast = o;
   const opt = (id) => { const x = $(id).selectedOptions[0]; return x ? x.textContent : ''; };
   const engine = $('alert-voice-engine').value ? opt('alert-voice-engine') : 'voz do Android';
-  const parts = [engine, opt('alert-voice-rate').toLowerCase(), opt('alert-voice-lead').split(' (')[0].toLowerCase()];
+  const parts = [engine, opt('alert-voice-rate').toLowerCase(), opt('alert-voice-lead').split(' (')[0].toLowerCase(),
+    $('alert-voice-output').value === 'call' ? 'como chamada' : ''];
   const missing = $('alert-voice').value !== 'off' && !!(voiceLast && !voiceLast.loading && (voiceLast.languageOk === false || !voiceLast.voices || !voiceLast.voices.length));
   setMore($('voice-more'), parts.filter(Boolean).join(' · '), missing);
 }
 function saveVoiceOptions(reload) {
   renderVoiceMore();
   bridge.setAlertVoiceOptions($('alert-voice-engine').value, $('alert-voice-name').value,
-    Number($('alert-voice-rate').value) || 1, $('alert-voice-lead').value);
+    Number($('alert-voice-rate').value) || 1, $('alert-voice-lead').value, $('alert-voice-output').value);
   toast('Voz dos avisos salva.');
   if (reload) voiceTimer = setTimeout(() => window.loadVoiceOptions(), 400);
 }
@@ -152,6 +154,7 @@ $('alert-voice-engine').addEventListener('change', () => { $('alert-voice-name')
 $('alert-voice-name').addEventListener('change', () => saveVoiceOptions(true));
 $('alert-voice-rate').addEventListener('change', () => saveVoiceOptions(false));
 $('alert-voice-lead').addEventListener('change', () => saveVoiceOptions(false));
+$('alert-voice-output').addEventListener('change', () => saveVoiceOptions(false));
 $('alert-voice-install').addEventListener('click', () => {
   if (!bridge.installAlertVoices()) toast('Este motor de voz não tem tela para baixar vozes.');
 });

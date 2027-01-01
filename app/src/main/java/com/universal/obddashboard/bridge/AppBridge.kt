@@ -337,6 +337,7 @@ class AppBridge(private val activity: MainActivity) {
             .put("alertVoice", AppSettings.alertVoice(ctx))
             .put("alertVoiceRate", AppSettings.alertVoiceRate(ctx))
             .put("alertVoiceLead", AppSettings.alertVoiceLead(ctx))
+            .put("alertVoiceOutput", AppSettings.alertVoiceOutput(ctx))
             .put("resumeWindowMin", AppSettings.resumeWindowMin(ctx))
             .put("odometerKm", activity.totalKm.takeIf { AppSettings.odometerRef(ctx) != null }.orNull())
             .put("canAdapterNames", AppSettings.canAdapterNames(ctx).joinToString(", "))
@@ -449,14 +450,14 @@ class AppBridge(private val activity: MainActivity) {
     fun alertVoiceOptions(): String = AlertVoice.options(activity)
 
     /**
-     * Grava motor, voz (vazio = automático), velocidade e som antes do aviso. Trocar o motor ou a voz fecha o motor
-     * aberto; o próximo aviso já sai com a escolha nova.
+     * Grava motor, voz (vazio = automático), velocidade, som antes do aviso e saída (automática ou como chamada).
+     * Trocar o motor ou a voz fecha o motor aberto; o próximo aviso já sai com a escolha nova.
      */
     @JavascriptInterface
-    fun setAlertVoiceOptions(engine: String, voice: String, rate: Double, lead: String) {
+    fun setAlertVoiceOptions(engine: String, voice: String, rate: Double, lead: String, output: String) {
         val changed = engine.trim() != (AppSettings.alertVoiceEngine(activity) ?: "") ||
             voice.trim() != (AppSettings.alertVoiceName(activity) ?: "")
-        AppSettings.setAlertVoiceOptions(activity, engine, voice, rate, lead)
+        AppSettings.setAlertVoiceOptions(activity, engine, voice, rate, lead, output)
         if (changed) AlertVoice.release()
     }
 
