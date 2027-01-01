@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.152] - 2027-01-01
+
 ### Adicionado
 - **Saída da voz como chamada:** em Ajustes → Painel e alertas → Ao dirigir → Avançado, a opção "Saída da voz" ganhou "Como chamada (canal de chamada do Bluetooth)", para as centrais que só tocam o que vem pelo canal de chamada (como a opção "Reproduzir voz por Bluetooth" do Google Maps). Antes de falar, o app abre esse canal, espera conectar, fala (avisos, roteiro e teste da voz) e fecha pouco depois; sem aparelho de chamada ligado, numa ligação ou se o canal não abrir, fala pelo caminho comum. A escolha vai no backup.
 
